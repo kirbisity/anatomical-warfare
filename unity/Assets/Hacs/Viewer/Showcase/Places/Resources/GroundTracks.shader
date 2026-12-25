@@ -78,7 +78,8 @@ Shader "Hacs/Places/GroundTracks"
                 float cast = t.a * saturate(max(wall, near) * 1.3), hollow = t.a * deep;
                 float lost = _Shade * hollow * (0.62 + 0.38 * cast);
                 float shade = 0.5 * (1.0 - lost) * (1.0 + _Relief * lit * deep * (1.0 - 0.55 * cast));
-                shade = clamp(shade, 0.12, 0.72);
+                // (12-25: no wall or rim more than a sixth lighter than the snow round it: at 0.72 the pushed-up rim shone as if wet)
+                shade = clamp(shade, 0.12, 0.58);
                 float dark = saturate(lost * 1.6);
                 return half4(shade * (1.0 - _Cool * dark), shade * (1.0 - 0.25 * _Cool * dark), shade * (1.0 + _Cool * dark), 1.0);
             }
@@ -144,7 +145,8 @@ Shader "Hacs/Places/GroundTracks"
                 float cast = t.a * saturate(max(wall, near) * 1.3), hollow = t.a * deep;
                 float lost = _Shade * hollow * (0.62 + 0.38 * cast);
                 float shade = 0.5 * (1.0 - lost) * (1.0 + _Relief * lit * deep * (1.0 - 0.55 * cast));
-                shade = clamp(shade, 0.12, 0.72);
+                // (12-25: no wall or rim more than a sixth lighter than the snow round it: at 0.72 the pushed-up rim shone as if wet)
+                shade = clamp(shade, 0.12, 0.58);
                 float dark = saturate(lost * 1.6);
                 return half4(shade * (1.0 - _Cool * dark), shade * (1.0 - 0.25 * _Cool * dark), shade * (1.0 + _Cool * dark), 1.0);
             }

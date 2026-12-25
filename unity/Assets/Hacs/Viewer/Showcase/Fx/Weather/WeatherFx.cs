@@ -25,6 +25,14 @@ namespace Hacs.Viewer.Showcase.Fx
         public static float NearShare = 1.5f, BigShare = 0.1f, FarShare = 1.5f;
         /// <summary>A heavy snow's flakes before the lens, times the common snow's count; and a flake's light by night, a share of the day's white.</summary>
         public static float HeavyClose = 2.2f, NightLight = 0.75f;
+        /// <summary>
+        /// (12-25, The Last Night) By night a flake is laid as light ADDED to what is behind it, not as a grey disc over it. A flake is lit by what lights the snow it
+        /// falls on, so it can never be darker than that snow: drawn as a disc of one grey, it was right against the black sky only when dark, and then stood as black
+        /// dots on every lit yard. Added, the same small light is a faint grey point before the dark and a shade paler than the ground before the snow. Off: every
+        /// battle's night as it was (a town's lamps on the flakes, <see cref="NightLight"/> of white). A place's night sets it and puts it back.
+        /// </summary>
+        public static bool NightAdded;
+        private Material _snowAdded, _softAdded;
         private static Color Lit(in WeatherPlan plan, float alpha) => plan.Night ? new Color(NightLight * 0.92f, NightLight * 0.96f, NightLight * 1.08f, alpha) : new Color(1f, 1f, 1f, alpha);
         /// <summary>The layers' flakes: size (m, least and most) and how see-through.</summary>
         public static float NearSize = 0.014f, NearSizeMost = 0.03f, BigSize = 0.045f, BigSizeMost = 0.08f, FarSize = 0.06f, FarSizeMost = 0.09f;
@@ -176,6 +184,16 @@ namespace Hacs.Viewer.Showcase.Fx
             Configure(_snow, flakes ? plan : default, plan.Fall == FallKind.Ash ? FallKind.Ash : FallKind.Snow);
             var flakeMain = _snow.main;
             flakeMain.startColor = plan.Fall == FallKind.Ash ? new Color(0.42f, 0.4f, 0.38f, 0.85f) : Lit(plan, 1f);
+            bool added = plan.Night && NightAdded && plan.Fall == FallKind.Snow;
+            if (added && _snowAdded == null)
+            {
+                _snowAdded = ImpactFx.ParticleMaterial(_flake, true, new Color(0.96f, 0.97f, 1f, 0.9f), false);
+                _softAdded = ImpactFx.ParticleMaterial(_soft, true, new Color(0.96f, 0.97f, 1f, 1f), false);
+            }
+            _snow.GetComponent<ParticleSystemRenderer>().sharedMaterial = added ? _snowAdded : _snowMaterial;
+            _near.System.GetComponent<ParticleSystemRenderer>().sharedMaterial = added ? _snowAdded : _snowMaterial;
+            _far.System.GetComponent<ParticleSystemRenderer>().sharedMaterial = added ? _snowAdded : _snowMaterial;
+            _big.System.GetComponent<ParticleSystemRenderer>().sharedMaterial = added ? _softAdded : _softMaterial;
             // (the snow's depth: snow only; ash keeps its one thin fall)
             bool snow = plan.Fall == FallKind.Snow;
             // (a heavy snow is thicker in the depth of the air; at the lens itself twice the common snow is enough)
@@ -286,7 +304,7 @@ namespace Hacs.Viewer.Showcase.Fx
         public void Destroy()
         {
             if (_root != null) Object.DestroyImmediate(_root);
-            foreach (Object o in new Object[] { _rainMaterial, _snowMaterial, _softMaterial, _streak, _flake, _soft }) if (o != null) Object.DestroyImmediate(o);
+            foreach (Object o in new Object[] { _rainMaterial, _snowMaterial, _softMaterial, _snowAdded, _softAdded, _streak, _flake, _soft }) if (o != null) Object.DestroyImmediate(o);
         }
     }
 }

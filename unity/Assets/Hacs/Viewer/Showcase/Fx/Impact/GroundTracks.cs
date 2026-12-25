@@ -15,7 +15,7 @@ namespace Hacs.Viewer.Showcase.Fx
         /// <summary>The marks kept: a duel's every step for some ten minutes (two men, some six marks a second between them); a battle's last few minutes round the two.</summary>
         public const int Most = 8192;
         /// <summary>The look, live: the floor's shade, the walls' relief, the shade's blue, a foot's width over its length, how far over the ground a mark is laid (m), a mark's square over the foot's length (the snow gives round a boot).</summary>
-        public static float Shade = 0.60f, Relief = 0.65f, Cool = 0.18f, FootWide = 0.36f, Lift = 0.012f, Broad = 1.45f;
+        public static float Shade = 0.60f, Relief = 0.65f, Cool = 0.18f, FootWide = 0.36f, Lift = 0.012f, Broad = 1.1f;   // (12-25: Broad 1.45 made a sole 34 cm long; at 1.1 it is 26)
 
         private readonly GameObject _object;
         private readonly Mesh _mesh;
@@ -37,7 +37,7 @@ namespace Hacs.Viewer.Showcase.Fx
         public GroundTracks(Transform parent, float depth)
         {
             _depth = Mathf.Clamp01(depth);
-            _texture = Bake(96);
+            _texture = Bake(128);
             Shader shader = Resources.Load<Shader>("GroundTracks");
             if (shader == null) shader = Shader.Find("Hacs/Places/GroundTracks");
             _material = new Material(shader) { hideFlags = HideFlags.DontSave, mainTexture = _texture };
@@ -77,24 +77,50 @@ namespace Hacs.Viewer.Showcase.Fx
         private static Texture2D Bake(int size)
         {
             var texture = new Texture2D(size * 2, size, TextureFormat.RGBA32, true, true) { hideFlags = HideFlags.DontSave, wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear };
+            // (12-25, after the owner's lead played the Last Night: the first marks were presses in plasticine, a smooth outline, a flat floor and a whole shining
+            // rim, and a fallen man's were coins lying over one another. Dry snow a hand deep breaks: the outline is ragged, the floor soft and uneven, what the
+            // foot pushed out lies in crumbs and short broken ridges and not in a ring, and where a body went down or many trod it is churned, clods and holes)
+            float Noise(float x, float y, float f, int seed)
+            {
+                float u = x * f + 31.7f * seed, v = y * f + 17.3f * seed;
+                int iu = Mathf.FloorToInt(u), iv = Mathf.FloorToInt(v);
+                float fu = u - iu, fv = v - iv;
+                fu = fu * fu * (3f - 2f * fu); fv = fv * fv * (3f - 2f * fv);
+                float Cell(int a, int b) { uint h = (uint)(a * 374761393 + b * 668265263 + seed * 2246822519u); h = (h ^ (h >> 13)) * 1274126177u; return ((h ^ (h >> 16)) & 0xffff) / 65535f; }
+                return Mathf.Lerp(Mathf.Lerp(Cell(iu, iv), Cell(iu + 1, iv), fu), Mathf.Lerp(Cell(iu, iv + 1), Cell(iu + 1, iv + 1), fu), fv);
+            }
             // (how far inside the outline, in the square's units: over 0 inside)
             float Inside(float x, float y, bool sole)
             {
-                if (!sole) return 0.78f - Mathf.Sqrt(x * x + y * y);
+                float broken = 0.05f * (Noise(x, y, 5f, 1) - 0.5f) + 0.035f * (Noise(x, y, 11f, 2) - 0.5f);
+                // (the churned patch: no circle, a lobed blotch, each one's own by its turn on the ground)
+                if (!sole) return 0.7f - Mathf.Sqrt(x * x + y * y) * (1f + 0.5f * (Noise(x, y, 1.9f, 3) - 0.5f)) + 2.2f * broken;
                 float heel = 1f - Mathf.Sqrt(x * x / (0.36f * 0.36f) + (y + 0.42f) * (y + 0.42f) / (0.38f * 0.38f));
                 float fore = 1f - Mathf.Sqrt(x * x / (0.46f * 0.46f) + (y - 0.24f) * (y - 0.24f) / (0.54f * 0.54f));
                 // (joined smoothly: the waist between them stays pressed, narrower)
                 float k = 0.6f, h = Mathf.Clamp01(0.5f + 0.5f * (fore - heel) / k);
-                return (Mathf.Lerp(heel, fore, h) + k * h * (1f - h)) * 0.36f;
+                return (Mathf.Lerp(heel, fore, h) + k * h * (1f - h)) * 0.36f + broken;
             }
             float Height(float x, float y, bool sole)
             {
                 float d = Inside(x, y, sole);
-                float floor = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(d / 0.13f + 0.12f));
+                // (crumbs thrown out round it: small, unlike, thinning within a hand of the edge)
+                float crumb = Mathf.Clamp01((Noise(x, y, 15f, 4) - 0.7f) / 0.3f) * Mathf.Clamp01(1f + d / 0.3f) * Mathf.Clamp01(-d / 0.03f);
+                if (!sole)
+                {
+                    // (churned: down unevenly, clods left standing in it, a low broken heave at its edge)
+                    float churn = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(d / 0.28f)) * (0.3f + 0.7f * Noise(x, y, 4.5f, 5));
+                    churn -= 0.3f * Mathf.Clamp01((Noise(x, y, 10f, 6) - 0.58f) / 0.42f) * churn;
+                    float heave = Mathf.Exp(-(d + 0.08f) * (d + 0.08f) * 90f) * 0.1f * Noise(x, y, 7f, 7) * (1f - churn);
+                    return heave + 0.07f * crumb - churn;
+                }
+                // (a soft floor: the wall slumps in and the packed snow under the sole is not level)
+                float floor = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(d / 0.2f + 0.06f)) * (0.74f + 0.26f * Noise(x, y, 6f, 8));
                 // (a boot's toe drags out of it: a shallow groove before the forefoot)
-                if (sole) floor = Mathf.Max(floor, 0.45f * Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((1f - Mathf.Sqrt(x * x / (0.2f * 0.2f) + (y - 0.62f) * (y - 0.62f) / (0.32f * 0.32f))) / 0.5f)));
-                float rim = Mathf.Exp(-(d + 0.10f) * (d + 0.10f) * 130f) * 0.30f * (1f - floor);
-                return rim - floor;
+                floor = Mathf.Max(floor, 0.4f * Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((1f - Mathf.Sqrt(x * x / (0.2f * 0.2f) + (y - 0.62f) * (y - 0.62f) / (0.32f * 0.32f))) / 0.5f)));
+                // (what was pushed up: short ridges where the noise has them, a third of the old ring's height, none elsewhere)
+                float rim = Mathf.Exp(-(d + 0.10f) * (d + 0.10f) * 130f) * 0.11f * Mathf.Clamp01((Noise(x, y, 6.5f, 9) - 0.35f) / 0.4f) * (1f - floor);
+                return rim + 0.06f * crumb - floor;
             }
             var pixels = new Color32[size * 2 * size];
             float e = 2f / size;

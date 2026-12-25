@@ -35,8 +35,9 @@ namespace Hacs.Viewer.Showcase.Places
         /// <summary>The night's finish while the state is on: a static object, so the live tuner's knobs reach it (Places.GiwaNight.Night.Exposure=..., then retune). What is kept goes into <see cref="Burnt"/>.</summary>
         public static PlaceWeatherLook Night;
         /// <summary>The exposure key of the burnt night (EV over the finish's own: what the meter gave by the coals, 12-25) and a flake's light in it.</summary>
-        public static float Key = 0.5f, FlakeLight = 0.12f;
+        public static float Key = 0.5f, FlakeLight = 0.2f;   // (the flake's light is ADDED here, WeatherFx.NightAdded: at 0.12 laid over, the flakes were black dots on the lit snow)
         private static float[] _flakes, _tracks;
+        private static bool _added;
         /// <summary>
         /// A footprint in this night: its floor darker than by day (one of the searchers goes by them, and so must the player be able to) and its shade without the day
         /// sky's blue, for the light here is a coal's or a torch's. Live knobs; what the shared prints had is put back in <see cref="Off"/>.
@@ -55,6 +56,7 @@ namespace Hacs.Viewer.Showcase.Places
             TownPlan.Settings.Paths = GiwaPlace.Paths(file);
             _tracks = new[] { GroundTracks.Shade, GroundTracks.Relief, GroundTracks.Cool };
             GroundTracks.Shade = PrintShade; GroundTracks.Relief = PrintRelief; GroundTracks.Cool = PrintCool;
+            _added = WeatherFx.NightAdded; WeatherFx.NightAdded = true;
             WeatherFx.NightLight = FlakeLight; WeatherFx.BigShare = 0.02f; WeatherFx.FarShare = 0.7f; WeatherFx.NearShare = 0.8f;
         }
 
@@ -66,7 +68,7 @@ namespace Hacs.Viewer.Showcase.Places
             PlaceLookApplier.KeyFixed = null;
             TownPlan.Settings.Paths = null;
             if (_tracks != null) { GroundTracks.Shade = _tracks[0]; GroundTracks.Relief = _tracks[1]; GroundTracks.Cool = _tracks[2]; _tracks = null; }
-            if (_flakes != null) { WeatherFx.NightLight = _flakes[0]; WeatherFx.BigShare = _flakes[1]; WeatherFx.FarShare = _flakes[2]; WeatherFx.NearShare = _flakes[3]; _flakes = null; }
+            if (_flakes != null) { WeatherFx.NightLight = _flakes[0]; WeatherFx.BigShare = _flakes[1]; WeatherFx.FarShare = _flakes[2]; WeatherFx.NearShare = _flakes[3]; WeatherFx.NightAdded = _added; _flakes = null; }
         }
 
         /// <summary>
