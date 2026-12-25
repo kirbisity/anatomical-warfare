@@ -13,7 +13,7 @@ namespace Hacs.Menu
         private static readonly Dictionary<string, string> Sides = new Dictionary<string, string>
         {
             ["The kingdom of Jerusalem"] = "耶路撒冷王国军", ["The French"] = "法军", ["The English"] = "英军", ["The Emperor's army"] = "皇帝军", ["Gough's force"] = "郭富部英军",
-            ["Imperial Army"] = "帝国陆军", ["Nanjing"] = "南京",
+            ["Imperial Army"] = "政府军", ["Nanjing"] = "南京",
         };
 
         /// <summary>NAME_PARTS_EAST: Chinese, Japanese, Korean, Xiongnu, Manchu and Mongol parts, run together.</summary>
