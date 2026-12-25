@@ -73,7 +73,7 @@ def dress(G, place, K):
     cope = [s for s in outline(cistern) if not (s[0] == s[2] == 209.9)]                      # (the steps go down at its east end: no kerb across them)
     # (Dunnottar's cistern is a great round basin. While the ground cuts it as a stepped eight the cope follows the steps, or a man would stand on drawn stone
     # over air; once the ground cuts it round (K["round"]: its radius, within a hand and a half of the cut) the cope and lining are one circle)
-    if K.get("round"): D.append(O(kind="roundcope", id="cistern-cope", at=[CX, CZ], size=[2 * K["round"], 2 * K["round"]], y=[QY], high=0.12, width=0.45, out=r4(QY - K["WATER"] + 0.6), points=[205.5, 210.4, 23.9, 25.5]))
+    if K.get("round"): D.append(O(kind="roundcope", id="cistern-cope", at=[CX, CZ], size=[2 * K["round"], 2 * K["round"]], y=[QY, K["MEET"] + 2.2], high=0.12, width=0.45, out=r4(QY - K["WATER"] + 0.6), points=[205.5, 210.4, 23.9, 25.5, 200.85, 202.35, 21.2, 22.0]))   # the steps in through the kerb; the drain's door in the lining, open to its head
     else:
         D.append(O(kind="coping", id="cistern-cope", y=[QY], high=0.12, width=0.45, out=r4(QY - K["WATER"] + 0.6), points=[r4(v) for s in cope for v in s]))
     for (x, z, a, b) in [(190.6, 13, 0.8, 0.5), (196.5, 8.5, 0.5, 0.7), (203.5, 6, 0.9, 0.5), (209.5, 11, 0.5, 0.8), (192.6, 21, 0.6, 0.9), (211.4, 20.5, 0.4, 0.6), (190.4, 31, 0.7, 0.5),
