@@ -88,6 +88,10 @@ namespace Hacs.Story
         public List<double[]> Patrol;
         /// <summary>Off watch and asleep: he sees nothing, and wakes at a noise near by, at a shout or at a blow.</summary>
         public bool Sleeps;
+        /// <summary>He lies there dead from the night's beginning (`lies`: "dead"): no mind, no deed of anybody's.</summary>
+        public bool LiesDead;
+        /// <summary>He harms nobody and nobody fights him: of the household ("servant"), or the leaguer's own ("camp").</summary>
+        public bool Grey => Kind == "servant" || Kind == "camp";
         /// <summary>What he wears once he is freed (an outfit, its design, his name); null: he keeps what he has.</summary>
         public string Freed, FreedName;
         public int FreedDesign;
@@ -166,7 +170,7 @@ namespace Hacs.Story
         public readonly List<StoryMan> Men = new List<StoryMan>();
 
         /// <summary>The files a place may be written in after its first, place.json: each holds a part of the same ground in the same form (the top of the rock), without a start.</summary>
-        public static string[] Parts() => new[] { "place-top.json", "place-sea.json", "place-palace.json", "place-looks.json" };
+        public static string[] Parts() => new[] { "place-top.json", "place-sea.json", "place-palace.json", "place-looks.json", "place-people.json" };
 
         public static StoryPlace Load(DataFolder content, string id)
         {
@@ -253,6 +257,7 @@ namespace Hacs.Story
                     if (m.Has("kind")) man.Kind = m["kind"].Text();
                     if (m.Has("outfit")) { man.Outfit = m["outfit"][0].Text(); man.Design = (int)m["outfit"][1].Number(); }
                     if (m.Has("style")) man.Style = m["style"].Text();
+                    if (m.Has("lies")) man.LiesDead = m["lies"].Text() == "dead";
                     if (m.Has("sleeps")) man.Sleeps = m["sleeps"].Bool();
                     if (m.Has("name")) man.Name = m["name"].Text();
                     if (m.Has("freed")) { man.Freed = m["freed"]["outfit"][0].Text(); man.FreedDesign = (int)m["freed"]["outfit"][1].Number(); man.FreedName = m["freed"].Has("name") ? m["freed"]["name"].Text() : null; }
@@ -419,7 +424,7 @@ namespace Hacs.Story
             for (int i = 0; i < Men.Count; i++)
             {
                 StoryMan man = Men[i];
-                var spawn = new LevelSpawnDef { Id = man.Id, Preset = man.Outfit != null || man.Style != null || man.Name != null ? StoryCast.Own + man.Id : man.Preset, Role = man.Kind == "servant" ? "civilian" : "enemy", Post = man.Post, Facing = man.Facing };
+                var spawn = new LevelSpawnDef { Id = man.Id, Preset = man.Outfit != null || man.Style != null || man.Name != null ? StoryCast.Own + man.Id : man.Preset, Role = man.Grey ? "civilian" : "enemy", Post = man.Post, Facing = man.Facing };
                 if (man.Patrol != null) spawn.Patrol = man.Patrol;
                 section.Spawns.Add(spawn);
             }

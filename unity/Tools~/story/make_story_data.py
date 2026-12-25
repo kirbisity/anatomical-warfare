@@ -80,16 +80,18 @@ level["settings"] = collections.OrderedDict([
     ("start_say", "say.begin"),         # the one line of the opening scene
     ("start", D["meta"]["start"]), ("start_tide", D["meta"]["start_tide"]),
     ("bells", 8), ("start_bell", 6), ("rest_bells", 1), ("tide_every", 1),
-    ("men_most", 56),                    # the whole rock: 51 under arms on paper, the held, those who only serve, the one in the Hole; never more than ten armed in one place
+    ("men_most", 72),                    # the whole rock: 51 under arms on paper, the held, those who only serve, the one in the Hole; never more than ten armed in one place
     ("context", ["act", "take", "open", "leave", "look", "rest", "wait"])])   # the one context action: the first of these there is to do
 level["tides"] = D["states"]["tide"]["values"]
 level["minds"] = collections.OrderedDict(glare=0.6, slow_deed=0.35, rain_hush=0.7, roof_hush=0.9, surf=collections.OrderedDict(low=5, high=40, hush=0.35), coat=collections.OrderedDict(item="coat", close=3, lit=0.5), bowl=collections.OrderedDict(item="bowl"), helmet=collections.OrderedDict(cone=50, range=7, freed="brother_free"))
 # Who carries a thing, and whom a deed is done to: men of the place (place-*.json), found by the hand wherever they are. The graph (routes.json) knows their rooms only.
 CARRIER = {"ring": "sergeant"}
+WEARS = {"coat": ["scotsGarrison", 9]}      # the drowned deserter's hodden grey and his bonnet
 DEED = {"kill": dict(of="brother", by="death", clears="brother_free", say="say.killed"), "free": dict(of="brother", follows=True, say="say.freed")}
 level["items"] = []
 for it in D["items"]:
     level["items"].append(collections.OrderedDict(id=it["id"], at=it["at"], gates=it["gates"]))
+    if it["id"] in WEARS: level["items"][-1]["wears"] = WEARS[it["id"]]
     if it["id"] in CARRIER: level["items"][-1]["carrier"] = CARRIER[it["id"]]
     word("item." + it["id"], it["name"], ZH_ITEM[it["id"]]); word("item." + it["id"] + ".why", it["why"], ZH_WHY[it["id"]])
 level["flags"] = D["flags"]

@@ -140,6 +140,50 @@ namespace Hacs.Story.Tests
         }
 
         [Test]
+        public void TheCoatIsOnHimWhoTookItAndStaysOnThroughARest()
+        {
+            StoryRun run = Night(out StoryStage stage);
+            string Wears() => stage.World.Fighters[0].Body.Inputs.Outfit.Kind;
+            Assert.That(Wears(), Is.EqualTo("scotsFolk"));
+            At(run, "take", "coat", 6);
+            Advance(run, 0.1);
+            Assert.That(run.Context()?.Id, Is.EqualTo("coat"), "the coat comes before the man who wore it");
+            run.Do(run.Context());
+            Assert.That(run.Redrawn, Is.True);
+            Assert.That(Wears(), Is.EqualTo("scotsGarrison"));
+            Assert.That(stage.World.Fighters[0].Body.Inputs.Look.HairColor, Is.EqualTo(stage.Player.Look.HairColor), "it is still Ewan");
+            Advance(run, 1);
+            Assert.That(stage.World.Fighters[0].State, Is.EqualTo("up"));
+            At(run, "rest", "moor", 60);
+            Advance(run, 0.1);
+            run.Do(new StoryMove { Kind = StoryMoveKind.Rest, Id = "moor" });
+            Assert.That(Wears(), Is.EqualTo("scotsGarrison"));
+        }
+
+        [Test]
+        public void ThePeopleOfTheNightAreWhereTheHourHasThem()
+        {
+            StoryRun run = Night(out StoryStage stage);
+            Advance(run, 1);
+            string Area(string id) { Fighter f = stage.Man(id); return stage.Place.AreaAt(f.X[P.Pelvis * 3], f.X[P.Pelvis * 3 + 2], f.X[P.Pelvis * 3 + 1] - 0.3); }
+            Assert.That(Area("captain"), Is.EqualTo("moor"));
+            Assert.That(IntentFns.Hostile(stage.Man("captain"), stage.World.Fighters[0]), Is.False);
+            Assert.That(stage.Man("drowned").State, Is.EqualTo("out"));
+            Assert.That(run.Facts.Dead, Is.Empty, "nobody has killed him tonight");
+            Assert.That(stage.WaterLevel, Is.GreaterThan(3));
+            Assert.That(stage.Man("dulse-1").X[P.Pelvis * 3 + 1], Is.GreaterThan(5), "at high water the women are on dry stones");
+            Assert.That(Area("reader"), Is.EqualTo("chapel"), "he rings the bell");
+            At(run, "rest", "moor", 60);
+            Advance(run, 0.1);
+            run.Do(new StoryMove { Kind = StoryMoveKind.Rest, Id = "moor" });
+            Advance(run, 1);
+            Assert.That(stage.Man("dulse-1").X[P.Pelvis * 3 + 1], Is.LessThan(1.6), "at the ebb they cut");
+            Assert.That(stage.WaterLevel, Is.LessThan(0.2));
+            Assert.That(Area("reader"), Is.EqualTo("priest"));
+            Assert.That(stage.Man("dulse-1").State, Is.EqualTo("up"));
+        }
+
+        [Test]
         public void AFallAfterHisDeathDoesNotBringTheStoryBack()
         {
             StoryRun run = Night(out StoryStage stage);

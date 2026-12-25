@@ -51,7 +51,7 @@
     "start_bell": 6,
     "rest_bells": 1,
     "tide_every": 1,
-    "men_most": 56,
+    "men_most": 72,
     "context": [
       "act",
       "take",
@@ -96,7 +96,11 @@
       "at": [
         "strand"
       ],
-      "gates": true
+      "gates": true,
+      "wears": [
+        "scotsGarrison",
+        9
+      ]
     },
     {
       "id": "ring",

@@ -210,7 +210,7 @@ namespace Hacs.Story
             for (int i = 0; i < place.Men.Count; i++)
             {
                 StoryMan man = place.Men[i];
-                minds.Minds.Add(new StoryMind { Id = man.Id, Fighter = i + 1, Kind = man.Kind, Post = man.Post, Facing = man.Facing, Patrol = man.Patrol, Lantern = man.Lantern, Lies = man.Sleeps, State = man.Sleeps ? "sleep" : man.Patrol != null && man.Patrol.Count > 1 ? "patrol" : "post", Since = world.Time });
+                minds.Minds.Add(new StoryMind { Id = man.Id, Fighter = i + 1, Kind = man.Kind, Post = man.Post, Facing = man.Facing, Patrol = man.Patrol, Lantern = man.Lantern, Lies = man.Sleeps, State = man.LiesDead ? "dead" : man.Sleeps ? "sleep" : man.Patrol != null && man.Patrol.Count > 1 ? "patrol" : "post", Since = world.Time });
             }
             minds.Hold(world);
             return minds;
@@ -226,7 +226,10 @@ namespace Hacs.Story
         /// <summary>Whether anyone has the player now.</summary>
         public bool AnyAlert() => Minds.Exists(m => m.State == "alert");
 
-        private static bool AtPeace(StoryMind mind) => mind.Kind == "servant" || mind.State == "post" || mind.State == "patrol" || mind.State == "return" || mind.State == "free";
+        // (of the household, or the leaguer's own: he sees and hears nothing that matters and stands where he is)
+        private static bool Grey(StoryMind mind) => mind.Kind == "servant" || mind.Kind == "camp";
+
+        private static bool AtPeace(StoryMind mind) => Grey(mind) || mind.State == "post" || mind.State == "patrol" || mind.State == "return" || mind.State == "free";
 
         /// <summary>Every man not alert is the minds' to move (`driven`: the fight AI leaves him be); after a load too.</summary>
         public void Hold(World world)
@@ -350,7 +353,7 @@ namespace Hacs.Story
             double lit = signs.Lit ? 1 : LitAt(world, level, x, z, feet + 0.5);
             foreach (StoryMind mind in Minds)
             {
-                if (mind.State == "dead" || mind.State == "free" || mind.Kind == "servant" || mind.Fighter >= world.Fighters.Count) continue;
+                if (mind.State == "dead" || mind.State == "free" || Grey(mind) || mind.Fighter >= world.Fighters.Count) continue;
                 Fighter fighter = world.Fighters[mind.Fighter];
                 if (fighter.State == "out" || fighter.Dormant == true) continue;
                 double dx = x - X(fighter), dz = z - Z(fighter), apart = Math.Sqrt(dx * dx + dz * dz);
@@ -581,7 +584,7 @@ namespace Hacs.Story
                 if (fighter.Dormant == true || world.Time < mind.Next) continue;
                 mind.Next = world.Time + Config.Every;
                 if (mind.Follows) { Follow(world, mind, fighter); continue; }
-                if (mind.Kind == "servant") { Stand(fighter, mind.Facing); continue; }
+                if (Grey(mind)) { Stand(fighter, mind.Facing); continue; }
                 if (mind.Kind == "thing" && facts.Flags.Contains(Config.FreedFlag))
                 {
                     if (mind.State != "free") Set(world, mind, fighter, "free", "freed");
