@@ -40,6 +40,17 @@ namespace Hacs.Viewer.Audio
         public double Gain, Ends;
         public int Sources;
         public SoundParams Params;
+
+        /// <summary>The sound as a tape run at <paramref name="speed"/> gives it (a fight watched again slowly): longer and deeper.</summary>
+        public void RunAt(double speed)
+        {
+            Rate *= speed;
+            Seconds /= speed;
+            Fade /= speed;
+            FadeIn /= speed;
+            FadeAt = When + (FadeAt - When) / speed;
+            Stop = When + (Stop - When) / speed;
+        }
     }
 
     /// <summary>

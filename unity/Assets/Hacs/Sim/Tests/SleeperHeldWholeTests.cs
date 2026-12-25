@@ -113,16 +113,18 @@ namespace Hacs.Sim.Tests
         public void ALimpManFallenOnAnotherIsNotedLyingOnHim()
         {
             string tried = "";
-            for (int variant = 0; variant < 8; variant++)
+            for (int variant = 0; variant < 24; variant++)
             {
-                World world = BodyDumpBench.Started("agincourt", 1, out ControlPlay play, out SimHost sim);
+                World world = BodyDumpBench.Started("agincourt", 1 + variant / 8, out ControlPlay play, out SimHost sim);
                 void Run(double seconds) { double until = world.Time + seconds; while (world.Time < until) SimStep.StepSim(play, world, sim.Command, sim.Orders.Orders, null, sim.Hooks); }
-                Fighter under = world.Fighters.First(f => f.Mount == null && f.Halves == null);
+                // (the man on foot with the most room round him: his mates stand on their line now while no order is given, and one standing in the heap keeps it awake)
+                double From(Fighter a, Fighter b) => Math.Sqrt(Math.Pow(a.X[P.Pelvis * 3] - b.X[P.Pelvis * 3], 2) + Math.Pow(a.X[P.Pelvis * 3 + 2] - b.X[P.Pelvis * 3 + 2], 2));
+                Fighter under = world.Fighters.Where(f => f.Mount == null && f.Halves == null).OrderByDescending(f => world.Fighters.Where(o => o != f).Select(o => From(o, f)).OrderBy(d => d).Skip(1).First()).First();
                 Fighter top = world.Fighters.Where(f => f != under && f.Mount == null).OrderBy(f => Math.Abs(f.X[P.Pelvis * 3] - under.X[P.Pelvis * 3]) + Math.Abs(f.X[P.Pelvis * 3 + 2] - under.X[P.Pelvis * 3 + 2])).First();
                 under.State = FighterStates.Out;
                 Run(3);
                 top.State = FighterStates.Out;
-                double along = 0.2 + 0.1 * variant;
+                double along = 0.2 + 0.1 * (variant % 8);
                 double[] shift = new double[3];
                 for (int axis = 0; axis < 3; axis += 1)
                     shift[axis] = under.X[P.Pelvis * 3 + axis] + (under.X[P.Neck * 3 + axis] - under.X[P.Pelvis * 3 + axis]) * along - top.X[P.Pelvis * 3 + axis];

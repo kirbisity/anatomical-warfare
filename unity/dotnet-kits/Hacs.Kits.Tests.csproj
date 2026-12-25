@@ -19,6 +19,8 @@
   <ItemGroup>
     <Compile Include="Records.cs" />
     <Compile Include="FootOnTheGroundTests.cs" />
+    <Compile Include="..\Assets\Hacs\Viewer\Audio\Core\*.cs" Link="Audio\%(Filename)%(Extension)" />
+    <Compile Include="..\Assets\Hacs\Viewer\Tests\SoundMemoryTests.cs" Link="Tests\SoundMemoryTests.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Armour\Kits\*.cs" Link="Kits\%(Filename)%(Extension)" />
     <Compile Include="..\Assets\Hacs\Viewer\Tests\Kits\*.cs" Link="Tests\%(Filename)%(Extension)" />
     <Compile Include="..\Assets\Hacs\Viewer\Cloth\ClothGarment.cs" Link="Cloth\ClothGarment.cs" />
