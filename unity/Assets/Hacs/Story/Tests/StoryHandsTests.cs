@@ -287,6 +287,27 @@ namespace Hacs.Story.Tests
         }
 
         [Test]
+        public void TheWatchStandsAtEaseUntilItHasNoticedHim()
+        {
+            StoryRun run = Night(out StoryStage stage);
+            Advance(run, 4);
+            foreach (string id in new[] { "gate-1", "great-1", "great-4" })
+            {
+                Fighter he = stage.Man(id);
+                double up = he.Weapon.Dir[1];
+                TestContext.Out.WriteLine(id + " (" + he.Weapon.Kind + ") at ease " + StageCalm.AtEase(he).ToString("0.00") + ", his weapon's rise " + up.ToString("0.00") + ", " + stage.Minds.Of(id).State);
+                Assert.That(StageCalm.AtEase(he), Is.GreaterThan(0.9), id + " stands at ease");
+                // (a pike is too long to stand upright in the hand: it slopes back over his shoulder)
+                if (he.Weapon.Kind == "pike") Assert.That(up > 0.35 && Math.Cos(he.Yaw) * he.Weapon.Dir[0] - Math.Sin(he.Yaw) * he.Weapon.Dir[2] < 0, Is.True, id + " has his pike sloped back");
+                else Assert.That(up, Is.GreaterThan(0.8), id + " has his weapon upright by him, not levelled");
+            }
+            Fighter seen = stage.Man("gate-1");
+            stage.Minds.Rise(stage.World, "gate-1");
+            Advance(run, 1.2);
+            Assert.That(StageCalm.AtEase(seen), Is.LessThan(0.3), "and is on his guard within a second of noticing");
+        }
+
+        [Test]
         public void ADoorThatDoesNotOpenSaysWhyOnceEachTimeHeComesToIt()
         {
             StoryRun run = Night(out StoryStage stage);

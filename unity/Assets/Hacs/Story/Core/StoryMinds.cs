@@ -220,6 +220,8 @@ namespace Hacs.Story
         /// <summary>Whether anyone has the player now.</summary>
         public bool AnyAlert() => Minds.Exists(m => m.State == "alert");
 
+        private static bool AtPeace(StoryMind mind) => mind.Kind == "servant" || mind.State == "post" || mind.State == "patrol" || mind.State == "return" || mind.State == "free";
+
         /// <summary>Every man not alert is the minds' to move (`driven`: the fight AI leaves him be); after a load too.</summary>
         public void Hold(World world)
         {
@@ -229,6 +231,7 @@ namespace Hacs.Story
                 bool alert = Minds[i].State == "alert";
                 fighter.Driven = !alert;
                 fighter.Walking = !alert;
+                if (AtPeace(Minds[i])) StageCalm.Settled(fighter);
             }
         }
 
@@ -552,6 +555,7 @@ namespace Hacs.Story
                 StoryMind mind = Minds[i];
                 Fighter fighter = world.Fighters[mind.Fighter];
                 if (mind.State == "dead") continue;
+                StageCalm.Set(fighter, AtPeace(mind));
                 if (fighter.State == "out") { Set(world, mind, fighter, "dead", "down"); continue; }
                 if (mind.Lies) Rises(world, mind, fighter);
                 if (fighter.Dormant == true || world.Time < mind.Next) continue;
@@ -631,6 +635,9 @@ namespace Hacs.Story
                 }
             }
         }
+
+        /// <summary>That man has the player now, however it came (a proof's way to raise him).</summary>
+        public void Rise(World world, string id) { StoryMind mind = Of(id); Alarm(world, mind, world.Fighters[mind.Fighter], "raised"); }
 
         /// <summary>A sleeper is woken by something at `from` ([x, z]) that is not the player's own step: he gets up and goes to look.</summary>
         public void Rouse(World world, StoryMind mind, double[] from, string why)
@@ -785,7 +792,7 @@ namespace Hacs.Story
         // ---- Save and load -------------------------------------------------------------------------------------------------------------
 
         /// <summary>The minds as one line of JSON (a save's `minds`).</summary>
-        public string ToJson()
+        public string ToJson(World world = null)
         {
             var text = new StringBuilder("[");
             for (int i = 0; i < Minds.Count; i++)
@@ -797,7 +804,9 @@ namespace Hacs.Story
                 text.Append(", \"last\": ").Append(m.Last == null ? "null" : "[" + Num(m.Last[0]) + ", " + Num(m.Last[1]) + "]");
                 text.Append(", \"seen\": ").Append(double.IsNegativeInfinity(m.SeenAt) ? "null" : Num(m.SeenAt));
                 text.Append(", \"hit\": ").Append(double.IsNegativeInfinity(m.HitSeen) ? "null" : Num(m.HitSeen));
-                text.Append(", \"next\": ").Append(Num(m.Next)).Append(", \"follows\": ").Append(m.Follows ? "true" : "false").Append('}');
+                text.Append(", \"next\": ").Append(Num(m.Next)).Append(", \"follows\": ").Append(m.Follows ? "true" : "false");
+                if (world != null) text.Append(", \"ease\": ").Append(Num(StageCalm.AtEase(world.Fighters[m.Fighter])));
+                text.Append('}');
             }
             // The last row is the minds' own: the player's pace as they have it, and where and when they last marked him.
             if (Minds.Count > 0) text.Append(", ");
@@ -834,6 +843,11 @@ namespace Hacs.Story
                 m.Lies = m.Lies && m.State != "dead" && world.Fighters[m.Fighter].State != "up";
             }
             Hold(world);
+            for (int i = 0; i < list.Count; i++)
+            {
+                StoryMind m = list[i].Has("ease") ? Of(list[i]["id"].Text()) : null;
+                if (m != null) StageCalm.Resume(world.Fighters[m.Fighter], list[i]["ease"].Number());
+            }
         }
 
         private static string Num(double value) => DataWrite.NumberText(value);
