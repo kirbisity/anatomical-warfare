@@ -126,7 +126,7 @@ namespace Hacs.Player
         private IEnumerator Ordered(string kind, Action give)
         {
             give();
-            yield return Until(() => CSharpSim.Data.Battle != null && CSharpSim.Data.Battle.Standing == kind, 5, "the order " + kind + " standing");
+            yield return Until(() => CSharpSim.Data.Battle != null && (CSharpSim.Data.Battle.Standing == kind || kind == "advance" && CSharpSim.Data.Battle.Standing == "charge"), 5, "the order " + kind + " standing");   // (an advance with the enemy near is a charge at once)
             yield return new WaitForSecondsRealtime(2.5f);
         }
 
