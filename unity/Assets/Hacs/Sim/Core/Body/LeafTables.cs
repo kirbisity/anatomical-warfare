@@ -1791,12 +1791,16 @@ namespace Hacs.Sim.Body
     {
         public readonly CoveredStuffTableMail Mail;
 
-        public CoveredStuffTable(CoveredStuffTableMail aMail)
+        /// <summary>Unity's own: thick hide (a buff coat, a leather arm guard), named by a piece's paint, `stuff: "leather"`.</summary>
+        public readonly CoveredStuffTableMail Leather;
+
+        public CoveredStuffTable(CoveredStuffTableMail aMail, CoveredStuffTableMail aLeather)
         {
             Mail = aMail;
+            Leather = aLeather;
         }
 
-        public override string[] Keys() => new[] { "mail" };
+        public override string[] Keys() => new[] { "mail", "leather" };
 
         public override double? Num(string key) => null;
 
@@ -1815,6 +1819,7 @@ namespace Hacs.Sim.Body
             switch (key)
             {
                 case "mail": return Mail;
+                case "leather": return Leather;
                 default: return null;
             }
         }
@@ -1930,7 +1935,7 @@ namespace Hacs.Sim.Body
 
         /// <summary>ARMOUR_COVER of the module as written (it is not in the data export).</summary>
         public static ArmourCoverTable ArmourCoverSource() =>
-            new ArmourCoverTable(aHandFrom: 0.85, aFootFrom: 0.94, aThighOverShank: 1.0, aArmour: new string[] { "steel", "mail", "kozane", "lamellae", "scales", "studded", "armor", "pad", "splint" });
+            new ArmourCoverTable(aHandFrom: 0.85, aFootFrom: 0.94, aThighOverShank: 1.0, aArmour: new string[] { "steel", "mail", "kozane", "lamellae", "scales", "studded", "armor", "pad", "splint", "leather" });
 
         /// <summary>EDGE_TURNS of the module as written (it is not in the data export).</summary>
         public static EdgeTurnsTable EdgeTurnsSource() =>
@@ -1938,7 +1943,8 @@ namespace Hacs.Sim.Body
 
         /// <summary>COVERED_STUFF of the module as written (it is not in the data export).</summary>
         public static CoveredStuffTable CoveredStuffSource() =>
-            new CoveredStuffTable(aMail: new CoveredStuffTableMail(aBlunt: 0.3, aCut: 0.85, aPierce: 0.65));
+            // (Leather's: a blow and an edge by estimate; a point's 24 J is 4 mm of ArmourProof's 6 J a mm, and the piece's own thickness where armourbuild.json tells it.)
+            new CoveredStuffTable(aMail: new CoveredStuffTableMail(aBlunt: 0.3, aCut: 0.85, aPierce: 0.65), aLeather: new CoveredStuffTableMail(aBlunt: 0.12, aCut: 0.45, aPierce: 0.106));
 
         /// <summary>REFERENCE_PROFILES of physiology.js as written.</summary>
         public static ReferenceProfile[] ReferenceProfilesSource() => new ReferenceProfile[]

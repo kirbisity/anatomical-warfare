@@ -14156,7 +14156,7 @@
         "protection": {
           "blunt": 0.2,
           "cut": 0.55,
-          "pierce": 0.25,
+          "pierce": 0.106,
           "bullet": {
             "head": 0,
             "torso": 0.05,
@@ -14181,9 +14181,10 @@
               "worn": true
             },
             "Thigh": {
-              "blunt": 0.12,
-              "cut": 0.35,
-              "pierce": 0.15
+              "blunt": 0.08,
+              "cut": 0.15,
+              "pierce": 0.04,
+              "worn": true
             },
             "Shank": {
               "blunt": 0.03,
