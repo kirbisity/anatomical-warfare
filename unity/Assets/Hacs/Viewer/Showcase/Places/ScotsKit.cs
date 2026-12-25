@@ -9,8 +9,8 @@ namespace Hacs.Viewer.Showcase.Places
     /// </summary>
     public sealed class ScotsStyle
     {
-        public string Rock = "cliff", Turf = "turf", Rubble = "dun-rubble", Dressed = "dun-dressed", Brick = "dun-brick", Flags = "dun-flags", Slate = "dun-slate",
-            Timber = "darkwood", Earth = "earth", Dark = "dark", Lit = "shoji", Ember = "dun-ember", Iron = "gunmetal", Charred = "charred", Bone = "dun-bone", Kale = "turf";
+        public string Rock = "dun-rock", Turf = "dun-turf", Rubble = "dun-wall", Dressed = "dun-dressed", Brick = "dun-brick", Flags = "dun-flags", Slate = "dun-slate",
+            Timber = "darkwood", Earth = "dun-soil", Trodden = "dun-path", Dark = "dark", Lit = "shoji", Ember = "dun-ember", Iron = "gunmetal", Charred = "charred", Bone = "dun-bone", Kale = "turf";   // (the kale is the one green thing: the kit's own lawn green)
 
         /// <summary>The surface of a stone's name; a name it does not know is rubble (a wall is never left undrawn).</summary>
         public string Of(string stone)
@@ -288,7 +288,7 @@ namespace Hacs.Viewer.Showcase.Places
                 case "forge": Forge(l, st, x, z, y0, p.Lit > 0); break;
                 case "well": Well(l, st, x, z, y0, p.House); break;
                 case "ladder": Ladder(l, st, p.Points); break;
-                case "path": Path(l, st.Of(p.Stone ?? "earth"), p.Points, p.Width, floor); break;
+                case "path": Path(l, p.Stone == null || p.Stone == "earth" ? st.Trodden : st.Of(p.Stone), p.Points, p.Width, floor); break;
                 case "cannon": Gun(l, st, x, z, y0, p.Facing); break;
                 case "kale": KaleYard(l, st, x - hx, x + hx, z - hz, z + hz, y0); break;
                 case "bones": Bones(l, st, x - hx, x + hx, z - hz, z + hz, y0); break;

@@ -34,7 +34,7 @@ namespace Hacs.Viewer.Showcase.Places.Tests
                 foreach (P3 p in part.Value.Positions)
                     Assert.That(double.IsFinite(p.X) && double.IsFinite(p.Y) && double.IsFinite(p.Z) && Math.Abs(p.X) < 400 && Math.Abs(p.Z) < 400 && p.Y > -17 && p.Y < 80, part.Key + " at " + p.X + ", " + p.Y + ", " + p.Z);
             Assert.That(mesh.Vertices, Is.InRange(20000, 150000));
-            foreach (string surface in new[] { "cliff", "turf", "dun-rubble", "dun-dressed", "dun-brick", "dun-flags", "dun-slate", "darkwood", "earth" })
+            foreach (string surface in new[] { "dun-rock", "dun-turf", "dun-wall", "dun-dressed", "dun-brick", "dun-flags", "dun-slate", "darkwood", "dun-soil" })
                 Assert.That(mesh.Parts.ContainsKey(surface) && mesh.Parts[surface].Indices.Count > 0, surface + " is laid");
             Dump(mesh);
         }
@@ -61,7 +61,7 @@ namespace Hacs.Viewer.Showcase.Places.Tests
                     // (the coastal fort's ledges give their undercut sides a normal turned down for the light, and a flat lump's rim is smoothed past
                     // its faces: a few of those lie against their winding. A mirrored part would have every triangle against)
                     int all = q.Indices.Count / 3;
-                    Assert.That(against, Is.LessThanOrEqualTo(part.Key == "cliff" ? all / 10 : all / 50), part.Key + ": " + against + " of " + all + " triangles wound against their own normals");
+                    Assert.That(against, Is.LessThanOrEqualTo(part.Key == "dun-rock" ? all / 10 : all / 50), part.Key + ": " + against + " of " + all + " triangles wound against their own normals");
                 }
             }
         }

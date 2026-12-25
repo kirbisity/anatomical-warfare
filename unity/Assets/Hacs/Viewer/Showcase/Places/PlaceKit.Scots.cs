@@ -13,13 +13,28 @@ namespace Hacs.Viewer.Showcase.Places
             Surface Stone(string map, float r, float g, float b, float tile, float age) =>
                 new Surface(map, new Color(r, g, b), tile, 1f, 1.2f) { Shaded = true, Age = age * 0.4f, AgeTint = new Color(0.72f, 0.69f, 0.62f, 1f), MossTint = new Color(0.6f, 0.66f, 0.4f, 1f), DampFrom = 0.32f, DampGain = 2.4f, AgeBroad = 0.25f };
             // dressed red sandstone: corners, margins, copes, steps (paler and redder than the rubble, so a quoin is read at dusk)
-            Surfaces["dun-dressed"] = Stone("large_sandstone_blocks_01", 0.95f, 0.7f, 0.58f, 1.6f, 0.5f);
+            // (editor, by day: 0.95 0.7 0.58 drew every quoin orange, and the coast's "dun-rubble" (a rock scan) drew the walls as red earth with no stone in them)
+            Surfaces["dun-dressed"] = Stone("large_sandstone_blocks_01", 0.98f, 0.86f, 0.84f, 2.4f, 0.4f);
+            // the walls: coursed rubble of the rock's own stone, grey-brown with a little of its red
+            // (editor: the scans are warm and the day's grade warms them more, so the tint leans blue to land on grey-brown. The ashlar scan laid
+            // small (large_sandstone_blocks_01 at 1.5 m) repeated as a dark blot every course and went near black; this one reads as coursed stone from
+            // a pace to 30 m. Still open: from 40 m the Keep's shadowed faces show level bands some 4.5 m apart, whatever the scan or its size)
+            Surfaces["dun-wall"] = new Surface("sandstone_blocks_05", new Color(0.5f, 0.5f, 0.55f), 3.2f, 1f, 1.4f) { Shaded = true, Age = 0.3f, AgeTint = new Color(0.72f, 0.69f, 0.62f, 1f), MossTint = new Color(0.6f, 0.66f, 0.4f, 1f), AgeBroad = 0.3f };
+            // the living rock, conglomerate: red-brown to grey, never the cracked red earth of "cliff"
+            // (no ageing on it: the crag hands its own light and dark down as the vertex shade, which the ageing reads as damp and blackens)
+            Surfaces["dun-rock"] = new Surface("Rock030", new Color(0.6f, 0.52f, 0.48f), 4.5f, 1f, 1.5f) { Shaded = true };
+            // March turf on a sea rock: olive and yellowed, not a lawn
+            Surfaces["dun-turf"] = new Surface("Grass004", new Color(0.46f, 0.39f, 0.27f), 3f, 1f, 1f) { Shaded = true };
+            // dug or trodden-bare soil, peat
+            Surfaces["dun-soil"] = new Surface("Ground054", new Color(0.44f, 0.36f, 0.29f), 3f, 0.8f, 1.2f) { Shaded = true };
             // floors and treads: the same stone trodden grey
             Surfaces["dun-flags"] = Stone("large_sandstone_blocks_01", 0.62f, 0.56f, 0.52f, 2.2f, 0.7f);
             // stone slates: thick, grey-brown, lichened
             Surfaces["dun-slate"] = Stone("sandstone_blocks_05", 0.42f, 0.42f, 0.44f, 1.4f, 0.9f);
             // brick new that winter, its lime still white: another colour and another bond than any wall round it
-            Surfaces["dun-brick"] = new Surface("medieval_red_brick", new Color(1.05f, 0.74f, 0.6f), 1.2f, 1f, 1.3f) { Shaded = true };
+            Surfaces["dun-brick"] = new Surface("medieval_red_brick", new Color(0.7f, 0.56f, 0.5f), 1.2f, 1f, 1.3f) { Shaded = true, Age = 0.4f, AgeTint = new Color(0.7f, 0.68f, 0.64f, 1f) };   // (editor: 1.05 0.74 0.6 was a fresh red poster in the dark stair; still the one red thing there)
+            // a trodden way: wet earth paler than the turf beside it (the kit's "earth" is a black strip at night)
+            Surfaces["dun-path"] = new Surface("Ground054", new Color(0.62f, 0.54f, 0.44f), 2.5f, 0.6f, 1.2f) { Shaded = true };
             Surfaces["dun-bone"] = new Surface("painted_plaster_wall", new Color(0.8f, 0.76f, 0.64f), 1f, 0.8f, 0.4f);
             // embers: a banked fire's dull red, a fifth of a lamp's glow
             Surfaces["dun-ember"] = new Surface(null, new Color(1f, 0.16f, 0.03f), 1f, 1f, 0f) { Glow = 0.3f };
