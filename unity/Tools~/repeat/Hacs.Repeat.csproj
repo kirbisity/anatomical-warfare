@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Hacs.Repeat: state kept from one battle into the next, shown offline (README.md beside it). The game's own way in: LiveHostData kept for
+       the process, a LiveHost a visit, a start packet a bout, ticks as the player's worker sends them. The core is the Hacs.Sim library project
+       (netstandard2.1, as Unity compiles it); SimFiles.cs (the tests' finder of Assets/Hacs/Sim) is linked. -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>Hacs.Repeat</AssemblyName>
+    <RootNamespace>Hacs.Repeat</RootNamespace>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <LangVersion>9.0</LangVersion>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+    <InvariantGlobalization>false</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="Program.cs" />
+    <Compile Include="Plan.cs" />
+    <Compile Include="Runs.cs" />
+    <Compile Include="..\..\Assets\Hacs\Sim\Tests\SimFiles.cs" Link="Linked\SimFiles.cs" />
+    <ProjectReference Include="..\..\dotnet-sim\core\Hacs.Sim.csproj" />
+  </ItemGroup>
+
+</Project>
