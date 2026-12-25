@@ -125,7 +125,7 @@ namespace Hacs.Viewer
 
         /// <summary>Where the camera stands (BattleViewer.DrawFrame): what is drawn close to it only.</summary>
         public static Vector3 Eye;
-        private InstanceBatch _hold;
+        private InstanceBatch _hold, _basket;
         private Sheaths _sheaths;
 
         /// <summary>The grip and the arm's loop behind a man's shield, on the arm whose hand is at it.</summary>
@@ -169,7 +169,7 @@ namespace Hacs.Viewer
             {
                 if (loose[n].Shield > 0) { AddLying(loose[n]); continue; }
                 for (int k = 0; k < weapons.Count; k++)
-                    if (weapons[k].Kind == loose[n].Kind) { AddWeapon(k, loose[n].Arms, 0); break; }
+                    if (weapons[k].Kind == loose[n].Kind) { AddWeapon(k, loose[n].Arms, 0, false); break; }
             }
             AddArrows(source);
         }
@@ -247,10 +247,15 @@ namespace Hacs.Viewer
             }
         }
 
-        private void AddWeapon(int kind, float[] arms, int i)
+        private void AddWeapon(int kind, float[] arms, int i, bool held = true)
         {
             if (!HasWeaponMesh(kind)) return;
-            if (WeaponPlacement.Weapon(arms, i * 9, out Matrix4x4 matrix)) Batch(_weaponMesh[kind]).Add(matrix, _weaponTint[kind]);
+            if (!WeaponPlacement.Weapon(arms, i * 9, out Matrix4x4 matrix)) return;
+            Batch(_weaponMesh[kind]).Add(matrix, _weaponTint[kind]);
+            // (a Scots soldier's sword has its basket: BasketHilt)
+            if (!held || _source.Weapons[kind].Kind != BasketHilt.Sword || i >= _source.FighterCount || !BasketHilt.Wears(_source.Fighter(i).Dress)) return;
+            if (_basket == null) { _basket = new InstanceBatch(BasketHilt.Make(), _material, _shadows); _used.Add(_basket); }
+            _basket.Add(matrix, new Color32(255, 255, 255, 255));
         }
 
         /// <summary>Whether this renderer draws a weapon of the bound source (its mesh exists): FigureRenderer leaves its rod out then.</summary>

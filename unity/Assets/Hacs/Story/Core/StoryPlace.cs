@@ -62,6 +62,9 @@ namespace Hacs.Story
         public string Id;
         public string Area;
         public string Preset;
+        /// <summary>His own clothes (an outfit's kind and design) and weapon (a style) over the preset's; null: the preset's.</summary>
+        public string Outfit, Style;
+        public int Design;
         public string Kind = "guard";
         public double[] Post;
         public double Facing;
@@ -121,6 +124,8 @@ namespace Hacs.Story
                     DataNode m = root["men"][i];
                     var man = new StoryMan { Id = m["id"].Text(), Area = m.Has("area") ? m["area"].Text() : null, Preset = m["preset"].Text(), Post = Numbers(m["post"]), Facing = m.Has("facing") ? m["facing"].Number() : 0 };
                     if (m.Has("kind")) man.Kind = m["kind"].Text();
+                    if (m.Has("outfit")) { man.Outfit = m["outfit"][0].Text(); man.Design = (int)m["outfit"][1].Number(); }
+                    if (m.Has("style")) man.Style = m["style"].Text();
                     if (m.Has("patrol"))
                     {
                         man.Patrol = new List<double[]>();
@@ -252,7 +257,7 @@ namespace Hacs.Story
             for (int i = 0; i < Men.Count; i++)
             {
                 StoryMan man = Men[i];
-                var spawn = new LevelSpawnDef { Id = man.Id, Preset = man.Preset, Role = man.Kind == "servant" ? "civilian" : "enemy", Post = man.Post, Facing = man.Facing };
+                var spawn = new LevelSpawnDef { Id = man.Id, Preset = man.Outfit != null || man.Style != null ? StoryCast.Own + man.Id : man.Preset, Role = man.Kind == "servant" ? "civilian" : "enemy", Post = man.Post, Facing = man.Facing };
                 if (man.Patrol != null) spawn.Patrol = man.Patrol;
                 section.Spawns.Add(spawn);
             }

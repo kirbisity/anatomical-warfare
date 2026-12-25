@@ -66,6 +66,7 @@ level["settings"] = collections.OrderedDict([
     ("death_returns_to", "last_fire"),  # or "start"
     ("rest_moves", ["bell", "tide"]),   # what sitting at a fire moves on
     ("player", "forgerTobin"),          # Ewan's body: the cast's plain man with a short sword, until the kit of 1651 is made
+    ("player_outfit", ["scotsFolk", 0]),  # Ewan Mill the fisher, in the clothes of 1652 (tables/outfits.json)
     ("rain", True),                      # the first night is wet: the world's own rule (a matchlock fails most pulls, as in a battle in rain)
     ("place", "dunnottar"),             # the place the viewer dresses round the story's own ground
     ("start_say", "say.begin"),         # the one line of the opening scene

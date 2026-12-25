@@ -135,6 +135,16 @@ place["men"] = [
     O(id="gunner-3", area="benholm", preset="dunnottarMatchlock", post=[32.2, floors[2], 9.5], facing=W),
     O(id="pend-1", area="pends", preset="dunnottarSoldier", post=[80, 36, -3], facing=W), O(id="pend-2", area="pends", preset="dunnottarSoldier", post=[83, 36, 2], facing=W),
     O(id="pend-3", area="pends", preset="dunnottarGuard", post=[78, 36, 2.5], facing=W), O(id="pend-4", area="pends", preset="dunnottarSoldier", post=[81, 44, 33], facing=W / 2, patrol=[[81, 33], [76, 33]])]
+# The clothes of 1652 (tables/outfits.json: kind, design) and the weapon each carries, over the old cast's bodies: musketeers at the gate,
+# gunners at the loops, pikes in the Pends, the corporals in buff with halberds.
+DRESS = {"gate-corporal": ("scotsBuff", 0, "halberd"), "gate-1": ("scotsGarrison", 0, None), "gate-2": ("scotsGarrison", 1, None),
+         "gate-3": ("scotsGarrison", 2, None), "gate-4": ("scotsGarrison", 3, None), "gunner-1": ("scotsGarrison", 6, None),
+         "gunner-2": ("scotsGarrison", 7, None), "gunner-3": ("scotsGarrison", 8, None), "pend-1": ("scotsPike", 0, "pike"),
+         "pend-2": ("scotsPike", 1, "pike"), "pend-3": ("scotsBuff", 1, "halberd"), "pend-4": ("scotsPike", 2, "pike")}
+for man in place["men"]:
+    kind, design, style = DRESS[man["id"]]
+    man["outfit"] = [kind, design]
+    if style: man["style"] = style
 # What the places tests read: each way between two areas as points to walk ([x, z]), the flights, the loops and what they must and must not see.
 place["proof"] = O(
     walks=[O(link="moor-fiddle", points=[[-150, 3], [-112, 0], [-26, 0], [-10, 0]]),

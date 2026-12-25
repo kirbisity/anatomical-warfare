@@ -60,11 +60,11 @@ namespace Hacs.Viewer
             for (int i = 0; i < looks; i++) { string key = Str(raw, ref at); _radius[key] = BitConverter.ToDouble(raw, at); at += 8; }
             int empties = BitConverter.ToUInt16(raw, at); at += 2;
             for (int i = 0; i < empties; i++) _empty.Add(Str(raw, ref at));
-            int pieces = file.Pieces.Length;
-            TintRole = new byte[pieces];
-            Role = new byte[pieces][];
-            A = new short[pieces][];
-            W = new short[pieces][];
+            int pieces = file.Pieces.Length, made = MadeHeads.Kinds.Length;
+            TintRole = new byte[pieces + made];
+            Role = new byte[pieces + made][];
+            A = new short[pieces + made][];
+            W = new short[pieces + made][];
             if (lazy)
             {
                 _paintPacked = paint;
@@ -90,6 +90,23 @@ namespace Hacs.Viewer
                 Buffer.BlockCopy(raw, at, A[p], 0, n * 6); at += n * 6;
                 W[p] = new short[n * 3];
                 Buffer.BlockCopy(raw, at, W[p], 0, n * 6); at += n * 6;
+            }
+            // (the head gear made in code, after the bake's: painted wholly in the head's colour, each point its shade of it)
+            byte colour = (byte)Array.IndexOf(Roles, "head.color");
+            foreach (string kind in MadeHeads.Kinds)
+            {
+                HelmetPiece piece = MadeHeads.Piece(kind, out double[] shade);
+                int p = file.Add(piece);
+                TintRole[p] = NoRole;
+                Role[p] = new byte[shade.Length];
+                A[p] = new short[shade.Length * 3];
+                W[p] = new short[shade.Length * 3];
+                for (int v = 0; v < shade.Length; v++)
+                {
+                    Role[p][v] = colour;
+                    W[p][v * 3] = W[p][v * 3 + 1] = W[p][v * 3 + 2] = (short)Math.Round(255 * shade[v]);
+                }
+                _radius[LookPrefix + MadeHeads.Prefix + kind] = MadeHeads.Radius;
             }
         }
 
@@ -205,6 +222,7 @@ namespace Hacs.Viewer
             double design = Math.Max(0, Math.Min(designs.Length - 1, srcDesign));
             OutfitDesign d = JsObj.At(designs, design);
             if (d?.Head == null) return null;
+            if (MadeHeads.Has(d.Head.Kind)) return MadeHeads.Prefix + d.Head.Kind;
             string key = srcKind + "." + design.ToString(CultureInfo.InvariantCulture);
             return BakedAs.TryGetValue(key, out string baked) ? baked : key;
         }
@@ -215,7 +233,10 @@ namespace Hacs.Viewer
         /// </summary>
         private static readonly Dictionary<string, string> BakedAs = new Dictionary<string, string> { ["knight.8"] = "knight.4", ["knight.9"] = "knight.4", ["knight.10"] = "knight.1",
             // (12-23, the owner's rule: the frontier horse wears the elite's spire helm; its own bakes are the old steppe helmet, and its fourth design has none)
-            ["mingIronLamellar.0"] = "mingElite.0", ["mingIronLamellar.1"] = "mingElite.0", ["mingIronLamellar.2"] = "mingElite.0", ["mingIronLamellar.3"] = "mingElite.0" };
+            ["mingIronLamellar.0"] = "mingElite.0", ["mingIronLamellar.1"] = "mingElite.0", ["mingIronLamellar.2"] = "mingElite.0", ["mingIronLamellar.3"] = "mingElite.0",
+            // (kit 1652: the pikeman's pot, the morion and the cabasset as the Spaniard's and the Dutch pikeman's)
+            ["scotsGarrison.4"] = "conquistadorPlate.0", ["scotsBuff.1"] = "conquistadorPlate.2", ["scotsPike.0"] = "conquistadorPlate.3", ["scotsPike.1"] = "conquistadorPlate.3",
+            ["scotsPike.2"] = "conquistadorPlate.0", ["scotsHarness.0"] = "conquistadorPlate.3" };
 
         /// <summary>
         /// The man's colour for each role (0xRRGGBB; -1: his dress has none there, and the baked albedo stands): his helm as dressFor makes it (the look's head,
