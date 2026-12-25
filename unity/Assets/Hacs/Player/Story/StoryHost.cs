@@ -145,7 +145,7 @@ namespace Hacs.Player
         };
 
         // The first night: the blue hour's finish under a closed, raining sky: the dome a quarter of it, the land's fill up a little so the turf and the rock keep their shapes.
-        private static readonly PlaceWeatherLook Night = StoryNight();
+        public static readonly PlaceWeatherLook Night = StoryNight();
 
         private static PlaceWeatherLook StoryNight()
         {
@@ -206,6 +206,8 @@ namespace Hacs.Player
         private static void Loaded(Scene scene, LoadSceneMode mode)
         {
             if (scene.name != LiveLaunch.LiveScene || Playing == null || GameSession.Current.Phase != GamePhase.Loading) return;
+            // (in the editor a ground from a play before outlives it, being kept from the scene's save: two grounds drew over each other, the older one's stones and lights on top)
+            foreach (StoryGround old in UnityEngine.Object.FindObjectsByType<StoryGround>(FindObjectsInactive.Include, FindObjectsSortMode.None)) UnityEngine.Object.DestroyImmediate(old.gameObject);
             var stood = new GameObject("Anatomical Warfare story") { hideFlags = HideFlags.DontSave };
             stood.AddComponent<StoryGround>().Story = Playing;
             stood.AddComponent<StoryScreen>().Story = Playing;
