@@ -74,7 +74,8 @@ namespace Hacs.Sim.Tests
             Assert.That(a.FactionArmies["swiss"], Is.EqualTo(new[] { "france1503.swiss" }));
             foreach (KeyValuePair<string, List<string>> faction in a.FactionArmies) // js-for-of
                 for (int i = 0; i < faction.Value.Count; i++) Assert.That(a.EntryRanks(faction.Value[i]).Count, Is.GreaterThan(0), faction.Key + ": " + faction.Value[i]);
-            Assert.That(a.Generals["ming"].General.Card, Is.EqualTo("ironManBlade"));
+            // (Unity, 12-25: an officer in the elite's set; the iron men are Koxinga's, 1659 to 1662, and led every Ming army.)
+            Assert.That((a.Generals["ming"].General.Army, a.Generals["ming"].General.Rank, a.Generals["ming"].General.Style), Is.EqualTo(("ming", "elite", "guandao")));
             Assert.That(a.Generals["ming"].Retainer.Card, Is.EqualTo("mingGuandao"));
             Assert.That(a.Generals["japanese"].General.Card, Is.EqualTo("nanban"));
             Assert.That(a.Generals["japanese"].Alt.Card, Is.EqualTo("odachi"));
@@ -403,7 +404,7 @@ namespace Hacs.Sim.Tests
             var named = new OrderedMap<string, string[]>
             {
                 ["england"] = new[] { "plate@england" }, ["france"] = new[] { "plate@france" }, ["empire"] = new[] { "plate@empire" }, ["genoa"] = new[] { "plate@genoa" },
-                ["orders"] = new[] { "plate@orders" }, ["japanese"] = new[] { "nanban", "odachi" }, ["ming"] = new[] { "ironManBlade" }, ["jurchen"] = new[] { "bayara" },
+                ["orders"] = new[] { "plate@orders" }, ["japanese"] = new[] { "nanban", "odachi" }, ["ming"] = new[] { "ming.elite.guandao" }, ["jurchen"] = new[] { "bayara" },
             };
             var keys = new List<string>(K.Armies.NamedGenerals);
             Js.StableSort(keys, string.CompareOrdinal);
@@ -421,7 +422,7 @@ namespace Hacs.Sim.Tests
                     {
                         RolledArmy army = Roll(entry.Key, men: 6, seed: seed, era: era);
                         Assert.That(army.Era, Is.EqualTo(era));
-                        Assert.That(Array.IndexOf(entry.Value, army.Cast[0].RosterKey) >= 0, entry.Key + " " + era + ": " + army.Cast[0].RosterKey);
+                        Assert.That(Array.IndexOf(entry.Value, army.Cast[0].RosterKey ?? army.Cast[0].RankUnit) >= 0, entry.Key + " " + era + ": " + army.Cast[0].RosterKey);
                         Assert.That(Man(K.Armies.RetainerOf(entry.Key, army.Cast[0])), Is.EqualTo(Man(K.Armies.RetainerOf(entry.Key))), entry.Key + " " + era + ": his named retainers");
                     }
                 }
