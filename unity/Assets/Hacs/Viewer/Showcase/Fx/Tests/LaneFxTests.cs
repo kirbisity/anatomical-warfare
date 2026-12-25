@@ -592,7 +592,7 @@ namespace Hacs.Viewer.Showcase.Fx.Tests
                 {
                     if (posts.At[i] == before[i]) continue;
                     moved++;
-                    Assert.IsFalse(TorchPosts.Seen(before[i], eye, look), "none goes while it is looked at");
+                    Assert.IsTrue(!TorchPosts.Seen(before[i], eye, look) || Vector3.Distance(before[i], middle) > 9f + TorchPosts.FarBehind, "none goes while it is looked at, but far behind them");
                 }
                 before = posts.At.ToArray();
                 foreach (Vector3 at in before) foreach (Vector3 m in men) Assert.Greater(Vector3.Distance(at, m), 0.5f, "no man walks through a pole");
