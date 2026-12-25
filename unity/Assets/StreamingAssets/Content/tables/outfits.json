@@ -14490,7 +14490,6 @@
         "breastplate": 0.85,
         "sidearm": "armingSword",
         "spare": "dagger",
-        "pistol": "wheellockPistol",
         "extraMass": 0.29,
         "protection": {
           "blunt": 0.65,
