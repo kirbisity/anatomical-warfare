@@ -35,8 +35,9 @@
     "player_age": 30,
     "player_look": {
       "skinColor": "#85593f",
-      "hairColor": "#2c1d13",
-      "facialHair": "beard",
+      "faceColor": "#85593f",
+      "hairColor": "#33241a",
+      "facialHair": "shortBeard",
       "eyeColor": "grey"
     },
     "rain": true,
