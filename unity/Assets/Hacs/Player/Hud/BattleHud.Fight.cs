@@ -113,6 +113,7 @@ namespace Hacs.Player
             if (foe >= 0 && FoeShown != null && !FoeShown(foe)) foe = -1;
             bool seen = foe >= 0 && foe < bout.Status.Men.Length && panel.width > 0 && TouchAim.Figure(cam, drawn, foe, new Vector2(panel.width, panel.height), _figure);
             var sim = watch.Sim as CSharpSim;
+            Refused(r);
             Asked(sim?.LastAsk, seen, now);
             Coming(sim, foe, now);
             DrawFoe(bout, foe, seen, now, bout.FighterCount == 2);
@@ -196,6 +197,21 @@ namespace Hacs.Player
             HudKit.Set(_toastHow, "");
             _toast.style.borderLeftColor = colour;
             _toastUntil = now + ToastFor;
+        }
+
+        private int _refusedSeen;
+
+        /// <summary>An order of his that is not done: which, and why, in the place his blows are named (it was dropped without a word).</summary>
+        private void Refused(BattleReading r)
+        {
+            if (r == null || r.RefusedNumber == _refusedSeen) return;
+            bool told = r.RefusedNumber > _refusedSeen && r.Refused != null;
+            _refusedSeen = r.RefusedNumber;
+            if (!told || _toast == null) return;
+            HudKit.Set(_toastBlow, W(r.Refused));
+            HudKit.Set(_toastHow, "");
+            _toast.style.borderLeftColor = HudKit.Gold;
+            _toastUntil = Time.unscaledTime + 2 * ToastFor;
         }
 
         /// <summary>The foe's blow as it begins, at the man played: its name, and what answers it.</summary>

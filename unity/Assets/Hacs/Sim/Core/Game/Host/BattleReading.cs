@@ -85,6 +85,9 @@ namespace Hacs.Game.Host
         public ArmReading[] Arms = System.Array.Empty<ArmReading>();
         /// <summary>Why a man of a side that takes orders may give none: a key of the ui strings (fight.byDoctrine, fight.generalFallen, fight.onlyGeneral); null: he may, or his side takes none.</summary>
         public string Barred;
+        /// <summary>The last order of his that was not done: why (a key of the ui strings, "order.refused." and the reason) and its number, rising (0: none yet).</summary>
+        public string Refused;
+        public int RefusedNumber;
         /// <summary>The serial of the order over the arm he addresses (0: none), and whether it is the last charge.</summary>
         public double OrderSerial;
         public bool FinalMade;
@@ -218,6 +221,7 @@ namespace Hacs.Game.Host
                 if (CommandFns.OrdersBarred(ai, world, me))
                     reading.Barred = !string.IsNullOrEmpty(DoctrineFns.SideDoctrine(ai, world, corner)) ? "fight.byDoctrine"
                         : AiFns.CommanderOf(world, corner) == null ? "fight.generalFallen" : "fight.onlyGeneral";
+                if (world.Refused != null && world.Refused.By == me.Id) { reading.Refused = "order.refused." + world.Refused.Why; reading.RefusedNumber = world.Refused.Number; }
                 reading.HoldingFire = CommandFns.HoldingFire(world, corner);
                 reading.FinalMade = FinalChargeFns.FinalChargeMade(world, corner);
                 reading.CanCommand = CommandFns.CanCommand(ai, world, me);
