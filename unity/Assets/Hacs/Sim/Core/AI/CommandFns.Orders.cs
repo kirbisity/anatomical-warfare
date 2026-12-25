@@ -242,7 +242,9 @@ namespace Hacs.Sim.AI
             double[] place = PlaceFor(d, world, command, fighter);
             if (place == null) return null;
             double away = CommandApart(place, CommandAt(fighter));
-            if (WithinReach(d, fighter, opponent, EngageOf(command) ?? spec.Engage) && away < (LeashOf(command) ?? spec.Leash))
+            // (Unity's own: from his place, once he has come to it. A man still on the way stopped a leash short of it for an enemy he could not reach.)
+            bool come = HasCome(fighter, command, away, LeashOf(command) ?? spec.Leash, spec.Arrive);
+            if (come && WithinReach(d, fighter, opponent, EngageOf(command) ?? spec.Engage))
             {
                 // (Unity's own: falling back, his feet go back with the line from the first step, not only once it has left him behind by a leash: it gained no ground.)
                 if (command.Kind == "fallback" && opponent.Mount == null && !AiFns.ShootsAt(world.Tables, fighter) && !BarsWay(world, fighter, opponent, place)) fighter.WayTo = place;

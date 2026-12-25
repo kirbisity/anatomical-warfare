@@ -19,6 +19,9 @@ namespace Hacs.Sim.Engine
         /// </summary>
         internal double[] WayTo;
 
+        /// <summary>The serial of the order whose place he has come to and not left since (CommandFns.HasCome); NaN: none.</summary>
+        internal double CameUnder = double.NaN;
+
         /// <summary>
         /// How far he stands at ease, 0 (his guard's stance) to 1: a man on his feet with nothing to do and no foe near (IntentFns.EaseRest); and how far off the nearest foe is as
         /// his guard has it (m: from where that man will be by the time a guard is up; 0: he is not to let it down), noted by IntentFns.RunCarry each step.
