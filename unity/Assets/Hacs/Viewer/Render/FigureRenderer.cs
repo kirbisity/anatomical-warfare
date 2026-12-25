@@ -256,12 +256,13 @@ namespace Hacs.Viewer
             _limbs.Add(Matrix4x4.TRS(a, Quaternion.FromToRotation(Vector3.up, d / length), new Vector3(radius, length, radius)), colour);
         }
 
-        /// <summary>A hand far off: a closed fist's bulk on the end of the forearm, longer than deep and narrower than either; a ball there read as a drumstick.</summary>
+        /// <summary>A hand far off: a closed fist's bulk on the end of the forearm, longer than deep and narrower than either; a ball there read as a drumstick. It reaches
+        /// back into the wrist: the sleeve's forearm ends a palm's length before the hand's point, and a fist about that point alone floated 5 cm before a bare wrist.</summary>
         private static Matrix4x4 Fist(Vector3 elbow, Vector3 hand, float radius)
         {
             Vector3 way = hand - elbow;
             Quaternion turn = way.sqrMagnitude > 1e-6f ? Quaternion.LookRotation(way, Mathf.Abs(way.normalized.y) > 0.95f ? Vector3.forward : Vector3.up) : Quaternion.identity;
-            return Matrix4x4.TRS(hand + turn * new Vector3(0f, 0f, 0.45f * radius), turn, new Vector3(0.58f * radius, 0.86f * radius, 1.05f * radius));
+            return Matrix4x4.TRS(hand + turn * new Vector3(0f, 0f, -0.2f * radius), turn, new Vector3(0.58f * radius, 0.86f * radius, 1.7f * radius));
         }
 
         private void Ball(Vector3 centre, float radius, Color32 colour) =>
