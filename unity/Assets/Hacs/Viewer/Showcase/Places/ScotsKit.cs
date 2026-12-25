@@ -1133,7 +1133,9 @@ namespace Hacs.Viewer.Showcase.Places
             TownMesh m = l.M;
             int nx = Math.Max(1, (int)Math.Ceiling((x1 - x0) / 2)), nz = Math.Max(1, (int)Math.Ceiling((z1 - z0) / 2));
             double High(double x, double z) => y + 0.012 + MoorHeave(x0, x1, z0, z1, keep, clear, x, z);
-            double Tone(double x, double z) => 0.84 + 0.16 * PlaceRelief.Noise(x * 0.045, z * 0.045, 77);
+            // (the mottling fades out toward the way over six metres: where the skin stops beside the way the floor shows, and a darker skin met it in a
+            // straight edge along the cells' border, seen from the fire as a line through the turf)
+            double Tone(double x, double z) => 1 - 0.16 * (1 - PlaceRelief.Noise(x * 0.045, z * 0.045, 77)) * Math.Max(0, Math.Min(1, (Off(keep, x, z) - clear) / 6));
             for (int i = 0; i < nx; i++)
                 for (int j = 0; j < nz; j++)
                 {

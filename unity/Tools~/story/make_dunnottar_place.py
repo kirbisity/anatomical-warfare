@@ -103,6 +103,9 @@ wall("pend-2-west", 76, 79, 5, 29, 20, 47); wall("pend-2-east", 83, 86, 5, 29, 2
 wall("head-north", 74, 88, 37, 37.6, 30, 47); wall("head-west", 73.4, 74, 29, 37.6, 30, 47); wall("head-south-w", 74, 79, 28.4, 29, 30, 47)
 wall("court-north-w", 28, 30, 5, 5.6, 20, 35); wall("court-east-n", 46, 46.6, 2, 5, 20, 33)
 
+# What stands in the court on a wet night: oak for the palisade stacked against the cleft's south rock, head high, between the brazier under
+# the arch and the keeper's steps. Who comes down from the Lion's Den comes out behind it, in the dark.
+slab("timber-stack", 37.8, 39.4, -4.9, -1.2, 27.9, 26)
 place = O(version=1, kind="story-place", id="dunnottar", slice=1, sea=1.0, start=O(at=[-146, 48, 0], facing=0))
 def box(x0, x1, z0, z1, y0=None, y1=None):
     b = O(at=[(x0 + x1) / 2, (z0 + z1) / 2], size=[x1 - x0, z1 - z0])
@@ -119,11 +122,12 @@ place["areas"] = O([
 # turf on the hill; walls are rubble, steps and floors flags, the road earth by the kit's own rule.
 for g in G:
     if g["id"] == "hill": g["stone"] = "turf"
+    elif g["id"] == "timber-stack": g["stone"] = "timber"
     elif g["id"] == "stair-cheek-south": g["stone"] = "rubble"   # (a retaining wall beside the stair: as rock it was a fin two metres thick, a box)
-    elif g["kind"] == "slab" and g.get("bottom", 0) <= 0.01 and g["size"][0] >= 8 and g["size"][1] >= 8: g["stone"] = "crag" if g["id"] in ("fiddle", "court", "cleft-south-rock", "shelf", "ledge", "den", "benholm-base") else "rock"   # (the foot's living rock: one crag surface over these, no boxes: ScotsKit.CragMass; a room's rock floor stays a floor)
+    elif g["kind"] == "slab" and g.get("bottom", 0) <= 0.01 and g["size"][0] >= 8 and g["size"][1] >= 8: g["stone"] = "crag" if g["id"] in ("fiddle", "cleft-south-rock", "shelf", "ledge", "den", "benholm-base") else "flags" if g["id"] == "court" else "rock"   # (the foot's living rock: one crag surface over these, no boxes: ScotsKit.CragMass; a room's rock floor stays a floor)
 place["ground"] = G
 place["doors"] = [O(link="fiddle-gate", at=[29, 0], size=[1.2, 2.6], bottom=26, top=29.4)]
-place["spots"] = [O(kind="rest", id="moor", at=[-152, 0]), O(kind="act", id="windlass", at=[84, -3]), O(kind="open", id="fiddle-gate", area="fiddle", at=[27.2, 0])]
+place["spots"] = [O(kind="rest", id="moor", at=[-152, 0]), O(kind="act", id="windlass", at=[84.6, 3.6], loud=12, rings=[29, 0, 14]), O(kind="open", id="fiddle-gate", area="fiddle", at=[27.2, 0])]
 # What is only seen (no ground of the simulation's, nobody walks it in this slice): the palace range on the rock's top, a dark mass, and the
 # King's Chamber's one lit window in its west gable, which a man on the Black Hill looks straight at. The screen draws them; the sim never reads them.
 place["seen"] = O(blocks=[O(id="palace", at=[198.5, 27.5], size=[45, 45], bottom=40, top=56)],
@@ -136,26 +140,34 @@ place["noise"] = [O(name="wet turf", at=[-117.5, 0], size=[187, 82], loud=0.8),
                   O(name="gravel and loose stone", at=[-67, 0], size=[86, 12], loud=1.4),
                   O(name="gravel", at=[3, 0], size=[54, 12], y=[17, 24], loud=1.3),
                   O(name="boards", at=[34.7, 9.5], size=[9.4, 9], y=[28.5, 36], loud=1.3),
-                  O(name="soft straw", at=[34.7, 9.5], size=[9.4, 9], y=[25, 28.5], loud=0.5)]
+                  O(name="soft straw", at=[34.7, 9.5], size=[9.4, 9], y=[25, 28.5], loud=0.5),
+                  O(name="wet cobbles", at=[37.2, 0], size=[17.6, 10], y=[25, 28], loud=1.3)]
 place["covered"] = [O(at=[34.7, 9.5], size=[9.4, 9], y=[25, 36]), O(at=[81, 0], size=[10, 10], y=[35, 40])]
-place["lights"] = [O(at=[-152, 0], reach=10, lit=0.7), O(at=[24, 0], reach=16, lit=0.8), O(at=[36, 0], reach=10, lit=0.9), O(at=[80, 0], reach=8, lit=0.7), O(at=[60, 0], reach=6, lit=0.6)]
+# The lights: the fire on the hill; the lantern outside the Gate; a brazier under the Gate's arch and one in the guardroom's corner, each with
+# two men at it; a torch half-way up the first pend. The court and the pends have no light of their own (the level's 0.1 and 0.05): what is
+# not near a flame is dark, and the corporals' lanterns go where they go (a man's "lantern": reach, lit).
+place["lights"] = [O(at=[-152, 0], reach=10, lit=0.7), O(at=[24, 0], reach=16, lit=0.8), O(at=[31, 2.6], reach=6, lit=0.85, y=26, show="brazier"),
+                   O(at=[76.9, -4.1], reach=4, lit=0.8, y=36, show="brazier"), O(at=[60, 0], reach=6, lit=0.6)]
 W = math.pi
 place["men"] = [
-    O(id="gate-corporal", area="gate", preset="dunnottarGuard", post=[38, 26, 0], facing=W),
-    O(id="gate-1", area="gate", preset="dunnottarMatchlock", post=[33, 26, -3], facing=W), O(id="gate-2", area="gate", preset="dunnottarMatchlock", post=[33, 26, 3], facing=W),
-    O(id="gate-3", area="gate", preset="dunnottarMatchlock", post=[42, 26, -3.5], facing=W), O(id="gate-4", area="gate", preset="dunnottarMatchlock", post=[44, 26, 1], facing=W),
+    # The Gate, three men on a wet March night: the corporal walks his round with the lantern (out to the pend's stair, along Benholm's wall, to
+    # the Gate and back); two keep to the arch's shelter by the brazier, facing the Gate and the warmth, half blind beyond it (minds.glare).
+    O(id="gate-corporal", area="gate", preset="dunnottarGuard", post=[35, 26, -1], facing=W, lantern=[7, 0.8], patrol=[[35, -1], [44.5, 0], [44.5, 3.6], [36.6, 3.8], [31, -3]]),
+    O(id="gate-1", area="gate", preset="dunnottarMatchlock", post=[32.7, 26, 2.0], facing=W), O(id="gate-2", area="gate", preset="dunnottarMatchlock", post=[32.4, 26, 4.0], facing=W),
     O(id="gunner-1", area="benholm", preset="dunnottarMatchlock", post=[32.2, floors[0], 9.5], facing=W), O(id="gunner-2", area="benholm", preset="dunnottarMatchlock", post=[32.2, floors[1], 9.5], facing=W),
     O(id="gunner-3", area="benholm", preset="dunnottarMatchlock", post=[32.2, floors[2], 9.5], facing=W),
-    O(id="pend-1", area="pends", preset="dunnottarSoldier", post=[80, 36, -3], facing=W), O(id="pend-2", area="pends", preset="dunnottarSoldier", post=[83, 36, 2], facing=W),
-    O(id="pend-3", area="pends", preset="dunnottarGuard", post=[78, 36, 2.5], facing=W), O(id="pend-4", area="pends", preset="dunnottarSoldier", post=[81, 44, 33], facing=W / 2, patrol=[[81, 33], [76, 33]])]
+    # The guardroom: two at the brazier in the corner behind the stair's cheek, their backs to the room; the corporal's round goes up the second
+    # pend and down again with the lantern. The windlass stands in the far corner, in the dark while he is up the stair.
+    O(id="pend-1", area="pends", preset="dunnottarSoldier", post=[78.8, 36, -4.1], facing=W), O(id="pend-2", area="pends", preset="dunnottarSoldier", post=[77.0, 36, -2.3], facing=-W / 2),
+    O(id="pend-3", area="pends", preset="dunnottarGuard", post=[81, 36, 0], facing=W / 2, lantern=[7, 0.8], patrol=[[81, 0], [81, 6], [81, 28], [81, 6]]), O(id="pend-4", area="pends", preset="dunnottarSoldier", post=[81, 44, 33], facing=W / 2, patrol=[[81, 33], [76, 33]])]
 # The clothes of 1652 (tables/outfits.json: kind, design) and the weapon each carries, over the old cast's bodies: musketeers at the gate,
 # gunners at the loops, pikes in the Pends, the corporals in buff with halberds.
 DRESS = {"gate-corporal": ("scotsBuff", 0, "halberd"), "gate-1": ("scotsGarrison", 0, None), "gate-2": ("scotsGarrison", 1, None),
-         "gate-3": ("scotsGarrison", 2, None), "gate-4": ("scotsGarrison", 3, None), "gunner-1": ("scotsGarrison", 6, None),
+         "gunner-1": ("scotsGarrison", 6, None),
          "gunner-2": ("scotsGarrison", 7, None), "gunner-3": ("scotsGarrison", 8, None), "pend-1": ("scotsPike", 0, "pike"),
          "pend-2": ("scotsPike", 1, "pike"), "pend-3": ("scotsBuff", 1, "halberd"), "pend-4": ("scotsPike", 2, "pike")}
 # Their names, shown once the player has a man in sight: plain men of the Mearns and the Earl Marischal's regiment, all invented.
-NAMES = {"gate-corporal": "Corporal Rait", "gate-1": "Sandy Burnett", "gate-2": "Tam Carnegie", "gate-3": "Davie Strachan", "gate-4": "Rob Falconer",
+NAMES = {"gate-corporal": "Corporal Rait", "gate-1": "Sandy Burnett", "gate-2": "Tam Carnegie", 
          "gunner-1": "Hew Arbuthnott", "gunner-2": "Jock Durie", "gunner-3": "Pate Wishart", "pend-1": "Andro Lindsay", "pend-2": "Wat Middleton",
          "pend-3": "Corporal Ogilvy", "pend-4": "Gib Stratoun"}
 for man in place["men"]:
