@@ -846,7 +846,7 @@ namespace Hacs.Sim.Physics
                 vx += nx * into * share;
                 vz += nz * into * share;
                 // What he wanted into it goes along it instead, where he has a way to choose.
-                double way = WayAlong(walls, wall, t, fighter, wanted, world);
+                double way = WayAlong(walls, wall, t, nx, nz, fighter, wanted, world);
                 if (way == 0) continue;
                 fighter.AlongWall = new AlongWall { Wall = wall, Way = way };
                 // (Nor back the other way along it: what his step had that way is given up as he nears it.)
@@ -870,7 +870,7 @@ namespace Hacs.Sim.Physics
         /// (The source turns him to the nearer end of the straight stretch: where two stretches met at a bend the one sent him on and the other back, and he stood in the bend for good; and at a
         /// wood's edge beside his way he was turned back from it.)
         /// </summary>
-        private static double WayAlong(List<Wall> walls, Wall wall, double t, Fighter fighter, double[] wanted, World world)
+        private static double WayAlong(List<Wall> walls, Wall wall, double t, double nx, double nz, Fighter fighter, double[] wanted, World world)
         {
             double? kept = fighter.AlongWall != null && SameRun(fighter.AlongWall.Wall, wall) ? fighter.AlongWall.Way : (double?)null;
             double length = wall.Run?.Length ?? wall.Length, from = wall.Run != null ? wall.RunFrom + t : t;
@@ -891,8 +891,11 @@ namespace Hacs.Sim.Physics
                 }
             }
             if (goes && !closed && Between(walls, wall, fighter.Root, new[] { fighter.Root[0] + gx, fighter.Root[1] + gz })) return kept ?? nearer;
+            // (What of his step goes past the point of the wall before him: along its face, or round its end.)
+            if (Math.Abs(wx * nz - wz * nx) > Slides * speed) return 0;
+            // At its very end and straight at it: outward, till he is past it.
+            if (!closed && (from <= 0 || from >= length)) return nearer;
             double along = wx * wall.U[0] + wz * wall.U[1];
-            if ((!closed && (from <= 0 || from >= length)) || Math.Abs(along) > Slides * speed) return 0;
             if (goes)
             {
                 along = gx * wall.U[0] + gz * wall.U[1];

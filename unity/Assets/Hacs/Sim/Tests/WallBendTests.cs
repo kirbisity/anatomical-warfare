@@ -73,6 +73,15 @@ namespace Hacs.Sim.Tests
         }
 
         [Test]
+        public void StraightBehindAShortWallHeGoesRoundItFromWhereverHeStands()
+        {
+            World world = With(Edge(new[] { -3.0, 0 }, new[] { 3.0, 0 }));
+            for (int start = -8; start <= 8; start++)
+                foreach (double goal in new[] { -2.0, 0, 2 })
+                    Assert.That(Walks(world, new[] { start / 2.0, 2 }, new[] { goal, -3.0 }, 0, 15), Is.LessThan(15), "from x " + start / 2.0 + " to x " + goal);
+        }
+
+        [Test]
         public void AWallWithAGapIsTwoWalls()
         {
             Works works = Edge(new[] { -10.0, 0 }, new[] { 0.0, 0 }, new[] { 10.0, 0 });
