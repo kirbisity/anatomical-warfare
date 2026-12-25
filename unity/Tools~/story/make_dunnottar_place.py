@@ -120,7 +120,7 @@ place["areas"] = O([
 for g in G:
     if g["id"] == "hill": g["stone"] = "turf"
     elif g["id"] == "stair-cheek-south": g["stone"] = "rubble"   # (a retaining wall beside the stair: as rock it was a fin two metres thick, a box)
-    elif g["kind"] == "slab" and g.get("bottom", 0) <= 0.01 and g["size"][0] >= 8 and g["size"][1] >= 8: g["stone"] = "rock"
+    elif g["kind"] == "slab" and g.get("bottom", 0) <= 0.01 and g["size"][0] >= 8 and g["size"][1] >= 8: g["stone"] = "crag" if g["id"] in ("fiddle", "court", "cleft-south-rock", "shelf", "ledge", "den", "benholm-base") else "rock"   # (the foot's living rock: one crag surface over these, no boxes: ScotsKit.CragMass; a room's rock floor stays a floor)
 place["ground"] = G
 place["doors"] = [O(link="fiddle-gate", at=[29, 0], size=[1.2, 2.6], bottom=26, top=29.4)]
 place["spots"] = [O(kind="rest", id="moor", at=[-152, 0]), O(kind="act", id="windlass", at=[84, -3]), O(kind="open", id="fiddle-gate", area="fiddle", at=[27.2, 0])]

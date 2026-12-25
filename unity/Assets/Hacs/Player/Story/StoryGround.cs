@@ -90,6 +90,8 @@ namespace Hacs.Player
             _kit.Begin("story lights");
             for (int i = 0; i < _place.Lights.Count; i++) Lamp(_place.Lights[i], i);
             _kit.Build(transform);
+            // (the night's low cloud: a plain unlit layer over the place)
+            if (PlaceHours.Hour == "night") ScotsSky.Stand(transform);
             Debug.Log("[story] " + Story + ": ground drawn, " + _place.Ground.Count + " solids, " + _kit.Triangles + " triangles, " + _place.Lights.Count + " lights");
         }
 
