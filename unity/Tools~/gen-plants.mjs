@@ -12,6 +12,7 @@ import { CHECK, writeGeneratedFile } from './genfile.mjs';
 import { load, root } from './golden/run.mjs';
 
 const { ENV, ENV_TREES, PLACE_ENV } = await load('src/env/config.js');
+await import('./unity-places.mjs');   // (what Unity's places have otherwise than the web's)
 const { ENV_LIE } = await load('src/env/lie.js');
 const { ENV_PRESS } = await load('src/env/press.js');
 
