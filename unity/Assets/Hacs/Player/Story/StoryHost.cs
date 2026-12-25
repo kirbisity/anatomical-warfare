@@ -152,7 +152,7 @@ namespace Hacs.Player
             PlaceWeatherLook night = PlaceWeatherLook.BlueHour.Copy();
             night.Dome = 0.3f;
             night.NightSky = 0.8f;
-            night.FillGain = 0.6f;
+            night.FillGain = 1.4f;
             night.Haze = 0.01f;
             night.NightFog = 0x0b0e12; night.NightHorizon = 0x1e262f; night.NightZenith = 0x070a0e; night.NightHazeLight = 1f;
             return night;
@@ -208,7 +208,7 @@ namespace Hacs.Player
         {
             if (scene.name != LiveLaunch.LiveScene || Playing == null || GameSession.Current.Phase != GamePhase.Loading) return;
             // (in the editor a ground from a play before outlives it, being kept from the scene's save: two grounds drew over each other, the older one's stones and lights on top)
-            foreach (StoryGround old in UnityEngine.Object.FindObjectsByType<StoryGround>(FindObjectsInactive.Include, FindObjectsSortMode.None)) UnityEngine.Object.DestroyImmediate(old.gameObject);
+            foreach (StoryGround old in Resources.FindObjectsOfTypeAll<StoryGround>()) if (old != null && old.gameObject.scene.IsValid()) UnityEngine.Object.DestroyImmediate(old.gameObject);
             var stood = new GameObject("Anatomical Warfare story") { hideFlags = HideFlags.DontSave };
             stood.AddComponent<StoryGround>().Story = Playing;
             stood.AddComponent<StoryScreen>().Story = Playing;
