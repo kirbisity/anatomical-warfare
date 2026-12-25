@@ -10,9 +10,11 @@ namespace Hacs.Prefs
     {
         public const string Basics = "basics", BattleLesson = "battle", Arms = "arms";
 
-        /// <summary>The battle a newcomer is offered (its key in scenarios.json) and the side he takes there (0 red, 1 blue): Qi Jiguang's own.</summary>
-        public const string FirstBattle = "qiJiguang";
-        public const int FirstBattleSide = 1;
+        /// <summary>
+        /// The battles a newcomer is offered (their keys in scenarios.json), each on its blue side: Qi Jiguang's, which his army carries even with a general who stands still
+        /// (6 of 6 seeds, under a minute); then Cerignola with Gonzalo's Spaniards behind their ditch, who win about three of five in some four minutes (21 of 35 fights, 12-25).
+        /// </summary>
+        public const string FirstBattle = "qiJiguang", HarderBattle = "cerignola";
 
         private readonly IPrefsStore _store;
 
@@ -27,7 +29,7 @@ namespace Hacs.Prefs
             if (_store.HasKey(PrefKeys.Lessons)) return;
             _store.SetString(PrefKeys.Lessons, _store.GetInt(PrefKeys.TutorialDone) == 1 ? Arms : "");
             string hints = _store.GetString(PrefKeys.HintsLearnt) ?? "";
-            if (_store.HasKey(PrefKeys.BattleBranch) || hints.IndexOf("wheel", StringComparison.Ordinal) >= 0) Fought = true;
+            if (_store.HasKey(PrefKeys.BattleBranch) || hints.IndexOf("wheel", StringComparison.Ordinal) >= 0) _store.SetInt(PrefKeys.FoughtBattle, Enough);
         }
 
         public bool Done(string lesson) =>
@@ -41,8 +43,20 @@ namespace Hacs.Prefs
             _store.SetString(PrefKeys.Lessons, kept.Length > 0 ? kept + "|" + lesson : lesson);
         }
 
+        // (from this many on he is no newcomer to battles, whichever they were)
+        private const int Enough = 3;
+
+        /// <summary>How many battles he has fought to their end, counted no further than it matters.</summary>
+        public int Battles => _store.GetInt(PrefKeys.FoughtBattle);
+
         /// <summary>He has fought a battle to its end.</summary>
-        public bool Fought { get => _store.GetInt(PrefKeys.FoughtBattle) == 1; set => _store.SetInt(PrefKeys.FoughtBattle, value ? 1 : 0); }
+        public bool Fought => Battles > 0;
+
+        /// <summary>A battle fought to its end (<paramref name="key"/>: a battle card's; null: one of his own making).</summary>
+        public void Fight(string key) => _store.SetInt(PrefKeys.FoughtBattle, key == HarderBattle ? Enough : Math.Min(Enough, Battles + 1));
+
+        /// <summary>The battle offered him now: a good first one, after it a harder one until he has fought that or two others; null: none.</summary>
+        public string Offered => Battles == 0 ? FirstBattle : Battles < Enough ? HarderBattle : null;
 
         /// <summary>The lesson the tutorial's card opens on: the first of the three not done; with all done the battle's, the one worth another turn.</summary>
         public string Next => !Done(Basics) ? Basics : !Done(BattleLesson) && !Fought ? BattleLesson : !Done(Arms) ? Arms : BattleLesson;

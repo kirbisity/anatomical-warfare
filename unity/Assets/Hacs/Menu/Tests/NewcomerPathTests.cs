@@ -27,7 +27,11 @@ namespace Hacs.Menu.Tests
             Assert.That(path.Next, Is.EqualTo(NewcomerPath.BattleLesson));
             path.Finish(NewcomerPath.BattleLesson);
             Assert.That(path.Fought, Is.False);
-            path.Fought = true;
+            Assert.That(path.Offered, Is.EqualTo(NewcomerPath.FirstBattle));
+            path.Fight(NewcomerPath.FirstBattle);
+            Assert.That(path.Offered, Is.EqualTo(NewcomerPath.HarderBattle));
+            path.Fight(NewcomerPath.HarderBattle);
+            Assert.That(path.Offered, Is.Null, "both fought: he finds his own way");
             Assert.That(path.Next, Is.EqualTo(NewcomerPath.Arms));
             path.Finish(NewcomerPath.Arms);
             path.Finish(NewcomerPath.Arms);
@@ -48,6 +52,8 @@ namespace Hacs.Menu.Tests
             store.SetInt(PrefKeys.FoughtBattle, 0);
             path.Migrate();
             Assert.That(path.Fought, Is.False);
+            for (int i = 0; i < 3; i++) path.Fight(null);
+            Assert.That(path.Offered, Is.Null, "three battles of his own choosing: the offer goes");
         }
 
         [Test]

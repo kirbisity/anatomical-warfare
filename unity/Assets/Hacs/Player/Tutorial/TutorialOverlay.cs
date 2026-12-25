@@ -320,7 +320,7 @@ namespace Hacs.Player.Tutorial
         {
             string after = After(_lesson);
             if (LiveGameFlow.Running != null && after != null)
-                LiveGameFlow.Running.Replace(after == NewcomerPath.FirstBattle ? MenuRouter.FirstBattle(LiveLaunch.Catalog, LiveLaunch.Words) : GameRequest.Tutorial(after));
+                LiveGameFlow.Running.Replace(after == NewcomerPath.FirstBattle ? MenuRouter.OfferedBattle(after, LiveLaunch.Catalog, LiveLaunch.Words) : GameRequest.Tutorial(after));
             else BackToMenu();
         }
 

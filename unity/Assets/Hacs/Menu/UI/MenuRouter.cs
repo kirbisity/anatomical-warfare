@@ -385,7 +385,7 @@ namespace Hacs.Menu.UI
             // menu.js levels(): the war kept last opens at once (`openBranch`), else the wars are listed
             _branch ??= new BranchMemory(() => PlayerPrefs.HasKey(BranchMemory.StorageKey) ? PlayerPrefs.GetString(BranchMemory.StorageKey) : null,
                 key => { if (key == null) PlayerPrefs.DeleteKey(BranchMemory.StorageKey); else PlayerPrefs.SetString(BranchMemory.StorageKey, key); });
-            var levels = new LevelsScreen(levelsLayout, _strings, _catalog, _emblems, emblemSheet, _images, next, path.Done(NewcomerPath.Basics), path.Fought ? null : NewcomerPath.FirstBattle);
+            var levels = new LevelsScreen(levelsLayout, _strings, _catalog, _emblems, emblemSheet, _images, next, path.Done(NewcomerPath.Basics), path.Offered);
             levels.TutorialPartChanged += part => _tutorialPart = part;
             levels.Back += Back;
             // (lane B4c) the custom battle: the battle kept last (its file, custombattle.js readCustomBattle's storage), else the first visit's; its
@@ -507,7 +507,7 @@ namespace Hacs.Menu.UI
             foreach (War each in _catalog.Wars()) if (each.Key == key) war = each;
             if (war == null) return;
             _branch.Keep(key);
-            var screen = new WarScreen(warLayout, _strings, _catalog, war, _images, Newcomer.Fought ? null : NewcomerPath.FirstBattle);
+            var screen = new WarScreen(warLayout, _strings, _catalog, war, _images, Newcomer.Offered);
             screen.Back += () => { _branch.Keep(null); Back(); };
             screen.BattleChosen += battle => OpenBattle(screen, battle);
             screen.SetupChosen += battle => OpenBattleSetup(battle);
@@ -592,8 +592,8 @@ namespace Hacs.Menu.UI
             armies.style.flexWrap = Wrap.Wrap;
             armies.style.justifyContent = Justify.Center;
             _overlay.Add(armies);
-            // (the first battle is offered on its good side)
-            _firstSide = request.Mode == GameModeKeys.Battle && request.Key == NewcomerPath.FirstBattle && !Newcomer.Fought ? SideChoice.Blue : SideChoice.Red;
+            // (a battle offered to a newcomer is offered on its good side)
+            _firstSide = request.Mode == GameModeKeys.Battle && request.Key == Newcomer.Offered ? SideChoice.Blue : SideChoice.Red;
             foreach (SideChoice choice in SidePick.Choices)
             {
                 SideChoice picked = choice;
@@ -627,11 +627,11 @@ namespace Hacs.Menu.UI
 
         private SideChoice _firstSide;
 
-        /// <summary>The battle a newcomer is offered, on its good side, with its card's words.</summary>
-        public static GameRequest FirstBattle(MenuCatalog catalog, Strings strings)
+        /// <summary>A battle offered to a newcomer, on its good side, with its card's words.</summary>
+        public static GameRequest OfferedBattle(string key, MenuCatalog catalog, Strings strings)
         {
-            GameRequest request = GameRequest.Battle(NewcomerPath.FirstBattle);
-            if (catalog != null && strings != null && catalog.Battles.TryGetValue(NewcomerPath.FirstBattle, out Battle battle))
+            GameRequest request = GameRequest.Battle(key);
+            if (catalog != null && strings != null && catalog.Battles.TryGetValue(key, out Battle battle))
             {
                 request.Title = strings.Name(battle.Title);
                 LoadInfo.ForBattle(request, battle, strings);

@@ -84,6 +84,20 @@ namespace Hacs.Sim.Tests
             Assert.That(r.HorseOf(-1).There, Is.False);
         }
 
+        [TestCase("france1415", "france")]
+        [TestCase("france1525", "france")]
+        [TestCase("imperial1525", "empire")]
+        [TestCase("lords", "england")]
+        [TestCase("raiders", "japanese")]
+        [TestCase("crusaders1187", "orders")]
+        [TestCase("tlaxcala", null)]
+        public void AnArmysFaction_IsItsOwn_NotItsMensCards(string army, string faction)
+        {
+            string found = BattleTally.FactionOfArmy(HostData.Value.Game.Factions, army);
+            Assert.That(found, Is.EqualTo(faction));
+            if (faction != null) Assert.That(HostData.Value.Game.Factions.PolityKey(faction), Is.EqualTo(faction), "a faction there is");
+        }
+
         /// <summary>The battle a newcomer is offered (Prefs' NewcomerPath): his side carries it though he stands and gives no order. By hand: it fights six battles out.</summary>
         [Test, Explicit, Timeout(3600000)]
         public void TheFirstBattle_IsWonThoughItsGeneralDoesNothing()

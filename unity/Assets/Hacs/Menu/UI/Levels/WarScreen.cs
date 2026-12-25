@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Hacs.Prefs;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -130,7 +131,7 @@ namespace Hacs.Menu.UI
             words.Add(name);
             if (battle.Key == _firstBattle)
             {
-                var first = new Label(HudWords.Of(_strings.Lang, "battle.first")) { name = "first-battle", pickingMode = PickingMode.Ignore };
+                var first = new Label(HudWords.Of(_strings.Lang, battle.Key == NewcomerPath.HarderBattle ? "battle.harder" : "battle.first")) { name = "first-battle", pickingMode = PickingMode.Ignore };
                 first.AddToClassList("note");
                 first.style.color = new Color(0.847f, 0.698f, 0.369f);
                 first.style.marginTop = 2;

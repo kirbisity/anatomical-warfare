@@ -13,7 +13,7 @@ namespace Hacs.Player
     public sealed partial class BattleHud
     {
         private VisualElement _pause, _end, _result, _tally;
-        private Button _lesson;
+        private Button _lesson, _harder;
         private Label _endFate, _endTip, _pausedAt, _pauseTitle, _endWhen, _endTitle, _endWhy, _endBest;
         private Button _setup, _justWatch, _pauseConclude, _pauseSkip, _pauseResult;
         private CourseChart _chart;
@@ -89,7 +89,9 @@ namespace Hacs.Player
             HudKit.Press(_battleFoot, "battle-watch", W("hud.watchOn"), () => ResultClosed = true).Pad(PadMarks.Back);
             HudKit.Press(_battleFoot, "battle-menu", W("menu"), Menu);
             _lesson = HudKit.Press(_battleFoot, "battle-lesson", W("nextArms"), () => { if (LiveGameFlow.Running != null) LiveGameFlow.Running.Replace(GameRequest.Tutorial(NewcomerPath.Arms)); });
+            _harder = HudKit.Press(_battleFoot, "battle-harder", W("nextHarder"), () => { if (LiveGameFlow.Running != null) LiveGameFlow.Running.Replace(MenuRouter.OfferedBattle(NewcomerPath.HarderBattle, LiveLaunch.Catalog, LiveLaunch.Words)); });
             HudKit.Show(_lesson, false);
+            HudKit.Show(_harder, false);
             HudKit.Press(_battleFoot, "battle-again", W("hud.fightAgain"), Again, "primary");
             _duelFoot = HudKit.Box(foot, "row");
             HudKit.Press(_duelFoot, "hud-banner-menu", W("menu"), Menu).Pad(PadMarks.Back);
@@ -182,12 +184,14 @@ namespace Hacs.Player
             HudKit.Show(_tally, battle);
             if (battle) DrawBattleEnd(watch, r); else DrawDuelEnd(bout, r);
             Fate(watch, r, battle);
-            // (his first battle fought: the second lesson is offered once, here; after that it is in the menu)
-            string mode = GameSession.Current.Request?.Mode;
+            // (a battle fought: to a newcomer a harder one is offered; that one fought, the second lesson, which the menu has besides)
+            GameRequest asked = GameSession.Current.Request;
             NewcomerPath path = MenuRouter.Newcomer;
-            bool first = battle && watch.Played && (mode == GameModeKeys.Battle || mode == GameModeKeys.Custom) && !path.Fought;
-            if (first) path.Fought = true;
-            HudKit.Show(_lesson, first && !path.Done(NewcomerPath.Arms));
+            bool fought = battle && watch.Played && asked != null && (asked.Mode == GameModeKeys.Battle || asked.Mode == GameModeKeys.Custom);
+            bool newcomer = path.Offered != null;
+            if (fought && newcomer) path.Fight(asked.Mode == GameModeKeys.Battle ? asked.Key : null);
+            HudKit.Show(_harder, fought && path.Offered == NewcomerPath.HarderBattle);
+            HudKit.Show(_lesson, fought && newcomer && path.Offered == null && !path.Done(NewcomerPath.Arms));
         }
 
         /// <summary>To a man who fought: won or lost, in a word; and to one who lost, the one thing that would have helped, while he has not learnt it.</summary>

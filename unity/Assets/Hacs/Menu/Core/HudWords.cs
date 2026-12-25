@@ -539,6 +539,8 @@ namespace Hacs.Menu
             ["lesson.arms.kicker"] = ("Bow, wrestling, armour, deflect", "弓、角力、铠甲、弹反"),
             ["lesson.arms.text"] = ("The rest of the controls, and a knight who fights back.", "其余的操作，最后是一名会还手的骑士。"),
             ["battle.first"] = ("A good first battle", "适合第一次上阵"),
+            ["battle.harder"] = ("Next: a harder one", "下一场：更难的"),
+            ["nextHarder"] = ("Next: a harder one ›", "下一场：更难的 ›"),
         };
 
         /// <summary>The word <paramref name="key"/> in <paramref name="lang"/> (the key itself where there is none).</summary>

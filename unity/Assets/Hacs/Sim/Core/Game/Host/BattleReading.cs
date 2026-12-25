@@ -138,7 +138,22 @@ namespace Hacs.Game.Host
 
         private string _redFaction, _blueFaction;
 
-        /// <summary>main.js battleFactions: a level's own faction for a side (a custom battle's first), else the one most of the side's men are of.</summary>
+        /// <summary>The factions of the armies no faction's periods draw on (factions.json has the rest); an army in neither, a side with no emblem of its own (the Tlaxcalans, the Bretons).</summary>
+        private static readonly Dictionary<string, string> ArmyFactions = new Dictionary<string, string>
+        {
+            ["ayyubids1187"] = "ayyubids", ["crusaders1187"] = "orders", ["malta1565"] = "orders", ["mongols"] = "mongols", ["oirats"] = "mongols", ["ming1449"] = "ming",
+            ["france1525"] = "france", ["imperial1525"] = "empire", ["bemborough1351"] = "england", ["oda"] = "japanese", ["takeda"] = "japanese", ["kira"] = "japanese",
+            ["ako"] = "japanese", ["satsuma"] = "japanese", ["imperial1877"] = "japanese", ["mexica"] = "mexica",
+        };
+
+        /// <summary>The faction an army of the battles' table fights for; null: none is known.</summary>
+        public static string FactionOfArmy(FactionBook book, string army) =>
+            army == null ? null : book.PolityOfArmy(army, null) ?? (ArmyFactions.TryGetValue(army, out string known) ? known : null);
+
+        /// <summary>
+        /// A side's faction: the level's own (a custom battle's first), else its army's, else (no level at all) the one most of its men are of. The men of a battle's army are
+        /// not asked: a man in harness is on England's card, and the French at Agincourt read as English by it.
+        /// </summary>
         public void Factions(World world, LevelPlain level, FactionBook book)
         {
             _redFaction = FactionOf(world, level, book, "red");
@@ -152,6 +167,12 @@ namespace Hacs.Game.Host
                 LevelPlain own = level["factions"][corner];
                 if (own.Kind == LevelPlain.Kinds.Array) foreach (LevelPlain each in own.Items) if (each.Kind == LevelPlain.Kinds.String) return each.Text(); // js-for-of (a read)
                 if (own.Kind == LevelPlain.Kinds.String) return own.Text();
+            }
+            if (level != null && !level["armies"].IsNullish && level["armies"][corner].Kind == LevelPlain.Kinds.Array)
+            {
+                foreach (LevelPlain army in level["armies"][corner].Items) // js-for-of (a read)
+                    if (army.Kind == LevelPlain.Kinds.String && FactionOfArmy(book, army.Text()) is string known) return known;
+                return null;
             }
             var count = new Dictionary<string, int>();
             string best = null;
