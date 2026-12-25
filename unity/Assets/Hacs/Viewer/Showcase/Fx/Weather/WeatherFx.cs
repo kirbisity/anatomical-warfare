@@ -185,6 +185,7 @@ namespace Hacs.Viewer.Showcase.Fx
             Deepen(_far, snow ? plan : default, FarShare, FarSize, FarSizeMost, FarAlpha);
             _wind = plan.Wind;
             _last = float.NaN;
+            _swell = -1f; _slant = 1f;
         }
 
         private static void Configure(ParticleSystem s, WeatherPlan plan, FallKind kind)
@@ -232,6 +233,23 @@ namespace Hacs.Viewer.Showcase.Fx
             if (count == 0) s.Clear(true);
         }
 
+        /// <summary>The rain's least share in a storm's lull, and how many times the wind pushes the fall at its height (the rain slanting in the squalls).</summary>
+        public static float StormRainLeast = 0.25f, StormSlant = 3f;
+        private float _slant = 1f, _swell = -1f;
+
+        /// <summary>(12-25) A storm's strength now, 0..1 (Places.StormCourse.Strength; under 0: no storm, the plan's even fall): the rain thinner in its lulls and
+        /// thick in its squalls, slanting with the wind at its height.</summary>
+        public void Storm(float strength)
+        {
+            float swell = strength < 0f ? -1f : Mathf.Round(Mathf.Clamp01(strength) * 20f) / 20f;
+            if (swell == _swell) return;
+            _swell = swell;
+            _slant = swell < 0f ? 1f : Mathf.Lerp(1f, StormSlant, swell);
+            if (_plan.Fall != FallKind.Rain || _plan.Count <= 0) return;
+            var emission = _rain.emission;
+            emission.rateOverTime = _plan.Count / WeatherRules.Body(FallKind.Rain).life * (swell < 0f ? 1f : Mathf.Lerp(StormRainLeast, 1f, swell));
+        }
+
         /// <summary>The wind on everything falling, now: the plan's, gusting and turning as the cloth's air does (<see cref="WeatherRules.WindAt"/>).</summary>
         private void Blow(Vector3 wind)
         {
@@ -255,7 +273,7 @@ namespace Hacs.Viewer.Showcase.Fx
             _root.transform.position = new Vector3(at.x, camera.transform.position.y - 2f, at.z);
             float dt = float.IsNaN(_last) ? float.PositiveInfinity : seconds - _last;
             ParticleSystem s = _plan.Fall == FallKind.Rain ? _rain : _snow;
-            Blow(WeatherRules.WindAt(_plan, seconds));
+            Blow(WeatherRules.WindAt(_plan, seconds) * _slant);
             // (a seek, or the camera set elsewhere: the flakes fall in the world, and stay where the lens had been, the air before the new one empty)
             float jump = float.IsNaN(_last) ? 0f : (camera.transform.position - _eye).magnitude;
             bool fill = dt < 0f || dt > 0.5f || jump > 3f;

@@ -897,6 +897,10 @@ namespace Hacs.Viewer.Showcase
             {
                 global::Hacs.Viewer.Showcase.Fx.WeatherPlan weather = global::Hacs.Viewer.Showcase.Fx.WeatherFx.PlanFor(Shown);
                 _weather.Set(weather);
+                // (12-25: the one weather's storm: a place under the asked "storm" (the rainstorm) has its course, seeded)
+                _flashOn = false;
+                _storm = StormOn && OpenAir && Shown != null && Places.PlaceLookApplier.Resolve(Shown)?.Data?.WeatherName == "rainstorm"
+                    ? new Places.StormCourse(StormSeed != 0 ? StormSeed : StormSeedOf(Shown), StormLength, StormLeast) : null;
                 // (next17: not where the men are hazed as the page hazes them (PlaceLookResolver.HazedAsThePage): that density is the page's own for the weather's
                 // visibility, the rain's or snow's thickening in it already; times the fall's gain again, Sanyuanli's rain stood at 0.011 against the page's 0.0061 and
                 // its high view was a grey wall where the page's shows the field, the paddies and the village)
@@ -1670,9 +1674,63 @@ namespace Hacs.Viewer.Showcase
             global::Hacs.Viewer.Showcase.Fx.FxCost.Bytes("render: director context");
         }
 
+        // ---- the storm (owner, 12-25: the shared weather system's storm; Places.StormCourse its seeded course)
+
+        /// <summary>The storm on (off: the asked storm is the even rainstorm it was); a seed for it (0: the place's own, <see cref="StormSeedOf"/>; a story sets its own),
+        /// its length (s) and its strength outside its height.</summary>
+        public static bool StormOn = true;
+        public static int StormSeed = 0;
+        public static double StormLength = 300, StormLeast = 0.5;
+        /// <summary>A full flash's light in the key light's units, the height it strikes from (degrees), its colour. TO TUNE LIVE: first values, not seen.</summary>
+        public static float FlashGain = 6f, FlashHeight = 38f, FlashRed = 0.82f, FlashGreen = 0.88f, FlashBlue = 1f;
+        private Places.StormCourse _storm;
+        private bool _flashOn;
+        private float _flashIntensity;
+        private Quaternion _flashTurn;
+        private Color _flashColour;
+        /// <summary>The storm over the shown place now, or null (a story's rules read its Light and Loud at the fight's time).</summary>
+        public Places.StormCourse Storm => _storm;
+        /// <summary>A place's own storm seed: the same storm each time there.</summary>
+        public static int StormSeedOf(string place)
+        {
+            int h = 17;
+            foreach (char c in place ?? "") h = unchecked(h * 31 + c);
+            return (h & 0x7fffffff) | 1;
+        }
+
+        /// <summary>
+        /// The lightning at the fight's time: for a flash's second the key light (the storm's sun is behind its deck) strikes from the flash's side at its
+        /// strength, in a cold white, so the men and the land are lit from one side with the key light's own shadows; then it is put back as it was. One light:
+        /// URP draws shadows for one directional light only.
+        /// </summary>
+        private void Lightning(double seconds)
+        {
+            if (sun == null || !_begun) return;
+            double light = 0, bearing = 0, sky = 0;
+            bool flash = _storm != null && _storm.Flash(seconds, out light, out bearing, out sky) && light * FlashGain > _sunIntensity;
+            if (flash)
+            {
+                if (!_flashOn) { _flashTurn = sun.transform.rotation; _flashColour = sun.color; _flashOn = true; }
+                _flashIntensity = (float)light * FlashGain;
+                float rise = FlashHeight * Mathf.Deg2Rad;
+                // (the strike's bearing is from +x toward the JS's +z, Unity's -z: the light comes from it)
+                var from = new Vector3(Mathf.Cos((float)bearing) * Mathf.Cos(rise), Mathf.Sin(rise), -Mathf.Sin((float)bearing) * Mathf.Cos(rise));
+                sun.transform.rotation = Quaternion.LookRotation(-from);
+                sun.color = new Color(FlashRed, FlashGreen, FlashBlue, 1f);
+                sun.intensity = _flashIntensity;
+            }
+            else if (_flashOn)
+            {
+                _flashOn = false;
+                sun.transform.rotation = _flashTurn;
+                sun.color = _flashColour;
+                sun.intensity = _sunIntensity;
+            }
+        }
+
         private void BeginRendering(ScriptableRenderContext context, System.Collections.Generic.List<Camera> cameras)
         {
-            if (sun != null && _begun) sun.intensity = _sunIntensity;
+            if (sun != null && _begun) sun.intensity = _flashOn ? _flashIntensity : _sunIntensity;
             // (F3: the steel the official look's, polished: the armour and helmets read it)
             if (_begun) Shader.SetGlobalFloat(Hacs.Viewer.Env.EnvGlobals.HacsLook, Profile.Polished ? 1f : _hacsLookBefore);
         }
@@ -2034,7 +2092,9 @@ namespace Hacs.Viewer.Showcase
             PlaceAll(v);
             // (once the frame's own camera is placed, the chase's, a shot's or a held one: before it the lens is still the viewer's default, and the snow fell round that one,
             // its near flakes a patch of fine dots half a field off)
+            _weather?.Storm(_storm != null ? (float)_storm.Strength(v.Playback.Time) : -1f);
             _weather?.Update(v.Playback.Time, v.ViewCamera);
+            Lightning(v.Playback.Time);
             _lens = v.ViewCamera.transform.position;
             _lensWay = v.ViewCamera.transform.forward;
         }
