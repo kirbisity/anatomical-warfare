@@ -221,7 +221,7 @@ namespace Hacs.Menu.UI
                 }
                 _weatherBox.Add(row);
                 // (12-25: what the weather does to the fight, in one line: the simulation's rain is wet matches)
-                if (_pick.Weather == Hacs.Content.CustomBattles.RainKey) _weatherBox.Add(SetupKit.Text(_strings.T("weather.rainNote"), 12f, false, new Color(0.85f, 0.7f, 0.37f)));
+                if (_pick.Raining) _weatherBox.Add(SetupKit.Text(_strings.T("weather.rainNote"), 12f, false, new Color(0.85f, 0.7f, 0.37f)));
                 line.Add(_weatherBox);
                 row.schedule.Execute(() => CornerPicker.Reveal(row));
             }
