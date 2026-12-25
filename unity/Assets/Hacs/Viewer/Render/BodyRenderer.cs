@@ -564,7 +564,8 @@ namespace Hacs.Viewer
             // (the wind every armour's cloth takes: clothwind.js's shared uniforms, its way's z mirrored)
             Shader.SetGlobalFloat(WindTimeId, (float)ClothWind.Time);
             Shader.SetGlobalFloat(WindStrengthId, (float)ClothWind.Strength);
-            Shader.SetGlobalVector(WindWayId, new Vector4((float)ClothWind.WayX, (float)-ClothWind.WayZ, 0f, 0f));
+            if (!Hacs.Sim.SimSpace.True) Shader.SetGlobalFloat("_HacsOldHands", 1f);
+            Shader.SetGlobalVector(WindWayId, new Vector4((float)ClothWind.WayX, -(float)ClothWind.WayZ, 0f, 0f));
             GeometryUtility.CalculateFrustumPlanes(camera, _planes);
             double scale = CrowdLod.ScreenScale(camera.pixelHeight, camera.fieldOfView);
             Vector3 eye = camera.transform.position;
@@ -647,7 +648,7 @@ namespace Hacs.Viewer
         {
             float[] particles = frame.Particles;
             int at = i * FrameBuffer.ParticleFloats;
-            for (int p = 0; p < P.Count; p++) _points[p] = new D3(particles[at + p * 3], particles[at + p * 3 + 1], -particles[at + p * 3 + 2]);
+            for (int p = 0; p < P.Count; p++) _points[p] = new D3(particles[at + p * 3], particles[at + p * 3 + 1], Hacs.Sim.SimSpace.Z(particles[at + p * 3 + 2]));
             // (a man whom the sim keeps only as a pose may have his head stand off from his neck: drawn on it)
             D3 crown = D3.Sub(_points[P.Head], _points[P.Neck]);
             double off = D3.Length(crown), most = man.NeckM * NeckStretch;
@@ -670,8 +671,8 @@ namespace Hacs.Viewer
             float[] swing = man.Sway.Swing, hem = man.Sway.Hem;
             for (int bone = 0; bone < Rig.BoneCount; bone++)
             {
-                man.SwingRows[bone] = new Vector4(swing[bone * 3], swing[bone * 3 + 1], -swing[bone * 3 + 2], 0f);
-                man.HemRows[bone] = new Vector4(hem[bone * 3], hem[bone * 3 + 1], -hem[bone * 3 + 2], 0f);
+                man.SwingRows[bone] = new Vector4(swing[bone * 3], swing[bone * 3 + 1], Hacs.Sim.SimSpace.Z(swing[bone * 3 + 2]), 0f);
+                man.HemRows[bone] = new Vector4(hem[bone * 3], hem[bone * 3 + 1], Hacs.Sim.SimSpace.Z(hem[bone * 3 + 2]), 0f);
             }
             if (man.Armour.Paint.Final.Skirt?.Legs != true) return;
             // (a wide leg's cloth swings as its leg's does)
@@ -697,11 +698,11 @@ namespace Hacs.Viewer
                 int m = bone * Skinning.Floats;
                 for (int r = 0; r < 3; r++)
                 {
-                    // row r of S M S: element (r, c) times s_r s_c, s = (1, 1, -1, 1)
-                    float sr = r == 2 ? -1f : 1f;
+                    // row r of S M S: element (r, c) times s_r s_c, s = (1, 1, SimSpace.Side, 1)
+                    float sr = r == 2 ? Hacs.Sim.SimSpace.Side : 1f;
                     rows[to++] = _matrices[m + r] * sr;
                     rows[to++] = _matrices[m + 4 + r] * sr;
-                    rows[to++] = -_matrices[m + 8 + r] * sr;
+                    rows[to++] = Hacs.Sim.SimSpace.Z(_matrices[m + 8 + r]) * sr;
                     rows[to++] = _matrices[m + 12 + r] * sr;
                 }
             }

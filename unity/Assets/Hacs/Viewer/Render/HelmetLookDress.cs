@@ -696,7 +696,7 @@ namespace Hacs.Viewer
             foreach (float[] s in YongStrokes)
             {
                 var line = new List<Vector2>();
-                for (int k = 0; k + 1 < s.Length; k += 2) line.Add(new Vector2((s[k] - 5) * cell, (5 - s[k + 1]) * cell));
+                for (int k = 0; k + 1 < s.Length; k += 2) line.Add(new Vector2(-Hacs.Sim.SimSpace.Side * (s[k] - 5) * cell, (5 - s[k + 1]) * cell));   // (from his left to his right, as it is read)
                 ShellDecal.Stroke(mesh, front, Dense(line, 0.004f), 0.75f * cell, 0.0007f, glyph, 35, 230);
             }
             Append(looks, index, mesh);

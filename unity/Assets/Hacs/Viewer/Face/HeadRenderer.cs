@@ -294,12 +294,12 @@ namespace Hacs.Viewer
             Vector3 low = n > 0 ? new Vector3(float.MaxValue, float.MaxValue, float.MaxValue) : Vector3.zero, high = n > 0 ? -low : Vector3.zero;
             for (int v = 0; v < n; v++)
             {
-                points[v] = new Vector3(g.Positions[v * 3], g.Positions[v * 3 + 1], -g.Positions[v * 3 + 2]);
+                points[v] = new Vector3(g.Positions[v * 3], g.Positions[v * 3 + 1], Hacs.Sim.SimSpace.Z(g.Positions[v * 3 + 2]));
                 low = Vector3.Min(low, points[v]);
                 high = Vector3.Max(high, points[v]);
-                normals[v] = new Vector3(g.Normals[v * 3], g.Normals[v * 3 + 1], -g.Normals[v * 3 + 2]);
+                normals[v] = new Vector3(g.Normals[v * 3], g.Normals[v * 3 + 1], Hacs.Sim.SimSpace.Z(g.Normals[v * 3 + 2]));
                 // (A mirror turns the bitangent's handedness: the sign turns with it.)
-                tangents[v] = new Vector4(g.Tangents[v * 4], g.Tangents[v * 4 + 1], -g.Tangents[v * 4 + 2], -g.Tangents[v * 4 + 3]);
+                tangents[v] = new Vector4(g.Tangents[v * 4], g.Tangents[v * 4 + 1], Hacs.Sim.SimSpace.Z(g.Tangents[v * 4 + 2]), SimDrawn.Hand * g.Tangents[v * 4 + 3]);
                 uvs[v] = new Vector2(g.Uvs[v * 2], g.Uvs[v * 2 + 1]);
                 // (lane 2: alpha is how thin the skin is there, one less it: the ears' rim lets the light through, HeadGeometries.EarThin)
                 float thin = v >= g.SkullVertices && !g.Painted ? HeadGeometries.EarThin((v - g.SkullVertices) % HeadGeometries.SculptedEarVertices) : 0f;
@@ -316,7 +316,7 @@ namespace Hacs.Viewer
             if (!g.Painted && lattice?.SkirtShares != null)
                 for (int v = 0; v < g.SkullVertices; v++)
                     if (lattice.SkirtNeckNormals[v * 3 + 1] != 0f || lattice.SkirtNeckNormals[v * 3] != 0f || lattice.SkirtNeckNormals[v * 3 + 2] != 0f)
-                        skirt[v] = new Vector4(2f + lattice.SkirtShares[v], lattice.SkirtNeckNormals[v * 3], lattice.SkirtNeckNormals[v * 3 + 1], -lattice.SkirtNeckNormals[v * 3 + 2]);
+                        skirt[v] = new Vector4(2f + lattice.SkirtShares[v], lattice.SkirtNeckNormals[v * 3], lattice.SkirtNeckNormals[v * 3 + 1], Hacs.Sim.SimSpace.Z(lattice.SkirtNeckNormals[v * 3 + 2]));
             var bounds = new Bounds();
             bounds.SetMinMax(low, high);
             a.Bounds = bounds;
@@ -368,8 +368,8 @@ namespace Hacs.Viewer
                 for (int t = 0; t < list.Length; t += 3)
                 {
                     triangles[at++] = list[t];
-                    triangles[at++] = list[t + 2];
-                    triangles[at++] = list[t + 1];
+                    triangles[at++] = list[t + SimDrawn.B];
+                    triangles[at++] = list[t + SimDrawn.C];
                 }
             return triangles;
         }
@@ -548,12 +548,9 @@ namespace Hacs.Viewer
                 if (bodies.Culled(i) || !bodies.HeadFrame(i, out BoneFrame f)) { man.Pixels = 0; continue; }
                 double seat = HeadSeat * man.Radius;
                 double s = scale * man.Ratio;
-                // M's columns in the JS's axes; S M S in Unity's (the z row and the z column turn)
-                var matrix = new Matrix4x4();
-                matrix.SetColumn(0, new Vector4((float)(f.X.X * s), (float)(f.X.Y * s), (float)(-f.X.Z * s), 0));
-                matrix.SetColumn(1, new Vector4((float)(f.Y.X * s), (float)(f.Y.Y * s), (float)(-f.Y.Z * s), 0));
-                matrix.SetColumn(2, new Vector4((float)(-f.Z.X * s), (float)(-f.Z.Y * s), (float)(f.Z.Z * s), 0));
-                matrix.SetColumn(3, new Vector4((float)(f.Origin.X - f.Y.X * seat), (float)(f.Origin.Y - f.Y.Y * seat), (float)-(f.Origin.Z - f.Y.Z * seat), 1));
+                Matrix4x4 matrix = SimDrawn.Turn(f.X, f.Y, f.Z, s);
+                Vector3 at = SimDrawn.At(f.Origin.X - f.Y.X * seat, f.Origin.Y - f.Y.Y * seat, f.Origin.Z - f.Y.Z * seat);
+                matrix.SetColumn(3, new Vector4(at.x, at.y, at.z, 1));
                 if (man.Crowd)
                 {
                     man.Pixels = PixelsOf(man.Head.Radius * man.Ratio, matrix, camera);

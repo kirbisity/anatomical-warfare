@@ -106,7 +106,7 @@ namespace Hacs.Viewer.Editor
         {
             FrameBuffer f = viewer.Bodies.Posed;
             Vector3 lHip = f.Particle(man, P.LHip), rHip = f.Particle(man, P.RHip);
-            Vector3 face = Vector3.Cross(lHip - rHip, Vector3.up);
+            Vector3 face = SimDrawn.Cross(lHip - rHip, Vector3.up);
             face.y = 0;
             face = face.sqrMagnitude > 1e-6f ? face.normalized : Vector3.forward;
             if (back) face = -face;

@@ -91,8 +91,8 @@ namespace Hacs.Viewer
             float hat = Hat(p) ? 1f : 0f;
             for (int i = 0; i < n; i++)
             {
-                vertices[i] = new Vector3(at[i * 3], at[i * 3 + 1], -at[i * 3 + 2]);
-                normals[i] = new Vector3(to[i * 3], to[i * 3 + 1], -to[i * 3 + 2]);
+                vertices[i] = new Vector3(at[i * 3], at[i * 3 + 1], Hacs.Sim.SimSpace.Z(at[i * 3 + 2]));
+                normals[i] = new Vector3(to[i * 3], to[i * 3 + 1], Hacs.Sim.SimSpace.Z(to[i * 3 + 2]));
                 colours[i] = new Color32(p.Rgba[i * 4], p.Rgba[i * 4 + 1], p.Rgba[i * 4 + 2], p.Rgba[i * 4 + 3]);
                 uv[i] = new Vector2(p.Uv[i * 2], p.Uv[i * 2 + 1]);
                 pbr.Add(new Vector3(p.Rough[i] / 100f, p.Metal[i] / 255f, hat));
@@ -101,8 +101,8 @@ namespace Hacs.Viewer
             for (int t = 0; t < triangles.Length; t += 3)
             {
                 triangles[t] = p.Indices[t];
-                triangles[t + 1] = p.Indices[t + 2];
-                triangles[t + 2] = p.Indices[t + 1];
+                triangles[t + 1] = p.Indices[t + SimDrawn.B];
+                triangles[t + 2] = p.Indices[t + SimDrawn.C];
             }
             var mesh = new Mesh { name = "helmet " + p.Key };
             if (n > 65535) mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
@@ -187,7 +187,7 @@ namespace Hacs.Viewer
                 for (int r = 0; r < 4; r++)
                 {
                     double value = m[at + c * 4 + r];
-                    if ((r == 2) != (c == 2)) value = -value;
+                    if ((r == 2) != (c == 2)) value = Hacs.Sim.SimSpace.Z(value);
                     result[r, c] = (float)value;
                 }
             return result;

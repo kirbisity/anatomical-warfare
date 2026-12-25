@@ -66,7 +66,7 @@ namespace Hacs.Player
 
         private static LivePlayer Me => Watch?.Shown?.Player;
 
-        private static Vector3 MeAt => Me == null ? Vector3.zero : new Vector3((float)Me.MeX, 0f, (float)-Me.MeZ);
+        private static Vector3 MeAt => Me == null ? Vector3.zero : new Vector3((float)Me.MeX, 0f, (float)Hacs.Sim.SimSpace.Z(Me.MeZ));
 
         /// <summary>The other man nearest him (Unity's axes, on the floor), by the frame drawn; NaN with none.</summary>
         private static Vector3 Other(out int index)
@@ -140,7 +140,7 @@ namespace Hacs.Player
         /// <summary>His tip past this (m/s): a blow on its way (a sword's tip at rest or in his footwork moves a few m/s, in a cut 10 or more).</summary>
         private const float BlowTipSpeed = 7f;
 
-        private static Vector3 Js(double[] xz) => new Vector3((float)xz[0], 0f, (float)-xz[1]);
+        private static Vector3 Js(double[] xz) => new Vector3((float)xz[0], 0f, (float)Hacs.Sim.SimSpace.Z(xz[1]));
 
         // ---- the walk ----
 

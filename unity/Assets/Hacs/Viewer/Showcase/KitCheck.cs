@@ -246,7 +246,7 @@ namespace Hacs.Viewer.Showcase
             if (_man < 0) throw new InvalidOperationException("pick a man first");
             _side = degrees;
             FrameBuffer f = Viewer.Drawn;
-            Vector3 ahead = Vector3.Cross(f.Particle(_man, P.LHip) - f.Particle(_man, P.RHip), Vector3.up);
+            Vector3 ahead = SimDrawn.Cross(f.Particle(_man, P.LHip) - f.Particle(_man, P.RHip), Vector3.up);
             ahead.y = 0;
             ahead = ahead.sqrMagnitude > 1e-6f ? ahead.normalized : Vector3.right;
             Vector3 aim = f.Particle(_man, P.Pelvis) + Vector3.up * (_away < 2f ? 0.3f : 0.05f);
@@ -265,7 +265,7 @@ namespace Hacs.Viewer.Showcase
             if (!Viewer.Bodies.HeadFrame(_man, out BoneFrame head)) return;
             FighterInfo info = Viewer.Source.Fighter(_man);
             Debug.Log("[kits] hat of man " + _man + ": " + Viewer.Helmets?.Sits(_man) + "; his head " + info.Body.Lengths[BodyRecord.HeadRadius].ToString("F4", CultureInfo.InvariantCulture) + ", helm '" + info.Body.Face?.HelmKind + "' " + info.Body.Face?.HelmFlags + ", hair " + info.Body.Face?.Cast?.HairStyle + ", " + info.Body.Face?.Cast?.FaceId);
-            var ahead = new Vector3((float)head.X.X, 0f, (float)-head.X.Z).normalized;
+            var ahead = new Vector3((float)head.X.X, 0f, (float)Hacs.Sim.SimSpace.Z(head.X.Z)).normalized;
             Vector3 aim = Viewer.Drawn.Particle(_man, P.Head);
             ShowcaseDirector director = Object.FindAnyObjectByType<ShowcaseDirector>();
             director.HoldEye = aim + Quaternion.AngleAxis(degrees, Vector3.up) * ahead * 0.85f + Vector3.up * high;

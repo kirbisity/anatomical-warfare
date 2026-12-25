@@ -112,8 +112,8 @@ namespace Hacs.Viewer
             var uv = new Vector2[n];
             for (int i = 0; i < n; i++)
             {
-                vertices[i] = new Vector3(e.Positions[i * 3], e.Positions[i * 3 + 1], -e.Positions[i * 3 + 2]);
-                normals[i] = new Vector3(e.Normals[i * 3], e.Normals[i * 3 + 1], -e.Normals[i * 3 + 2]);
+                vertices[i] = new Vector3(e.Positions[i * 3], e.Positions[i * 3 + 1], Hacs.Sim.SimSpace.Z(e.Positions[i * 3 + 2]));
+                normals[i] = new Vector3(e.Normals[i * 3], e.Normals[i * 3 + 1], Hacs.Sim.SimSpace.Z(e.Normals[i * 3 + 2]));
                 colours[i] = Wood(e, new Color32(e.Rgba[i * 4], e.Rgba[i * 4 + 1], e.Rgba[i * 4 + 2], e.Rgba[i * 4 + 3]));
                 uv[i] = new Vector2(e.Smooth[i] / 255f, e.Metal[i] / 255f);
             }
@@ -121,8 +121,8 @@ namespace Hacs.Viewer
             for (int t = 0; t < triangles.Length; t += 3)
             {
                 triangles[t] = e.Indices[t];
-                triangles[t + 1] = e.Indices[t + 2];
-                triangles[t + 2] = e.Indices[t + 1];
+                triangles[t + 1] = e.Indices[t + SimDrawn.B];
+                triangles[t + 2] = e.Indices[t + SimDrawn.C];
             }
             var mesh = new Mesh { name = (e.Kind == 0 ? "weapon " : "shield ") + e.Key };
             if (n > 65535) mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
@@ -144,7 +144,7 @@ namespace Hacs.Viewer
     public static class WeaponPlacement
     {
         // (The buffer holds JS vectors with z negated; J turns one back, or a JS vector into Unity's: the same flip.)
-        private static Vector3 J(float x, float y, float z) => new Vector3(x, y, -z);
+        private static Vector3 J(float x, float y, float z) => new Vector3(x, y, Hacs.Sim.SimSpace.Z(z));
 
         /// <summary>
         /// The matrix of the weapon whose nine arms floats start at <paramref name="at"/> (origin, +y, +z): false if it has no direction. The replay's
@@ -165,7 +165,7 @@ namespace Hacs.Viewer
             // S M S: column j is s_j times the mirror of the JS column (s = 1, 1, -1)
             matrix.SetColumn(0, Mirror(x, 0));
             matrix.SetColumn(1, Mirror(y, 0));
-            matrix.SetColumn(2, Mirror(-z, 0));
+            matrix.SetColumn(2, Mirror(z * Hacs.Sim.SimSpace.Side, 0));
             matrix.SetColumn(3, Mirror(origin, 1));
             return true;
         }
@@ -186,7 +186,7 @@ namespace Hacs.Viewer
             Vector3 upright = Vector3.Cross(f, across).normalized;
             matrix.SetColumn(0, Mirror(across, 0));
             matrix.SetColumn(1, Mirror(upright, 0));
-            matrix.SetColumn(2, Mirror(-f, 0));
+            matrix.SetColumn(2, Mirror(f * Hacs.Sim.SimSpace.Side, 0));
             matrix.SetColumn(3, new Vector4(centre.x, centre.y, centre.z, 1));
             return true;
         }
@@ -198,11 +198,11 @@ namespace Hacs.Viewer
             var matrix = Matrix4x4.identity;
             matrix.SetColumn(0, Mirror(Vector3.Cross(up, f), 0));
             matrix.SetColumn(1, Mirror(up, 0));
-            matrix.SetColumn(2, Mirror(-f, 0));
+            matrix.SetColumn(2, Mirror(f * Hacs.Sim.SimSpace.Side, 0));
             matrix.SetColumn(3, new Vector4(arms[0], arms[1], arms[2], 1));
             return matrix;
         }
 
-        private static Vector4 Mirror(Vector3 jsVector, float w) => new Vector4(jsVector.x, jsVector.y, -jsVector.z, w);
+        private static Vector4 Mirror(Vector3 jsVector, float w) => new Vector4(jsVector.x, jsVector.y, Hacs.Sim.SimSpace.Z(jsVector.z), w);
     }
 }

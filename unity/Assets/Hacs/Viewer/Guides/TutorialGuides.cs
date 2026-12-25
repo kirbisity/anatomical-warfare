@@ -76,7 +76,7 @@ namespace Hacs.Viewer.Guides
         {
             at = default;
             if (xz == null || xz.Length < 2 || double.IsNaN(xz[0]) || double.IsNaN(xz[1])) return false;
-            at = new Vector2((float)xz[0], -(float)xz[1]);
+            at = new Vector2((float)xz[0], Hacs.Sim.SimSpace.Z((float)xz[1]));
             return true;
         }
 

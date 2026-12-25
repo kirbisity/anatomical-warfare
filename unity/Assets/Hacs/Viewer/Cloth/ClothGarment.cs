@@ -326,7 +326,7 @@ namespace Hacs.Viewer
         {
             if (xyz == null) return null;
             var made = new float[xyz.Length];
-            for (int k = 0; k + 2 < xyz.Length; k += 3) { made[k] = xyz[k]; made[k + 1] = xyz[k + 1]; made[k + 2] = -xyz[k + 2]; }
+            for (int k = 0; k + 2 < xyz.Length; k += 3) { made[k] = xyz[k]; made[k + 1] = xyz[k + 1]; made[k + 2] = Hacs.Sim.SimSpace.Z(xyz[k + 2]); }
             return made;
         }
     }

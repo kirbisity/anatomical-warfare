@@ -110,7 +110,7 @@ namespace Hacs.Viewer.Showcase.Fx
         }
 
         private float R() => (float)_random.NextDouble();
-        private static Vector3 J(float[] v) => new Vector3(v[0], v[1], -v[2]);
+        private static Vector3 J(float[] v) => new Vector3(v[0], v[1], Hacs.Sim.SimSpace.Z(v[2]));
 
         /// <summary>
         /// Each frame of a live bout, after the camera is placed: the blows and the felt results that have come are taken in, the drops and the mists aged (the sweat by the

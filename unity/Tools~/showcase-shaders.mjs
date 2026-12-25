@@ -259,7 +259,7 @@ const generated = {}; // the files this writes: name -> text
   const p = parityText('Armour');
   const cg = cgOf(p);
   const defines = cg.split('\n').filter((l) => /^\s*#define (SWAY_|WIND_|BONE_CHEST)/.test(l)).map((l) => l.trim());
-  const uniforms = cg.split('\n').filter((l) => /^\s*float4? _Cloth/.test(l)).map((l) => l.trim());
+  const uniforms = cg.split('\n').filter((l) => /^\s*float4? _(Cloth|HacsOldHands)/.test(l)).map((l) => l.trim());
   if (defines.length < 10 || uniforms.length < 4) throw new Error('the armour shader no longer has its sway constants or uniforms');
   const struct = blockAt(cg, 'struct appdata_armour').text.replace(/^\s*UNITY_VERTEX_INPUT_INSTANCE_ID\n/m, '');
   const turned = blockAt(cg, 'float3 clothTurned(').text;
@@ -304,7 +304,7 @@ void HacsArmourSkin(Attributes a, inout float3 p, inout float3 n, inout float4 t
   for (const r of reads) if (!['vertex', 'tangent', 'normal', 'texcoord2', 'texcoord3', 'texcoord4', 'texcoord5', 'texcoord6'].includes(r))
     throw new Error('the armour shader\'s vertex function reads v.' + r + ', which the showcase twin does not carry');
   const surf = surfaceOf(p, ['struct appdata_armour', 'void hacsFinal', 'float3 clothTurned(', 'float3x3 boneTurn(', 'void vert(inout appdata_armour v)', 'void vertIn('])
-    .split('\n').filter((l) => !/^\s*#define (SWAY_|WIND_|BONE_CHEST)/.test(l) && !/^\s*float4? _Cloth/.test(l) && !/^\s*#(ifndef|endif)/.test(l) && !/StructuredBuffer<float4> _Bones/.test(l)).join('\n');
+    .split('\n').filter((l) => !/^\s*#define (SWAY_|WIND_|BONE_CHEST)/.test(l) && !/^\s*float4? _(Cloth|HacsOldHands)/.test(l) && !/^\s*#(ifndef|endif)/.test(l) && !/StructuredBuffer<float4> _Bones/.test(l)).join('\n');
   generated['HacsArmourSurf.g.hlsl'] = header('Hacs/Showcase/Armour: the parity armour shader\'s uniforms, cloth atlas and surface function (slice G4-W1c).') + LOOK_GLOBAL + surf + '\n' + SHIM +
     `    // (polished plate and the tiles' metal: a clear coat over them where the look has one; not the dull iron plates inside cloth over plates)
     s.coat = (_Mode > 0.5 && _Mode < 2.5 && o.Metallic > 0.4 && !(_Fabric > 0.5 && s.facing < 0)) ? 0.6 : 0;

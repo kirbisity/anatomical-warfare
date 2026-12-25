@@ -43,7 +43,8 @@ namespace Hacs.Viewer
             {
                 float s = side;
                 ShellDecal.Projection at = (float a, float b, out Vector3 p, out Vector3 n) => shell.Cast(new Vector3(s, b, a), new Vector3(-s, 0, 0), out p, out n);
-                foreach (Shape shape in ShapesOf(e.Key, canvas)) ShellDecal.Fill(mesh, at, shape.Points, Lift, shape.Colour, Rough, 0);
+                // (the writing the right way round on either face: seen from its +x side, the staff's side of the cloth is on the reader's right as men are drawn)
+                foreach (Shape shape in ShapesOf(e.Key, canvas, side > 0 == Hacs.Sim.SimSpace.True)) ShellDecal.Fill(mesh, at, shape.Points, Lift, shape.Colour, Rough, 0);
             }
             return mesh.Count == 0 ? e : ShieldFaces.Join(e, mesh);
         }
@@ -72,7 +73,7 @@ namespace Hacs.Viewer
         }
 
         /// <summary>What the page paints on the kind's cloth (weaponview.js buildStandard, case by case), as convex pieces.</summary>
-        public static List<Shape> ShapesOf(string key, Canvas c)
+        public static List<Shape> ShapesOf(string key, Canvas c, bool turned = false)
         {
             var shapes = new List<Shape>();
             void Rect(float fx0, float fy0, float fx1, float fy1, Color32 colour) =>
@@ -121,8 +122,8 @@ namespace Hacs.Viewer
                     // 'romans': a gold fringe along the foot, nine tassels hanging into it, and the legion in gold letters: LEG over XVIII
                     Rect(0.005f, 0.9f, 0.995f, 0.995f, Gold);
                     for (int t = 0; t < 9; t++) { float x = (t + 0.3f) * (1f / 9f); Rect(x, 0.86f, x + 1f / 30f, 0.9f, Gold); }
-                    Letters(shapes, c, "LEG", 0.36f, Gold);
-                    Letters(shapes, c, "XVIII", 0.62f, Gold);
+                    Letters(shapes, c, "LEG", 0.36f, Gold, turned);
+                    Letters(shapes, c, "XVIII", 0.62f, Gold, turned);
                     break;
                 }
             }
@@ -172,7 +173,7 @@ namespace Hacs.Viewer
         };
 
         /// <summary>A line of capitals centred across the cloth at canvas height <paramref name="fy"/>: the page's bold serif at 0.2 of the cloth's height (caps about 0.14).</summary>
-        private static void Letters(List<Shape> shapes, Canvas c, string text, float fy, Color32 colour)
+        private static void Letters(List<Shape> shapes, Canvas c, string text, float fy, Color32 colour, bool turned)
         {
             float cap = 0.14f * c.H, bar = 0.2f * cap, gap = 0.22f;
             float width = 0;
@@ -180,13 +181,14 @@ namespace Hacs.Viewer
             width -= gap;
             // (the canvas' x runs from the staff (larger z) out to the fly: a letter's x along -z, read from the face the canvas is painted on)
             Vector2 mid = c.At(0.5f, fy);
-            float x = -width / 2;
+            // (on the other face, from the fly in to the staff)
+            float x = -width / 2, way = turned ? 1f : -1f;
             foreach (char ch in text)
             {
                 var (w, strokes) = Glyphs[ch];
                 foreach (float[] s in strokes)
                 {
-                    Vector2 a = mid + new Vector2(-(x + s[0]) * cap, (s[1] - 0.5f) * cap), b = mid + new Vector2(-(x + s[2]) * cap, (s[3] - 0.5f) * cap);
+                    Vector2 a = mid + new Vector2(way * (x + s[0]) * cap, (s[1] - 0.5f) * cap), b = mid + new Vector2(way * (x + s[2]) * cap, (s[3] - 0.5f) * cap);
                     Vector2 along = b - a;
                     if (along.sqrMagnitude < 1e-10f) continue;
                     along.Normalize();

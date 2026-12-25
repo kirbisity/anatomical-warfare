@@ -239,11 +239,11 @@ namespace Hacs.Viewer.Showcase.Colosseum
                 for (int i = 0; i <= across; i++)
                 {
                     float t = i / (float)across, a = Mathf.Lerp(-half, half, t);
-                    points.Add(new Vector3(Mathf.Sin(a) * (curve + proud), (j - 0.5f) * tall, curve - Mathf.Cos(a) * (curve + proud)));
-                    normals.Add(new Vector3(Mathf.Sin(a), 0f, -Mathf.Cos(a)));
+                    points.Add(new Vector3(Mathf.Sin(a) * (curve + proud), (j - 0.5f) * tall, Hacs.Sim.SimSpace.Z(Mathf.Cos(a) * (curve + proud) - curve)));
+                    normals.Add(new Vector3(Mathf.Sin(a), 0f, Hacs.Sim.SimSpace.Z(Mathf.Cos(a))));
                     uvs.Add(new Vector2(t, j));
                 }
-            for (int i = 0; i < across; i++) { int a = i, b = i + 1, c = i + across + 2, d = i + across + 1; indices.AddRange(new[] { a, b, c, a, c, d }); }
+            for (int i = 0; i < across; i++) { int a = i, b = i + 1, c = i + across + 2, d = i + across + 1; indices.AddRange(Hacs.Sim.SimSpace.True ? new[] { a, c, b, a, d, c } : new[] { a, b, c, a, c, d }); }
             var mesh = new Mesh { name = "Scutum face", hideFlags = HideFlags.DontSave };
             mesh.SetVertices(points); mesh.SetNormals(normals); mesh.SetUVs(0, uvs); mesh.SetTriangles(indices, 0);
             mesh.RecalculateTangents(); mesh.RecalculateBounds();
@@ -261,22 +261,22 @@ namespace Hacs.Viewer.Showcase.Colosseum
                 for (int i = 0; i <= around; i++)
                 {
                     float a = i / (float)around * Mathf.PI * 2f;
-                    points.Add(new Vector3(Mathf.Cos(a) * profile[j].r, Mathf.Sin(a) * profile[j].r, -profile[j].z));
+                    points.Add(new Vector3(Mathf.Cos(a) * profile[j].r, Mathf.Sin(a) * profile[j].r, Hacs.Sim.SimSpace.Z(profile[j].z)));
                     uvs.Add(new Vector2(i / (float)around, j / (float)profile.Count));
                 }
             for (int j = 0; j + 1 < profile.Count; j++)
-                for (int i = 0; i < around; i++) { int a = j * (around + 1) + i, b = a + 1, c = a + around + 2, d = a + around + 1; indices.AddRange(new[] { a, b, c, a, c, d }); }
+                for (int i = 0; i < around; i++) { int a = j * (around + 1) + i, b = a + 1, c = a + around + 2, d = a + around + 1; indices.AddRange(Hacs.Sim.SimSpace.True ? new[] { a, c, b, a, d, c } : new[] { a, b, c, a, c, d }); }
             var mesh = new Mesh { name = "Scutum boss", hideFlags = HideFlags.DontSave };
             mesh.SetVertices(points); mesh.SetUVs(0, uvs); mesh.SetTriangles(indices, 0);
             mesh.RecalculateNormals();
             Vector3[] normals = mesh.normals;
-            for (int i = 0; i < normals.Length; i++) if (Vector3.Dot(normals[i], new Vector3(points[i].x, points[i].y, -r * 0.4f)) < 0f) normals[i] = -normals[i];
+            for (int i = 0; i < normals.Length; i++) if (Vector3.Dot(normals[i], new Vector3(points[i].x, points[i].y, Hacs.Sim.SimSpace.Z(r * 0.4f))) < 0f) normals[i] = -normals[i];
             mesh.normals = normals;
             mesh.RecalculateBounds();
             return mesh;
         }
 
-        private static Vector3 U(D3 d) => new Vector3((float)d.X, (float)d.Y, -(float)d.Z);
+        private static Vector3 U(D3 d) => SimDrawn.At(d);
 
         /// <summary>Queue the kit on the men as the viewer last posed them.</summary>
         public void Draw(BattleViewer viewer)

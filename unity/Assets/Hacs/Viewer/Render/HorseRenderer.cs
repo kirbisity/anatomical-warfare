@@ -156,7 +156,7 @@ namespace Hacs.Viewer
                 legs[k * 3] = h[legsAt + k * 3];
                 legs[k * 3 + 1] = h[legsAt + k * 3 + 1];
                 // (the buffer holds z mirrored)
-                legs[k * 3 + 2] = -h[legsAt + k * 3 + 2];
+                legs[k * 3 + 2] = Hacs.Sim.SimSpace.Z(h[legsAt + k * 3 + 2]);
             }
             int p = at + horse.PoseAt;
             s = new HorseState
@@ -226,11 +226,11 @@ namespace Hacs.Viewer
                 int m = bone * 16;
                 for (int r = 0; r < 3; r++)
                 {
-                    // row r of S M S: element (r, c) times s_r s_c, s = (1, 1, -1, 1)
-                    float sr = r == 2 ? -1f : 1f;
+                    // row r of S M S: element (r, c) times s_r s_c, s = (1, 1, SimSpace.Side, 1)
+                    float sr = r == 2 ? Hacs.Sim.SimSpace.Side : 1f;
                     rows[to++] = _matrices[m + r] * sr;
                     rows[to++] = _matrices[m + 4 + r] * sr;
-                    rows[to++] = -_matrices[m + 8 + r] * sr;
+                    rows[to++] = Hacs.Sim.SimSpace.Z(_matrices[m + 8 + r]) * sr;
                     rows[to++] = _matrices[m + 12 + r] * sr;
                 }
             }
@@ -286,8 +286,8 @@ namespace Hacs.Viewer
             var weights = new List<Vector4>(vertices);
             for (int v = 0; v < vertices; v++)
             {
-                points[v] = new Vector3(model.Positions[v * 3], model.Positions[v * 3 + 1], -model.Positions[v * 3 + 2]);
-                normals[v] = new Vector3(model.Normals[v * 3], model.Normals[v * 3 + 1], -model.Normals[v * 3 + 2]);
+                points[v] = new Vector3(model.Positions[v * 3], model.Positions[v * 3 + 1], Hacs.Sim.SimSpace.Z(model.Positions[v * 3 + 2]));
+                normals[v] = new Vector3(model.Normals[v * 3], model.Normals[v * 3 + 1], Hacs.Sim.SimSpace.Z(model.Normals[v * 3 + 2]));
                 colours[v] = LookColor.ToLinear(new Color(model.Colours[v * 3], model.Colours[v * 3 + 1], model.Colours[v * 3 + 2], 1f));
                 uvs[v] = new Vector2(model.Uvs[v * 2], model.Uvs[v * 2 + 1]);
                 bones.Add(new Vector4(model.SkinIndex[v * 4], model.SkinIndex[v * 4 + 1], model.SkinIndex[v * 4 + 2], model.SkinIndex[v * 4 + 3]));
@@ -298,8 +298,8 @@ namespace Hacs.Viewer
             for (int t = 0; t < indices.Length; t += 3)
             {
                 triangles[t] = indices[t];
-                triangles[t + 1] = indices[t + 2];
-                triangles[t + 2] = indices[t + 1];
+                triangles[t + 1] = indices[t + SimDrawn.B];
+                triangles[t + 2] = indices[t + SimDrawn.C];
             }
             var mesh = new Mesh { name = name, indexFormat = vertices > 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
             mesh.vertices = points;

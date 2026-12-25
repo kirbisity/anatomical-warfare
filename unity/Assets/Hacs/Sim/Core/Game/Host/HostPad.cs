@@ -514,12 +514,12 @@ namespace Hacs.Game.Host
             Ask(parts[1], parts[2] == "l" ? -1 : parts[2] == "r" ? 1 : 0);
         }
 
-        /// <summary>fightui/kit.js viewSign: 1 if his +z side is on the screen's right (the view behind him), -1 if on its left; side-on, 1.</summary>
+        /// <summary>fightui/kit.js viewSign: 1 if his +z side, his left, is on the screen's right (he faces the view), -1 if on its left (the view behind him: SimSpace), as it is side-on.</summary>
         private double ViewSign(Fighter fighter)
         {
-            if (!_hasView) return 1;
+            if (!_hasView) return -SimSpace.Side;
             double across = JsMath.Sin(fighter.Yaw) * _viewRight[0] + JsMath.Cos(fighter.Yaw) * _viewRight[1];
-            return Math.Abs(across) < 0.05 ? 1 : across < 0 ? -1 : 1;
+            return Math.Abs(across) < 0.05 ? -SimSpace.Side : across < 0 ? -1 : 1;
         }
 
         /// <summary>fightui/target.js strikeAt over kit.js throwMove: a tap on a zone of his man, on a side of the screen: the style's best move for it, asked for.</summary>
@@ -793,7 +793,7 @@ namespace Hacs.Game.Host
             _viewAhead = ahead;
             _viewHalf = given.Half;
             _viewAt = (double[])given.At.Clone();
-            _viewRight = new[] { -ahead[1], ahead[0] };
+            _viewRight = new[] { SimSpace.Side * ahead[1], -SimSpace.Side * ahead[0] };
             _viewLook = look;
             _hasView = true;
         }

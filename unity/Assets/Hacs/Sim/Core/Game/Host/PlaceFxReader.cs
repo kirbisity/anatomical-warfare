@@ -3,6 +3,7 @@
 // numbers to the content pack's presets. The fires are the level stage's props (a brazier, a torch). No Unity API, no LINQ.
 using System.Collections.Generic;
 using Hacs.Content;
+using Hacs.Sim;
 using Hacs.Sim.Engine;
 using Hacs.Sim.Physics;
 
@@ -26,7 +27,7 @@ namespace Hacs.Game.Host
         /// <summary>How far (m) past the fought floor's edge its ground is still the sim's (EnvLie's margin); how far (m) over a man's own height a floor may lie and be his (a step up).</summary>
         private const double FloorPast = 2, FloorUp = 0.3;
 
-        /// <summary>The floor <paramref name="world"/>'s men stand on (<see cref="PlaceFxView.Floor"/>).</summary>
+        /// <summary>The floor <paramref name="world"/>'s men stand on (<see cref="PlaceFxView.Floor"/>), by the place's plan (x, z: SimSpace.Plan).</summary>
         public static System.Func<double, double, double, double> FloorOf(World world)
         {
             Arena arena = world?.Arena;
@@ -34,8 +35,9 @@ namespace Hacs.Game.Host
             TerrainData terrain = arena.Terrain;
             GridWorks works = FieldWorks.WorksOf(world.Memo, arena);
             double halfX = arena.HalfX + FloorPast, halfZ = arena.HalfZ + FloorPast;
-            return (x, z, y) =>
+            return (x, plan, y) =>
             {
+                double z = SimSpace.Plan(plan);
                 if (terrain != null)
                 {
                     double top = Terrain.FloorAt(terrain, x, z, y + FloorUp);
@@ -69,12 +71,13 @@ namespace Hacs.Game.Host
 
         private static SoftGroundView SoftOf(Soft area, SoftPresets presets)
         {
-            // (the sim's z is negated for the viewer: the box's z range turns over)
+            // (the box as it is drawn, its z range the right way round whichever way the simulation's z lies: SimSpace)
+            double a = SimSpace.Z(area.Z[0]), b = SimSpace.Z(area.Z[1]);
             return new SoftGroundView
             {
                 Preset = presets != null ? presets.NameOf(area) : "",
                 Surface = area.Surface ?? "",
-                MinX = area.X[0], MaxX = area.X[1], MinZ = -area.Z[1], MaxZ = -area.Z[0],
+                MinX = area.X[0], MaxX = area.X[1], MinZ = System.Math.Min(a, b), MaxZ = System.Math.Max(a, b),
                 Ellipse = area.Shape == "ellipse",
                 Depth = area.Depth, Water = area.Water, Edge = area.Edge, Murk = area.Murk ?? "",
             };

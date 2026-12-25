@@ -465,25 +465,25 @@ namespace Hacs.Viewer.Audio
                 Vector3 target = Focus != null ? Focus() : Viewer != null && Viewer.Rig != null ? Viewer.Rig.Target : eye != null ? eye.transform.position + eye.transform.forward * 5 : new Vector3(0, 1.6f, 0);
                 _circleX = target.x;
                 _circleY = Math.Max(target.y, 1.6);
-                _circleZ = -target.z;
+                _circleZ = Hacs.Sim.SimSpace.Z(target.z);
             }
             AudioListenerState listener = Director.Listener;
             if (eye == null)
             {
                 Ear.PlaceListener(listener, _circleX, _circleY, _circleZ, null, me == null);
-                _ear.transform.SetPositionAndRotation(new Vector3((float)listener.X, (float)listener.Y, -(float)listener.Z), Quaternion.identity);
+                _ear.transform.SetPositionAndRotation(new Vector3((float)listener.X, (float)listener.Y, Hacs.Sim.SimSpace.Z((float)listener.Z)), Quaternion.identity);
                 return;
             }
             Transform t = eye.transform;
             Vector3 right = t.right, up = t.up, forward = t.forward, at = t.position;
             // three.js's matrixWorld of the same camera in JS axes: right, up, back (−forward), eye; each Unity vector's z negated.
-            _camera[0] = right.x; _camera[1] = right.y; _camera[2] = -right.z;
-            _camera[4] = up.x; _camera[5] = up.y; _camera[6] = -up.z;
-            _camera[8] = -forward.x; _camera[9] = -forward.y; _camera[10] = forward.z;
-            _camera[12] = at.x; _camera[13] = at.y; _camera[14] = -at.z;
+            _camera[0] = right.x; _camera[1] = right.y; _camera[2] = Hacs.Sim.SimSpace.Z(right.z);
+            _camera[4] = up.x; _camera[5] = up.y; _camera[6] = Hacs.Sim.SimSpace.Z(up.z);
+            _camera[8] = -forward.x; _camera[9] = -forward.y; _camera[10] = Hacs.Sim.SimSpace.Z(-forward.z);
+            _camera[12] = at.x; _camera[13] = at.y; _camera[14] = Hacs.Sim.SimSpace.Z(at.z);
             _camera[15] = 1;
             Ear.PlaceListener(listener, _circleX, _circleY, _circleZ, _camera, me == null);
-            _ear.transform.SetPositionAndRotation(new Vector3((float)listener.X, (float)listener.Y, -(float)listener.Z), t.rotation);
+            _ear.transform.SetPositionAndRotation(new Vector3((float)listener.X, (float)listener.Y, Hacs.Sim.SimSpace.Z((float)listener.Z)), t.rotation);
         }
 
         /// <summary>main.js audioScene's outcome: the man played's victory or defeat once the fight has a winner (watching: no fanfare).</summary>
@@ -564,7 +564,7 @@ namespace Hacs.Viewer.Audio
             voice.Chain = chain;
             voice.Lowpass = lowpass;
             AudioSource source = voice.Source;
-            source.transform.position = new Vector3((float)chain.X, (float)chain.Y, -(float)chain.Z);
+            source.transform.position = new Vector3((float)chain.X, (float)chain.Y, Hacs.Sim.SimSpace.Z((float)chain.Z));
             source.priority = Mathf.Clamp(128 - (int)((chain.AtEar - 60) * 2), 0, 255);
             Spatial(voice);
             Level(voice);
@@ -732,8 +732,8 @@ namespace Hacs.Viewer.Audio
         /// <summary>acoustics.js's probe cast at Unity's colliders (JS axes in and out).</summary>
         private double Cast(double x, double y, double z, double dx, double dy, double dz, double length)
         {
-            var origin = new Vector3((float)x, (float)y, -(float)z);
-            var direction = new Vector3((float)dx, (float)dy, -(float)dz);
+            var origin = new Vector3((float)x, (float)y, Hacs.Sim.SimSpace.Z((float)z));
+            var direction = new Vector3((float)dx, (float)dy, Hacs.Sim.SimSpace.Z((float)dz));
             return Physics.Raycast(origin, direction.normalized, out RaycastHit hit, (float)length, Solids, QueryTriggerInteraction.Ignore) ? hit.distance : length;
         }
 
@@ -741,8 +741,8 @@ namespace Hacs.Viewer.Audio
         private bool BlockedAt(double x, double y, double z)
         {
             AudioListenerState l = Director.Listener;
-            var from = new Vector3((float)l.X, (float)l.Y, -(float)l.Z);
-            var to = new Vector3((float)x, (float)y, -(float)z);
+            var from = new Vector3((float)l.X, (float)l.Y, Hacs.Sim.SimSpace.Z((float)l.Z));
+            var to = new Vector3((float)x, (float)y, Hacs.Sim.SimSpace.Z((float)z));
             return Physics.Linecast(from, to, Solids, QueryTriggerInteraction.Ignore);
         }
     }

@@ -37,8 +37,8 @@ namespace Hacs.Viewer
             var weights = new List<Vector4>(vertices);
             for (int v = 0; v < vertices; v++)
             {
-                points[v] = new Vector3(positions[v * 3], positions[v * 3 + 1], -positions[v * 3 + 2]);
-                turned[v] = new Vector3(normals[v * 3], normals[v * 3 + 1], -normals[v * 3 + 2]);
+                points[v] = new Vector3(positions[v * 3], positions[v * 3 + 1], Hacs.Sim.SimSpace.Z(positions[v * 3 + 2]));
+                turned[v] = new Vector3(normals[v * 3], normals[v * 3 + 1], Hacs.Sim.SimSpace.Z(normals[v * 3 + 2]));
                 bones.Add(new Vector4(skinIndex[v * 4], skinIndex[v * 4 + 1], skinIndex[v * 4 + 2], skinIndex[v * 4 + 3]));
                 weights.Add(new Vector4(skinWeight[v * 4], skinWeight[v * 4 + 1], skinWeight[v * 4 + 2], skinWeight[v * 4 + 3]));
             }
@@ -46,8 +46,8 @@ namespace Hacs.Viewer
             for (int t = 0; t < indices.Length; t += 3)
             {
                 triangles[t] = indices[t];
-                triangles[t + 1] = indices[t + 2];
-                triangles[t + 2] = indices[t + 1];
+                triangles[t + 1] = indices[t + SimDrawn.B];
+                triangles[t + 2] = indices[t + SimDrawn.C];
             }
             var mesh = new Mesh { name = name, indexFormat = vertices > 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
             mesh.vertices = points;

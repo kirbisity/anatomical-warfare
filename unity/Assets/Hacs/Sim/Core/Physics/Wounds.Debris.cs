@@ -77,7 +77,7 @@ namespace Hacs.Sim.Physics
                 Arena arena = world.Arena;
                 double halfX = arena.HalfX, halfZ = arena.HalfZ;
                 Bounds(piece, 0, halfX + 0.3, halfX + 0.3, spec.Restitution);
-                Bounds(piece, 2, halfZ + 0.3, arena.Drop != null ? arena.Drop.To : halfZ + 0.3, spec.Restitution);
+                Bounds(piece, 2, arena.Drop != null && arena.Drop.Turned ? arena.Drop.To : halfZ + 0.3, arena.Drop != null && !arena.Drop.Turned ? arena.Drop.To : halfZ + 0.3, spec.Restitution);
             }
         }
 

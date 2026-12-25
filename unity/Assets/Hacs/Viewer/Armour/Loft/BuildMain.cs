@@ -99,7 +99,7 @@ namespace Hacs.Viewer
             if (Js2.Truthy(paint.Get("heraldry")))
             {
                 string field = armor == null ? null : armor.Get("heraldry").AsString();
-                return (ring, angle, index, step) => Heraldry(field, ring.T, PageMath.Sin(angle), PageMath.Cos(angle));
+                return (ring, angle, index, step) => Heraldry(field, ring.T, -Hacs.Sim.SimSpace.Side * PageMath.Sin(angle), PageMath.Cos(angle));
             }
             DressValue mon = paint.Get("mon");
             string baseRole = paint.Get("base").AsString();
@@ -813,7 +813,7 @@ namespace Hacs.Viewer
                         // (aslant: each ring leant about its middle, the hem most, as an overskirt is hung)
                         if (Js2.Truthy(tilt))
                         {
-                            double front = tilt[0].Number * Lg[BodyRecord.Thigh] * Math.Pow(ring.Down, 1.5), aside = tilt[1].Number * Lg[BodyRecord.Thigh] * Math.Pow(ring.Down, 1.5);
+                            double front = tilt[0].Number * Lg[BodyRecord.Thigh] * Math.Pow(ring.Down, 1.5), aside = -Hacs.Sim.SimSpace.Side * tilt[1].Number * Lg[BodyRecord.Thigh] * Math.Pow(ring.Down, 1.5);
                             ring.DepthAxis = D3.Normalize(D3.Sub(Scale(ring.DepthAxis, ring.Depth), Scale(up, front)));
                             ring.WidthAxis = D3.Normalize(D3.Sub(Scale(ring.WidthAxis, ring.Width), Scale(up, aside)));
                         }
@@ -1857,7 +1857,7 @@ namespace Hacs.Viewer
                 double tiltFront = over.Get("tilt")[0].Number, tiltSide = over.Get("tilt")[1].Number;
                 foreach (ArmourRing ring in made)
                 {
-                    double front = tiltFront * thigh * JsMath.Pow(ring.Down, 1.5), side = tiltSide * thigh * JsMath.Pow(ring.Down, 1.5);
+                    double front = tiltFront * thigh * JsMath.Pow(ring.Down, 1.5), side = -Hacs.Sim.SimSpace.Side * tiltSide * thigh * JsMath.Pow(ring.Down, 1.5);
                     ring.DepthAxis = D3.Normalize(Sub(Scale(ring.DepthAxis, ring.Depth), Scale(up, front)));
                     ring.WidthAxis = D3.Normalize(Sub(Scale(ring.WidthAxis, ring.Width), Scale(up, side)));
                 }

@@ -357,8 +357,8 @@ namespace Hacs.Viewer
             for (int v = 0; v < n; v++)
             {
                 KitZone zone = zones[partOf[v] * kit.Zones.Length + zoneOf[v]];
-                points[v] = new Vector3(position[v * 3], position[v * 3 + 1], -position[v * 3 + 2]);
-                normals[v] = new Vector3(normal[v * 3], normal[v * 3 + 1], -normal[v * 3 + 2]).normalized;
+                points[v] = new Vector3(position[v * 3], position[v * 3 + 1], Hacs.Sim.SimSpace.Z(position[v * 3 + 2]));
+                normals[v] = new Vector3(normal[v * 3], normal[v * 3 + 1], Hacs.Sim.SimSpace.Z(normal[v * 3 + 2])).normalized;
                 // (an inner face, seen up a hem or into a sleeve, is in the piece's own shade)
                 // (a brigandine's plates: their side is 2 and the mm to the panel's edge, 0.2 m in the colour's alpha)
                 float shade = sideOf[v] == 1 ? 0.6f : 1f;
@@ -374,8 +374,8 @@ namespace Hacs.Viewer
             for (int t = 0; t < triangles.Length; t += 3)
             {
                 triangles[t] = index[t];
-                triangles[t + 1] = index[t + 2];
-                triangles[t + 2] = index[t + 1];
+                triangles[t + 1] = index[t + SimDrawn.B];
+                triangles[t + 2] = index[t + SimDrawn.C];
             }
             var mesh = new Mesh { name = kit.Kit + "." + kit.Level, hideFlags = HideFlags.HideAndDontSave, indexFormat = n > 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
             mesh.vertices = points;

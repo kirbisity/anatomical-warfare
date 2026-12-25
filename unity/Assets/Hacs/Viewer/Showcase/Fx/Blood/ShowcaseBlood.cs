@@ -100,7 +100,7 @@ namespace Hacs.Viewer.Showcase.Blood
             Vector3 eye = camera != null ? camera.transform.position : Vector3.zero;
             _eyeNow = eye;
             Player.Blood.CameraX = eye.x;
-            Player.Blood.CameraZ = -eye.z;
+            Player.Blood.CameraZ = Hacs.Sim.SimSpace.Z(eye.z);
             int frame = Mathf.Max(0, Mathf.FloorToInt(seconds / (float)BloodPlayer.Dt + 1e-4f));
             global::Hacs.Viewer.Showcase.Fx.FxCost.Skip();
             // (round 26: live, one frame of the record a draw: the sim's frames come two at a time, and the draw that took both was slow)
@@ -142,7 +142,7 @@ namespace Hacs.Viewer.Showcase.Blood
             if (wounds == null || wounds.BloodMl.Length != source.FighterCount) return;
             Player = new BloodPlayer(source, wounds, Seed);
             // (the ground: the open air's relief, earth and leaf litter that blood sinks into; else a floor of boards or stone it lies on)
-            Player.Blood.Ground = (x, z, y) => ShowcaseDirector.GroundAt(new Vector3((float)x, (float)y, (float)-z));
+            Player.Blood.Ground = (x, z, y) => ShowcaseDirector.GroundAt(new Vector3((float)x, (float)y, (float)Hacs.Sim.SimSpace.Z(z)));
             Player.Blood.Hard = (x, y, z) => !ShowcaseDirector.OpenAir;
             Make();
         }
@@ -473,8 +473,8 @@ namespace Hacs.Viewer.Showcase.Blood
                 int at = i * BloodSim.Drop;
                 float vx = d[at + 3], vy = d[at + 4], vz = d[at + 5];
                 // (between frames it flies on: slow motion stays smooth)
-                Vector3 p = new Vector3(d[at] + vx * ahead, d[at + 1] + (vy - 4.905f * ahead) * ahead, -(d[at + 2] + vz * ahead));
-                Vector3 way = new Vector3(vx, vy, -vz);
+                Vector3 p = new Vector3(d[at] + vx * ahead, d[at + 1] + (vy - 4.905f * ahead) * ahead, Hacs.Sim.SimSpace.Z(d[at + 2] + vz * ahead));
+                Vector3 way = new Vector3(vx, vy, Hacs.Sim.SimSpace.Z(vz));
                 float speed = way.magnitude;
                 // bloodUpdate's bead: its size from its blood, drawn out along its way
                 // (F5: seen at speed a drop is no bead: small, dark, drawn out along its way as the shutter smears it, with a finer one or two torn off behind it)
@@ -559,11 +559,11 @@ namespace Hacs.Viewer.Showcase.Blood
                 }
                 if (same) continue;
                 int at = i * 16;
-                Vector3 along = new Vector3(m[at], m[at + 1], -m[at + 2]);
-                Vector3 normal = new Vector3(m[at + 4], m[at + 5], -m[at + 6]);
+                Vector3 along = new Vector3(m[at], m[at + 1], Hacs.Sim.SimSpace.Z(m[at + 2]));
+                Vector3 normal = new Vector3(m[at + 4], m[at + 5], Hacs.Sim.SimSpace.Z(m[at + 6]));
                 float wide = new Vector3(m[at + 8], m[at + 9], m[at + 10]).magnitude;
                 float @long = along.magnitude;
-                Vector3 centre = new Vector3(m[at + 12], m[at + 13], -m[at + 14]);
+                Vector3 centre = new Vector3(m[at + 12], m[at + 13], Hacs.Sim.SimSpace.Z(m[at + 14]));
                 Vector3 forward = -normal;
                 p.transform.SetPositionAndRotation(centre, Quaternion.LookRotation(forward, Vector3.Cross(forward, along / Mathf.Max(1e-6f, @long))));
                 p.size = new Vector3(2 * @long, 2 * wide, 0.2f);
@@ -636,7 +636,7 @@ namespace Hacs.Viewer.Showcase.Blood
                 _poolVersion[slot] = pool.Version;
                 _poolPainted[slot] = b.Clock;
                 // (straight down onto the ground; its local x is the JS's x, its local y the Unity z)
-                p.transform.SetPositionAndRotation(new Vector3((float)pool.X, (float)pool.Y + 0.25f, (float)-pool.Z), Quaternion.LookRotation(Vector3.down, Vector3.forward));
+                p.transform.SetPositionAndRotation(new Vector3((float)pool.X, (float)pool.Y + 0.25f, (float)Hacs.Sim.SimSpace.Z(pool.Z)), Quaternion.LookRotation(Vector3.down, Vector3.forward));
                 p.size = new Vector3((float)(2 * half), (float)(2 * half), 0.6f);
                 p.pivot = new Vector3(0, 0, 0.3f);
             }
@@ -653,7 +653,7 @@ namespace Hacs.Viewer.Showcase.Blood
                 if (marks.Count == 0) continue;
                 BoneFrame[] frames = Player.Frames[man];
                 D3 pelvis = frames[Rig.Pelvis].Origin;
-                if ((new Vector3((float)pelvis.X, (float)pelvis.Y, (float)-pelvis.Z) - eye).sqrMagnitude > MarksFar * MarksFar) continue;
+                if ((new Vector3((float)pelvis.X, (float)pelvis.Y, (float)Hacs.Sim.SimSpace.Z(pelvis.Z)) - eye).sqrMagnitude > MarksFar * MarksFar) continue;
                 marks.Pose(frames, Player.Time);
                 for (int k = 0; k < marks.Posed && used < MostMarkDecals; k++)
                 {
@@ -662,9 +662,9 @@ namespace Hacs.Viewer.Showcase.Blood
                     DecalProjector p = _marks[used] ??= Projector($"mark {used}", _markMaterial);
                     used++;
                     int to = k * 4;
-                    Vector3 at = new Vector3(marks.A[to], marks.A[to + 1], -marks.A[to + 2]);
-                    Vector3 line = new Vector3(marks.B[to], marks.B[to + 1], -marks.B[to + 2]);
-                    Vector3 @out = new Vector3(marks.D[to], marks.D[to + 1], -marks.D[to + 2]);
+                    Vector3 at = new Vector3(marks.A[to], marks.A[to + 1], Hacs.Sim.SimSpace.Z(marks.A[to + 2]));
+                    Vector3 line = new Vector3(marks.B[to], marks.B[to + 1], Hacs.Sim.SimSpace.Z(marks.B[to + 2]));
+                    Vector3 @out = new Vector3(marks.D[to], marks.D[to + 1], Hacs.Sim.SimSpace.Z(marks.D[to + 2]));
                     float half = marks.A[to + 3], width = marks.C[to], reach = marks.C[to + 1], strength = marks.C[to + 2], dry = marks.C[to + 3];
                     // (a stump's mark has no way out: it is laid from the camera's side)
                     Vector3 forward = @out.sqrMagnitude > 0.25f ? -@out.normalized : (at - eye).normalized;

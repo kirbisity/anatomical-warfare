@@ -10,7 +10,7 @@ namespace Hacs.Viewer
     /// <item>SimFrames (later; not written): reads a C# <c>Hacs.Sim</c> <c>World</c> as the C# sim steps it. THE SEAM: see below.</item>
     /// </list>
     /// All positions are Unity world coordinates (metres, y up). The JS world is right handed (x forward, y up, z to a man's left) and
-    /// Unity is left handed, so a source gives (x, y, -z) of the sim's; <see cref="FrameBuffer"/> holds them so.
+    /// So is Unity's: a source gives them as they are drawn (SimSpace: what comes from the simulation, z as it is); <see cref="FrameBuffer"/> holds them so.
     /// Per-frame data go into a caller-owned <see cref="FrameBuffer"/> (made by <see cref="CreateBuffer"/>): nothing is allocated per frame.
     /// </summary>
     /// <remarks>
