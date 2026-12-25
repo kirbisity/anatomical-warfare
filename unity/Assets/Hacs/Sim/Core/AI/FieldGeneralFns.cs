@@ -8,7 +8,7 @@
 //   He stands (Hold to foot and shot) where he has clearly the more shot and the enemy is not himself standing behind his level's ranks: let them come through the arrows. He goes
 //   over to the attack when his shot is spent, or the enemy has lost a third of his men.
 //   Else he attacks: his foot Advance as one line (the march), and charge together from a charge's run; a bold man orders the charge from further off, and against shot any man
-//   does, from where it begins to tell (25 m at most): he does not walk his line through the ground the enemy's shot beats. His shot go forward with
+//   does, from a run away (25 m for fresh men, less for blown ones): he does not walk his line through the ground the enemy's shot beats. His shot go forward with
 //   the foot until they can hit, then Hold and shoot from there while the foot go on; given back to themselves when the enemy is upon them.
 //   His horse, where his level has given them no time of their own (world.wings), he keeps in hand (Hold) until his foot are at the enemy, a cautious man a while longer; then
 //   sends them (Charge) at the enemy's shot where it stands uncovered, else round the nearer end of his line, never at the middle of his front. A while after, they are their own again.
@@ -38,8 +38,8 @@ namespace Hacs.Sim.AI
         public const int StandShot = 4;
         /// <summary>He goes over to the attack once the enemy has lost this share of the men he counted at first.</summary>
         public const double Shaken = 1.0 / 3;
-        /// <summary>His shot stand to shoot from no further than this (m), whatever their pieces could do: beyond it a man on the field cannot tell a hit.</summary>
-        public const double ShootFromMost = 40;
+        /// <summary>His shot stand to shoot once the enemy is this near (m): about where the shooters left to themselves begin, and beyond it a man on the field cannot tell a hit.</summary>
+        public const double ShootFrom = 40;
 
         /// <summary>The most cautious man keeps his horse in hand this long (s) after his foot are at the enemy, the boldest not at all.</summary>
         public const double HorseWaits = 12;
@@ -48,7 +48,7 @@ namespace Hacs.Sim.AI
         /// <summary>The enemy's shot are worth the horse's charge from this many shooters.</summary>
         public const int ShotWorthIt = 3;
 
-        /// <summary>The longest run (m) he asks of his foot to cross the ground the enemy's shot beats.</summary>
+        /// <summary>The longest run (m) he asks of his foot to cross the ground the enemy's shot beats: of fresh men; of blown men their wind's share of it.</summary>
         public const double RunUnderShot = 25;
 
         /// <summary>The men history knows the temper of, by a part of the name the level gives its leader: how bold, how quick, each 0 to 1. False: not one of them.</summary>
@@ -103,7 +103,14 @@ namespace Hacs.Sim.AI
                 if (!world.FieldGenerals.TryGetValue(corner, out FieldGeneral mind))
                 {
                     mind = new FieldGeneral { LooksAt = world.Time + LookEvery };
-                    for (int i = 0; i < world.Fighters.Count; i++) if (world.Fighters[i].Corner == corner) mind.Men++;
+                    for (int i = 0; i < world.Fighters.Count; i++)
+                    {
+                        Fighter man = world.Fighters[i];
+                        if (man.Corner != corner) continue;
+                        mind.Men++;
+                        // (A rider his level put on a wing, waiting or already let go by its time: the level's plan for the horse, which he leaves alone.)
+                        if (man.Wing != null && man.Wing.ByOrder != true) mind.LevelHorse = true;
+                    }
                     world.FieldGenerals[corner] = mind;
                 }
                 if (mind.Men < LeastMen || world.Time < mind.LooksAt) continue;
@@ -158,7 +165,7 @@ namespace Hacs.Sim.AI
             }
             // What he sees of his own: the foot and the shot who hear him and can obey, how near the enemy stands to each arm, and how far his shot can hit.
             int foot = 0, shot = 0, loaded = 0;
-            double footNearest = double.PositiveInfinity, shotNearest = double.PositiveInfinity, reach = ShootFromMost;
+            double footNearest = double.PositiveInfinity, shotNearest = double.PositiveInfinity, reach = ShootFrom, wind = 0;
             // (The enemy's places read once a look; each of his men's nearest of my foot, and each of my foot's nearest of his.)
             int n = line.Count;
             var ex = new double[n];
@@ -171,8 +178,8 @@ namespace Hacs.Sim.AI
                 Fighter man = world.Fighters[i];
                 if (man.Corner != corner || ReferenceEquals(man, general) || !CommandFns.InStateToHear(man)) continue;
                 bool shooter = CommandFns.GroupOf(man) == "shot";
-                if (shooter) { shot++; if (CanShoot(man)) { loaded++; reach = Js.Min(reach, AiFns.EffectiveRange(d, world.Tables, man.Weapon)); } }
-                else foot++;
+                if (shooter) { shot++; if (CanShoot(man)) loaded++; }
+                else { foot++; wind += man.Stamina; }
                 double mx = man.X[P.Pelvis * 3], mz = man.X[P.Pelvis * 3 + 2];
                 double nearest = double.PositiveInfinity;
                 for (int j = 0; j < n; j++)
@@ -195,8 +202,7 @@ namespace Hacs.Sim.AI
                 bodies = Js.Max(mine[mine.Count / 10], JsMath.Sqrt(sorted[n / 10]));
             }
             int theirShot = 0;
-            double theirReach = ShootFromMost;
-            for (int j = 0; j < n; j++) if (CanShoot(line[j])) { theirShot++; theirReach = Js.Min(theirReach, AiFns.EffectiveRange(d, world.Tables, line[j].Weapon)); }
+            for (int j = 0; j < n; j++) if (CanShoot(line[j])) theirShot++;
             mind.Unopposed = footNearest > AtIt ? mind.Unopposed + 1 : 0;
             if (footNearest > AtIt) mind.FootAtItSince = null;
             else if (mind.FootAtItSince == null) mind.FootAtItSince = world.Time;
@@ -224,14 +230,14 @@ namespace Hacs.Sim.AI
             else
             {
                 double chargeFrom = d.Command.Command.March.ChargeAt + (mind.Bold.Value >= BoldFrom ? BoldCharge * (mind.Bold.Value - BoldFrom) / (1 - BoldFrom) : 0);
-                // Against shot he does not walk his men through the ground it beats: where the enemy's shot begins to tell he gives the word, and they cross it at the run; from no
-                // further than men in their kit can run and still come in together.
-                if (theirShot >= StandShot) chargeFrom = Js.Max(chargeFrom, Js.Min(theirReach, RunUnderShot));
+                // Against shot he does not walk his men through the ground it beats: he gives the word a run away, and they cross it at speed. How long a run he asks is what his
+                // men have wind for (he sees them blown: men come through mud run no 25 m and still arrive together), down to the march's own.
+                if (theirShot >= StandShot && foot > 0) chargeFrom = Js.Max(chargeFrom, RunUnderShot * Js.Min(1, wind / foot));
                 // The shot first, so that they do not run out ahead of the line: forward with the foot until they can hit, then standing to shoot; their own men again when the enemy is upon them.
-                if (shot > 0 && shotNearest <= AtIt) { if (shotOrder != "free") { kind = "free"; arm = "shot"; } }
-                else if (shot > 0 && loaded > 0 && shotNearest <= reach) { if (shotOrder != "hold") { kind = "hold"; arm = "shot"; } }
-                else if (shot > 0 && loaded > 0 && shotOrder != "advance" && footNearest > AtIt) { kind = "advance"; arm = "shot"; }
-                else if (shot > 0 && loaded == 0 && shotOrder != "free") { kind = "free"; arm = "shot"; }
+                if (shot > 0 && shotNearest <= AtIt) mind.ShotLoose = true;
+                if (shot > 0 && (mind.ShotLoose || loaded == 0)) { if (shotOrder != "free") { kind = "free"; arm = "shot"; } }
+                else if (shot > 0 && shotNearest <= reach) { if (shotOrder != "hold") { kind = "hold"; arm = "shot"; } }
+                else if (shot > 0 && shotOrder != "advance" && footNearest > AtIt) { kind = "advance"; arm = "shot"; }
                 if (kind == null && foot > 0)
                 {
                     // The attack goes in as one line: the foot advance in the order they stand in, at the march's pace, dressing on the slowest, and charge together from a charge's
@@ -264,7 +270,7 @@ namespace Hacs.Sim.AI
         {
             kind = null;
             dir = null;
-            if (world.Wings != null && world.Wings.Ordered != true) return false;
+            if (mind.LevelHorse || (world.Wings != null && world.Wings.Ordered != true)) return false;
             int riders = 0;
             double rx = 0, rz = 0;
             for (int i = 0; i < world.Fighters.Count; i++)
