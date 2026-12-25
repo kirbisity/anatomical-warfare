@@ -123,7 +123,7 @@ namespace Hacs.Player
             _made = true;
             _faction = faction;
             Clear();
-            VisualElement emblem = EmblemMarks.Make(faction, "crown", GeneralMarkRules.Size * 0.6f);
+            VisualElement emblem = EmblemMarks.Make(faction, "banner", GeneralMarkRules.Size * 0.6f);
             if (emblem == null) return;
             emblem.style.marginRight = 0;
             emblem.style.color = HudKit.Side(_red);

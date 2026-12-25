@@ -113,6 +113,21 @@ namespace Hacs.Sim.Tests
         }
 
         [Test]
+        public void TheSecondLesson_WaitsForTheSwordAndForTheLockLetGo()
+        {
+            var run = new Run(TutorialGuide.Arms);
+            // (a tick with no time in it: the sword is still in his hand, and that does not pass for picking it up)
+            run.Tick(0);
+            Assert.That(Link.Current.Key + " " + Link.Current.Done, Is.EqualTo("pickUp False"));
+            for (int i = 0; i < 20; i++) run.Tick();
+            Assert.That(Link.Current.Key + " " + Link.Current.Done, Is.EqualTo("pickUp False"), "disarmed, he has it to do");
+            Skips(run, 1);
+            Assert.That(Link.Current.Key, Is.EqualTo("unlock"));
+            for (int i = 0; i < 20; i++) run.Tick();
+            Assert.That(Link.Current.Key + " " + Link.Current.Done, Is.EqualTo("unlock False"), "locked on still: a tick, or a turn of the view, does not let go");
+        }
+
+        [Test]
         public void TheYardsCard_CarriesTheStepsWordsInBothLanguagesAndHands()
         {
             var run = new Run("yard");

@@ -144,7 +144,8 @@ namespace Hacs.Game.Host
         /// </summary>
         public static string FactionOfArmy(FactionBook book, string army)
         {
-            if (army == null) return null;
+            // (the commons of 1381 are not the king's: his lions are not theirs)
+            if (army == null || army == "commons") return null;
             string listed = book.PolityOfArmy(army, null);
             if (listed != null) return listed;
             switch (army)
