@@ -80,11 +80,11 @@
             "top": "#c4c0b6"
           },
           "5": {
-            "armor.cloth": "#20273d",
+            "armor.cloth": "#2f3648",
             "armor.cloth2": "#8e1c20",
-            "head.coif": "#20273d",
+            "head.coif": "#2f3648",
             "head.trim": "#8e1c20",
-            "top": "#1b2133"
+            "top": "#2c3141"
           }
         }
       },
@@ -311,7 +311,7 @@
       "banners": {
         "label": "Yellow, white and blue banners",
         "field": "#b88a26",
-        "accent": "#20273d",
+        "accent": "#2f3648",
         "sign": "#b88a26",
         "kinds": {
           "bannerArmour": {
@@ -323,11 +323,11 @@
                 "top": "#c4c0b6"
               },
               "5": {
-                "armor.cloth": "#20273d",
+                "armor.cloth": "#2f3648",
                 "armor.cloth2": "#8e1c20",
-                "head.coif": "#20273d",
+                "head.coif": "#2f3648",
                 "head.trim": "#8e1c20",
-                "top": "#1b2133"
+                "top": "#2c3141"
               }
             }
           },
@@ -1280,8 +1280,8 @@
         "coat": [
           {
             "name": "indigo",
-            "from": "#1e324b",
-            "to": "#2b4666"
+            "from": "#313b4c",
+            "to": "#3a465b"
           },
           {
             "name": "ochre",
@@ -1304,8 +1304,8 @@
         "coat": [
           {
             "name": "indigo",
-            "from": "#1e324b",
-            "to": "#2b4666"
+            "from": "#313b4c",
+            "to": "#3a465b"
           },
           {
             "name": "ochre",
@@ -1332,8 +1332,8 @@
         "coat": [
           {
             "name": "indigo",
-            "from": "#1e324b",
-            "to": "#2b4666"
+            "from": "#313b4c",
+            "to": "#3a465b"
           },
           {
             "name": "ochre",
@@ -1361,8 +1361,8 @@
           },
           {
             "name": "indigo",
-            "from": "#1e324b",
-            "to": "#2b4666"
+            "from": "#313b4c",
+            "to": "#3a465b"
           },
           {
             "name": "ochre",

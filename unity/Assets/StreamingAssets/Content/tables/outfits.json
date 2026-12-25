@@ -5830,8 +5830,8 @@
             },
             "armor": {
               "kind": "qingHaoyi",
-              "color": "#22356a",
-              "cloth": "#22356a",
+              "color": "#37445c",
+              "cloth": "#37445c",
               "cloth2": "#9a1f1a",
               "lace": "#ece8dc"
             },
@@ -5970,7 +5970,7 @@
             "armor": {
               "kind": "mingBrigandine",
               "color": "#8f949b",
-              "cloth": "#22356a",
+              "cloth": "#37445c",
               "cloth2": "#9a1f1a",
               "lace": "#ece8dc",
               "gold": "#c4c7cb",
@@ -6183,8 +6183,8 @@
             },
             "armor": {
               "kind": "mingVest",
-              "color": "#1e324b",
-              "cloth": "#1e324b",
+              "color": "#313b4c",
+              "cloth": "#313b4c",
               "cloth2": "#b9ab8c",
               "leather": "#554638"
             },
@@ -6235,8 +6235,8 @@
             },
             "armor": {
               "kind": "mingVest",
-              "color": "#2b4666",
-              "cloth": "#2b4666",
+              "color": "#3a465b",
+              "cloth": "#3a465b",
               "cloth2": "#b9ab8c",
               "leather": "#645545"
             },
@@ -6344,7 +6344,7 @@
             "armor": {
               "kind": "mingBrigandine",
               "color": "#8f949b",
-              "cloth": "#1e324b",
+              "cloth": "#313b4c",
               "cloth2": "#c9bfa6",
               "gold": "#c9a24a",
               "leather": "#2a1d14"
@@ -6567,7 +6567,7 @@
             "armor": {
               "kind": "mingEliteInfantry",
               "color": "#b9bec5",
-              "cloth": "#243c58",
+              "cloth": "#364055",
               "cloth2": "#c9bfa6",
               "gold": "#c9a24a",
               "leather": "#2a1d14"
@@ -6576,7 +6576,7 @@
               "kind": "mingHelm",
               "color": "#8f949b",
               "gold": "#c9a24a",
-              "coif": "#243c58",
+              "coif": "#364055",
               "aventail": "brigandine",
               "lace": "#3a2016",
               "tassel": "#b3161b",
@@ -6633,7 +6633,7 @@
             "armor": {
               "kind": "mingEliteInfantry",
               "color": "#b9bec5",
-              "cloth": "#2b4666",
+              "cloth": "#3a465b",
               "cloth2": "#c9bfa6",
               "gold": "#c9a24a",
               "leather": "#2a1d14"
@@ -6642,7 +6642,7 @@
               "kind": "mingHelm",
               "color": "#8f949b",
               "gold": "#c9a24a",
-              "coif": "#2b4666",
+              "coif": "#3a465b",
               "aventail": "brigandine",
               "lace": "#3a2016",
               "tassel": "#b3161b",
@@ -6959,7 +6959,7 @@
               "kind": "mingElite",
               "bibo": true,
               "color": "#a8b0b8",
-              "cloth": "#2b4666",
+              "cloth": "#3a465b",
               "cloth2": "#16161a",
               "gold": "#c9a24a",
               "leather": "#2a1d14"
@@ -6968,7 +6968,7 @@
               "kind": "mingHelm",
               "color": "#a8b0b8",
               "gold": "#c9a24a",
-              "coif": "#2b4666",
+              "coif": "#3a465b",
               "aventail": "brigandine",
               "lace": "#3a2016",
               "tassel": "#b3161b",
@@ -7346,7 +7346,7 @@
             "label": "Plain Blue",
             "top": {
               "kind": "longsleeve",
-              "color": "#1b2133"
+              "color": "#2c3141"
             },
             "bottom": {
               "kind": "pants",
@@ -7355,8 +7355,8 @@
             "armor": {
               "kind": "bannerCoat",
               "color": "#8f949b",
-              "cloth": "#20273d",
-              "cloth2": "#1b2133",
+              "cloth": "#2f3648",
+              "cloth2": "#2c3141",
               "gold": "#a88a3c",
               "leather": "#2a1d14"
             },
@@ -7365,7 +7365,7 @@
               "design": "bannerBowl",
               "color": "#17171b",
               "gold": "#a88a3c",
-              "coif": "#20273d",
+              "coif": "#2f3648",
               "hoodStuff": "cotton"
             },
             "feet": {
@@ -7377,7 +7377,7 @@
             "label": "Bordered Blue",
             "top": {
               "kind": "longsleeve",
-              "color": "#1b2133"
+              "color": "#2c3141"
             },
             "bottom": {
               "kind": "pants",
@@ -7386,7 +7386,7 @@
             "armor": {
               "kind": "bannerCoat",
               "color": "#8f949b",
-              "cloth": "#20273d",
+              "cloth": "#2f3648",
               "cloth2": "#8e1c20",
               "gold": "#a88a3c",
               "leather": "#2a1d14"
@@ -7396,7 +7396,7 @@
               "design": "bannerBowl",
               "color": "#17171b",
               "gold": "#a88a3c",
-              "coif": "#20273d",
+              "coif": "#2f3648",
               "hoodStuff": "cotton",
               "trim": "#8e1c20"
             },
@@ -7450,7 +7450,7 @@
             "label": "Dark indigo",
             "top": {
               "kind": "longsleeve",
-              "color": "#18213f"
+              "color": "#292d3e"
             },
             "bottom": {
               "kind": "pants",
@@ -7459,7 +7459,7 @@
             "armor": {
               "kind": "bayaraCoat",
               "color": "#b4bac3",
-              "cloth": "#1c2749",
+              "cloth": "#2c3043",
               "cloth2": "#7a1418",
               "gold": "#d2aa4c",
               "leather": "#2a1d14"
@@ -7469,7 +7469,7 @@
               "design": "bayaraBowl",
               "color": "#c3c8cf",
               "gold": "#d2aa4c",
-              "coif": "#1c2749",
+              "coif": "#2c3043",
               "hoodStuff": "cloudSilk",
               "trim": "#7a1418"
             },
@@ -8548,7 +8548,7 @@
             "label": "Indigo",
             "top": {
               "kind": "longsleeve",
-              "color": "#131c40"
+              "color": "#292d3e"
             },
             "bottom": {
               "kind": "pants",
@@ -8558,7 +8558,7 @@
               "kind": "mingElite",
               "bibo": true,
               "color": "#a8b0b8",
-              "cloth": "#2b4666",
+              "cloth": "#3a465b",
               "cloth2": "#16161a",
               "gold": "#c9a24a",
               "leather": "#2a1d14"
@@ -8567,7 +8567,7 @@
               "kind": "mingHelm",
               "color": "#a8b0b8",
               "gold": "#c9a24a",
-              "coif": "#2b4666",
+              "coif": "#3a465b",
               "aventail": "brigandine",
               "lace": "#3a2016",
               "tassel": "#b3161b",

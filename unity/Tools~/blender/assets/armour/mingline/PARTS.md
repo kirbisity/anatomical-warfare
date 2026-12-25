@@ -48,12 +48,13 @@ There is no one factor. Each place grades its picture, and the grade works on co
 
 What to take from it:
 - an ochre or a yellow loses 35 to 50 % of its saturation and is not made darker by dull light: write it browner and darker than the photograph;
-- a strong blue gains about 30 %: write a navy duller than the photograph;
-- wine red and indigo come out near enough to the data.
+- every blue comes out purer: the contrast step takes the red out of it (in the canal town, contrast 55, #243c58 was drawn #002c68; without that step #153c65). Write it much greyer: `dye.py --want COLOUR`
+  works out the cloth, `dye.py COLOUR` what the places make of one;
+- wine red comes out near enough to the data.
 - Pyongyang's own grade takes 42 % of all saturation, so a coat is judged there and in one other place.
 
 A side's theme can overrule an outfit's colour: `armythemes.json` BANNER_KINDS and ARMY_THEMES.banners give banner designs 4 and 5 and Bayara 3 colours of their own (white, blue and yellow). Change both files.
-Set on 12-25: middle and high Ming ochre #7f6029 to #94733a (garrison and elite as before); banner blue #20273d (#1f2d52 was still drawn a royal blue, #112d63), yellow #b88822 to #bd9030, red #8c2428, borders #8e1c20.
+Set on 12-25: middle and high Ming ochre #7f6029 to #94733a (garrison and elite as before); indigo #313b4c to #3a465b (photograph 42 is #2e4363), banner blue #2f3648, Bayara #2c3043, Green Standard blue #37445c, leg cloths #565e70; yellow #b88822 to #bd9030, red #8c2428, borders #8e1c20.
 
 ## One side out
 

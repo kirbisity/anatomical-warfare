@@ -80,7 +80,7 @@ namespace Hacs.Viewer
                 case "lacquer_brown": return Of(-1, 0.048f, 0.016f, 0.011f, 0.1f, 0.3f, Lacquer);
                 case "lacquer_black": return Of(-1, 0.012f, 0.012f, 0.014f, 0.1f, 0.26f, Lacquer);
                 case "black": return Of(-1, 0.014f, 0.013f, 0.014f, 0, 0.93f, Cloth);
-                case "wrap": return Of(-1, 0.135f, 0.185f, 0.262f, 0, 0.93f, Hemp);
+                case "wrap": return Of(-1, 0.093f, 0.112f, 0.162f, 0, 0.93f, Hemp);
                 case "patch": return Of(-1, 0.50f, 0.39f, 0.245f, 0, 0.93f, Hemp);
                 case "ink": return Of(-1, 0.012f, 0.011f, 0.010f, 0, 0.9f, Cloth);
                 case "wood": return Of(-1, 0.11f, 0.050f, 0.024f, 0, 0.6f, Hide);
