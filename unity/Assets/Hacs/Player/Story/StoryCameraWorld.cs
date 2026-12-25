@@ -4,6 +4,7 @@
 using System;
 using System.Collections.Generic;
 using Hacs.Sim;
+using Hacs.Sim.Engine;
 using Hacs.Story;
 using Hacs.Viewer;
 

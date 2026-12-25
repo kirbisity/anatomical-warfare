@@ -163,8 +163,8 @@ namespace Hacs.Story
                 run.Stage.Quiet = _link.Quiet;
                 // Steel put up is the simulation's walk: weapon carried, nothing guarded (a blow asked draws it again, as in any fight). The mark the
                 // minds' rules read ("steel_up") follows the man, whoever changed it: this press, the walk key, a blow.
-                Hacs.Sim.Fighter man = run.Stage.World.Fighters[0];
-                if ((_link.TakeSteel() & 1) == 1 && run.Ended == null && !run.Down) Hacs.Sim.SimStep.WalkMode(run.Stage.World, man, man.Walking != true);
+                var man = run.Stage.World.Fighters[0];
+                if ((_link.TakeSteel() & 1) == 1 && run.Ended == null && !run.Down) Hacs.Game.SimStep.WalkMode(run.Stage.World, man, man.Walking != true);
                 if (man.Walking == true) run.Facts.Marks.Add("steel_up"); else run.Facts.Marks.Remove("steel_up");
             }
             int acts = _link.TakeActs();

@@ -12,6 +12,7 @@ using Hacs.Sim.Foundation;
 using Hacs.Story;
 using Hacs.Viewer;
 using Hacs.Viewer.Audio;
+using Hacs.Viewer.Showcase;
 using Hacs.Viewer.Showcase.Places;
 using UnityEngine;
 using UnityEngine.SceneManagement;
