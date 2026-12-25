@@ -298,6 +298,28 @@ namespace Hacs.Sim.Tests
             Assert.That(run.Errors, Is.Empty);
         }
 
+        /// <summary>
+        /// The sword at his feet is taken up at one press, whenever he presses: locked on Edric, his feet carried him off to Edric while he reached, and with some timings he never got it.
+        /// </summary>
+        [Test]
+        public void TheSword_IsTakenUpAtOnePress_WheneverHePresses()
+        {
+            var missed = new List<string>();
+            for (int wait = 4; wait <= 60; wait += 4)
+            {
+                var run = new Run(TutorialGuide.Arms);
+                for (int i = 0; i < wait; i++) run.Tick(0.05);
+                run.Tick(0.05, "\"orders\":{\"actions\":[\"pickUp\"]}");
+                int ticks = 0;
+                while (ticks < 80 && Link.Current.Key == "pickUp" && !Link.Current.Done) { run.Tick(0.05); ticks++; }
+                Fighter me = run.Host.World.Fighters[0];
+                TestContext.WriteLine("pressed after " + (wait * 0.05).ToString("0.0") + " s: " + (ticks < 80 ? "his after " + (ticks * 0.05).ToString("0.0") + " s" : "never"));
+                if (ticks >= 80 || me.Weapon?.Held != true) missed.Add((wait * 0.05).ToString("0.0"));
+                Assert.That(run.Errors, Is.Empty);
+            }
+            Assert.That(missed, Is.Empty, "pressed after so many s, the sword was not taken up");
+        }
+
         [Test]
         public void Shove_CompletesOnAPressHeld()
         {

@@ -445,6 +445,26 @@ namespace Hacs.Game.Control
             return true;
         }
 
+        /// <summary>
+        /// This port's: stooped for a thing on the ground, and not pushed anywhere, he stays over it and looks at it. (Locked on, his feet went back to his man's range while he reached, and he
+        /// missed the sword at his feet again and again.) True while it holds him.
+        /// </summary>
+        private static bool Stooped(ControlTables c, World world, Fighter fighter, ControlOrders orders)
+        {
+            if (fighter.Pickup == null || fighter.Mount != null) return false;
+            ControlStickInput stick = orders.Stick ?? orders.KeyStick;
+            if (stick != null && stick.Amount >= c.Control.Stick.DeadZone) return false;
+            double id = fighter.Pickup.Debris;
+            Debris debris = world.Debris != null && id >= 0 && id < world.Debris.Count && id == Math.Floor(id) ? world.Debris[(int)id] : null;
+            if (debris == null) return false;
+            fighter.GoTo = debris.X;
+            fighter.Move = 0;
+            fighter.Strafe = 0;
+            fighter.Running = false;
+            fighter.RunMode = false;
+            return true;
+        }
+
         // ---- control.js:1505 goPickUp -------------------------------------------------------------------------------------------------------
 
         /// <summary>Going to the weapon or shield asked for (doAction 'pickUp'), then the stoop for it. True while it holds him.</summary>
@@ -566,6 +586,7 @@ namespace Hacs.Game.Control
             orders.Holds = new List<double[]>();
             if (GoPin(k, world, fighter)) return;
             if (fighter.OrderPickup != null && GoPickUp(k, world, fighter)) return;
+            if (Stooped(k.C, world, fighter, orders)) return;
             // Charging (chargeOrder): the horse is ridden at his man by the charge, not the stick; over, the reins are the player's.
             if (!(orders.Charge != null && orders.Charge.Reins) && !GoClinch(world, fighter, opponent)) Steer(k, world, fighter, orders, opponent, dt);
             // Ridden into an enemy at a gallop or a canter of his own steering: the blow is readied for him at the man before him (autoCharge).
