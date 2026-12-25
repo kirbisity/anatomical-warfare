@@ -7,7 +7,9 @@ The arms are cut as shapes in the cloth itself: the field in the wearer's first 
 import numpy as np
 import skirt
 import whiteharness as wh
-from core import B, Mesh, keyed, smooth, unit
+from core import B, Mesh, keyed, smooth, weights
+from drape import Ring
+from hang import Capsule
 from around import mirrored, oval
 from plates import border, buckle
 from shapes import face_out, sheet, studs, tube
@@ -208,8 +210,45 @@ def faces(q):
 
 # ---- the pleated skirt of 1500 to 1525
 
-BASE = [(.660, .188, .196, .197), (.72, .186, .194, .195), (.80, .182, .190, .191), (.88, .174, .183, .184), (.95, .162, .170, .171), (1.00, .144, .150, .151), (1.04, .115, .118, .129), (1.066, .0865, .0820, .0950), (1.085, .0845, .0795, .0925)]
+BASE = [(.660, .190, .198, .203), (.72, .189, .197, .202), (.80, .186, .194, .199), (.88, .179, .187, .194), (.95, .167, .174, .183), (1.00, .144, .150, .151), (1.04, .115, .118, .129), (1.066, .0865, .0820, .0950), (1.085, .0845, .0795, .0925)]
 WAIST80, FOOT80, PLEATS = 1.070, .690, 20
+
+
+def base_ring(kit):
+    """The skirt's own hinges. The family's ring is made for the bascinet knight's slimmer cuisse and for mail that lies on it: over the Gothic cuisse, high on the outside of the hip, a kneeling
+    man's thigh came right through a skirt hung on it. Nobody wears another garment with this one, so nothing can cross it."""
+    if 'k80.base' in kit.chains or kit.far:
+        return kit.chains.get('k80.base')
+    P = skirt.panels(kit)
+    L = np.array(BASE)
+
+    def line(phi, y):
+        r = oval(np.array([phi]), *[np.interp(y / kit.k, L[:, 0], L[:, i]) for i in (1, 2, 3)], n=2.1)[0] - .004
+        return np.array([-.022 + r * np.cos(phi), y / kit.k, r * np.sin(phi)]) * kit.k
+
+    def leg(n, more):
+        # (how far out his thigh in its cuisse is: more before than beside)
+        wide = .098 if 'Side' in n else .108 if 'Back' in n else .117
+        out = []
+        for t in 'lr' if n in ('mid', 'tail') else n[0]:
+            T = kit.of(t + 'Thigh')
+            p = lambda y: T.world(np.array([y * kit.k]), np.array([0.0]), np.array([0.0]))[0]
+            out += [Capsule(t + 'Thigh', p(.04), p(.20), (wide + more) * kit.k, (wide + .002 + more) * kit.k), Capsule(t + 'Thigh', p(.20), p(.36), (wide + .002 + more) * kit.k, (wide - .022 + more) * kit.k)]
+        return out
+    y = np.array([1.040, .865, FOOT80] if kit.near else [1.040, FOOT80]) * kit.k
+    loose = {n: ((1, 3) if 'Side' in n else (6, 9)) if kit.near else (3,) for n in P}
+    R = Ring(kit, 'k80.base', 'pelvis', {n: v[0] for n, v in P.items()}, line, y, (lambda n: [leg(n, m) for m in (.001, .005)]) if kit.near else (lambda n: [leg(n, .008)]), {n: (v[1],) for n, v in P.items()},
+             hold={n: v[2] for n, v in P.items()}, limits=loose, pushed=kit.pick((125, 60), (125,), 0), hang=kit.pick((.55, .5), (.55,), 0), slide=kit.pick((.010, 0.0), (.010,), 0), ground=True)
+    kit.chains['k80.base'] = R
+    return R
+
+
+def base_weigh(kit, p, phi):
+    if kit.far:
+        return skirt.weigh(kit, p, phi)
+    y = p[:, 1]
+    up = smooth(1.045 * kit.k, 1.075 * kit.k, y)
+    return base_ring(kit).weigh(weights(len(p), {'pelvis': 1 - .5 * up, 'chest': .5 * up}, kit.bones), y, phi, .026 * kit.k)
 
 
 def base_on(kit, y, phi, out=0.0, pleated=True):
@@ -221,7 +260,7 @@ def base_on(kit, y, phi, out=0.0, pleated=True):
     c, s = np.cos(phi), np.sin(phi)
     p = np.stack([-.022 + r * c, y, r * s], -1) * kit.k
     turn = (phi.ravel() + np.pi) % (2 * np.pi) - np.pi
-    W = skirt.weigh(kit, p.reshape(-1, 3), turn)
+    W = base_weigh(kit, p.reshape(-1, 3), turn)
     return p, np.stack([c, .15 + 0 * c, s], -1), np.pad(W, ((0, 0), (0, max(0, kit.bones - W.shape[1]))))
 
 

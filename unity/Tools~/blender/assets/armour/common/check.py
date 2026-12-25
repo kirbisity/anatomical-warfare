@@ -1,7 +1,12 @@
 """The clipping test: the kit on the game's body in every pose, its hung parts at rest and at their stops, each pair of layers measured.
 
 `over`: the outer layer must keep covering the inner. Counted: how far a point of the inner that lies under it when he stands comes out beyond the
-outer's outside, where the outer has surface over it (not past its edge). `solid`: two pieces that should not meet; counted: how deep one's points lie inside the other."""
+outer's outside, where the outer has surface over it (not past its edge). `solid`: two pieces that should not meet; counted: how deep one's points lie inside the other.
+
+What cannot be judged is said, never dropped (2026-12-25: a thigh stood a hand's length out of a skirt and the test, which looked no farther than 5 cm, called it 9 mm). Every program that measures prints at its
+end, for each `over` pair, how many of the inner's watched points lay in some pose farther from the outer than REACH ("beyond"), and how many nearest to its rim ("past its edge": a thigh out of a skirt's hem is
+there, and so is one that came out at its side: look at a picture)."""
+import atexit
 import numpy as np
 from core import B, BONES, lbs, nearest_on
 from hang import solve
@@ -110,8 +115,28 @@ def rims(f):
     return free, pts
 
 
-def heights(points, outer, info=None, reach=.05):
-    """Each point's height over the outer mesh's surface next to it (nan where the nearest place is on its edge, or too far)."""
+REACH = .15                     # how far a point may stand from a piece and still be judged against it (m)
+NOT_JUDGED = {}                  # {(inner, outer): {'watched', 'beyond', 'farthest', 'edge'}: the most of any pose}
+
+
+def note(pair, watched, beyond, farthest, edge):
+    e = NOT_JUDGED.setdefault(pair, {'watched': 0, 'beyond': 0, 'farthest': 0.0, 'edge': 0})
+    for k, v in (('watched', watched), ('beyond', beyond), ('farthest', farthest), ('edge', edge)):
+        e[k] = max(e[k], v)
+
+
+@atexit.register
+def not_judged():
+    """Printed at the end of whatever measured."""
+    rows = sorted(((k, e) for k, e in NOT_JUDGED.items() if e['beyond'] or e['edge']), key=lambda x: (-x[1]['beyond'], -x[1]['edge']))
+    if NOT_JUDGED:
+        print('NOT JUDGED (the most in any one pose, of the points watched; look at a picture of these): ' + ('nothing' if not rows else ''))
+        for (a, b), e in rows:
+            print('  %s > %s: %d beyond %.0f cm%s, %d past its edge, of %d' % (a, b, e['beyond'], REACH * 100, ' (the farthest %.0f cm)' % (e['farthest'] * 100) if e['beyond'] else '', e['edge'], e['watched']), flush=True)
+
+
+def heights(points, outer, info=None, reach=REACH, why=None):
+    """Each point's height over the outer mesh's surface next to it (nan where the nearest place is on its edge, or too far). `why`: a dict that is told which was which, and how far each is."""
     free, pts = info or rims(outer.f)
     t, q, bary = nearest_on(outer.v, outer.f, points, 10)
     _, fn = outer.normals()
@@ -122,7 +147,10 @@ def heights(points, outer, info=None, reach=.05):
     h = np.einsum('ij,ij->i', d, n)
     low = bary < 1e-3
     edge = (low & free[t]).any(1) | ((bary > .999) & pts[outer.f[t]]).any(1)
-    far = np.linalg.norm(d, axis=1) > reach
+    away = np.linalg.norm(d, axis=1)
+    far = away > reach
+    if why is not None:
+        why.update(far=far, edge=edge & ~far, away=away)
     return np.where(edge | far, np.nan, h)
 
 
@@ -138,7 +166,7 @@ def covered(meshes, pairs, mats, his=None):
     out = {}
     for a, b, how in pairs:
         if how == 'over':
-            h = heights(now[a].v, now[b], reach=.09)
+            h = heights(now[a].v, now[b])
             out[a, b] = ~np.isnan(h) & (h < .001)
     return out
 
@@ -155,10 +183,14 @@ def measure(meshes, pairs, mats, under, his=None, within=None):
         p = now[a].v[under[a, b]] if how == 'over' else now[a].v
         if within and (a, b) in within:
             p = p[within[a, b](p, mats)]
-        lo, hi = now[b].v.min(0) - .03, now[b].v.max(0) + .03
-        p = p[((p > lo) & (p < hi)).all(1)]
+        if how == 'solid':                      # (what is nowhere near cannot be inside)
+            lo, hi = now[b].v.min(0) - .03, now[b].v.max(0) + .03
+            p = p[((p > lo) & (p < hi)).all(1)]
         if not len(p):
             out[a, b] = (0.0, None, 0)
             continue
-        out[a, b] = worst(heights(p, now[b]), p, 1 if how == 'over' else -1)
+        why = {}
+        out[a, b] = worst(heights(p, now[b], why=why), p, 1 if how == 'over' else -1)
+        if how == 'over':
+            note((a, b), len(p), int(why['far'].sum()), float(why['away'].max()), int(why['edge'].sum()))
     return out
