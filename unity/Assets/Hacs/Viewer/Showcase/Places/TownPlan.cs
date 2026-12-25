@@ -58,6 +58,11 @@ namespace Hacs.Viewer.Showcase.Places
             public bool FarTown = true;
             /// <summary>(12-25, The Last Night) Things of the plan left undrawn (by a thing's first solid): a story that stands a quarter of the town in another state draws that quarter itself. Null: the whole town, as every battle has it.</summary>
             public System.Func<TownSolid, bool> Leave;
+            /// <summary>
+            /// (12-25) The ground a story walks, where it is not the fight's (Unity x0, x1, z0, z1): details and blocks are sized by the distance from this box, so the town is
+            /// in full wherever the player can come and not only round the battle's square. Null: the fight's ground, as every battle has it.
+            /// </summary>
+            public double[] Walk;
         }
 
         /// <summary>A merged block: its mesh, whether it is far from the cameras' line (never hidden for the view), whether it throws a shadow.</summary>
@@ -78,6 +83,8 @@ namespace Hacs.Viewer.Showcase.Places
         public List<Item> Items { get; }
         /// <summary>The ground the fight and its cameras hold (Unity, half sizes about <see cref="FocusX"/>): details and blocks are sized by the distance from it.</summary>
         public double FocusX { get; protected set; }
+        /// <summary>The story's walked ground the last <c>Build</c> was sized by (Settings.Walk), null for the fight's.</summary>
+        protected double[] Walked;
         public double FocusHalfX { get; protected set; }
         public double FocusHalfZ { get; protected set; }
 
@@ -113,6 +120,7 @@ namespace Hacs.Viewer.Showcase.Places
         /// <summary>The distance (m) from the fight's ground out to Unity's (x, z).</summary>
         public double Out(double x, double z)
         {
+            if (Walked != null) { double wx = Math.Max(0, Math.Max(Walked[0] - x, x - Walked[1])), wz = Math.Max(0, Math.Max(Walked[2] - z, z - Walked[3])); return Math.Sqrt(wx * wx + wz * wz); }
             double dx = Math.Max(0, Math.Abs(x - FocusX) - FocusHalfX), dz = Math.Max(0, Math.Abs(z) - FocusHalfZ);
             return Math.Sqrt(dx * dx + dz * dz);
         }

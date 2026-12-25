@@ -17,17 +17,32 @@ namespace Hacs.Viewer.Showcase.Places
         /// <summary>The town's things left to the story's own drawing while it is on; null when off.</summary>
         public static Func<TownSolid, bool> Leave { get; private set; }
         public static bool Is => Leave != null;
+        /// <summary>The ground the story walks, in the town's plan (x0, x1, z0, z1): the town is drawn in full by the distance from it, not from the battle's square.</summary>
+        public static double[] Walk { get; private set; }
+        /// <summary>
+        /// How far (m) past the walked ground the town stands in full, then as across-the-street, and throws shadows. Short: this night shows nothing past twenty metres but
+        /// a roof line against the sky, and the only shadows are a torch's. Live knobs.
+        /// </summary>
+        public static double Full = 14, Middle = 45, Shadows = 12;
+
+        /// <summary>The town's settings in this state, for a town moved <paramref name="shift"/> east in the picture (Unity x = plan x - shift, z = -plan z).</summary>
+        public static KoreaTown.Settings Settings(double snow, double shift) => new KoreaTown.Settings
+        {
+            Snow = snow, Lit = 0, Lanterns = false, Leave = Leave, Full = Full, Middle = Middle, Shadows = Shadows,
+            Walk = Walk == null ? null : new[] { Walk[0] - shift, Walk[1] - shift, -Walk[3], -Walk[2] },
+        };
         private const string Place = "pyongyangtown";
 
         public static void On(DataNode file)
         {
             Leave = GiwaPlace.Replaced(file);
+            Walk = GiwaPlace.Walked(file);
             PlaceWeatherLook.Nights[Place] = Burnt();
         }
 
         public static void Off()
         {
-            Leave = null;
+            Leave = null; Walk = null;
             PlaceWeatherLook.Nights[Place] = PlaceWeatherLook.SiegeNight;
         }
 

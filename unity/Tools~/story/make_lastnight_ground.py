@@ -242,12 +242,16 @@ N1 = House("n1", "N1", "n", 17.4, 25.4, name="the family's house", rooms=[
 # wakes in has slid down over the veranda and stands on its eave in the yard: under it the veranda is a tunnel 1.2 high, shut at its east
 # end by the ridge beam and the coals under it, open at the west by the kitchen door. The ridge beam lies across the room's door.
 _x0, _x1, _z0, _z1 = N1.X(2.8, 6.1, 0, MARU)
-ceiling("n1-slid-roof", _x0, _x1, _z0 - 0.5, _z1, FLOOR + UNDER, FLOOR + UNDER + 0.2)
-wall("n1-slid-eave", _x0 + 1.0, _x1 + 3.5, _z0 - 0.75, _z0 - 0.5, 0, FLOOR + 0.7, "burnt")     # the slid slope's foot in the yard: no way out north from under it
+# (lane C, 12-25: the slope lies over the veranda's east part only, x 22.4..23.5: the door, x 21.4..22.3, stands open to its lintel with two rises before
+# it, for the man who comes up on the veranda and stands listening before the door, a shape against the torch in the yard)
+_xs = 22.4
+ceiling("n1-slid-roof", _xs, _x1, _z0 - 0.5, _z1, FLOOR + UNDER, FLOOR + UNDER + 0.2)
+box("slab", "n1-door-step", 21.4, 22.3, _z0 - 0.4, _z0, 0, r(FLOOR / 2), "stone")
+wall("n1-slid-eave", _xs, _x1 + 3.5, _z0 - 0.75, _z0 - 0.5, 0, FLOOR + 0.7, "burnt")     # the slid slope's foot in the yard: no way out north from under it
 wall("n1-beam-east", _x1 - 0.1, _x1 + 0.2, _z0 - 0.5, _z1, 0, FLOOR + 1.0, "burnt")
 _p = N1.X(6.1 - 0.25, 6.1 + 0.25, MARU + WALL + 0.3, N1.D - WALL - 0.3)
 ceiling("n1-beam-partition", *_p, FLOOR + UNDER, FLOOR + UNDER + 0.3)                             # the ridge beam lies across the way into the east room: under it on the belly    # the east end shut: the fallen ridge beam and what lies on it
-piece("slidroof", "n1-slid", at=[r((_x0 + _x1) / 2 + 1.7), r(_z0 + 0.1)], size=[r(_x1 - _x0 + 3.4), 2.4], y=[0, EAVE], house="n1")
+piece("slidroof", "n1-slid", at=[r((_xs + _x1 + 3.4) / 2), r(_z0 + 0.1)], size=[r(_x1 + 3.4 - _xs), 2.4], y=[0, EAVE], house="n1")
 piece("beam", "n1-ridge-beam", points=[[_x1 + 0.05, FLOOR + UNDER + 0.15, _z1 + 3.2], [_x1 + 0.05, FLOOR + UNDER + 0.15, _z1 + 0.3], [_x1 + 2.6, 0.5, _z0 - 0.3]], thick=0.24, glow=0.5, house="n1")
 embers("n1-east-bed", *N1.mid(6.1, 9.6, MARU, N1.D), FLOOR + 0.25, [2.4, 2.0], reach=5.0, lit=0.5)
 embers("n1-maru-bed", _x1 + 0.8, _z0 + 0.5, FLOOR + 0.1, [1.2, 0.8], reach=3.0, lit=0.35, reek=0.5)

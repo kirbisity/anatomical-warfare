@@ -16,6 +16,8 @@ namespace Hacs.Viewer.Showcase.Fx
             public Transform Root, Pole, Head;
             public ParticleSystem Flame, Core, Embers, Smoke, Column, Glow;
             public float Size = 1f;
+            /// <summary>(12-25) A low bank of smoke: stood and stepped only while the eye is within <see cref="BankRange"/> of it. Away: has it been put away.</summary>
+            public bool Bank, Away;
         }
 
         private readonly GameObject _root;
@@ -139,12 +141,14 @@ namespace Hacs.Viewer.Showcase.Fx
             o.transform.SetParent(_root.transform, false);
             f.Root = o.transform;
             f.Root.position = centre;
-            float volume = Mathf.Max(1f, size.x * size.y * size.z), radius = Mathf.Clamp(0.5f * size.y + 0.4f, 0.9f, 1.9f);
-            int most = Mathf.Clamp(Mathf.RoundToInt(volume / 7f), 10, 64);
+            // (cheap from the start: few puffs and none huge, as every one is a screen-filling see-through disc when the eye stands in it)
+            float volume = Mathf.Max(1f, size.x * size.y * size.z), radius = Mathf.Clamp(0.35f * size.y + 0.3f, 0.7f, 1.3f);
+            int most = Mathf.Clamp(Mathf.RoundToInt(volume / 12f), 8, 28);
+            f.Bank = true;
             // (what hides a man at `sight`: e^-3 of him left. The puffs' share of a metre's path is their number in a cubic metre times a puff's disc times its alpha,
             // a soft disc being about 0.4 of a hard one)
             float alpha = Mathf.Clamp(3f / Mathf.Max(2f, sight) * volume / (most * Mathf.PI * radius * radius * 0.4f) * BankThick, 0.03f, 0.6f);
-            f.Column = FxParts.Make(f.Root, "Bank", _smoke, most + 8, 0f);
+            f.Column = FxParts.Make(f.Root, "Bank", Soft(), most + 6, 0f);
             var main = f.Column.main;
             main.startLifetime = new ParticleSystem.MinMaxCurve(18f, 26f);
             main.startSize = new ParticleSystem.MinMaxCurve(radius * 1.6f, radius * 2.4f);
@@ -152,7 +156,11 @@ namespace Hacs.Viewer.Showcase.Fx
             main.startColor = new Color(smoke.r, smoke.g, smoke.b, alpha);
             var e = f.Column.emission; e.enabled = true; e.rateOverTime = most / 22f;
             var shape = f.Column.shape;
-            shape.enabled = true; shape.shapeType = ParticleSystemShapeType.Box; shape.scale = new Vector3(size.x, size.y * 0.7f, size.z);
+            shape.enabled = true; shape.shapeType = ParticleSystemShapeType.Box;
+            // (no puff is born nearer the box's floor than most of its own radius: a soft disc cut by the ground shows a hard line, and its last tenth does not)
+            float foot = Mathf.Min(0.9f * radius, 0.45f * size.y), high = Mathf.Max(0.2f, size.y - foot);
+            shape.scale = new Vector3(Mathf.Max(0.5f, size.x - radius), high, Mathf.Max(0.5f, size.z - radius));
+            shape.position = new Vector3(0, -0.5f * size.y + foot + 0.5f * high, 0);
             var v = f.Column.velocityOverLifetime;
             v.enabled = true; v.space = ParticleSystemSimulationSpace.World;
             v.x = new ParticleSystem.MinMaxCurve(ColumnLean.x * 0.06f, ColumnLean.x * 0.14f);
@@ -188,6 +196,23 @@ namespace Hacs.Viewer.Showcase.Fx
 
         /// <summary>A bank's thickness against what its sight asks (1: as worked). A live knob.</summary>
         public static float BankThick = 1f;
+        /// <summary>How far from the eye (m) a bank is stood and stepped at all: past it the night's own haze has closed over it. A live knob.</summary>
+        public static float BankRange = 38f;
+        /// <summary>Over how many metres a bank's puff fades into what it meets (a wall, the ground; URP's soft particles, which want the camera's depth texture). 0: off, the plain smoke material.</summary>
+        public static float BankSoft = 1.2f;
+
+        private Material _bank;
+        // the banks' own material: the smoke's, fading where a puff meets a wall or the ground instead of cutting it in a line
+        private Material Soft()
+        {
+            if (BankSoft <= 0f) return _smoke;
+            if (_bank != null) return _bank;
+            _bank = ImpactFx.ParticleMaterial(FxParts.Soft(64), false, Color.white, true);
+            _bank.SetFloat("_SoftParticlesEnabled", 1f);
+            _bank.SetVector("_SoftParticleFadeParams", new Vector4(0f, 1f / BankSoft, 0f, 0f));
+            _bank.EnableKeyword("_SOFTPARTICLES_ON");
+            return _bank;
+        }
 
         public void ClearPlace()
         {
@@ -479,6 +504,14 @@ namespace Hacs.Viewer.Showcase.Fx
             foreach (Fire f in _blazes) Step(f, seek, (float)dt);
             foreach (Fire f in _place)
             {
+                if (f.Bank)
+                {
+                    // (a bank far from the eye is neither drawn nor stepped; one come back into range is filled as if it had lain there all the while)
+                    Vector3 to = f.Root.position - eye;
+                    bool away = to.x * to.x + to.z * to.z > BankRange * BankRange;
+                    if (away != f.Away || f.Root.gameObject.activeSelf == away) { f.Root.gameObject.SetActive(!away); if (!away) { f.Column.Simulate(30f, false, true, false); if (f.Glow != null) f.Glow.Simulate(3.5f, false, true, false); } f.Away = away; if (!away) continue; }
+                    if (away) continue;
+                }
                 Step(f, seek, (float)dt);
                 // (a column has been climbing for as long as it lives)
                 Step(f.Glow, seek, (float)dt);
@@ -516,6 +549,7 @@ namespace Hacs.Viewer.Showcase.Fx
             Object.DestroyImmediate(_flame);
             Object.DestroyImmediate(_ember);
             Object.DestroyImmediate(_smoke);
+            if (_bank != null) Object.DestroyImmediate(_bank);
             Object.DestroyImmediate(_wood);
             Object.DestroyImmediate(_pitch);
         }
