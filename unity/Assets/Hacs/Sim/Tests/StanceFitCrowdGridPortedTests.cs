@@ -113,6 +113,29 @@ namespace Hacs.Sim.Tests
             return r;
         }
 
+        // A few men over a great place (a castle's household, its one stranger far off): the same man as the walk over everyone finds, near or far.
+        [Test]
+        public void TheNearestIsFoundAmongAFewMenFarApart()
+        {
+            Rng rng = Rng.Seeded(12);
+            Func<double> random = rng.Next;
+            Scattered s = Scatter(40, random, 700);
+            CrowdWorld world = s.World;
+            CrowdGridFns.WithCrowdGrid("step", world, () =>
+            {
+                for (int probe = 0; probe < 200; probe++)
+                {
+                    double x = (random() - 0.5) * 700, z = (random() - 0.5) * 700, least = random();
+                    Func<ICrowdFighter, double> measure = man => s.Tag[((CrowdMan)man).Id] > least ? Apart(man, x, z) : double.PositiveInfinity;
+                    ICrowdFighter walked = null;
+                    for (int i = 0; i < world.Men.Count; i++) if (measure(world.Men[i]) < (walked != null ? measure(walked) : double.PositiveInfinity)) walked = world.Men[i];
+                    Assert.That(CrowdGridFns.CrowdNearest(world, x, z, measure, out ICrowdFighter nearest), Is.True);
+                    Assert.That(nearest, Is.SameAs(walked));
+                }
+                return 0;
+            });
+        }
+
         // test 3: the nearest and the first nearest that passes are those a walk over everyone finds
         [Test]
         public void TheNearestAndTheFirstNearestThatPassesAreThoseAWalkOverEveryoneFinds()
