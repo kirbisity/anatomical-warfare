@@ -135,6 +135,8 @@ namespace Hacs.Viewer
     public static class HorseHair
     {
         public const double Gravity = 9.8, Step = 1.0 / 90, Most = 4;
+        /// <summary>The most a tail's link turns from the one before it: 32 degrees.</summary>
+        private const double BendCos = 0.848, BendSin = 0.53;
 
         /// <summary>Advance <paramref name="chain"/> by <paramref name="dt"/>; <paramref name="rest"/> holds its count × 3 rest places; <paramref name="stiff"/> the pull of each (1 / s²).</summary>
         public static void Advance(HairChain chain, double dt, double[] rest, double[] stiff, double drag, double gravity)
@@ -186,6 +188,21 @@ namespace Hacs.Viewer
                     double ax = p[at] - p[from], ay = p[at + 1] - p[from + 1], az = p[at + 2] - p[from + 2];
                     double length = Math.Sqrt(ax * ax + ay * ay + az * az);
                     if (length == 0 || double.IsNaN(length)) length = 1e-9;
+                    // (the dock and the hair on it are no thread: a link turns no more than so far from the one before it, the first from where the horse carries it. Free, a gallop's
+                    // bounce or a turn folded the tail on itself, a boot or a ring)
+                    double ux = k > 1 ? p[from] - p[from - 3] : rest[3] - rest[0], uy = k > 1 ? p[from + 1] - p[from - 2] : rest[4] - rest[1], uz = k > 1 ? p[from + 2] - p[from - 1] : rest[5] - rest[2];
+                    double before = Math.Sqrt(ux * ux + uy * uy + uz * uz), along = before > 1e-9 ? (ax * ux + ay * uy + az * uz) / (before * length) : 1;
+                    if (count > 2 && along < BendCos)
+                    {
+                        ux /= before; uy /= before; uz /= before;
+                        double sx = ax / length - along * ux, sy = ay / length - along * uy, sz = az / length - along * uz, side = Math.Sqrt(sx * sx + sy * sy + sz * sz);
+                        if (side > 1e-9)
+                        {
+                            side = BendSin / side;
+                            ax = BendCos * ux + sx * side; ay = BendCos * uy + sy * side; az = BendCos * uz + sz * side;
+                            length = 1;
+                        }
+                    }
                     double scale = chain.Segment / length;
                     ax *= scale; ay *= scale; az *= scale;
                     p[at] = p[from] + ax;
@@ -205,8 +222,8 @@ namespace Hacs.Viewer
     public sealed class HorseHang
     {
         public const int ManeRows = 4, TailPoints = 6, ReinPoints = 9;
-        /// <summary>The tail as drawn: locks of hair laid round the chain (it has <see cref="TailPoints"/> particles), each a ribbon of so many places on a curve through them.</summary>
-        public const int TailStrands = 18, TailPlaces = 10;
+        /// <summary>The tail as drawn: locks of hair laid round the chain (it has <see cref="TailPoints"/> particles), each a ribbon of so many places on a curve from where the dock leaves the rump through them.</summary>
+        public const int TailStrands = 18, TailPlaces = 12;
         // particle indices (body.js P)
         private const int LHand = 6, LFoot = 13, RFoot = 14;
         private static readonly double[] TailStiff = { 0, 70, 38, 22, 14, 10 };
@@ -226,7 +243,7 @@ namespace Hacs.Viewer
         public double[] TailChain => _tail.P;
 
         private readonly HairChain _tail;
-        private readonly double[] _tailRest = new double[TailPoints * 3], _tailLocal = new double[TailPoints * 3];
+        private readonly double[] _tailRest = new double[TailPoints * 3], _tailLocal = new double[(TailPoints + 1) * 3];
         private readonly HairChain[] _stirrup = { new HairChain(2, 0), new HairChain(2, 0) };
         private readonly double[][] _stirrupRest = { new double[6], new double[6] };
         private readonly double[] _inverse = new double[16], _v = new double[3], _q = new double[4], _bar = new double[3];
@@ -391,9 +408,16 @@ namespace Hacs.Viewer
             HorseHair.Advance(_tail, dt, rest, TailStiff, 2.2, 0.7);
             ThreeMath.Invert(frame, _inverse);
             double[] e = _inverse;
-            for (int k = 0; k < points; k++)
+            // (the horse is drawn between the fight's frames too, the chain stepped only at them: at a gallop he left his tail up to a frame's way behind him in the air, so it is carried
+            // along with its root, which is always on the dock. Before it, the point where the dock leaves the rump: the hair grows from there and hides the dock)
+            double cx = rest[0] - p[0], cy = rest[1] - p[1], cz = rest[2] - p[2];
+            local[0] = rig.TailRootX + (HorseBaseData.DockRoot[0] - HorseBaseData.DockEnd[0]) * rig.Withers;
+            local[1] = rig.TailRootY + (HorseBaseData.DockRoot[1] - HorseBaseData.DockEnd[1]) * rig.Withers;
+            local[2] = 0;
+            for (int n = 0; n < points; n++)
             {
-                double px = p[k * 3], py = p[k * 3 + 1], pz = p[k * 3 + 2];
+                double px = p[n * 3] + cx, py = p[n * 3 + 1] + cy, pz = p[n * 3 + 2] + cz;
+                int k = n + 1;
                 local[k * 3] = e[0] * px + e[4] * py + e[8] * pz + e[12];
                 local[k * 3 + 1] = e[1] * px + e[5] * py + e[9] * pz + e[13];
                 local[k * 3 + 2] = e[2] * px + e[6] * py + e[10] * pz + e[14];
@@ -406,8 +430,8 @@ namespace Hacs.Viewer
                 double cos = JsMath.Cos(turn), sin = JsMath.Sin(turn), drift = JsMath.Sin(motion.Time * 1.9 + strand * 1.7) * 0.006 * W;
                 for (int k = 0; k < TailPlaces; k++)
                 {
-                    double t = (double)k / (TailPlaces - 1), u = t * share * (points - 1);
-                    int lo = Math.Min(points - 2, (int)Math.Floor(u));
+                    double u = (double)k / (TailPlaces - 1) * (1 + share * (points - 1)), t = Math.Max(0, u - 1) / (share * (points - 1));
+                    int lo = Math.Min(points - 1, (int)Math.Floor(u));
                     double f = u - lo;
                     // (a smooth curve through the chain's particles: straight between them the tail was bent like a rule)
                     double px = Curve(local, lo, f, 0), py = Curve(local, lo, f, 1), pz = Curve(local, lo, f, 2);
@@ -416,7 +440,7 @@ namespace Hacs.Viewer
                     if (!(tl > 1e-9)) { tx = 0; ty = -1; tl = 1; }
                     tx /= tl; ty /= tl;
                     // (narrow at the dock, fullest past the middle, drawn in to a tip; a lock lies on the round of it, its flat outward)
-                    double round = (0.013 + 0.046 * Full(t)) * W * off, out_ = cos * round, across = sin * round + drift * t;
+                    double round = (0.013 + 0.046 * Full(t) + 0.008 * Math.Max(0, 1 - 5 * t)) * W * off, out_ = cos * round, across = sin * round + drift * t;
                     double ox = px - ty * out_, oy = py + tx * out_, oz = pz + across;
                     double half = broad * (0.35 + 0.65 * Full(Math.Min(1, t + 0.18))) * (1 - 0.85 * t * t) * W;
                     double wx = -ty * -sin * half, wy = tx * -sin * half, wz = cos * half;
@@ -443,7 +467,7 @@ namespace Hacs.Viewer
         // The chain's curve (Catmull and Rom's) between particles lo and lo + 1, one axis of it.
         private static double Curve(double[] p, int lo, double f, int axis)
         {
-            int last = TailPoints - 1;
+            int last = TailPoints;
             double b = p[lo * 3 + axis], c = p[(lo + 1) * 3 + axis], a = lo > 0 ? p[(lo - 1) * 3 + axis] : 2 * b - c, d = lo + 2 <= last ? p[(lo + 2) * 3 + axis] : 2 * c - b;
             return 0.5 * (2 * b + (c - a) * f + (2 * a - 5 * b + 4 * c - d) * f * f + (3 * b - a - 3 * c + d) * f * f * f);
         }
@@ -479,7 +503,8 @@ namespace Hacs.Viewer
                     ThreeMath.ToWorld(frame, b0, b1, b2, rest, 0);
                     ThreeMath.ToWorld(frame, b0, b1 - rig.StirrupDrop, b2 + side * 0.02 * W, rest, 3);
                     HorseHair.Advance(chain, dt, rest, StirrupStiff, 1.2, 1);
-                    ThreeMath.Apply(_inverse, chain.P[3], chain.P[4], chain.P[5], _v, 0);
+                    // (carried with its bar, as the tail with its root)
+                    ThreeMath.Apply(_inverse, chain.P[3] + rest[0] - chain.P[0], chain.P[4] + rest[1] - chain.P[1], chain.P[5] + rest[2] - chain.P[2], _v, 0);
                     ax = _v[0]; ay = _v[1]; az = _v[2];
                 }
                 int o = s * 13;
