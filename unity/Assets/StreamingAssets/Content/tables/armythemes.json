@@ -80,11 +80,11 @@
             "top": "#c4c0b6"
           },
           "5": {
-            "armor.cloth": "#1f2d52",
+            "armor.cloth": "#20273d",
             "armor.cloth2": "#8e1c20",
-            "head.coif": "#1f2d52",
+            "head.coif": "#20273d",
             "head.trim": "#8e1c20",
-            "top": "#1a2542"
+            "top": "#1b2133"
           }
         }
       },
@@ -311,7 +311,7 @@
       "banners": {
         "label": "Yellow, white and blue banners",
         "field": "#b88a26",
-        "accent": "#1f2d52",
+        "accent": "#20273d",
         "sign": "#b88a26",
         "kinds": {
           "bannerArmour": {
@@ -323,11 +323,11 @@
                 "top": "#c4c0b6"
               },
               "5": {
-                "armor.cloth": "#1f2d52",
+                "armor.cloth": "#20273d",
                 "armor.cloth2": "#8e1c20",
-                "head.coif": "#1f2d52",
+                "head.coif": "#20273d",
                 "head.trim": "#8e1c20",
-                "top": "#1a2542"
+                "top": "#1b2133"
               }
             }
           },

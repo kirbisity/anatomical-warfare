@@ -320,7 +320,7 @@ slab("hollow", 106, 150, 40, 43.5, 44.7, 0, "earth")
 ramp("hollow-west", 102, 106, 40, 43.5, 46, 44.7, "earth"); ramp("hollow-east", 150, 154, 40, 43.5, 44.7, 46, "earth")
 for i, (x0, x1, z0, top) in enumerate([(106, 114, 37, 47.4), (114, 121.5, 36.5, 48.0), (122.5, 131, 37.5, 47.3), (131, 140, 36.5, 48.2), (141, 150, 37, 47.5)]):
     slab("outcrop-hump", x0, x1, z0, 40, top, 0, "rock"); slab("outcrop-hump", x0 + 1.2, x1 - 1.5, z0 + 0.8, 40, top + 0.45, 0, "rock")
-DRESS.append(O(kind="bones", id="midden", at=[126, 41.75], size=[9, 3], y=44.7)); NOISE.append(O(name="bones", at=[126, 41.75], size=[9, 3.5], y=[44, 46.2], loud=7.5))
+DRESS.append(O(kind="bones", id="midden", at=[126, 41.75], size=[9, 3], y=44.7)); NOISE.append(O(name="bones", at=[126, 41.75], size=[9, 3.5], y=[44, 46.2], loud=4.0))
 # rock breaking the turf elsewhere
 for i, (x0, x1, z0, z1, top) in enumerate([(111, 115.5, 24, 27, 47.3), (133, 136, 30, 35.5, 47.7), (143, 148.5, 14, 17, 47.4), (150, 155, -2, 2, 47.2), (108, 112, 13, 17, 46.9)]):
     slab("outcrop", x0, x1, z0, z1, top, 0, "rock"); slab("outcrop", x0 + 0.8, x1 - 0.6, z0 + 0.7, z1 - 0.5, top + 0.5, 0, "rock")
@@ -374,9 +374,13 @@ PATHS = [("way-round", [[114, 30], [122, 34.5], [132, 28.6]], 0.9), ("way-in", [
 for (name, pts, width) in PATHS: DRESS.append(O(kind="path", id=name, points=pts, width=width, stone="earth"))
 
 # the living rock of the cliffs' faces over the ground's flat boxes (seen only; each line gone along with the rock on the left hand)
-def crag(name, pts, y0, y1): DRESS.append(O(kind="crag", id=name, points=pts, y=[y0, y1]))
-crag("crag-south", [[45, -36.5], [58, -36.5]], 10, 38); crag("crag-south", [[58, -36.5], [72, -36.5]], 10, 43); crag("crag-south", [[72, -36.5], [205, -36.5]], 10, 46)
-crag("crag-east", [[205, -36.5], [205, -3]], 10, 47); crag("crag-north", [[178.5, 50], [86.6, 50]], 10, 46)
+def crag(name, pts, y0, y1, sea=None):
+    d = O(kind="crag", id=name, points=pts, y=[y0, y1])
+    if sea is not None: d["sea"] = sea
+    DRESS.append(d)
+# (the sea faces go down under the drawn sea at -7 and are undercut at its line; the face over the gate court stands on the court)
+crag("crag-south", [[45, -36.5], [58, -36.5]], -9, 38, -7); crag("crag-south", [[58, -36.5], [72, -36.5]], -9, 43, -7); crag("crag-south", [[72, -36.5], [205, -36.5]], -9, 46, -7)
+crag("crag-east", [[205, -36.5], [205, -3]], -9, 47, -7); crag("crag-north", [[178.5, 50], [86.6, 50]], -9, 46, -7)
 crag("crag-over-court", [[86.6, -5.6], [72, -5.6]], 26, 46); crag("crag-over-court", [[72, -5.6], [58, -5.6]], 26, 43); crag("crag-over-court", [[58, -5.6], [45, -5.6]], 26, 38)
 
 # dressed corners (long and short work), and the Keep's two gun loops, cut into its cellar when guns came
@@ -408,11 +412,13 @@ place["areas"] = O([
     ("ward", [box(86.6, 205, TOP_S, TOP_N)])])
 place["ground"] = G
 # The doors: only the gated links have one. The bricked arch (opened first from the stair), the slab under the low cross, the lair's slab.
-place["doors"] = [O(link="masonstair-keepcellar", at=[KX0 + T / 2, (SZ0 + SZ1) / 2], size=[0.5, SZ1 - SZ0], bottom=44, top=46.2, stone="brick"),
+place["doors"] = [O(link="lionden-masonstair", at=[44.5, (SZ0 + SZ1) / 2], size=[0.4, SZ1 - SZ0], bottom=30, top=32, stone="flags"),
+                  O(link="masonstair-keepcellar", at=[KX0 + T / 2, (SZ0 + SZ1) / 2], size=[0.5, SZ1 - SZ0], bottom=44, top=46.2, stone="brick"),
                   O(link="chapel-crypt", at=[AX_HEAD + 0.15, (AZ0 + AZ1) / 2], size=[0.3, AZ1 - AZ0], bottom=47, top=49.1, stone="flags"),
                   O(link="graveyard-crypt", at=[(LX0_ + LX1_) / 2, -14.45], size=[LX1_ - LX0_, 0.3], bottom=47, top=49.2, stone="flags")]
 place["spots"] = [O(kind="rest", id="stables", at=[111.5, -31.5]), O(kind="rest", id="crypt", at=[190.0, -7.0]),
                   O(kind="open", id="masonstair-keepcellar", area="masonstair", at=[87.2, -21.5]),
+                  O(kind="open", id="lionden-masonstair", area="lionden", at=[43.3, -21.5]), O(kind="open", id="lionden-masonstair", area="masonstair", at=[45.8, -21.5]),
                   O(kind="open", id="chapel-crypt", area="chapel", at=[186.6, -6.5]), O(kind="open", id="chapel-crypt", area="crypt", at=[184.6, -6.5]),
                   O(kind="open", id="graveyard-crypt", area="graveyard", at=[192.6, -15.4]), O(kind="open", id="graveyard-crypt", area="crypt", at=[192.6, -13.6])]
 # Under cover: the Keep's floors, the range, Waterton's, the chapel and everything under the ground.
@@ -462,7 +468,7 @@ place["proof"] = O(
     # ways inside one area (no link of the level's): Waterton's upper floor, and the ward's three crossings from the pend head to the rise
     ways=[O(id="waterton-upper", area="priest", floor=47.05, points=[[168.6, -4], [167.2, -6.75], [174.8, -6.75], [174.8, -5.5], [172.5, -4.2]]),
           O(id="ward-middle", area="ward", light="the watch's lantern at the well", cover="none", noise="silent turf", points=[[96.5, 33], [114, 30], [135, 28], [140.5, 9], [152, 8], [166, 3]]),
-          O(id="ward-hollow", area="ward", light="none", cover="sunk 1.3 m behind the humps", noise="the midden's bones: a walk heard at 7 m, and the round turns in 5 m from it", points=[[96.5, 33], [103.5, 37], [103, 41.75], [128, 41.75], [153, 41.75], [158, 36], [166, 30]]),
+          O(id="ward-hollow", area="ward", light="none", cover="sunk 1.3 m behind the humps", noise="the midden's bones: at loud 4 a walk carries 14 m in this rain and a creep less than half; the round turns in at the gap, 5 m off, so it is crossed while the lantern is at either end", points=[[96.5, 33], [103.5, 37], [103, 41.75], [128, 41.75], [153, 41.75], [158, 36], [166, 30]]),
           O(id="ward-footings", area="ward", light="the forge's dull glow across one gap", cover="walls knee to breast high", noise="plain turf; the stables' horses", points=[[96.5, 33], [103.5, 20], [104.5, -3.25], [112, -3.25], [116, -5.25], [121, -3], [125, -1.25], [130, -0.25], [136, -0.25], [142.6, -3], [142.6, -8.5], [148.5, -8.75], [160, -6], [166, 3]])],
     flights=STEPS)
 place["dress"] = DRESS

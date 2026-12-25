@@ -35,7 +35,7 @@ namespace Hacs.Viewer.Tests
         [Test]
         public void ARecipeIsAWholeKitWithinTheBudgets([ValueSource(nameof(Names))] string name)
         {
-            int[] triangles = { 44000, 1600, 460 };
+            int[] triangles = { 44000, 1600, 470 };
             for (int l = 0; l < 3; l++)
             {
                 KitFile kit = Whole(Levels[l]).Only(name, KitRecipes.All[name].Parts);

@@ -95,6 +95,7 @@ namespace Hacs.Viewer.Showcase.Places
             p.Spring = Num(n, "spring"); p.Crown = Num(n, "crown"); p.Out = Num(n, "out"); p.Yaw = Num(n, "yaw"); p.High = Num(n, "high");
             p.AlongX = !n.Has("axis") || n["axis"].Text() == "x";
             p.Crowsteps = Flag(n, "crowsteps"); p.Low = Flag(n, "low"); p.Upright = Flag(n, "upright"); p.House = Flag(n, "house");
+            if (n.Has("sea")) { p.Sea = true; p.High = n["sea"].Number(); }
             return p;
         }
 

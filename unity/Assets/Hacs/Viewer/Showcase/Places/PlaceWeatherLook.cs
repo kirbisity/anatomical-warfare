@@ -116,6 +116,8 @@ namespace Hacs.Viewer.Showcase.Places
         public float NightSky = 1f;
         /// <summary>(final) By night, the haze's light as a multiple of <see cref="NightHorizon"/>'s own (0: the day's haze light kept, in the night's hue: Edo's, with no far land to haze).</summary>
         public float NightHazeLight;
+        /// <summary>(12-25) A night's own fog and far colour (0: the look's day one): a story's black wet night, where the day's pale fog stood a bright band at the sea's line.</summary>
+        public int NightFog;
         /// <summary>(live1) The finish's own white balance over the family's (its temperature and tint), where <see cref="OwnBalance"/>: the golden hour's warm green-ward balance
         /// (+5, +6) turned the blue hour's sky teal.</summary>
         public bool OwnBalance;

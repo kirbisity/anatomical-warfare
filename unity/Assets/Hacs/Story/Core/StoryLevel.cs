@@ -98,6 +98,8 @@ namespace Hacs.Story
         public string Kind;
         public readonly List<string> Ways = new List<string>();
         public StoryNeeds Needs;
+        /// <summary>The side a shut way opens from (an area of the link), or <see cref="EitherSide"/>; null: it is not shut by a flag.</summary>
+        public const string EitherSide = "any";
         public string OpensFrom;
         public string Flag;
         public bool OneWay;
@@ -377,7 +379,7 @@ namespace Hacs.Story
             {
                 StoryLink link = Links[i];
                 if (!HasArea(link.A) || !HasArea(link.B)) faults.Add("link " + link.Key + " joins no two areas");
-                if (link.OpensFrom != null && (link.Other(link.OpensFrom) == null || link.Flag == null)) faults.Add("link " + link.Key + " opens from " + link.OpensFrom + " and needs a flag");
+                if (link.OpensFrom != null && ((link.OpensFrom != StoryLink.EitherSide && link.Other(link.OpensFrom) == null) || link.Flag == null)) faults.Add("link " + link.Key + " opens from " + link.OpensFrom + " and needs a flag");
                 if (link.Flag != null) flags.Add(link.Flag);
                 link.Needs.Names(items, flags, tides);
             }
