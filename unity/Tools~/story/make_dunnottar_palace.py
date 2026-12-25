@@ -55,7 +55,9 @@ def steps(name, x0, z0, x1, z1, y0, y1, width, rise=0.19, hang=0.4, base=None, s
 def hole(kind, name, x, z, y0, y1, width, facing, lit=0.0): DRESS.append(O(kind=kind, id=name, at=[r4(x), r4(z)], y=[r4(y0), r4(y1)], width=width, facing=facing, lit=lit))
 def roof(name, x0, x1, z0, z1, eave, ridge, axis, chimneys=()):
     DRESS.append(O(kind="roof", id=name, at=[(x0 + x1) / 2, (z0 + z1) / 2], size=[x1 - x0, z1 - z0], eave=eave, ridge=ridge, axis=axis, crowsteps=True, stone="slate", chimneys=[[r4(v) for v in c] for c in chimneys]))
-def quoins(name, x0, x1, z0, z1, y0, y1): DRESS.append(O(kind="quoins", id=name, at=[r4((x0 + x1) / 2), r4((z0 + z1) / 2)], size=[r4(x1 - x0), r4(z1 - z0)], y=[y0, y1]))
+def quoins(name, x, z, dx, dz, y0, y1):
+    """A dressed corner at (x, z), the kit's form: (dx, dz) the two ways out of the corner, each -1 or 1."""
+    DRESS.append(O(kind="quoins", id=name, at=[x, z], y=[y0, y1], size=[dx, dz]))
 def dress(**piece): DRESS.append(O(piece))
 E, N, W, S = 0.0, math.pi / 2, math.pi, -math.pi / 2
 
@@ -273,7 +275,10 @@ slab("green-step", 169.4, 171.4, 50, 51.3, 47, KY - 1.4, "rubble"); steps("green
 opening("water-gate", "z", 50.0, 53.4, 185.4, 186.2, KY, KY + 3.4, [(50.9, 52.5, KY, KY + 2.5)], "dressed")
 steps("postern-stair", 150.2, 52.35, 162, 52.35, 38, KY, 2.0); slab("postern-stand", 148.0, 150.2, 50, 53.4, 38, 37, "rubble"); wall("postern-stair-side", 150.2, 162, 50.8, 51.3, 37, KY + 1.0)
 opening("postern-yett-wall", "z", 50, 53.9, 148, 148.5, 38, 41, [(51.2, 52.6, 38, 40.2)], "dressed")
-quoins("west-quoins", WX0, WX1, WZ0, NZ1, QY, EAVE); quoins("silver-quoins", WX0, SX1, VZ0, VZ1, QY, 53.4); quoins("wing-quoins", 211, 222, 42, 57, KY, EAVE); quoins("east-quoins", EX0, EX1, EZ0, EZ1, QY, 49.6)
+# (only the corners that stand free: the ranges run into one another at the rest. Before, each was written as a box's middle and size, which the kit reads as
+# one corner in the middle of the range: a stack of dressed stones 30 m long stood in the gallery)
+quoins("west-quoins", WX0, NZ1, -1, 1, QY, EAVE); quoins("silver-quoins", WX0, VZ0, -1, -1, QY, 53.4); quoins("silver-quoins", SX1, VZ0, 1, -1, QY, 53.4); quoins("silver-quoins", SX1, VZ1 + T, 1, 1, QY, 53.4)
+quoins("wing-quoins", 211, 57, -1, 1, UP, EAVE); quoins("wing-quoins", 222, 57, 1, 1, KY, EAVE); quoins("wing-quoins", 222, 42, 1, -1, 49.0, EAVE); quoins("east-quoins", EX1, EZ0, 1, -1, QY, 49.6)
 dress(kind="rockwrap", id="wing-crag-wrap", at=[216, 52.75], size=[12, 8.5], y=[0, KY], sides="nwe", out=0.6, width=1.5)
 
 # =====================================================================================================================================
@@ -382,5 +387,9 @@ place["proof"] = O(
            way("eastcliff-whigs", 44, (222.75, 27.6), (222.75, 25.9), (218, 25.9))],
     # one way only: down by drops of more than a step up and less than a man's reach down
     drops=[way("litroom-sump", UP, (217.4, 51), (217.4, 47), *SHAFT, (206.2, 44.75), (205.3, 44.6), (205.3, 33.2), (203, 32))], flights=STEPS)
+# ---- What stands in the house and is only seen: beds, boards, casks, cloaks, straw, the court's cobbles, the cistern's cope, the rock's faces to the sea
+# (dunnottar_palace_dress.py; it proves every piece out of the ways, the patrols and the posts above)
+import dunnottar_palace_dress
+place["dress"] = DRESS + dunnottar_palace_dress.dress(G, place, dict(QY=QY, KY=KY, UP=UP, HY=HY, EAVE=EAVE, MEET=MEET, WATER=WATER, rooms=rooms, mid=mid, WORN=WORN, cistern=(CX, CZ, CR), eight=eight))
 with open(out + "/place-palace.json", "w", encoding="utf-8", newline="\n") as f: json.dump(place, f, ensure_ascii=False, indent=1); f.write("\n")
 print("dunnottar palace:", len(G), "solids (", sum(1 for g in G if g["id"] == "palace-rock"), "of the rock ),", len(STEPS), "flights,", len(M), "men,", len(SHAFT), "ledges in the shaft")
