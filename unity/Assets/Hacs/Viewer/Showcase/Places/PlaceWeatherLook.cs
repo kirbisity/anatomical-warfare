@@ -332,7 +332,7 @@ namespace Hacs.Viewer.Showcase.Places
         public static PlaceWeatherLook PearlDay = PearlDayLook();
         private static PlaceWeatherLook PearlDayLook()
         {
-            return new PlaceWeatherLook { Name = "pearl day", Exposure = 0.3f, FillGain = 2.5f, SunGain = 0.7f, Dome = 1.4f };
+            return new PlaceWeatherLook { Name = "pearl day", Exposure = 0.3f, FillGain = 2.5f, SunGain = 0.7f, Dome = 1.4f, BladeGrey = 0.6f };
         }
 
         /// <summary>
