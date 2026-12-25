@@ -50,7 +50,12 @@ namespace Hacs.Viewer.Showcase.Places
                 case "hanging": Hanging(l, st, p.Of == "blue" ? st.HangingBlue : p.Of == "pale" ? st.Blanket : st.Hanging, x, z, y0, y1, p.Width, p.Facing); return true;
                 case "candlebeam": CandleBeam(l, st, x, z, y0, y1); return true;
                 case "lamp": Lamp(l, st, x, z, y0); return true;
-                case "candle": Candle(l, st, l.A(x, y0, z)); return true;
+                case "candle": if (p.Of == "end") CandleEnd(l, st, l.A(x, y0, z), seed); else Candle(l, st, l.A(x, y0, z)); return true;
+                case "lectern": Lectern(l, st, x, z, y0, p.Facing); return true;
+                case "notice": Notice(l, st, x, z, y0, p.Facing, p.Lit > 0, seed); return true;
+                case "tallies": Tallies(l, st, x, z, y0, p.Facing, p.Width > 0 ? p.Width : 1.2, p.Count > 0 ? p.Count : 6); return true;
+                case "scratch": Scratch(l, st, x, z, y0, p.Facing, p.Width > 0 ? p.Width : 0.6); return true;
+                case "tomb": Tomb(l, st, x, z, y0, p.Facing, p.Width > 0 ? p.Width : 2.1, p.Lit > 0); return true;
                 case "hearthgear": HearthGear(l, st, x, z, y0, p.Width, p.Facing, p.Lit > 0); return true;
                 case "crocks": Crocks(l, st, x, z, y0, Math.Max(1, p.Count), seed); return true;
                 case "bucket": Bucket(l, st, x, z, y0); return true;
@@ -462,6 +467,162 @@ namespace Hacs.Viewer.Showcase.Places
         {
             l.M.Pole(st.Bone, foot, foot + P3.Up * 0.11, 0.012, 0.011, 5, true, 0.9);
             l.M.Pole(st.Lit, foot + P3.Up * 0.115, foot + P3.Up * 0.16, 0.009, 0.002, 4);
+        }
+
+        // A candle burnt down and left: a stub in its spilt tallow, no flame.
+        private static void CandleEnd(Lay l, ScotsStyle st, P3 foot, int seed)
+        {
+            double tall = 0.015 + 0.03 * TownMesh.Hash(seed, 1, 5);
+            l.M.Pole(st.Bone, foot, foot + P3.Up * 0.004, 0.03 + 0.015 * TownMesh.Hash(seed, 2, 5), 0.024, 7, true, 0.85);
+            l.M.Pole(st.Bone, foot, foot + P3.Up * tall, 0.013, 0.011, 5, true, 0.9);
+            l.M.Pole(st.Dark, foot + P3.Up * tall, foot + P3.Up * (tall + 0.008), 0.002, 0.002, 3);
+        }
+
+        // A line drawn on a wall's face (chalk, a nail's scratch, ink on a sheet): a thin band from (u0, v0) to (u1, v1), `off` from the stone.
+        private static void Stroke(Face f, string surface, double u0, double v0, double u1, double v1, double wide, double off, double shade = 1)
+        {
+            double du = u1 - u0, dv = v1 - v0, n = Math.Sqrt(du * du + dv * dv);
+            if (n < 1e-6) return;
+            double pu = -dv / n * wide / 2, pv = du / n * wide / 2;
+            f.L.M.Quad(surface, f.P(u0 - pu, v0 - pv, off), f.P(u1 - pu, v1 - pv, off), f.P(u1 + pu, v1 + pv, off), f.P(u0 + pu, v0 + pv, off), f.Out, shade, shade);
+        }
+
+        // (u, v by turns: a line through them all)
+        private static void Strokes(Face f, string surface, double wide, double off, double shade, double u, double v, double scale, params double[] uv)
+        {
+            for (int i = 0; i + 3 < uv.Length; i += 2) Stroke(f, surface, u + uv[i] * scale, v + uv[i + 1] * scale, u + uv[i + 2] * scale, v + uv[i + 3] * scale, wide, off, shade);
+        }
+
+        /// <summary>
+        /// A reading desk against a wall, a book open on its slope and a rushlight burning in an iron holder at its head: the pale pages and
+        /// the one flame are what the eye finds in a dark room. (<paramref name="x"/>, <paramref name="z"/>) on the wall's face at the floor.
+        /// </summary>
+        private static void Lectern(Lay l, ScotsStyle st, double x, double z, double y, double facing)
+        {
+            var f = new Face(l, x, y, z, facing);
+            TownMesh m = l.M;
+            FBox(f, st.Timber, -0.26, 0.26, 0, 0.05, 0.06, 0.56, 0.7);
+            FBox(f, st.Timber, -0.055, 0.055, 0.05, 1.04, 0.24, 0.35, 0.8);
+            // the slope: high at the wall, low toward the reader; a ledge at its foot holds the book
+            P3 S(double u, double t, double up) => f.P(u, 1.24 - 0.22 * t + up, 0.1 + 0.42 * t);
+            m.Quad(st.Timber, S(-0.3, 0, 0), S(0.3, 0, 0), S(0.3, 1, 0), S(-0.3, 1, 0), P3.Up, 0.85, 0.85);
+            m.Quad(st.Timber, S(-0.3, 0, -0.03), S(0.3, 0, -0.03), S(0.3, 1, -0.03), S(-0.3, 1, -0.03), -P3.Up, 0.5, 0.5);
+            m.Quad(st.Timber, S(-0.3, 1, -0.03), S(0.3, 1, -0.03), S(0.3, 1, 0.035), S(-0.3, 1, 0.035), f.Out, 0.75, 0.75);
+            m.Quad(st.Timber, S(-0.3, 0, -0.03), S(0.3, 0, -0.03), S(0.3, 0, 0), S(-0.3, 0, 0), -f.Out, 0.6, 0.6);
+            foreach (int k in new[] { -1, 1 }) m.Quad(st.Timber, S(k * 0.3, 0, -0.03), S(k * 0.3, 1, -0.03), S(k * 0.3, 1, 0), S(k * 0.3, 0, 0), f.Along * k, 0.7, 0.7);
+            // the book: its boards, then two leaves a little raised at the gutter's sides, lines of writing, the margin's notes
+            m.Quad(st.Hanging, S(-0.215, 0.14, 0.006), S(0.215, 0.14, 0.006), S(0.215, 0.94, 0.006), S(-0.215, 0.94, 0.006), P3.Up, 0.45, 0.45);
+            foreach (int k in new[] { -1, 1 })
+            {
+                m.Quad(st.Bone, S(k * 0.004, 0.17, 0.014), S(k * 0.1, 0.17, 0.03), S(k * 0.1, 0.91, 0.03), S(k * 0.004, 0.91, 0.014), P3.Up, 1, 1);
+                m.Quad(st.Bone, S(k * 0.1, 0.17, 0.03), S(k * 0.2, 0.17, 0.016), S(k * 0.2, 0.91, 0.016), S(k * 0.1, 0.91, 0.03), P3.Up, 0.95, 0.95);
+                for (int i = 0; i < 9; i++)
+                {
+                    double t = 0.24 + 0.07 * i, a = k * 0.03, b = k * (0.15 - 0.02 * TownMesh.Hash(i, k + 2, 71));
+                    m.Quad(st.Dark, S(a, t, 0.034), S(b, t, 0.034), S(b, t + 0.012, 0.034), S(a, t + 0.012, 0.034), P3.Up, 1, 1);
+                    if (k == 1 && i % 2 == 0) m.Quad(st.Dark, S(0.165, t, 0.034), S(0.19, t, 0.034), S(0.19, t + 0.012, 0.034), S(0.165, t + 0.012, 0.034), P3.Up, 1, 1);
+                }
+            }
+            // the rushlight: a rush in an iron nip on a stem at the desk's head
+            m.Pole(st.Iron, S(0.27, 0.04, 0), S(0.27, 0.04, 0.16), 0.007, 0.006, 4);
+            m.Pole(st.Bone, S(0.27, 0.04, 0.15), S(0.255, 0.02, 0.27), 0.004, 0.003, 4, false, 0.85);
+            m.Pole(st.Lit, S(0.255, 0.02, 0.27), S(0.254, 0.02, 0.315), 0.008, 0.002, 4);
+        }
+
+        /// <summary>
+        /// A written sheet nailed to a wall at reading height: pale on the stone, one corner curling off it, lines of a clerk's hand and a
+        /// seal's red wax at its foot. <paramref name="lit"/>: a candle on an iron pricket in the wall beside it. (<paramref name="y"/>: its middle.)
+        /// </summary>
+        private static void Notice(Lay l, ScotsStyle st, double x, double z, double y, double facing, bool lit, int seed)
+        {
+            var f = new Face(l, x, y, z, facing);
+            TownMesh m = l.M;
+            const double w = 0.15, h = 0.21;
+            m.Quad(st.Bone, f.P(-w, -h + 0.06, 0.005), f.P(w, -h + 0.06, 0.005), f.P(w, h, 0.005), f.P(-w, h, 0.005), f.Out, 0.95, 1);
+            m.Quad(st.Bone, f.P(-w, -h, 0.005), f.P(w - 0.03, -h + 0.01, 0.035), f.P(w, -h + 0.06, 0.005), f.P(-w, -h + 0.06, 0.005), f.Out, 0.85, 0.95);
+            m.Pole(st.Iron, f.P(0, h - 0.02, 0), f.P(0, h - 0.02, 0.012), 0.008, 0.008, 5, true);
+            for (int i = 0; i < 8; i++)
+            {
+                double v = h - 0.07 - 0.036 * i;
+                Stroke(f, st.Dark, -w + 0.025, v, w - 0.025 - 0.08 * (i == 7 ? 1 : 0.4 * TownMesh.Hash(i, 3, seed)), v, 0.009, 0.007);
+            }
+            m.Pole(st.Hanging, f.P(0.06, -h + 0.085, 0.005), f.P(0.06, -h + 0.085, 0.012), 0.026, 0.022, 8, true);
+            if (!lit) return;
+            m.Pole(st.Iron, f.P(0.34, -0.06, 0), f.P(0.34, -0.06, 0.13), 0.008, 0.007, 4);
+            m.Pole(st.Iron, f.P(0.34, -0.065, 0.13), f.P(0.34, -0.055, 0.13), 0.03, 0.035, 7, true);
+            Candle(l, st, f.P(0.34, -0.055, 0.13));
+        }
+
+        /// <summary>
+        /// Chalk on a wall, a count kept by somebody who cannot write: row on row a bell and then by turns a wave and bare stones, and by every
+        /// second row of stones a small bowl. <paramref name="width"/> across, its foot at <paramref name="y"/>, large enough to read from a
+        /// pace and a half.
+        /// </summary>
+        private static void Tallies(Lay l, ScotsStyle st, double x, double z, double y, double facing, double width, int rows)
+        {
+            var f = new Face(l, x, y, z, facing);
+            double k = width / 1.2, row = 0.19 * k, wide = 0.014 * k, off = 0.012;
+            for (int r = 0; r < rows; r++)
+            {
+                double v = (rows - 1 - r) * row + 0.02 * k * (TownMesh.Hash(r, 1, 33) - 0.5), u = -0.52 * k + 0.02 * k * TownMesh.Hash(r, 2, 33);
+                double shade = 0.8 + 0.2 * TownMesh.Hash(r, 3, 33);
+                // the bell: its two sides, its lip, the clapper under it
+                Strokes(f, st.Bone, wide, off, shade, u, v, k, -0.06, 0.02, -0.045, 0.09, -0.015, 0.13, 0.015, 0.13, 0.045, 0.09, 0.06, 0.02, -0.06, 0.02);
+                Stroke(f, st.Bone, u, v + 0.02 * k, u, v - 0.012 * k, wide, off, shade);
+                if (r % 2 == 0)
+                    Strokes(f, st.Bone, wide, off, shade, u + 0.2 * k, v, k, 0, 0.03, 0.06, 0.1, 0.12, 0.03, 0.18, 0.1, 0.24, 0.03, 0.3, 0.1, 0.36, 0.03, 0.42, 0.1, 0.48, 0.03);
+                else
+                {
+                    for (int i = 0; i < 5; i++)
+                    {
+                        double su = u + (0.22 + 0.105 * i) * k, sv = v + (0.02 + 0.03 * TownMesh.Hash(r, i, 35)) * k;
+                        Strokes(f, st.Bone, wide, off, shade, su, sv, k, 0, 0, 0.012, 0.04, 0.05, 0.045, 0.07, 0, 0, 0);
+                    }
+                    if (r / 2 % 2 == 0) Strokes(f, st.Bone, wide, off, shade, u + 0.86 * k, v, k, 0, 0.09, 0.02, 0.03, 0.05, 0.012, 0.09, 0.012, 0.12, 0.03, 0.14, 0.09, 0, 0.09);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Scratched low on a wall with a nail: a boat and two men of one size in it, the scratches pale on the dark stone.
+        /// <paramref name="width"/> across, its foot at <paramref name="y"/>.
+        /// </summary>
+        private static void Scratch(Lay l, ScotsStyle st, double x, double z, double y, double facing, double width)
+        {
+            var f = new Face(l, x, y, z, facing);
+            double k = width / 0.6, wide = 0.009 * k, off = 0.006;
+            Strokes(f, st.Bright, wide, off, 1, 0, 0, k, -0.3, 0.13, -0.2, 0.03, 0.2, 0.03, 0.3, 0.13, -0.3, 0.13);
+            Strokes(f, st.Bright, wide, off, 0.9, 0, 0, k, -0.24, -0.02, -0.12, 0.0, 0.0, -0.02, 0.12, 0.0, 0.24, -0.02);
+            foreach (int s in new[] { -1, 1 })
+            {
+                double u = s * 0.09 * k;
+                Stroke(f, st.Bright, u, 0.13 * k, u, 0.3 * k, wide, off);
+                Stroke(f, st.Bright, u - 0.055 * k, 0.24 * k, u + 0.055 * k, 0.24 * k, wide, off);
+                Strokes(f, st.Bright, wide, off, 1, u, 0.3 * k, k, 0, 0, -0.025, 0.03, 0, 0.06, 0.025, 0.03, 0, 0);
+            }
+        }
+
+        /// <summary>
+        /// An old chest tomb against a wall: a dressed chest with sunk panels, a heavy slab over it with a long cross cut in relief, and
+        /// (<paramref name="lit"/>) a horn lamp alight on a foot stone before it.
+        /// </summary>
+        private static void Tomb(Lay l, ScotsStyle st, double x, double z, double y, double facing, double width, bool lit)
+        {
+            var f = new Face(l, x, y, z, facing);
+            TownMesh m = l.M;
+            double w = width / 2;
+            FBox(f, st.Dressed, -w + 0.06, w - 0.06, 0, 0.62, 0, 0.8, 0.8);
+            FBox(f, st.Dressed, -w, w, 0.62, 0.73, 0, 0.87, 0.95);
+            for (int i = 0; i < 3; i++)
+            {
+                double u0 = -w + 0.16 + (width - 0.32) * i / 3 + 0.05, u1 = -w + 0.16 + (width - 0.32) * (i + 1) / 3 - 0.05;
+                m.Quad(st.Dressed, f.P(u0, 0.1, 0.802), f.P(u1, 0.1, 0.802), f.P(u1, 0.54, 0.802), f.P(u0, 0.54, 0.802), f.Out, 0.5, 0.62);
+            }
+            FBox(f, st.Dressed, -w + 0.25, w - 0.25, 0.73, 0.755, 0.4, 0.47, 1);
+            FBox(f, st.Dressed, -w + 0.5, -w + 0.57, 0.73, 0.755, 0.24, 0.63, 1);
+            if (!lit) return;
+            FBox(f, st.Dressed, -0.17, 0.17, 0, 0.22, 1.02, 1.36, 0.85);
+            Lamp(l, st, x + f.Nx * 1.19, z + f.Nz * 1.19, y + 0.22);
         }
 
         /// <summary>A horn lantern standing on a sill or a board: an iron foot and cap, the horn alight between them, a ring to carry it.</summary>
