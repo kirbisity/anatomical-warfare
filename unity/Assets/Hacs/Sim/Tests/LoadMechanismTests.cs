@@ -51,12 +51,13 @@ namespace Hacs.Sim.Tests
             WeaponSpec sword = T.Weapons.Weapons["longsword"];
             BodyModel bare = Built("casual", 0), knight = Built("knight", 0), regular = Built("mingBrigandine", 0);
             double Pace(BodyModel man) => HandlingFns.HandlingOf(T.Handling, man, HandlingSpec.Of(sword)).Speed;
-            Assert.That(Pace(regular), Is.EqualTo(Pace(bare)).Within(1e-9));
+            // (the brigandine foot's short sleeves, 1.2 kg by the shoulders: hardly felt)
+            Assert.That(Pace(regular), Is.EqualTo(Pace(bare)).Within(0.005 * Pace(bare)));
             Assert.That(Pace(knight), Is.LessThan(Pace(bare)).And.GreaterThan(0.75 * Pace(bare)));
             var cut = new MoveSpec { Mode = "cut" };
             Assert.That(Effort.StrokeHeft(T, sword, knight.Reach.Value, cut, knight.Load), Is.GreaterThan(Effort.StrokeHeft(T, sword, knight.Reach.Value, cut)));
             Assert.That(Effort.GuardWork(Standing("knight", 0)), Is.GreaterThan(1));
-            Assert.That(Effort.GuardWork(Standing("mingBrigandine", 0)), Is.EqualTo(1));
+            Assert.That(Effort.GuardWork(Standing("mingBrigandine", 0)), Is.EqualTo(1).Within(0.02));
         }
 
         [Test]

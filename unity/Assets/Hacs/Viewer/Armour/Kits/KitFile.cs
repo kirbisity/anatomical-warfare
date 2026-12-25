@@ -32,6 +32,8 @@ namespace Hacs.Viewer
         public KitBone[] Bones = Array.Empty<KitBone>();
         public string[] Parts = { "" }, Zones = { "cloth" }, Replaces = Array.Empty<string>();
         public KitCover[] Covers = Array.Empty<KitCover>();
+        /// <summary>In a file of many men's parts (<see cref="KitRecipes"/>): what each part hides, for those who wear it.</summary>
+        public Dictionary<string, KitCover[]> PartCovers = new Dictionary<string, KitCover[]>();
         public float[] Position, Normal, Uv, Weights, Sway;
         /// <summary>Four a vertex: 0-16 the rig's (<see cref="Rig.Names"/>' order, whatever the file's), then <see cref="Bones"/>.</summary>
         public int[] BoneIndex;
@@ -76,19 +78,8 @@ namespace Hacs.Viewer
             if (Has(h, "zones") && h["zones"].Count > 0) kit.Zones = Texts(h["zones"]);
             if (Has(h, "replaces")) kit.Replaces = Texts(h["replaces"]);
             int[] order = kit.ReadBones(h["bones"], name);
-            if (Has(h, "covers"))
-            {
-                kit.Covers = new KitCover[h["covers"].Count];
-                for (int i = 0; i < kit.Covers.Length; i++)
-                {
-                    DataNode c = h["covers"][i];
-                    kit.Covers[i] = new KitCover
-                    {
-                        Bone = RigBone(c["bone"], name), From = Number(c, "from", 0), To = Number(c, "to", 1),
-                        ArcFrom = Number(c, "arcFrom", -180) * Math.PI / 180, ArcTo = Number(c, "arcTo", 180) * Math.PI / 180, Clothes = Text(c, "hide", "all") != "skin",
-                    };
-                }
-            }
+            if (Has(h, "covers")) kit.Covers = CoversOf(h["covers"], name);
+            if (Has(h, "partCovers")) foreach (KeyValuePair<string, DataNode> part in h["partCovers"].Members) kit.PartCovers[part.Key] = CoversOf(part.Value, name);
 
             DataNode arrays = h["arrays"];
             int n = kit.Vertices;
@@ -156,6 +147,83 @@ namespace Hacs.Viewer
             }
             kit.Normal = Floats("normal", 3, false) ?? Normals(kit.Position, kit.Index);
             return kit;
+        }
+
+        private static KitCover[] CoversOf(DataNode list, string name)
+        {
+            var covers = new KitCover[list.Count];
+            for (int i = 0; i < covers.Length; i++)
+            {
+                DataNode c = list[i];
+                covers[i] = new KitCover
+                {
+                    Bone = RigBone(c["bone"], name), From = Number(c, "from", 0), To = Number(c, "to", 1),
+                    ArcFrom = Number(c, "arcFrom", -180) * Math.PI / 180, ArcTo = Number(c, "arcTo", 180) * Math.PI / 180, Clothes = Text(c, "hide", "all") != "skin",
+                };
+            }
+            return covers;
+        }
+
+        /// <summary>
+        /// A kit of some of this file's parts, in the order named, called <paramref name="kit"/>: their points and triangles as they are, the kit's own bones that they ride (and those these hang
+        /// on), and what they hide. A part the file has not (a coarse level leaves the small ones out) is on its list with nothing drawn, so a man's parts are the same at every level; none of them at all throws.
+        /// </summary>
+        public KitFile Only(string kit, string[] parts)
+        {
+            var place = new int[Parts.Length];
+            var taken = new List<string>();
+            var covers = new List<KitCover>(Covers);
+            for (int i = 0; i < place.Length; i++) place[i] = -1;
+            foreach (string part in parts)
+            {
+                if (taken.Contains(part)) continue;
+                int at = Array.IndexOf(Parts, part);
+                if (at >= 0) place[at] = taken.Count;
+                taken.Add(part);
+                if (PartCovers.TryGetValue(part, out KitCover[] his)) covers.AddRange(his);
+            }
+            var to = new int[Vertices];
+            var points = new List<int>();
+            for (int v = 0; v < Vertices; v++)
+            {
+                to[v] = place[Part[v]] < 0 ? -1 : points.Count;
+                if (to[v] >= 0) points.Add(v);
+            }
+            var index = new List<int>();
+            for (int t = 0; t < Index.Length; t += 3) if (to[Index[t]] >= 0) for (int c = 0; c < 3; c++) index.Add(to[Index[t + c]]);
+            if (index.Count == 0) throw new InvalidDataException(kit + ": none of its parts are in " + Kit + "." + Level);
+            int[] order = points.ToArray();
+            var made = new KitFile
+            {
+                Kit = kit, Level = Level, Body = Body, HeightM = HeightM, Vertices = order.Length, Triangles = index.Count / 3, Parts = taken.ToArray(), Zones = Zones, Replaces = Replaces, Covers = covers.ToArray(),
+                Position = KitCovers.Pick(Position, order, 3), Normal = KitCovers.Pick(Normal, order, 3), Uv = KitCovers.Pick(Uv, order, 2), Weights = KitCovers.Pick(Weights, order, 4), Sway = KitCovers.Pick(Sway, order, 1),
+                BoneIndex = KitCovers.Pick(BoneIndex, order, 4), Zone = KitCovers.Pick(Zone, order, 1), Part = KitCovers.Pick(Part, order, 1), Side = KitCovers.Pick(Side, order, 1), Index = index.ToArray(),
+            };
+            for (int v = 0; v < made.Part.Length; v++) made.Part[v] = (byte)place[made.Part[v]];
+
+            var used = new bool[Bones.Length];
+            for (int s = 0; s < made.BoneIndex.Length; s++) if (made.Weights[s] > 0 && made.BoneIndex[s] >= Rig.BoneCount) used[made.BoneIndex[s] - Rig.BoneCount] = true;
+            // (a parent comes before its child)
+            void Keep(int bone) { if (bone >= Rig.BoneCount) used[bone - Rig.BoneCount] = true; }
+            for (int b = Bones.Length - 1; b >= 0; b--)
+            {
+                if (!used[b]) continue;
+                if (!Bones[b].Hinge) { Keep(Bones[b].A); Keep(Bones[b].B); continue; }
+                Keep(Bones[b].Parent);
+                foreach (KitStop stop in Bones[b].Stops) Keep(stop.Bone);
+            }
+            var bones = new List<KitBone>();
+            var now = new int[Rig.BoneCount + Bones.Length];
+            for (int b = 0; b < Rig.BoneCount; b++) now[b] = b;
+            for (int b = 0, kept = 0; b < Bones.Length; b++)
+            {
+                if (!used[b]) continue;
+                now[Rig.BoneCount + b] = Rig.BoneCount + kept++;
+                bones.Add(Bones[b].Moved(now));
+            }
+            made.Bones = bones.ToArray();
+            for (int s = 0; s < made.BoneIndex.Length; s++) made.BoneIndex[s] = now[made.BoneIndex[s]];
+            return made;
         }
 
         /// <summary>The bones' records; returns where each of the file's bones is in ours (the rig's 17 by name, then its own as they come).</summary>

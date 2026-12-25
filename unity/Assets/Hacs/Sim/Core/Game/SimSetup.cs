@@ -108,6 +108,8 @@ namespace Hacs.Game
             public bool Custom => false;
             public object Guards => Level.Data["guards"].IsNullish ? null : Level.Data["guards"];
             public object Stage => Level.Stage.IsNullish ? null : Level.Stage;
+            /// <summary>The level's own `timeLimit` (s): when it is judged at the latest, for a battle that is long by its nature (BattleEnd.BattleTimeLimit); null: the game's.</summary>
+            public double? TimeLimit => Level.Data["timeLimit"].IsNullish ? (double?)null : Level.Data["timeLimit"].Number();
         }
 
         /// <summary>sim.js:78-80: the floor (the level's, else the place's), the rules, and createWorld's arguments.</summary>
@@ -126,6 +128,7 @@ namespace Hacs.Game
                 Place = setup.Place,
                 Climate = level?.Climate,
                 General = setup.General,
+                TimeLimit = (level as ScenarioBoutLevel)?.TimeLimit,
             };
         }
 

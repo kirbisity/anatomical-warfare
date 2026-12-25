@@ -1827,8 +1827,11 @@ namespace Hacs.Viewer
             }
             ArmourRings rings = GownRings(gownHem, 1, fine ? 0 : count(9), stops, out Func<double, double> linear);
             // (gathered cloth: darker folds every few steps; tiers, a darker hem to each ruffle)
+            // (Unity: `apron`, a linen apron painted down the front of a plain petticoat, to a hand above its hem: how far round, by the cosine)
+            double apron = G("apron", 0);
             PaintFunc gathered = (ring, angle, index, step) =>
             {
+                if (apron > 0 && ring.Down < 0.88 && PageMath.Cos(angle) > apron) return "trim2";
                 if (tiers != 0 && (linear(ring.T) * tiers) % 1 > 0.82) return "trim2";
                 return (balloon || tiers != 0) && step % 3 == 0 ? "trim2" : "kit";
             };

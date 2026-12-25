@@ -182,7 +182,7 @@ namespace Hacs.Viewer
         /// <summary>Under a helmet that hides the hair, what hangs is drawn from here down (the nape's polar, behind).</summary>
         public const double NapePolar = 2.0;
 
-        private static readonly HashSet<string> Bands = new HashSet<string> { "hachimaki", "llautu", "featherBand", "headguard" };
+        private static readonly HashSet<string> Bands = new HashSet<string> { "hachimaki", "llautu", "featherBand", "headguard", "branks" };
 
         /// <summary>
         /// (lane hair 2, the hub's ask 2026-12-13) Hats that cover the crown but let the back hair out, though FACE flags them hidesHair (wardrobe.js
@@ -194,6 +194,7 @@ namespace Hacs.Viewer
         {
             { "mingHat", false }, { "clothWrap", true }, { "loovuuz", false }, { "furHat", false },
             { "feltHat", false }, { "topHat", false }, { "shako", false }, { "policeCap", false },
+            { "blueBonnet", false }, { "broadHat", false },
         };
 
         /// <summary>The headgear's effect on the hair (the FACE record's kind and flags, and <see cref="BackHairHats"/>).</summary>

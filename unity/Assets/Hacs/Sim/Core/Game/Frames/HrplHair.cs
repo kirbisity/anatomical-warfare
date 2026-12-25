@@ -137,7 +137,7 @@ namespace Hacs.Game.Frames
         }
 
         /// <summary>haircustoms.js KIT_HAIR' keys.</summary>
-        public static string[] KitKeys() => new[] { "lateRoman", "ashigaru", "ronin", "templar", "tournament", "landsknecht", "conquistadorPlate", "conquistadorQuilted", "ironPagoda", "imperialArmy", "wokou", "wokouArmoured", "kungfu", "wuxia", "victorianGent", "victorianLady", "mexicaElite", "cumanHeavy", "xiongnu", "hun", "hunNoble", "hides" };
+        public static string[] KitKeys() => new[] { "lateRoman", "ashigaru", "ronin", "templar", "tournament", "landsknecht", "conquistadorPlate", "conquistadorQuilted", "ironPagoda", "imperialArmy", "wokou", "wokouArmoured", "kungfu", "wuxia", "victorianGent", "victorianLady", "mexicaElite", "cumanHeavy", "xiongnu", "hun", "hunNoble", "hides", "scotsFolk", "scotsGarrison", "scotsBuff", "scotsPike", "scotsHarness", "scotsBranks" };
 
         /// <summary>haircustoms.js KIT_HAIR[kind], or null.</summary>
         public static string KitHair(string kind)
@@ -152,6 +152,7 @@ namespace Hacs.Game.Frames
                 case "landsknecht": return "early1500s";
                 case "conquistadorPlate": return "early1500s";
                 case "conquistadorQuilted": return "early1500s";
+                case "scotsFolk": case "scotsGarrison": case "scotsBuff": case "scotsPike": case "scotsHarness": case "scotsBranks": return "early1500s";
                 case "ironPagoda": return "manchu";
                 case "imperialArmy": return "napoleonic";
                 case "wokou": return "wokou";

@@ -20,15 +20,40 @@ namespace Hacs.Story
         private readonly Tables _tables;
         private readonly HashSet<string> _keys;
 
-        public StoryCast(Tables tables)
+        private readonly StoryPlace _place;
+
+        /// <summary>A man of the place who wears his own clothes or carries his own weapon is cast under this and his id.</summary>
+        public const string Own = "man:";
+
+        public StoryCast(Tables tables, StoryPlace place = null)
         {
             _tables = tables;
+            _place = place;
             _keys = new HashSet<string>(LevelPresets.Keys());
         }
 
-        public bool Has(string key) => key != null && _keys.Contains(key);
+        public bool Has(string key) => key != null && (_keys.Contains(key) || (key.StartsWith(Own, StringComparison.Ordinal) && Man(key) != null));
 
-        public BodyInputs Preset(string key) => LevelPresets.Preset(_tables, key);
+        private StoryMan Man(string key) => _place?.Men.Find(m => Own + m.Id == key);
+
+        public BodyInputs Preset(string key)
+        {
+            StoryMan man = key != null && key.StartsWith(Own, StringComparison.Ordinal) ? Man(key) : null;
+            return man == null ? LevelPresets.Preset(_tables, key) : Dressed(LevelPresets.Preset(_tables, man.Preset), man.Outfit, man.Design, man.Style);
+        }
+
+        /// <summary>A body of the cast in clothes of its own (an outfit's kind and design, the tables' outfits) and, where given, with a weapon of its own (a style).</summary>
+        public static BodyInputs Dressed(BodyInputs body, string outfit, int design, string style)
+        {
+            body = BodyInputsClone.Of(body);
+            if (outfit != null)
+            {
+                body.Outfit = new Hacs.Sim.Body.BodyOutfit { Kind = outfit, Design = design };
+                body.Accessories = new string[0];
+            }
+            if (style != null) body.Style = style;
+            return body;
+        }
     }
 
     public sealed class StoryStage : IStage
@@ -62,7 +87,7 @@ namespace Hacs.Story
         {
             Def def = Place.ToDef();
             if (at != null) def.Start.At = at;
-            World = StageFns.CreateStageWorld(Tables, def, BodyInputsClone.Of(Player), new StageWorldOptions { Seed = unchecked(Seed + (uint)turn), Awareness = false, Presets = new StoryCast(Tables) });
+            World = StageFns.CreateStageWorld(Tables, def, BodyInputsClone.Of(Player), new StageWorldOptions { Seed = unchecked(Seed + (uint)turn), Awareness = false, Presets = new StoryCast(Tables, Place) });
             StageHooks.BindHooks(World, this);
             // (the night's weather is the world's rule, as in a battle: in rain a match goes out and a pan is wet, by the simulation's own chances)
             if (World.Rules != null) World.Rules.Rain = Level.Settings.Rain;

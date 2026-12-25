@@ -312,7 +312,7 @@ namespace Hacs.Sim.Physics
             // What he meets: the struck man's flesh there, or nothing that gives where rigid armour covers it.
             GuardOver struckCover = Arms.ProtectionAt(t, defender.Body.Gear, capsule.Key);
             // (`ARMOUR_COVER.armour.includes(struckCover.stuff)`: an undefined stuff is in no list.)
-            bool rigid = struckCover.Stuff != null && System.Array.IndexOf(t.LeafBody.ArmourCover.Armour, struckCover.Stuff) >= 0 && struckCover.Stuff != "pad";
+            bool rigid = struckCover.Stuff != null && System.Array.IndexOf(t.LeafBody.ArmourCover.Armour, struckCover.Stuff) >= 0 && struckCover.Stuff != "pad" && struckCover.Stuff != "leather";
             // (A check meets him with the raised shin and knee, whichever of the leg's capsules the contact found.)
             double theirs = rigid ? 0 : simEvent.Effects.Contains("checked") ? Blunt.BluntFlesh(t, defender.Body, capsule.Key.Substring(0, 1) + "Shank") : meets.Depth;
             double conditioned = Blunt.BluntFlesh(t, body, side + "Thigh");

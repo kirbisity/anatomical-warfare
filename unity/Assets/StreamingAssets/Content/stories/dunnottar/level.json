@@ -27,6 +27,10 @@
       "tide"
     ],
     "player": "forgerTobin",
+    "player_outfit": [
+      "scotsFolk",
+      0
+    ],
     "rain": true,
     "place": "dunnottar",
     "start_say": "say.begin",

@@ -2,12 +2,12 @@
 - the coat's short studded flap over the skirt (coat.hem) goes: two studded layers read as two armours;
 - the inner faces of the skirt's panels, and of the neck guard, are the brigandine's iron plates (zone "plates"), a cloth border left along each panel's edge;
 - the robe under it (skirt.lining) is the robe's own cloth (zone "sleeve"), not the coat's darkened, and ends over the knee, so the plates show under it.
-  python Tools~/kit-ming-plates.py            (from unity/; writes Resources/Armour/Kits/MingOfficer.*.kit.bytes in place; a kit already done is left alone)
+  python Tools~/kit-ming-plates.py            (from unity/; writes mingline/officer/MingOfficer.*.kit.bytes in place; a kit already done is left alone)
 """
 import gzip, json, os, struct, sys
 import numpy as np
 
-DIR = 'Assets/Hacs/Viewer/Resources/Armour/Kits/'
+DIR = 'Tools~/blender/assets/armour/mingline/officer/'   # (his file as the family lifts it: mingline/family.py)
 TYPES = {'f32': np.float32, 'u8': np.uint8, 'u32': np.uint32}
 ROBE = 0.60  # how low the robe's skirt hangs (m over the ground)
 PANELS = ('skirt.lFront', 'skirt.rFront', 'skirt.lBack', 'skirt.rBack')

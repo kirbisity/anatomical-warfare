@@ -1,6 +1,7 @@
-// The owner's Ming brigandine rule (lane ming-palette): every Ming unit's coat in its class's palette (armythemes.json BRIGANDINE_PALETTES), the
-// regulars in the torso vest alone (no arm guards, no tassets) under a douli, the elite in the full set (matching tassets, steel bibo and bifu,
-// the chest mirror, the jiandingkui with its red plume); the side's theme never dyes a coat out of its palette; plum only on a man who leads.
+// The owner's Ming tiers (12-23 for the colours, 12-25 for the gear): every Ming unit's coat in its class's palette (armythemes.json BRIGANDINE_PALETTES); the low (garrison) in a
+// padded coat with no iron anywhere; the middle (the brigandine foot) in an iron douli and the torso brigandine with at most a short sleeve of it; the high (the elite foot) in that with
+// split skirts and a neck curtain; the elite in the full set (matching tassets, steel bibo and bifu, the chest mirror, the jiandingkui with its red plume). The side's theme never dyes
+// a coat out of its palette; plum only on a man who leads.
 using System;
 using System.Collections.Generic;
 using Hacs.Content;
@@ -70,7 +71,29 @@ namespace Hacs.Sim.Tests
             return false;
         }
 
-        private static bool Regular(DataNode palette) => palette["class"].Text() == "regular";
+        /// <summary>The tiers under the elite.</summary>
+        private static bool Regular(DataNode palette) => palette["class"].Text() != "elite";
+
+        /// <summary>What a man of a tier under the elite may wear: no steel on an arm and no plate below the elbow; plates and thigh skirts by his tier.</summary>
+        private static void InTier(DataNode palette, OutfitDesign d, string at)
+        {
+            string tier = palette["class"].Text();
+            DataNode armour = T.LeafBody.ArmorKinds.Kind(d.Armor.Kind);
+            Assert.That(armour, Is.Not.Null, at + " is drawn");
+            Assert.That(armour.Has("trunk"), at + ": the torso coat");
+            Assert.That(armour.Has("forearm"), Is.False, at + ": nothing on the forearm");
+            Assert.That(Lames(armour.Has("upperArm") ? armour["upperArm"] : null), Is.False, at + ": no steel arms");
+            ArmourBuild build = T.ArmourBuild.Of(d.Armor.Kind);
+            Assert.That(build.At(ArmourPlace.Hand), Is.Null, at);
+            Assert.That(build.At(ArmourPlace.Shank), Is.Null, at);
+            Assert.That(build.At(ArmourPlace.Neck) != null, Is.EqualTo(tier == "high"), at + ": the neck curtain is the high tier's");
+            bool iron = false;
+            for (int i = 0; i < ArmourPlace.Count; i++) iron |= build.At(i)?.Mm > 0;
+            Assert.That(iron, Is.EqualTo(tier != "low"), at + ": iron in it, or none");
+            string helmet = palette["gear"]["helmet"].IsNull ? null : palette["gear"]["helmet"].Text();
+            if (helmet == null) Assert.That(d.Head.Kind, Is.EqualTo("clothWrap"), at + ": a cloth on his head, no iron");
+            else Assert.That(d.Head.Design, Is.EqualTo(helmet), at + ": an iron helmet of his tier");
+        }
 
         private static List<int> DesignsOf(RosterCard unit)
         {
@@ -105,7 +128,7 @@ namespace Hacs.Sim.Tests
         }
 
         [Test]
-        public void RegularUnits_WearTheTorsoVestAlone_UnderADouli()
+        public void TheTiersUnderTheElite_WearNoSteelArms_AndEachItsOwnGear()
         {
             List<RosterCard> units = MingUnits();
             int regulars = 0;
@@ -121,13 +144,7 @@ namespace Hacs.Sim.Tests
                 {
                     OutfitDesign d = spec.Designs[designs[i]];
                     string at = unit.Key + " " + d.Armor.Kind;
-                    DataNode armour = T.LeafBody.ArmorKinds.Kind(d.Armor.Kind);
-                    Assert.That(armour, Is.Not.Null, at + " is drawn");
-                    Assert.That(armour.Has("trunk"), at + ": the torso brigandine");
-                    Assert.That(armour.Has("upperArm") || armour.Has("forearm"), Is.False, at + ": no arm guards");
-                    Assert.That(armour.Has("skirt"), Is.False, at + ": no tassets or faulds");
-                    // (the owner, 12-23: every regular wears the iron douli, the garrison too; a cloth under its brim is no head of its own)
-                    Assert.That(d.Head.Kind == "mingHat" && d.Head.Design == palette["gear"]["helmet"].Text(), at + ": an iron douli");
+                    InTier(palette, d, at);
                 }
                 TableMap<OutfitGuard> regions = spec.Protection?.Regions;
                 Assert.That(regions == null || !(regions.ContainsKey("UpperArm") || regions.ContainsKey("Forearm") || regions.ContainsKey("lForearm")), unit.Key + ": no arm armour figures");
@@ -136,14 +153,14 @@ namespace Hacs.Sim.Tests
         }
 
         [Test]
-        public void Garrison_DealsTheDouliAlone()
+        public void Garrison_WearsNoIronOnItsHead()
         {
             OutfitSpec spec = T.Outfits.Outfits["mingGarrison"];
             List<int> dealt = Dealt(spec);
             for (int i = 0; i < dealt.Count; i++)
             {
                 OutfitDesignHead head = spec.Designs[dealt[i]].Head;
-                Assert.That(head.Kind == "mingHat" && head.Design == "douli", "garrison design " + dealt[i] + " in an iron douli, not " + head.Kind);
+                Assert.That(head.Kind, Is.EqualTo("clothWrap"), "garrison design " + dealt[i]);
             }
         }
 
@@ -289,8 +306,7 @@ namespace Hacs.Sim.Tests
                     if (Regular(palette))
                     {
                         Assert.That(Listed(d.Top.Color, palette["tunic"]), at + ": tunic " + d.Top.Color);
-                        Assert.That(armour.Has("upperArm") || armour.Has("forearm") || armour.Has("skirt"), Is.False, at + ": the vest alone");
-                        Assert.That(d.Head.Kind == "mingHat" && d.Head.Design == gear["helmet"].Text(), at + ": an iron douli");
+                        InTier(palette, d, at);
                     }
                     else
                     {
