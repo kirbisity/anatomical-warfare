@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Hacs.Viewer.Env;
 using Hacs.Viewer.Showcase.Fx;
 using UnityEngine;
+using UnityEngine.Experimental.Rendering;
 using UnityEngine.Rendering;
 
 namespace Hacs.Viewer.Showcase.Places
@@ -50,6 +51,19 @@ namespace Hacs.Viewer.Showcase.Places
         /// that ages; off: the sea as it was, the shore's swash by its own clock. The map's size (m) and points a side; how far from the place's middle
         /// the sheet's corners stand <see cref="FineStep"/> m apart, so the sheet itself rises with a crest there. By eye, unseen.</summary>
         public static bool Breakers = true;
+
+        /// <summary>
+        /// The water's or the shore's shader ("Hacs/Showcase/Water", "Hacs/Showcase/Shore"): the one with the breakers, or with <see cref="Breakers"/> off, or where that one does not
+        /// run here, the one from before them, kept whole beside it ("...Plain"). The way back is the switch. (That a shader with an error reads as not supported is unchecked.)
+        /// </summary>
+        public static Shader Surface(string name)
+        {
+            Shader made = Breakers ? Shader.Find(name) : null;
+            if (made != null && made.isSupported) return made;
+            Shader plain = Shader.Find(name + "Plain");
+            if (Breakers && plain != null) Debug.LogWarning("[places] " + name + " does not run here: the one from before the breakers is drawn");
+            return plain != null ? plain : made != null ? made : Shader.Find(name);
+        }
         public static float MapSize = 768f, Fine = 160f, FineStep = 2f;
         public static int MapPoints = 256;
 
@@ -152,13 +166,17 @@ namespace Hacs.Viewer.Showcase.Places
         // (the sea as its waves find it, once: the floor's depth, a wave's time of travel to each point and the way it goes there, as a texture for the sheet and the shore)
         private void MakeMap(CoastPlace coast)
         {
-            if (!SystemInfo.SupportsTextureFormat(TextureFormat.RGBAFloat)) { Debug.LogWarning("[places] no float texture here: the sea has no breakers"); return; }
+            // (the map is read between its points: a float texture that filters, else a half float one (Apple's GPUs filter no 32-bit float; a half holds a wave's time to about
+            // a twentieth of a second at 100 s, coarser than the float), else no breakers)
+            TextureFormat format = SystemInfo.IsFormatSupported(GraphicsFormat.R32G32B32A32_SFloat, FormatUsage.Linear) ? TextureFormat.RGBAFloat
+                : SystemInfo.IsFormatSupported(GraphicsFormat.R16G16B16A16_SFloat, FormatUsage.Linear) ? TextureFormat.RGBAHalf : TextureFormat.Alpha8;
+            if (format == TextureFormat.Alpha8) { Debug.LogWarning("[places] no float texture that filters here: the sea has no breakers"); return; }
             int n = Mathf.Clamp(MapPoints, 32, 512);
             double sea = coast.Coast.Sea;
             _map = new SeaMap((x, z) => sea - coast.GroundAt(x, z), 0f, 0f, MapSize, n, WayX, WayZ);
             var pixels = new Color[n * n];
             for (int k = 0; k < pixels.Length; k++) pixels[k] = new Color(_map.Time[k], _map.Depth[k], _map.RiseX[k], _map.RiseZ[k]);
-            _mapTexture = new Texture2D(n, n, TextureFormat.RGBAFloat, false, true) { name = "Place sea map " + coast.Key, hideFlags = HideFlags.DontSave, wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            _mapTexture = new Texture2D(n, n, format, false, true) { name = "Place sea map " + coast.Key, hideFlags = HideFlags.DontSave, wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
             _mapTexture.SetPixels(pixels);
             _mapTexture.Apply(false, true);
         }

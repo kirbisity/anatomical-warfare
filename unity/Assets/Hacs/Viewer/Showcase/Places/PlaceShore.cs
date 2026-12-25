@@ -41,7 +41,7 @@ namespace Hacs.Viewer.Showcase.Places
         /// <summary>A shore under <paramref name="parent"/> (the sea's own object), or null where its shader is not there.</summary>
         public static PlaceShore Stand(Transform parent, bool sand, Color foam)
         {
-            Shader shader = Shader.Find("Hacs/Showcase/Shore");
+            Shader shader = PlaceSea.Surface("Hacs/Showcase/Shore");
             if (shader == null) { Debug.LogWarning("[places] the shore has no shader: no swash, no wet line"); return null; }
             var shore = new PlaceShore(sand);
             shore._material = new Material(shader) { hideFlags = HideFlags.DontSave, name = "Place shore" };
