@@ -174,7 +174,7 @@ namespace Hacs.Content
                 DataNode french = cerignola["french"], spanish = cerignola["spanish"];
                 List<BodyInputs> red = Join(
                     CompanyOf("pike", french["swiss"], style => c.Pikeman(random, "swiss", style)),
-                    CompanyOf("crossbow", french["crossbow"], style => c.FrenchFoot(random, style)),
+                    CompanyOf("crossbow", french["crossbow"], style => c.FrenchFoot(random, style, of1503: true)),
                     CompanyOf("lance", french["gendarme"], style => c.FrenchKnight(random, style, true)));
                 List<BodyInputs> blue = Join(
                     CompanyOf("pike", spanish["pike"], style => c.Pikeman(random, "landsknecht", style)),

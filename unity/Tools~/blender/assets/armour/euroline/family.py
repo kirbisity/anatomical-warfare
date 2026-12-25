@@ -4,6 +4,9 @@ those files as shipped (`lifted`).
 
   python family.py <bodies.json> <folder of the shipped kits> <out folder> [near,crowd,far]
 
+The bodies are the mended ones (branch body-shape: tools/mended_dump.py; the same bones, rounder shoulders, a fuller waist and thigh). BODY is what the file says it was made on: the game
+keeps the old skin under a kit made on 'standard' and draws the mended man under one made on 'standard-mended', which it knows only with that branch.
+
 A module of parts (MODULES) has
   build(kit) -> {part name: Mesh}     for kit.near / kit.crowd / kit.far; a part a coarse level leaves out is simply not in the dict
   COVERS = {part name: [(bone, from, to, arc from, arc to, 'all' | 'skin')]}     what of the man it hides, 20 mm inside its rims
@@ -32,6 +35,7 @@ from kit import Kit
 from kitfile import ZONES, corners, read
 
 NAME = 'EuroFamily'
+BODY = 'standard'
 MODULES = ['padding', 'hose', 'brigandine', 'mail', 'jack', 'breast', 'hats', 'gear', 'knight1480', 'whiteharness']      # (the last two: euro-knight's; skipped while they are not there)
 REPLACES = ['armor', 'top', 'feet', 'head']
 ALL = (-180, 180)
@@ -47,6 +51,7 @@ COVERS = {n: [(bone, a, b, *ALL, 'all') for bone, a, b in rows] for n, rows in {
     'jack': (('pelvis', .46, 1.02), ('spine', 0, 1), ('chest', 0, .86), ('lClavicle', .1, 1.4), ('rClavicle', .1, 1.4)),
     'mail.coat': (('pelvis', .46, 1.02), ('spine', 0, 1), ('chest', 0, .86), ('lClavicle', .1, 1.4), ('rClavicle', .1, 1.4)),
     'lSleeve.quilt': (('lUpperArm', -.12, 1.02), ('lForearm', 0, .68)), 'rSleeve.quilt': (('rUpperArm', -.12, 1.02), ('rForearm', 0, .68)),
+    'lSleeve.puff': (('lUpperArm', -.12, 1.02), ('lForearm', 0, .68)), 'rSleeve.puff': (('rUpperArm', -.12, 1.02), ('rForearm', 0, .68)),
     'lShoe': (('lFoot', -.5, 1.6), ('lShin', .93, 1.1)), 'rShoe': (('rFoot', -.5, 1.6), ('rShin', .93, 1.1))}.items()}
 
 
@@ -154,7 +159,7 @@ def write(path, parts, kit, covers):
         blob += np.ascontiguousarray(a).tobytes()
     assert kit.bones <= 255
     record = lambda c: dict(zip(('bone', 'from', 'to', 'arcFrom', 'arcTo', 'hide'), c))
-    head = {'kit': NAME, 'level': kit.level, 'body': kit.body.name, 'heightM': 1.742, 'bones': BONES + [b.record() for b in kit.own], 'parts': names, 'zones': ZONES, 'replaces': REPLACES,
+    head = {'kit': NAME, 'level': kit.level, 'body': BODY, 'heightM': 1.742, 'bones': BONES + [b.record() for b in kit.own], 'parts': names, 'zones': ZONES, 'replaces': REPLACES,
             'covers': [], 'partCovers': {n: [record(c) for c in cs] for n, cs in covers.items() if n in names}, 'vertices': int(at[-1]), 'triangles': len(arrays['index']), 'arrays': where}
     text = json.dumps(head, separators=(',', ':')).encode()
     text += b' ' * (-(12 + len(text)) % 4)
@@ -171,6 +176,7 @@ QUILT = ['quilt.body', 'quilt.collar'] + pair('Sleeve.quilt') + LEGS
 JACK = ['jack', 'quilt.body', 'quilt.collar', 'belt'] + pair('Sleeve.quilt') + LEGS
 OUTFITS = {
     'jack.laced': ['helmet.kettle', 'helmet.coif', 'jack.laces', 'purse', 'knife'] + JACK,
+    'jack.puff': ['helmet.sallet', 'helmet.coif', 'jack.laces', 'purse', 'knife', 'jack', 'quilt.body', 'quilt.collar', 'belt'] + pair('Sleeve.puff') + LEGS,
     'jack.mail': ['helmet.kettle', 'helmet.coif', 'brigandine.straps', 'mail.cape', 'purse'] + JACK,
     'jack.cape': ['helmet.sallet', 'helmet.coif', 'quilt.cape', 'jack.laces', 'knife'] + JACK,
     'jack.bare': ['helmet.linen', 'jack.laces', 'purse', 'knife'] + JACK,

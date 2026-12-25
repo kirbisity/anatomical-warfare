@@ -78,6 +78,8 @@ namespace Hacs.Viewer
             { "Jack", Foot(Kettle, Gear, Jack, new[] { "jack.laces" }, Quilted, Legs) },
             { "JackSallet", Foot(Sallet, Gear, Jack, new[] { "brigandine.straps" }, Quilted, Legs) },
             { "JackBare", Foot(new[] { "helmet.linen" }, Gear, Jack, new[] { "jack.laces" }, Quilted, Legs) },
+            // (the continental crossbowman's, its sleeve heads stuffed out: photographs 57, 59, 71; a third of the Gascons at Cerignola)
+            { "JackPuffed", Foot(Sallet, Gear, Jack, new[] { "jack.laces", "quilt.collar", "lSleeve.puff", "rSleeve.puff" }, Legs) },
             { "JackCape", Foot(Kettle, Gear, new[] { "quilt.cape" }, Jack, new[] { "jack.laces" }, Quilted, Legs) },
         };
 

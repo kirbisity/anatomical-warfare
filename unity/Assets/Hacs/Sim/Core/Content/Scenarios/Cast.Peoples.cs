@@ -151,9 +151,12 @@ namespace Hacs.Content
         }
 
         /// <summary>cast.js:918 frenchFoot(random, style): a Gascon crossbowman of 1503.</summary>
-        public BodyInputs FrenchFoot(Rng random, string style = "crossbow")
+        public BodyInputs FrenchFoot(Rng random, string style = "crossbow", bool of1503 = false)
         {
             BodyInputs b = FootSoldier(random, style);
+            // (a third of the Gascons of 1503 in the quilted jack with puffed sleeves, footman design 9, and not in iron: the coordinator's word, 12-25, after reference photographs 57 to 60;
+            // the retinues of Agincourt, who come from here too, are ninety years too early for it)
+            if (of1503 && random.Next() < 1 / 3.0) b = With(b, ("outfit", Outfit(("kind", "footman"), ("design", 9.0))));
             string name = PickOne(new[] { "Arnaud", "Bernard", "Guilhem", "Peyre", "Ramon", "Bertrand", "Sans", "Joan" }, random) + " "
                 + PickOne(new[] { "de Lescun", "Barrère", "Lafitte", "Cazaux", "Labat", "Pujol", "Darrigrand", "Lacoste" }, random);
             return BuiltLike(With(b, ("name", name)), PeriodBuild("french", "foot"), random);

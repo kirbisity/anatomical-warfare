@@ -69,6 +69,7 @@ namespace Hacs.Sim.Tests
         [TestCase("footman", 3)]
         [TestCase("footman", 4)]
         [TestCase("footman", 6)]
+        [TestCase("footman", 9)]
         [TestCase("archer", 0)]
         [TestCase("archer", 3)]
         [TestCase("levy", 0)]

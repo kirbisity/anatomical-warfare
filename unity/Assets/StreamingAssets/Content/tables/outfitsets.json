@@ -509,6 +509,45 @@
           }
         },
         {
+          "key": "jackPuffed",
+          "designs": [9],
+          "name": "Quilted jack and open sallet",
+          "blurb": {
+            "en": "A linen jack quilted in upright channels, its sleeve heads stuffed out round as loaves, and an open helmet. The crossbowman of the wars in Italy.\nGascons shot for the king of France because he paid, and because at home there was nothing to shoot at that paid.\nAt Cerignola, 1503, they went forward with the pikes against a ditch they had not been told about.\nLinen stops a tired arrow. On the far bank stood arquebuses.",
+            "zh": "亚麻棉甲，绗成一道道竖棱，袖头填得滚圆如面包，头戴敞面盔。意大利战争中的弩手。\n加斯科涅人为法王放箭，因为他付钱，也因为家乡没有值得放箭的营生。\n一五〇三年，切里尼奥拉。他们随长枪手向前，前面有一道壕沟，没有人告诉过他们。\n亚麻挡得住力竭的箭。对岸架着的，是火绳枪。"
+          },
+          "patch": {
+            "extraMass": 0.071,
+            "helmet": {
+              "mass": 2.1,
+              "padding": 0.4,
+              "curve": 0.75,
+              "hold": "half"
+            },
+            "protection": {
+              "blunt": 0.2,
+              "cut": 0.45,
+              "pierce": 0.3,
+              "bites": null,
+              "bullet": {
+                "head": 0.1,
+                "torso": 0.08,
+                "limb": 0
+              },
+              "regions": {
+                "head": {
+                  "blunt": 0.52,
+                  "cut": 0.9,
+                  "pierce": 0.66
+                }
+              }
+            },
+            "gaps": {
+              "opens": false
+            }
+          }
+        },
+        {
           "key": "breastplate",
           "designs": [3],
           "name": "Breastplate and sallet",
@@ -629,7 +668,7 @@
             "zh": "长弓手的棉甲。厚如床褥，头上什么也没有。一日六便士的农家子弟买不起铁盔。他的甲，是一排打进地里的尖木桩。\n一四二九年，帕泰。法国骑兵撞上仍在树篱后布阵的英格兰弓手，未等开弓，便将他们踏倒。\n那一天，木桩还没有打下去。"
           },
           "patch": {
-            "extraMass": 0.063,
+            "extraMass": 0.044,
             "protection": {
               "regions": {
                 "head": {
@@ -651,7 +690,7 @@
             "zh": "长弓手的棉甲与好钢深盔。对农家子弟而言，这顶盔太过精良。戴着略松，衬里浸着别人的汗。\n穷弓手的盔，是持刀在死人堆里翻来的。纹章官仔细清点阵亡的贵人；从他们身上取走了什么，无人清点。\n最新的钢，只有这一条路流到底下。\n衬里的血，还没有干透。"
           },
           "patch": {
-            "extraMass": 0.089,
+            "extraMass": 0.071,
             "helmet": {
               "mass": 2.1,
               "padding": 0.4,

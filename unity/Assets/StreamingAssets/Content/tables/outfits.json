@@ -2916,6 +2916,36 @@
               "kind": "turnshoe",
               "color": "#3a2a1c"
             }
+          },
+          {
+            "label": "Quilted jack, puffed sleeves",
+            "chosen": true,
+            "top": {
+              "kind": "longsleeve",
+              "color": "#cfc6b0"
+            },
+            "bottom": {
+              "kind": "tights",
+              "color": "#5a2a22"
+            },
+            "armor": {
+              "kind": "jackArcher",
+              "color": "#cbbfa4",
+              "cloth": "#cbbfa4",
+              "cloth2": "#cfc6b0",
+              "gold": "#c9a85a"
+            },
+            "head": {
+              "kind": "kettleHat",
+              "color": "#9aa0a8",
+              "design": "c",
+              "brim": 1.8,
+              "tall": true
+            },
+            "feet": {
+              "kind": "turnshoe",
+              "color": "#3a2a1c"
+            }
           }
         ]
       },
@@ -11218,7 +11248,7 @@
         "movement": "excellent",
         "fists": "bare",
         "sidearm": "shortSword",
-        "extraMass": 0.088,
+        "extraMass": 0.069,
         "protection": {
           "blunt": 0.2,
           "cut": 0.45,
@@ -11242,7 +11272,7 @@
               "color": "#5a2a22"
             },
             "armor": {
-              "kind": "jack",
+              "kind": "jackArcher",
               "color": "#d2c8b0",
               "cloth": "#d2c8b0",
               "cloth2": "#b8ad94"
@@ -11269,7 +11299,7 @@
               "color": "#3a3326"
             },
             "armor": {
-              "kind": "jack",
+              "kind": "jackArcher",
               "color": "#8a5a36",
               "cloth": "#8a5a36",
               "cloth2": "#6e4628"
@@ -11291,7 +11321,7 @@
               "color": "#d8d0bc"
             },
             "armor": {
-              "kind": "jack",
+              "kind": "jackArcher",
               "color": "#d2c8b0",
               "cloth": "#d2c8b0",
               "cloth2": "#2f5a32"
@@ -11318,7 +11348,7 @@
               "color": "#2a2622"
             },
             "armor": {
-              "kind": "jack",
+              "kind": "jackArcher",
               "color": "#9a3a2c",
               "cloth": "#9a3a2c",
               "cloth2": "#7a2a20"
@@ -11418,7 +11448,7 @@
         "movement": "good",
         "fists": "bare",
         "sidearm": "dagger",
-        "extraMass": 0.088,
+        "extraMass": 0.069,
         "protection": {
           "blunt": 0.16,
           "cut": 0.22,

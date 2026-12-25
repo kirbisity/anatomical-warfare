@@ -524,39 +524,40 @@
         }
       }
     },
-    "jack.coat": {
-      "note": "the jack, some 20 layers of linen in upright channels, to mid-thigh (reference photographs 56 to 64); as thick as the kind escaupil it was; estimate",
+    "jack.light": {
+      "note": "the archer's and the poor man's jack: 12 cloths on the body (a Burgundian ordinance of 1471 asks 12, a later one 10, as myarmoury.com quotes them; a second-hand source), half as many on the sleeves (our judgement), some 0.25 kg a square metre and layer; reckoned on the model (reference photographs 56 to 64): 0.85 m2 of body, 0.42 of sleeves, 3.2 kg. A reconstruction of 31 thin layers without sleeves weighs 3.4",
       "places": {
         "trunk": {
-          "kg": 2.5,
+          "kg": 1.25,
           "backing": "quilt",
-          "backingMm": 12
+          "backingMm": 6
         },
         "shoulder": {
-          "kg": 0.2,
+          "kg": 0.13,
           "backing": "quilt",
-          "backingMm": 8
+          "backingMm": 3
         },
         "upperArm": {
-          "kg": 0.5,
+          "kg": 0.3,
           "backing": "quilt",
-          "backingMm": 8
+          "backingMm": 3,
+          "cover": 0.95
         },
         "forearm": {
-          "kg": 0.35,
+          "kg": 0.2,
           "backing": "quilt",
-          "backingMm": 6,
+          "backingMm": 3,
           "cover": 0.85
         },
         "hips": {
-          "kg": 0.55,
-          "backing": "quilt",
-          "backingMm": 10
-        },
-        "thigh": {
           "kg": 0.5,
           "backing": "quilt",
-          "backingMm": 10,
+          "backingMm": 6
+        },
+        "thigh": {
+          "kg": 0.82,
+          "backing": "quilt",
+          "backingMm": 6,
           "cover": 0.5
         }
       }
@@ -3854,9 +3855,15 @@
       ]
     },
     "jack": {
-      "note": "the poor man's jack",
+      "note": "the levy's",
       "parts": [
-        "jack.coat"
+        "jack.light"
+      ]
+    },
+    "jackArcher": {
+      "note": "the archer's: the same; its drawn kind says how thin it is against the 12 mm the kit's figures were given for",
+      "parts": [
+        "jack.light"
       ]
     }
   },
