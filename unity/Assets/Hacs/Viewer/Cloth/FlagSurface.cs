@@ -20,7 +20,7 @@ namespace Hacs.Viewer
         /// <summary>Cut along a grid of <paramref name="across"/> lines from staff to fly and <paramref name="down"/> from top to bottom (its outermost cells reach on outward: a fringe below the cloth hangs with its last row).</summary>
         public FlagSurface(int across, int down) { Across = Math.Max(2, across); Down = Math.Max(2, down); }
 
-        /// <summary>Where each point lies on the cloth, how far off its face (m; its sign: the face), its colour as given, and the triangles (three points each, all wound the same way in the cloth's fractions).</summary>
+        /// <summary>Where each point lies on the cloth, how far off its face (m; its sign: the face), its colour as given, and the triangles (three points each, wound so that (b - a) cross (c - a) looks the way the piece's face does).</summary>
         public float[] U { get; private set; }
         public float[] V { get; private set; }
         public float[] Lift { get; private set; }
@@ -54,8 +54,9 @@ namespace Hacs.Viewer
                     if (Math.Abs(area) < 1e-7f) continue;
                     int first = _u.Count;
                     for (int k = 0; k < n; k++) { _u.Add(_ring[k * 2]); _v.Add(_ring[k * 2 + 1]); _lift.Add(lift); _colour.Add(colour); }
-                    // every triangle wound the one way in the fractions, whichever way the piece was given
-                    for (int k = 1; k + 1 < n; k++) { _triangles.Add(first); _triangles.Add(first + (area > 0 ? k : k + 1)); _triangles.Add(first + (area > 0 ? k + 1 : k)); }
+                    // every triangle wound so that (b - a) cross (c - a) looks the way its face does, whichever way the piece was given
+                    bool as_ = area > 0 == lift >= 0;
+                    for (int k = 1; k + 1 < n; k++) { _triangles.Add(first); _triangles.Add(first + (as_ ? k : k + 1)); _triangles.Add(first + (as_ ? k + 1 : k)); }
                 }
         }
 
@@ -87,9 +88,9 @@ namespace Hacs.Viewer
 
         /// <summary>
         /// Every point laid on the cloth as it now is: its place (x y z into <paramref name="places"/>) and the way its face looks (into <paramref name="normals"/>).
-        /// <paramref name="face"/>: +1 where the cloth's own normal is the face of the pieces with a positive lift, -1 where it is the other.
+        /// A piece with a positive lift lies on the face the cloth's own normal looks from (<see cref="FlagCloth.Normal"/>: its way out from the staff cross its way down), one with a negative lift on the other.
         /// </summary>
-        public void Skin(FlagCloth cloth, float face, float[] places, float[] normals)
+        public void Skin(FlagCloth cloth, float[] places, float[] normals)
         {
             int ax = cloth.Across, dn = cloth.Down;
             float[] at = cloth.At, nm = cloth.Normal;
@@ -105,7 +106,7 @@ namespace Hacs.Viewer
                     nz = nm[q00 + 2] * w00 + nm[q10 + 2] * w10 + nm[q01 + 2] * w01 + nm[q11 + 2] * w11;
                 float l = (float)Math.Sqrt(nx * nx + ny * ny + nz * nz);
                 if (l > 1e-6f) { nx /= l; ny /= l; nz /= l; } else { nx = 0; ny = 0; nz = 1; }
-                float off = Lift[p] * face, side = off >= 0 ? 1 : -1;
+                float off = Lift[p], side = off >= 0 ? 1 : -1;
                 int o = p * 3;
                 places[o] = at[q00] * w00 + at[q10] * w10 + at[q01] * w01 + at[q11] * w11 + nx * off;
                 places[o + 1] = at[q00 + 1] * w00 + at[q10 + 1] * w10 + at[q01 + 1] * w01 + at[q11 + 1] * w11 + ny * off;

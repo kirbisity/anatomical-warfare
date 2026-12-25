@@ -22,6 +22,10 @@ namespace Hacs.Viewer
         private InstanceBatch _arrowBatch, _cordBatch;
         private int[] _weaponMesh = System.Array.Empty<int>(), _shieldMesh = System.Array.Empty<int>();
         private Color32[] _weaponTint = System.Array.Empty<Color32>(), _shieldTint = System.Array.Empty<Color32>();
+        // (the standards whose cloth is cloth: FlagCloths; the frame the men's weapons were last added from)
+        private readonly FlagCloths _flags;
+        private FlagCloths.Kind[] _flagKind = System.Array.Empty<FlagCloths.Kind>();
+        private FrameBuffer _frame;
 
         public const string GlassShader = "Hacs/PropsGlass", CoilShader = "Hacs/PropsCoil";
 
@@ -31,6 +35,7 @@ namespace Hacs.Viewer
             _meshes = meshes;
             _material = material;
             _shadows = castShadows;
+            _flags = material != null ? new FlagCloths(material, castShadows) : null;
             _batches = new InstanceBatch[meshes.Count];
             _glassBatches = new InstanceBatch[meshes.Count];
             // (the clear parts, a riot shield's board; where the shader is not there they are drawn in the props' own material)
@@ -67,6 +72,7 @@ namespace Hacs.Viewer
             var weapons = source.Weapons;
             _weaponMesh = new int[weapons.Count];
             _weaponTint = new Color32[weapons.Count];
+            _flagKind = new FlagCloths.Kind[weapons.Count];
             for (int i = 0; i < weapons.Count; i++)
             {
                 int at = _meshes.IndexOf(weapons[i].Kind, false);
@@ -76,6 +82,7 @@ namespace Hacs.Viewer
                 Color32 cloth = weapons[i].Colour;
                 Hacs.Content.ArmyFlag flag = cloth.a > 0 && System.Array.IndexOf(StandardCloths.Kinds, weapons[i].Kind) >= 0 ? ArmyFlagCloths.Of(cloth) : null;
                 if (flag != null && _weaponMesh[i] >= 0) _weaponMesh[i] = _meshes.FlagAt(at, flag);
+                if (_flags != null && _weaponMesh[i] >= 0 && System.Array.IndexOf(StandardCloths.Kinds, weapons[i].Kind) >= 0) _flagKind[i] = _flags.KindOf(_weaponMesh[i], _meshes.Standard(at), flag?.Name, flag?.Stuff);
                 _weaponTint[i] = weapons[i].Colour.a > 0 ? weapons[i].Colour : new Color32(255, 255, 255, 255);
             }
             var shields = source.Shields;
@@ -101,12 +108,14 @@ namespace Hacs.Viewer
             Instances = 0;
             Calls = 0;
             for (int i = 0; i < _used.Count; i++) _used[i].ResetStats();
+            _flags?.Begin();
         }
 
         /// <summary>Add fighter <paramref name="i"/>'s weapons and shield of the frame (all that have a mesh); false for none of them drawn.</summary>
         public void Add(FrameBuffer f, int i)
         {
             _sheaths?.Add(_source, f, i, Eye, _used);
+            _frame = f;
             byte flags = f.Flags[i];
             if (FrameFlags.HasMain(flags)) { AddWeapon(f.MainKind[i], f.MainArms, i); AddDrawnBow(f, i); }
             if (FrameFlags.HasOff(flags)) AddWeapon(f.OffKind[i], f.OffArms, i);
@@ -255,6 +264,15 @@ namespace Hacs.Viewer
         {
             if (!HasWeaponMesh(kind)) return;
             if (!WeaponPlacement.Weapon(arms, i * 9, out Matrix4x4 matrix)) return;
+            // (a standard's cloth is cloth: its staff drawn bare here, the cloth by FlagCloths; one that lies has no bearer)
+            FlagCloths.Kind soft = FlagCloths.On && _flags != null && kind < _flagKind.Length ? _flagKind[kind] : null;
+            if (soft != null && held) FlagCloths.Lean(ref matrix);
+            if (soft != null && _flags.Put(soft, kind, matrix, _weaponTint[kind], held ? _frame : null, held ? i : -1, _source.Arena != null ? _source.Arena.GroundY : 0f))
+            {
+                if (soft.Batch == null) { soft.Batch = new InstanceBatch(_flags.Staff(soft), _material, _shadows); _used.Add(soft.Batch); }
+                soft.Batch.Add(matrix, _weaponTint[kind]);
+                return;
+            }
             Batch(_weaponMesh[kind]).Add(matrix, _weaponTint[kind]);
             // (a Scots soldier's sword has its basket: BasketHilt)
             if (!held || _source.Weapons[kind].Kind != BasketHilt.Sword || i >= _source.FighterCount || !BasketHilt.Wears(_source.Fighter(i).Dress)) return;
@@ -275,6 +293,7 @@ namespace Hacs.Viewer
                 Instances += batch.Drawn;
                 Calls += batch.Calls;
             }
+            _flags?.End(_frame, Eye);
         }
 
         private InstanceBatch GlassBatch(int mesh)
