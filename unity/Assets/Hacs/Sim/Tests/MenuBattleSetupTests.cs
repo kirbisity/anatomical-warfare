@@ -63,5 +63,14 @@ namespace Hacs.Sim.Tests
             int french = world.Fighters.Count(f => f.Corner == "red" && f.Mount == null), landsknechts = world.Fighters.Count(f => f.Corner == "blue" && f.Mount == null && !Shoots(f));
             Assert.That(landsknechts, Is.GreaterThanOrEqualTo(french));
         }
+
+        /// <summary>A wave sent into a breach goes in with the hand weapon: two in three of it azaps, and one man in five shoots.</summary>
+        [Test]
+        public void AtRhodesTheWaveIsMostlyMenWhoGoIn()
+        {
+            List<Fighter> wave = Side("rhodes", "blue");
+            Assert.That(wave.Count, Is.EqualTo(50));
+            Assert.That(wave.Count(Shoots), Is.LessThanOrEqualTo(wave.Count / 5));
+        }
     }
 }

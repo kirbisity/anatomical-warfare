@@ -567,12 +567,12 @@
           "kilijShield": 1
         },
         "janissary": {
-          "yatagan": 7,
-          "matchlock": 5
+          "yatagan": 8,
+          "matchlock": 4
         },
         "azap": {
-          "spear": 21,
-          "steppeBow": 13
+          "spear": 28,
+          "steppeBow": 6
         }
       },
       "breach": {
