@@ -155,12 +155,18 @@ namespace Hacs.Player
         private IEnumerator FilmFight(List<Shot> shots, string beside)
         {
             Shot first = shots[0];
+            Hacs.Viewer.Showcase.Places.PlaceHours.Weather = null;
             GameRequest request;
             if (first.Battle != null)
             {
                 // (a custom battle as the setup screen keeps it, its general played: he gives his order by its key)
-                request = GameRequest.Custom(File.ReadAllText(Path.Combine(beside, first.Battle)), first.Seed, 0);
+                string kept = File.ReadAllText(Path.Combine(beside, first.Battle));
+                request = GameRequest.Custom(kept, first.Seed, 0);
                 request.Still = first.Still;
+                // (the shot's own weather and hour over the file's, as the setup screen's picks are)
+                string map = System.Text.RegularExpressions.Regex.Match(kept, "\"map\"\\s*:\\s*\"([^\"]+)\"").Groups[1].Value;
+                Hacs.Viewer.Showcase.Places.PlaceHours.Weather = first.Weather;
+                Hacs.Prefs.BattleSky.Pick(map, first.Hour);
             }
             else if (first.Level != null)
             {
