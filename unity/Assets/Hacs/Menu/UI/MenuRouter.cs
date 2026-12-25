@@ -197,6 +197,7 @@ namespace Hacs.Menu.UI
             _home.Newcomer = !Newcomer.Done(NewcomerPath.Basics);
             _home.Chosen += OnHomeChosen;
             _home.QuitAsked += AskQuit;
+            _home.LangAsked += SetLang;
             _stack.Clear();
             Push(_home.Root, HomeScreen.PosterGroup, null, ownGround: true);
             if (Notice is (string failed, string word)) ShowRefusal(failed ?? "", HudWords.Of(_strings.Lang, word));
@@ -315,6 +316,13 @@ namespace Hacs.Menu.UI
         {
             string about = (string.IsNullOrEmpty(kicker) ? "" : kicker + "\n") + (string.IsNullOrEmpty(line) ? "" : line + "\n");
             Overlay(title, about + _strings.T("load.loading") + "…", false);
+        }
+
+        private void SetLang(Lang lang)
+        {
+            PlayerPrefs.SetString(LangChoice.StorageKey, LangChoice.ToStored(lang));
+            PlayerPrefs.Save();
+            _strings.SetLang(lang);
         }
 
         /// <summary>What the menu says as it opens again: a fight that could not go on, its title and the word's key (fail.start, fail.stopped); null: nothing.</summary>
@@ -491,11 +499,7 @@ namespace Hacs.Menu.UI
             screen.DisplayPicked += (setting, value) => { DisplaySettings.Write(new PlayerPrefsStore(), setting, value); PlayerPrefs.Save(); };
             screen.BenchChosen += () => StartGame(GameRequest.Bench(BenchUnit));
             screen.FaceChosen += () => { if (FaceRequested != null) FaceRequested(this); else Debug.Log("[menu] the face customiser is not in this build"); };
-            screen.LangPicked += lang =>
-            {
-                PlayerPrefs.SetString(LangChoice.StorageKey, LangChoice.ToStored(lang));
-                _strings.SetLang(lang);
-            };
+            screen.LangPicked += SetLang;
             screen.MotionPicked += motion =>
             {
                 _motion = motion;

@@ -192,7 +192,7 @@ namespace Hacs.Player.Tutorial
             root.Add(_card);
 
             // Out of the tutorial to the menu at any moment (the page's tutorial-skip): in the corner, always there while a part is on.
-            _skipAll = Pill(new Button(BackToMenu) { name = "tutorial-skip-all" }, gold);
+            _skipAll = Pill(new Button(SkipTutorial) { name = "tutorial-skip-all" }, gold);
             _skipAll.style.position = Position.Absolute;
             _skipAll.style.top = 16;
             _skipAll.style.right = 16;
@@ -322,6 +322,13 @@ namespace Hacs.Player.Tutorial
             if (LiveGameFlow.Running != null && after != null)
                 LiveGameFlow.Running.Replace(after == NewcomerPath.FirstBattle ? MenuRouter.OfferedBattle(after, LiveLaunch.Catalog, LiveLaunch.Words) : GameRequest.Tutorial(after));
             else BackToMenu();
+        }
+
+        // Skipped: offered no more on the first screen (it stays in the menu).
+        private void SkipTutorial()
+        {
+            if (_lesson == TutorialGuide.Basics) { Newcomer.Finish(NewcomerPath.Basics); PlayerPrefs.Save(); }
+            BackToMenu();
         }
 
         private void BackToMenu()
