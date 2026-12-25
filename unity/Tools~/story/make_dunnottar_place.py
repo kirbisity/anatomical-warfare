@@ -151,7 +151,7 @@ place["covered"] = [O(at=[34.7, 9.5], size=[9.4, 9], y=[25, 36]), O(at=[81, 0], 
 place["lights"] = [O(at=[-152, 0], reach=10, lit=0.7), O(at=[24, 0], reach=16, lit=0.8), O(at=[31, 2.6], reach=6, lit=0.85, y=26, show="brazier"),
                    O(at=[76.9, -4.1], reach=4, lit=0.8, y=36, show="brazier"), O(at=[60, 0], reach=6, lit=0.6),
                    # (a cresset burnt low on the east wall by the chains: the windlass is seen by it, and so is the man who stands at it)
-                   O(at=[85.7, 2.2], reach=3.5, lit=0.35, y=36, show="cresset")]
+                   O(at=[85.58, 2.2], reach=3.5, lit=0.35, y=36, show="cresset")]
 W = math.pi
 place["men"] = [
     # The Gate, three men on a wet March night: the corporal walks his round with the lantern (out to the pend's stair, along Benholm's wall, to
