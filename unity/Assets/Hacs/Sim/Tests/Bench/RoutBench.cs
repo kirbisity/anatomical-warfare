@@ -107,6 +107,8 @@ namespace Hacs.Sim.Tests.Bench
                 }
             double next = 0;
             var breaks = new Dictionary<string, int>();
+            var brokeAs = new string[n];
+            var brokeAt = new double[n];
             while (world.Time < lasts && world.Verdict == null)
             {
                 SimStep.StepSim(play, world, sim.Command, sim.Orders.Orders, null, sim.Hooks);
@@ -115,7 +117,17 @@ namespace Hacs.Sim.Tests.Bench
                 for (; read < world.Events.Count; read++)
                 {
                     SimEvent e = world.Events[read];
-                    if (e.Kind != "panic" || e.Fighter == null) continue;
+                    if (e.Fighter == null) continue;
+                    // A man who broke and is back (steadied, held by his blood, come back from the edge), or off the field for good: by how he broke.
+                    if ((e.Kind == "rally" || e.Kind == "fled") && brokeAs[(int)e.Fighter.Value] != null)
+                    {
+                        Fighter back = world.Fighters[(int)e.Fighter.Value];
+                        string what = back.Corner + " " + brokeAs[(int)e.Fighter.Value] + (e.Kind == "fled" ? " left the field" : " rallied (" + (e.Effects != null && e.Effects.Count > 0 ? e.Effects[0] : "") + ")");
+                        breaks[what] = (breaks.TryGetValue(what, out int had) ? had : 0) + 1;
+                        if (e.Kind == "rally") o.Append("RALLY ").Append(N(world.Time)).Append(' ').Append(what).Append(" after ").Append(N(world.Time - brokeAt[(int)e.Fighter.Value])).Append('\n');
+                        continue;
+                    }
+                    if (e.Kind != "panic") continue;
                     Fighter man = world.Fighters[(int)e.Fighter.Value];
                     Fighter foe = null;
                     double apart = double.PositiveInfinity;
@@ -129,6 +141,8 @@ namespace Hacs.Sim.Tests.Bench
                     double[] terms = man.FieldFear?.Terms;
                     double runners = AiFns.RunnersSeen(d, world, man, d.Ai.Ai.Rout.Follow.Beside);
                     string why = fear > d.Ai.Ai.Panic.BreakAt ? "fear" : "follows";
+                    brokeAs[(int)e.Fighter.Value] = why;
+                    brokeAt[(int)e.Fighter.Value] = world.Time;
                     string key = man.Corner + " " + why;
                     breaks[key] = (breaks.TryGetValue(key, out int was) ? was : 0) + 1;
                     key = man.Corner + " " + why + (met[(int)e.Fighter.Value] ? " met" : " unmet");
