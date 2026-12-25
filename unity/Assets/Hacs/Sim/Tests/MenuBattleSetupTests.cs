@@ -1,0 +1,37 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Hacs.Game.Control;
+using Hacs.Game.Host;
+using Hacs.Sim.Engine;
+using Hacs.Sim.Tests.Bench;
+using NUnit.Framework;
+using static Hacs.Sim.Tests.OrdersTool;
+
+namespace Hacs.Sim.Tests
+{
+    /// <summary>
+    /// What the day was, in the battles of the menu whose setting was mended because of how they played (BattlePlayBench): who stood where, and how many. No test here says who wins.
+    /// </summary>
+    public class MenuBattleSetupTests
+    {
+        private static List<Fighter> Side(string battle, string corner)
+        {
+            World world = BodyDumpBench.Started(battle, 1, out ControlPlay _, out SimHost _);
+            return world.Fighters.FindAll(f => f.Corner == corner);
+        }
+
+        private static bool Shoots(Fighter f) => f.Weapon?.Spec.Ranged == true;
+
+        /// <summary>The company cut off in the rain stands in a square, a face to every side and nobody in the middle.</summary>
+        [Test]
+        public void AtSanyuanliTheSepoysStandInASquare()
+        {
+            List<double[]> at = Side("sanyuanli", "red").Select(At).ToList();
+            double x = at.Average(p => p[0]), z = at.Average(p => p[1]);
+            Assert.That(at.All(p => Math.Max(Math.Abs(p[0] - x), Math.Abs(p[1] - z)) > 1.3), Is.True, "the middle is empty");
+            for (int side = 0; side < 4; side++)
+                Assert.That(at.Count(p => (side < 2 ? p[0] - x : p[1] - z) * (side % 2 == 0 ? 1 : -1) > 1.3), Is.EqualTo(5), "five to a face");
+        }
+    }
+}
