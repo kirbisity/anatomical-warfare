@@ -223,6 +223,7 @@ namespace Hacs.Sim.Physics
             Climate climate = HeatFns.ClimateOf(config, options.Climate ?? place);
             var world = new World(t)
             {
+                HelmetHigh = options.HelmetHigh,
                 Time = 0, Fighters = fighters, Events = new List<SimEvent>(), Rng = rng, RandomFunction = JsFunction.Held, Over = false,
                 PendingImpulses = new List<Impulse>(), LastDt = 1.0 / 60, Arena = arena, Props = props, Debris = new List<Debris>(), Arrows = new List<Arrow>(),
                 Clashing = new OrderedSet<string>(), Rules = rules, Standards = standards, Horses = new List<Horse>(),
