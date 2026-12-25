@@ -25,6 +25,8 @@ namespace Hacs.Story
         public double[] To;
         public double Y = 0.3;
         public double Seconds;
+        /// <summary>They run to it.</summary>
+        public bool Run;
         /// <summary>The place under the cover that is lifted: a man in it is seen if the light is by.</summary>
         public StoryBox Box;
         /// <summary>The house it belongs to; null: on the way between two.</summary>
@@ -36,6 +38,7 @@ namespace Hacs.Story
             if (node.Has("by")) stop.By = Point(node["by"]);
             if (node.Has("to")) stop.To = Point(node["to"]);
             if (node.Has("y")) stop.Y = node["y"].Number();
+            if (node.Has("run")) stop.Run = node["run"].Bool();
             if (node.Has("box")) stop.Box = StoryPlace.Box(node["box"]);
             stop.Seconds = node.Has("seconds") ? node["seconds"].Number() : stop.Do == "pass" ? 0 : 3;
             if (stop.Do != "pass" && stop.Do != "talk" && stop.Do != "listen" && stop.Do != "look" && stop.Do != "under" && stop.Do != "lift" && stop.Do != "spear") throw new FormatException(node.Path + ": a search has no " + stop.Do);
@@ -223,7 +226,7 @@ namespace Hacs.Story
             int which = Math.Max(0, Pair.Men.IndexOf(mind.Id));
             StoryStop stop = Stops[At];
             double[] spot = Spot(which);
-            if (StoryMinds.Flat(fighter, spot) > (which == 0 || stop.By != null ? 0.6 : 0.9)) { StoryMinds.Go(fighter, spot, minds.Config.PatrolPace, false); return; }
+            if (StoryMinds.Flat(fighter, spot) > (which == 0 || stop.By != null ? 0.6 : 0.9)) { StoryMinds.Go(fighter, spot, stop.Run ? minds.Config.SearchPace : minds.Config.PatrolPace, stop.Run); return; }
             double[] to = stop.To ?? (At + 1 < Stops.Count ? Stops[At + 1].At : null);
             double yaw = to == null || StoryMinds.Flat(fighter, to) < 0.2 ? fighter.Yaw : Math.Atan2(-(to[1] - StoryMinds.Z(fighter)), to[0] - StoryMinds.X(fighter));
             // (the light is moved about: he looks to either side of it)
