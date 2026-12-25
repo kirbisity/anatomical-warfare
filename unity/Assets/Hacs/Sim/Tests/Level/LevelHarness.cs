@@ -74,9 +74,27 @@ namespace Hacs.Sim.Tests
         /// <summary>body.js PRESETS[key], cloned (`structuredClone(PRESETS.ronin)`).</summary>
         public static BodyInputs Preset(string key) => BodyInputsClone.Of(T.Body.Presets[key]);
 
-        /// <summary>A stage world (createStageWorld) with the recorded LEVEL_PRESETS.</summary>
-        public static World StageWorld(Def stage, BodyInputs inputs, uint seed = 1, bool awareness = true) =>
-            StageFns.CreateStageWorld(T, stage, inputs, new StageWorldOptions { Seed = seed, Awareness = awareness, Presets = Presets });
+        /// <summary>A stage world (createStageWorld) with the recorded LEVEL_PRESETS, hooks that ask nothing of it bound.</summary>
+        public static World StageWorld(Def stage, BodyInputs inputs, uint seed = 1, bool awareness = true)
+        {
+            World world = StageFns.CreateStageWorld(T, stage, inputs, new StageWorldOptions { Seed = seed, Awareness = awareness, Presets = Presets });
+            StageHooks.BindHooks(world, new OpenHooks());
+            return world;
+        }
+
+        /// <summary>A stage with nobody's mind of its own: every man the fight AI's, the powder `Powder` (null: the guns' own).</summary>
+        public sealed class OpenHooks : IStage
+        {
+            public CfgWorldDamp Powder;
+            /// <summary>The one man who may fight nobody.</summary>
+            public Fighter Holds;
+            public bool Rout(World world, Fighter fighter, Fighter opponent) => false;
+            public double[] Escape(World world, Fighter fighter, Fighter opponent) => null;
+            public bool HasMayTarget(World world, Fighter fighter) => fighter == Holds;
+            public bool MayTarget(World world, Fighter fighter, Fighter other) => fighter != Holds;
+            public CfgWorldDamp Damp(World world) => Powder;
+            public double? WaterUnder(World world, double x, double y, double z) => null;
+        }
 
         /// <summary>
         /// Runs a case; where it reaches what is not ported (a NotPortedException), Ignored with the stop's name (the slice that ports it), never

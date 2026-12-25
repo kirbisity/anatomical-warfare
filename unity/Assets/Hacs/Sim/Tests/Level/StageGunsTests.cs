@@ -16,26 +16,12 @@ namespace Hacs.Sim.Tests
     {
         private static readonly AiData Ai = AiData.Load(name => SimFiles.Read("Data", name));
 
-        /// <summary>A stage with nobody's mind of its own: every man the fight AI's, the powder `Powder` (null: the guns' own).</summary>
-        private sealed class Hooks : IStage
-        {
-            public CfgWorldDamp Powder;
-            /// <summary>The one man who may fight nobody.</summary>
-            public Fighter Holds;
-            public bool Rout(World world, Fighter fighter, Fighter opponent) => false;
-            public double[] Escape(World world, Fighter fighter, Fighter opponent) => null;
-            public bool HasMayTarget(World world, Fighter fighter) => fighter == Holds;
-            public bool MayTarget(World world, Fighter fighter, Fighter other) => fighter != Holds;
-            public CfgWorldDamp Damp(World world) => Powder;
-            public double? WaterUnder(World world, double x, double y, double z) => null;
-        }
-
         private static World Yard(List<LevelSpawnDef> men, uint seed, bool rain, CfgWorldDamp powder = null)
         {
             Def stage = QuietYard();
             stage.Sections[0].Spawns = men;
             World world = StageWorld(stage, Preset("knight"), seed, false);
-            StageHooks.BindHooks(world, new Hooks { Powder = powder });
+            StageHooks.BindHooks(world, new OpenHooks { Powder = powder });
             if (rain) world.Rules.Rain = true;
             // (Heard, as it is played: every step, shot and fall asks what the ground is.)
             world.Ear = new Ear { X = 0, Y = 1.6, Z = 6, Radius = 80 };
@@ -178,7 +164,7 @@ namespace Hacs.Sim.Tests
             World world = Pulled(out Fighter man);
             var codec = new SnapshotCodec(T);
             World loaded = new SnapshotCodec(T).LoadProbe(SnapshotDoc.Parse(codec.SaveProbe(world, Lifetime.Carried).ToJson()));
-            StageHooks.BindHooks(loaded, new Hooks { Powder = AlwaysHangs() });
+            StageHooks.BindHooks(loaded, new OpenHooks { Powder = AlwaysHangs() });
             Assert.That(loaded.HangFires.Count, Is.EqualTo(1));
             Assert.That(loaded.HangFires[0].Weapon, Is.SameAs(loaded.Fighters[1].Weapon), "the gun in his hands, not a copy");
             Assert.That(Goes(loaded, 3), Is.EqualTo(Goes(world, 3)));
@@ -190,7 +176,7 @@ namespace Hacs.Sim.Tests
         {
             var men = new List<LevelSpawnDef> { Man("free", "matchlock", null, "enemy", 10, 4), Man("held", "matchlock", null, "enemy", 10, 8) };
             World world = Yard(men, 4, false);
-            StageHooks.BindHooks(world, new Hooks { Holds = world.Fighters[2] });
+            StageHooks.BindHooks(world, new OpenHooks { Holds = world.Fighters[2] });
             Assert.That(AiFns.FoeOf(Ai, world, world.Fighters[1], world.Fighters[0]), Is.True);
             Assert.That(AiFns.FoeOf(Ai, world, world.Fighters[2], world.Fighters[0]), Is.False);
             Assert.That(AiFns.ChooseFocus(Ai, world, world.Fighters[1]), Is.SameAs(world.Fighters[0]));
