@@ -244,12 +244,16 @@ namespace Hacs.Story
             {
                 Fighter fighter = Man(id);
                 if (fighter == null) continue;
-                if (facts.Fell.TryGetValue(id, out double[] at)) Fighters.PlaceOnFloor(fighter, at[0], at[2], at[1], fighter.Yaw);
+                // (where he fell; but one who fell where nobody comes, off the rock or under the tide, is found at his post: what he carried is not lost to the story)
+                if (facts.Fell.TryGetValue(id, out double[] at) && Reached(at)) Fighters.PlaceOnFloor(fighter, at[0], at[2], at[1], fighter.Yaw);
                 fighter.State = "out";
                 StoryMind mind = Minds.Of(id);
                 if (mind != null) mind.State = "dead";
             }
         }
+
+        private bool Reached(double[] at) =>
+            Place.AreaAt(at[0], at[2], at[1]) != null && (Place.Water == null || !Place.Water.Over(at[0], at[2]) || Place.Water.Levels[Level.Tides[0]] - at[1] < 0.8);
 
         /// <summary>Every door's gate as the facts have its link: open where the way stands open (StoryRules.StandsOpen), else shut.</summary>
         public void KeepDoors(StoryFacts facts)

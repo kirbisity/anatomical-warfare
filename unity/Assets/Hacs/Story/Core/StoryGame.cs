@@ -172,6 +172,9 @@ namespace Hacs.Story
                 }
                 _link.TakeActs();
                 _link.TakeSteel();
+                // (what was asked of the night before this one is not asked of this)
+                _leftAsked = _link.LeftsAsked;
+                _left = null;
                 _saved = null;
                 _why = "begin";
             }
