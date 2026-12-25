@@ -36,7 +36,8 @@ Shader "Hacs/Hud/SideRings"
                 o.position = TransformWorldToHClip(_WorldSpaceCameraPos + ray * max(0.05, far - 0.35) / max(far, 1e-3));
                 o.spot = input.uv * 0.5;
                 float3 c = input.colour.rgb;
-                o.colour.rgb = c * c * (c * 0.305306011 + 0.682171111) + 0.012522878 * c;
+                // (lifted to glow: siderings.js glowColour)
+                o.colour.rgb = 1.7 * (c * c * (c * 0.305306011 + 0.682171111) + 0.012522878 * c);
                 // (at the player's own feet, or past the lens, it is only in the way)
                 o.colour.a = input.colour.a * smoothstep(1.2, 3.2, far);
                 return o;
@@ -46,7 +47,8 @@ Shader "Hacs/Hud/SideRings"
             {
                 float r = length(input.spot), d = abs(r - 0.34), aa = fwidth(r) * 1.2;
                 float ring = 1.0 - smoothstep(0.012 - aa, 0.012 + aa, d), glow = exp(-d * d / 0.0016) * 0.22;
-                float alpha = max(ring * 0.75, glow) * input.colour.a;
+                // (far off the line is thinner than a pixel and spread over two: held up there)
+                float alpha = max(ring * lerp(0.82, 1.0, saturate(aa * 40.0)), glow) * input.colour.a;
                 clip(alpha - 0.003);
                 return half4(input.colour.rgb * _Gain, alpha);
             }

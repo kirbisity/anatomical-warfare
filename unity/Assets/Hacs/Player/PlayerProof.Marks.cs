@@ -48,20 +48,20 @@ namespace Hacs.Player
             Expect(LiveGameFlow.Running.Watch.Viewer.Playback.Speed == 1f, "the pace is still " + LiveGameFlow.Running.Watch.Viewer.Playback.Speed);
         }
 
-        /// <summary>Fall back until there is no more room behind (or a word on why not comes at once): the screen says it.</summary>
+        /// <summary>The horse told to advance in step, which no horse here does: the screen says why.</summary>
         private IEnumerator RefusedOrder()
         {
-            string fallback = null;
-            for (int i = 0; i < HostSpec.CommandOrderCount; i++) if (HostSpec.CommandOrderKind(i) == "fallback") fallback = HostSpec.CommandOrderKey(i);
+            string advance = null;
+            for (int i = 0; i < HostSpec.CommandOrderCount; i++) if (HostSpec.CommandOrderKind(i) == "advance") advance = HostSpec.CommandOrderKey(i);
             int before = CSharpSim.Data.Battle.RefusedNumber;
-            for (int i = 0; i < 10 && CSharpSim.Data.Battle.RefusedNumber == before; i++) { Key(fallback); yield return new WaitForSecondsRealtime(4f); }
-            Expect(CSharpSim.Data.Battle.RefusedNumber > before, "no order was refused in 40 s of falling back");
+            yield return PressNamed("arm-horse");
+            yield return Until(() => CSharpSim.Data.Battle.Group == "horse", 5, "the horse addressed");
+            Key(advance);
+            yield return Until(() => CSharpSim.Data.Battle.RefusedNumber > before, 5, "the order refused");
             Note(CSharpSim.Data.Battle.Refused);
+            yield return new WaitForSecondsRealtime(0.4f);
             VisualElement said = null;
             foreach (VisualElement root in Roots()) said ??= root.Q(className: "refused");
-            // (said for some seconds: asked for again, so that the still has it)
-            Key(fallback);
-            yield return new WaitForSecondsRealtime(0.5f);
             Expect(said != null && Shown(said), "nothing on the screen says why");
         }
 
@@ -107,7 +107,7 @@ namespace Hacs.Player
             for (int i = 0; i < FighterCreator.Steps.Count; i++)
             {
                 yield return English("11-creator-" + (i + 1).ToString("00"));
-                yield return Step("the creator's next step", Tap(UnityEngine.InputSystem.LowLevel.GamepadButton.RightShoulder, 0.5f), null);
+                if (i < FighterCreator.Steps.Count - 1) yield return Step("the creator's step " + (i + 2), NextCreatorStep(), null);
             }
             yield return Step("out of it", Outside("home"), null);
             yield return Step("settings", OneScreen("settings", "settings", null), null);
@@ -127,6 +127,15 @@ namespace Hacs.Player
         {
             yield return Tap(UnityEngine.InputSystem.LowLevel.GamepadButton.North, 0.8f);
             yield return On("creator");
+        }
+
+        /// <summary>Menu goes on a step, whatever on it the pad stands on (the shoulders turn the fighters' regions while it stands on them).</summary>
+        private IEnumerator NextCreatorStep()
+        {
+            string was = MenuRoot.Q<Label>("creator-step")?.text;
+            yield return Tap(UnityEngine.InputSystem.LowLevel.GamepadButton.Start, 0.5f);
+            string now = MenuRoot.Q<Label>("creator-step")?.text;
+            Expect(now != null && now != was, "still on " + was);
         }
 
         private IEnumerator FaceZh()

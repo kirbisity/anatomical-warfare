@@ -61,8 +61,12 @@ namespace Hacs.Player
                 if (strength <= 0.01f) continue;
                 mark.Of(side == 0 ? r.RedFaction : r.BlueFaction);
                 mark.style.opacity = strength;
-                mark.style.left = seen.x / cam.pixelWidth * panel.width - frame.x - GeneralMarkRules.Size / 2f;
-                mark.style.top = (cam.pixelHeight - seen.y) / cam.pixelHeight * panel.height - frame.y - GeneralMarkRules.Size;
+                float left = seen.x / cam.pixelWidth * panel.width - frame.x - GeneralMarkRules.Size / 2f, top = (cam.pixelHeight - seen.y) / cam.pixelHeight * panel.height - frame.y - GeneralMarkRules.Size;
+                // (far off, he stands under the strength bar at the top of the picture: his mark just below the bar then, not behind it)
+                Rect bar = _strength.layout;
+                if (bar.width > 0f && left + GeneralMarkRules.Size > bar.xMin && left < bar.xMax && top < bar.yMax + 3f && top + GeneralMarkRules.Size > bar.yMin) top = bar.yMax + 3f;
+                mark.style.left = left;
+                mark.style.top = top;
             }
         }
 

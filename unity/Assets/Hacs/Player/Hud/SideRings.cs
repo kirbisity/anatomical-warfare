@@ -24,6 +24,8 @@ namespace Hacs.Player
         private Vector3[] _at = Array.Empty<Vector3>();
         private Color32[] _colours = Array.Empty<Color32>();
         private float[] _strength = Array.Empty<float>();
+        // (the ground under each man, asked again only once he has gone a hand's breadth: 500 men standing ask nothing)
+        private Vector3[] _stood = Array.Empty<Vector3>();
         private LiveJsFrames _bout;
 
         public SideRings()
@@ -51,6 +53,8 @@ namespace Hacs.Player
             _at = new Vector3[men * 4];
             _colours = new Color32[men * 4];
             _strength = new float[men];
+            _stood = new Vector3[men];
+            for (int i = 0; i < men; i++) _stood[i].x = float.NaN;
             var uv = new Vector2[men * 4];
             var triangles = new int[men * 6];
             for (int i = 0; i < men; i++)
@@ -72,6 +76,7 @@ namespace Hacs.Player
             // (a new fight: each at his own strength at once, not faded in from the last one's)
             bool fresh = !ReferenceEquals(bout, _bout) || !_object.activeSelf;
             if (_strength.Length != men) { Make(men); fresh = true; }
+            if (!ReferenceEquals(bout, _bout)) for (int i = 0; i < men; i++) _stood[i].x = float.NaN;
             _bout = bout;
             if (!_object.activeSelf) _object.SetActive(true);
             float step = Mathf.Min(1f, Fade * Mathf.Max(Time.unscaledDeltaTime, 1f / 60f));
@@ -81,7 +86,10 @@ namespace Hacs.Player
                 _strength[i] = fresh ? want : _strength[i] + (want - _strength[i]) * step;
                 int v = i * 4;
                 Vector3 hips = drawn.Particle(i, P.Pelvis);
-                float x = hips.x, z = hips.z, y = ShowcaseDirector.GroundAt(hips) + Lift;
+                float x = hips.x, z = hips.z;
+                Vector3 stood = _stood[i];
+                if (_strength[i] > 0f && !((x - stood.x) * (x - stood.x) + (z - stood.z) * (z - stood.z) < 0.01f)) _stood[i] = stood = new Vector3(x, ShowcaseDirector.GroundAt(hips), z);
+                float y = stood.y + Lift;
                 _at[v] = new Vector3(x - Half, y, z - Half); _at[v + 1] = new Vector3(x - Half, y, z + Half);
                 _at[v + 2] = new Vector3(x + Half, y, z + Half); _at[v + 3] = new Vector3(x + Half, y, z - Half);
                 Color32 colour = HudKit.Side(bout.Fighter(i).Corner == 0);

@@ -139,8 +139,9 @@ namespace Hacs.Player
             ShapesOpen = false;
             _serial = double.NaN;
             WheelCancel();
-            _ledSaid = _ordered = false;
+            _ledSaid = _couldOrder = _ordered = _fireKnown = false;
             _refusedSeen = 0;
+            _refusedMan = -1;
             _refusedUntil = -100f;
             NewBoutFight();
         }
@@ -161,24 +162,27 @@ namespace Hacs.Player
             bool played = watch.Played && man >= 0 && man < bout.Status.Men.Length && man < bout.FighterCount;
             HudKit.Show(_me, played && !over && !PauseOpen && !Touch);
             if (played) DrawMe(bout, bout.Status.Men[man], man, r);
-            bool army = played && !over && !PauseOpen && r != null && r.Battle && (r.CanCommand || r.Barred != null);
+            // (begun again, the first frames may still read the battle before: its clock runs far ahead of the one shown)
+            bool old = r != null && r.Time > bout.Status.Time + 2.0;
+            bool army = !old && played && !over && !PauseOpen && r != null && r.Battle && (r.CanCommand || r.Barred != null);
             HudKit.Show(_army, army && !WheelOpen);
             if (_touch != null) _touch.Veiled = army && WheelOpen;
             if (army) DrawArmy(r);
-            DrawRefused(r);
+            if (!old) DrawRefused(r);
             DrawWear(bout, r, played && !over && !PauseOpen ? man : -1);
             DrawWheel(watch, bout, r, army);
             DrawFight(watch, bout, r, over);
         }
 
-        private bool _ledSaid, _ordered;
+        // (that he leads was said; he could give orders at some time in this battle; he gave one, or tried to; his side's fire as it was)
+        private bool _ledSaid, _couldOrder, _ordered, _fireKnown, _fireWas;
 
         /// <summary>At a battle's start, to a player who has not yet given orders of his own: that he leads, and with what.</summary>
         private void SayLeads(BattleReading r)
         {
             _ledSaid = true;
             if (Lessons || GameSession.Current.Request?.Mode == GameModeKeys.Story || _learnt == null || _learnt.Knows("wheel") || _leftName.Length == 0) return;
-            _desk.Add(r.Time, Hands(W(Touch ? "hud.youLeadTouch" : "hud.youLead").Replace("{side}", _leftName)), 3);
+            _desk.Add(r.Time, Hands(W(Touch ? "hud.youLeadTouch" : "hud.youLead").Replace("{side}", _lang == Lang.En && _leftName.StartsWith("The ", System.StringComparison.Ordinal) ? "the " + _leftName.Substring(4) : _leftName)), 3);
         }
 
         /// <summary>A line with an action's button in it ("{guard}"), said for the hand he has: the pad's button, the key, or the word on the touch screen.</summary>
@@ -190,15 +194,18 @@ namespace Hacs.Player
             return line;
         }
 
-        private int _refusedSeen;
+        private int _refusedSeen, _refusedMan = -1;
 
         /// <summary>An order of his that is not done says why (it was dropped without a word), whether or not he has a man before him.</summary>
         private void DrawRefused(BattleReading r)
         {
+            // (another man played, or a new battle's first reading: what was refused before is not his to hear)
+            if (r != null && r.Player != _refusedMan) { _refusedMan = r.Player; _refusedSeen = r.RefusedNumber; _refusedUntil = -100f; }
             if (r != null && r.RefusedNumber != _refusedSeen)
             {
                 bool told = r.RefusedNumber > _refusedSeen && r.Refused != null;
                 _refusedSeen = r.RefusedNumber;
+                if (told) _ordered = true;
                 if (told) { HudKit.Set(_refused, W(r.Refused)); _refusedUntil = Time.unscaledTime + RefusedFor; }
             }
             HudKit.Show(_refused, Time.unscaledTime < _refusedUntil);
@@ -268,6 +275,13 @@ namespace Hacs.Player
             HudKit.Show(_orders, can && !Touch);   // (on a touch screen the wheel has them all)
             HudKit.Show(_cards, can && r.Arms.Length > 0);
             if (can && !_ledSaid) SayLeads(r);
+            if (can)
+            {
+                _couldOrder = true;
+                if (_fireKnown && r.HoldingFire != _fireWas) _ordered = true;   // (holding their fire, or letting them shoot, is an order too)
+                _fireKnown = true;
+                _fireWas = r.HoldingFire;
+            }
             if (!can) { HudKit.Set(_barred, W(r.Barred)); ShapesOpen = false; return; }
             ArmReading arm = null;
             foreach (ArmReading each in r.Arms) if (each.Key == r.Group) arm = each;

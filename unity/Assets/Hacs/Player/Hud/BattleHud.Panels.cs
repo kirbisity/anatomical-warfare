@@ -184,14 +184,25 @@ namespace Hacs.Player
             HudKit.Show(_tally, battle);
             if (battle) DrawBattleEnd(watch, r); else DrawDuelEnd(bout, r);
             Fate(watch, r, battle);
-            // (a battle fought: to a newcomer a harder one is offered; that one fought, the second lesson, which the menu has besides)
+            if (!_counted) Count(watch, battle);
+            HudKit.Show(_harder, _offersHarder);
+            HudKit.Show(_lesson, _offersLesson);
+        }
+
+        // (this bout's end is counted once, whatever draws the panel again: the language switched, the screen built anew)
+        private bool _counted, _offersHarder, _offersLesson;
+
+        /// <summary>A battle fought to its end: to a newcomer a harder one is offered; that one fought, the second lesson, which the menu has besides.</summary>
+        private void Count(LiveWatch watch, bool battle)
+        {
+            _counted = true;
             GameRequest asked = GameSession.Current.Request;
             NewcomerPath path = MenuRouter.Newcomer;
-            bool fought = battle && watch.Played && asked != null && (asked.Mode == GameModeKeys.Battle || asked.Mode == GameModeKeys.Custom);
-            bool newcomer = path.Offered != null;
-            if (fought && newcomer) path.Fight(asked.Mode == GameModeKeys.Battle ? asked.Key : null);
-            HudKit.Show(_harder, fought && path.Offered == NewcomerPath.HarderBattle);
-            HudKit.Show(_lesson, fought && newcomer && path.Offered == null && !path.Done(NewcomerPath.Arms));
+            if (!battle || !watch.Played || asked == null || path.Offered == null || asked.Mode != GameModeKeys.Battle && asked.Mode != GameModeKeys.Custom) return;
+            path.Fight(asked.Mode == GameModeKeys.Battle ? asked.Key : null);
+            PlayerPrefs.Save();
+            _offersHarder = path.Offered == NewcomerPath.HarderBattle;
+            _offersLesson = path.Offered == null && !path.Done(NewcomerPath.Arms);
         }
 
         /// <summary>To a man who fought: won or lost, in a word; and to one who lost, the one thing that would have helped, while he has not learnt it.</summary>
@@ -199,7 +210,7 @@ namespace Hacs.Player
         {
             bool told = watch.Played && r != null && r.Over && r.Winner != "draw", won = told && r.Winner == r.Corner;
             HudKit.Show(_endFate, told);
-            string tip = !told || won || Lessons ? null : battle ? _ordered ? null : "tip.orders" : _learnt != null && _learnt.Knows("guard") && _learnt.Knows("stepOut") ? null : "tip.guard";
+            string tip = !told || won || Lessons ? null : battle ? _ordered || !_couldOrder ? null : "tip.orders" : _learnt != null && _learnt.Knows("guard") && _learnt.Knows("stepOut") ? null : "tip.guard";
             HudKit.Show(_endTip, tip != null);
             if (tip != null) HudKit.Set(_endTip, Hands(W(tip)));
             if (!told) return;

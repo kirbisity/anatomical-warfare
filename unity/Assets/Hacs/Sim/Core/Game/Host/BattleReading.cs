@@ -138,17 +138,29 @@ namespace Hacs.Game.Host
 
         private string _redFaction, _blueFaction;
 
-        /// <summary>The factions of the armies no faction's periods draw on (factions.json has the rest); an army in neither, a side with no emblem of its own (the Tlaxcalans, the Bretons).</summary>
-        private static readonly Dictionary<string, string> ArmyFactions = new Dictionary<string, string>
+        /// <summary>
+        /// The faction an army of the battles' table fights for: the one whose periods draw on it (factions.json), else those named here; null for an army in neither, a side with no
+        /// emblem of its own (the Tlaxcalans, the Bretons).
+        /// </summary>
+        public static string FactionOfArmy(FactionBook book, string army)
         {
-            ["ayyubids1187"] = "ayyubids", ["crusaders1187"] = "orders", ["malta1565"] = "orders", ["mongols"] = "mongols", ["oirats"] = "mongols", ["ming1449"] = "ming",
-            ["france1525"] = "france", ["imperial1525"] = "empire", ["bemborough1351"] = "england", ["oda"] = "japanese", ["takeda"] = "japanese", ["kira"] = "japanese",
-            ["ako"] = "japanese", ["satsuma"] = "japanese", ["imperial1877"] = "japanese", ["mexica"] = "mexica",
-        };
-
-        /// <summary>The faction an army of the battles' table fights for; null: none is known.</summary>
-        public static string FactionOfArmy(FactionBook book, string army) =>
-            army == null ? null : book.PolityOfArmy(army, null) ?? (ArmyFactions.TryGetValue(army, out string known) ? known : null);
+            if (army == null) return null;
+            string listed = book.PolityOfArmy(army, null);
+            if (listed != null) return listed;
+            switch (army)
+            {
+                case "ayyubids1187": return "ayyubids";
+                case "crusaders1187": case "malta1565": return "orders";
+                case "mongols": case "oirats": return "mongols";
+                case "ming1449": return "ming";
+                case "france1525": return "france";
+                case "imperial1525": return "empire";
+                case "bemborough1351": return "england";
+                case "mexica": return "mexica";
+                case "oda": case "takeda": case "kira": case "ako": case "satsuma": case "imperial1877": return "japanese";
+                default: return null;
+            }
+        }
 
         /// <summary>
         /// A side's faction: the level's own (a custom battle's first), else its army's, else (no level at all) the one most of its men are of. The men of a battle's army are
@@ -174,7 +186,7 @@ namespace Hacs.Game.Host
                     if (army.Kind == LevelPlain.Kinds.String && FactionOfArmy(book, army.Text()) is string known) return known;
                 return null;
             }
-            var count = new Dictionary<string, int>();
+            var count = new OrderedMap<string, int>();
             string best = null;
             for (int i = 0; i < world.Fighters.Count; i++)
             {
