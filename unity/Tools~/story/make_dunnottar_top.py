@@ -303,6 +303,14 @@ DRESS.append(O(kind="vault", id="undercroft-vault", at=[(UX0 + UX1) / 2, (UZ0 + 
 crosses = [(x, NZ0, N) for x in (183.0, 186.5, 193.0, 196.5)] + [(x, NZ1, S_) for x in (190.5, 196.5)] + [(NX1, z, W) for z in (-10.0, -8.5, -7.0)] + [(NX0, -10.4, E), (NX0, -6.6, E)]
 for i, (x, z, f) in enumerate(crosses): DRESS.append(O(kind="cross", id="cross-%d" % (i + 1), at=[x, z], y=49.0, facing=f))
 DRESS.append(O(kind="cross", id="cross-low", at=[AX_HEAD + 0.3, (AZ0 + AZ1) / 2], y=48.2, facing=E, low=True))   # on the slab itself, a hand lower than the others' line
+# What the eye finds where the story has something to read (place-looks.json): the reader's book open on its desk under his rushlight, against
+# his north wall; an old chest tomb against the undercroft's south wall with the lamp before it; a candle end on every step of the stair beside it.
+DRESS.append(O(kind="lectern", id="tide-book", at=[171.0, PZ1 - PT], y=[47.05], facing=-math.pi / 2))
+DRESS.append(O(kind="tomb", id="old-tomb", at=[188.6, UZ0], y=[42], facing=math.pi / 2, width=2.1, lit=1.0))
+for i in range(9):
+    sx = TURN + (i + 0.5) * (BX_FOOT - TURN) / 9
+    tops = [g["top"] for g in G if g.get("id") == "chapel-stair-b" and abs(g["at"][0] - sx) <= g["size"][0] / 2]
+    if tops: DRESS.append(O(kind="candle", of="end", at=[round(sx + 0.03 * (i % 3 - 1), 3), BZ0 + 0.1 + 0.05 * (i % 2)], y=[round(max(tops), 4)]))
 crosses_n = sum(1 for d in DRESS if d["kind"] == "cross")
 for (x, z, y) in [(184.0, CZ0, 48.3), (187.5, CZ0, 48.3), (195.5, CZ0, 48.3), (186.0, CZ1, 48.3), (190.0, CZ1, 48.3)]:
     hole("lancet", "chapel-lancet", x, z, y, y + 2.0, 0.45, S_ if z == CZ0 else N)

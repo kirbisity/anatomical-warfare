@@ -184,6 +184,10 @@ def dress(G, place, K):
     rect("strewn", 196.0, 206.0, 22.6, 32.8, HY, solid=False)
     wall("ringbolt", 193.0, 28.0, HY + 1.1, E); piece("strawheap", 195.6, 31.2, HY, size=[1.1, 0.9], high=0.35); piece("bucket", 196.3, 24.6, HY, (196.1, 196.5, 24.4, 24.8))
     piece("candle", 203.0, 35.2, HY)
+    # (place-looks.json) the boat scratched low on the hole's north wall, by the candle's door, a burnt-out end on the floor under it; and in the
+    # Silver House the order of June 1651 nailed by the gallery's door, a candle on a pricket beside it
+    wall("scratch", 201.0, 36.5, HY + 0.28, -math.pi / 2, width=0.6, id="scratched-boat"); piece("candle", 201.45, 36.36, HY, of="end")
+    wall("notice", K["IX0"], 1.4, UP + 1.45, 0.0, lit=1.0, id="order-1651")
     y, length, turns = HY, 54.7, []
     for (run, x, z) in ((12.2, 207, 2), (16.2, 189, 2), (12.2, 189, 16)):
         y += (K["MEET"] - HY) * run / length

@@ -397,6 +397,6 @@ place["proof"] = O(
 # ---- What stands in the house and is only seen: beds, boards, casks, cloaks, straw, the court's cobbles, the cistern's cope, the rock's faces to the sea
 # (dunnottar_palace_dress.py; it proves every piece out of the ways, the patrols and the posts above)
 import dunnottar_palace_dress
-place["dress"] = DRESS + dunnottar_palace_dress.dress(G, place, dict(QY=QY, KY=KY, UP=UP, HY=HY, EAVE=EAVE, MEET=MEET, WATER=WATER, rooms=rooms, mid=mid, WORN=WORN, cistern=(CX, CZ, CR), eight=eight, round=CR))
+place["dress"] = DRESS + dunnottar_palace_dress.dress(G, place, dict(QY=QY, KY=KY, UP=UP, HY=HY, EAVE=EAVE, MEET=MEET, WATER=WATER, rooms=rooms, mid=mid, WORN=WORN, cistern=(CX, CZ, CR), eight=eight, round=CR, IX0=IX0))
 with open(out + "/place-palace.json", "w", encoding="utf-8", newline="\n") as f: json.dump(place, f, ensure_ascii=False, indent=1); f.write("\n")
 print("dunnottar palace:", len(G), "solids (", sum(1 for g in G if g["id"] == "palace-rock"), "of the rock ),", len(STEPS), "flights,", len(M), "men,", len(SHAFT), "ledges in the shaft")
