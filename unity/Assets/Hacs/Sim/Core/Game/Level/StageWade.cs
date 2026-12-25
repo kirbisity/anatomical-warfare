@@ -67,7 +67,7 @@ namespace Hacs.Game
                 Fighter fighter = world.Fighters[i];
                 double depth = fighter.Dormant == true || fighter.Mount != null ? 0 : DepthOver(fighter, water);
                 Hold(fighter, depth, dt);
-                if (fighter.Dormant == true || fighter.State == FighterStates.Out) { Swimming.Remove(fighter.Id); Float(world, fighter, false); continue; }
+                if (fighter.Dormant == true || fighter.State == FighterStates.Out) { Swimming.Remove(fighter.Id); fighter.Swims = false; Float(world, fighter, false); continue; }
                 double level = depth > 0 ? water(fighter.X[P.Pelvis * 3], fighter.X[P.Pelvis * 3 + 1], fighter.X[P.Pelvis * 3 + 2]).Value : double.NegativeInfinity;
                 if (fighter.X[P.Pelvis * 3 + 1] < level) Wet.Add(fighter.Id);
                 Douse(world, fighter, water);
@@ -162,6 +162,7 @@ namespace Hacs.Game
             double deep = double.IsPositiveInfinity(bed) ? depth : Js.Max(depth, level - bed);
             bool noFooting = up && deep > StageWadeSpec.Mouth * (fighter.Body.HeightM ?? 1.75);
             bool swims = noFooting && Floats(fighter) && !_spent.Contains(fighter.Id);
+            fighter.Swims = swims;
             if (!noFooting) _spent.Remove(fighter.Id);
             if (swims)
             {
