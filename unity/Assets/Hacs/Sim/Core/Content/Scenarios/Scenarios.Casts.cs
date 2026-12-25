@@ -169,6 +169,7 @@ namespace Hacs.Content
                 var qing = new List<BodyInputs>();
                 foreach (KeyValuePair<string, DataNode> rank in canton["qing"].Members) qing.AddRange(Company(rank.Value, style => c.QingMan(random, style, rank.Key))); // js-for-of (Object.entries(...).flatMap)
                 Led(red, 0, "Sir Hugh Gough", 61);
+                red[0] = RedcoatOfficer(red[0], 1);
                 // (Which officer held the heights that day we could not find: a title.)
                 return CastSides.Of(red, WithGeneral(qing, c.With(c.QingGeneral(random), ("name", "Banner commander"))));
             };
@@ -179,6 +180,7 @@ namespace Hacs.Content
             {
                 List<BodyInputs> red = GoughsMen(random, sanyuanli["british"]);
                 Led(red, red.Count - 1, "Lieutenant Hadfield"); // (who commanded the company cut off in the rain; one of the two redcoats)
+                red[red.Count - 1] = RedcoatOfficer(red[red.Count - 1], 0);
                 List<BodyInputs> villagers = Company(sanyuanli["villagers"], style => c.QingMan(random, style, "villager"));
                 // :1578 sanyuanliLeader(random)
                 BodyInputs leader = c.With(c.QingMan(random, "dao", "villager"), ("name", "He Yucheng"), ("age", 40.0), ("leads", true), ("charging", 2.5));

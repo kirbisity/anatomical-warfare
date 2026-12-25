@@ -97,6 +97,10 @@ namespace Hacs.Content
             men[index] = age == null ? man : _cast.With(man, ("age", age.Value));
         }
 
+        /// <summary>One of Gough's men as an officer: the sword and no musket, in the red coat of `design` (the blue facings of a general, the buff ones of the company's officer).</summary>
+        private BodyInputs RedcoatOfficer(BodyInputs man, double design) =>
+            _cast.With(man, ("style", "saber"), ("outfit", BodyOutfit.JsWith(man.Outfit, ("design", design))));
+
         /// <summary>Sekigahara's two armies under the men whose armies they were: each the first of his samurai.</summary>
         private CastSides SekigaharaLed(List<BodyInputs> east, List<BodyInputs> west)
         {
@@ -177,6 +181,9 @@ namespace Hacs.Content
                 // (Nemours rode with the gendarmes and was shot before the ditch; the Great Captain with the men of Spain, behind the guns, not among the hired pikes on the bank.)
                 Led(red, red.FindIndex(man => man.Mounted == true), "Louis d'Armagnac, Duke of Nemours", 30);
                 Led(blue, (int)spanish["pike"].Number(), "Gonzalo Fernández de Córdoba", 49);
+                // (In harness, sword in hand: the sallet and bevor of about 1480, the nearest the wardrobe has to a captain's of 1503.)
+                int captain = (int)spanish["pike"].Number();
+                blue[captain] = c.With(blue[captain], ("style", "espada"), ("outfit", BodyOutfit.JsLiteral(("kind", "knight"), ("design", 0.0))));
                 return CastSides.Of(red, blue);
             };
 
@@ -406,7 +413,9 @@ namespace Hacs.Content
                 List<BodyInputs> red = WokouRaiders(random, wokou["band"]);
                 Led(red, red.FindIndex(man => man.Style == "katana"), "Wokou captain");
                 List<BodyInputs> blue = QiArmy(random, true);
-                Led(blue, blue.FindIndex(man => man.Style == "dao"), "Qi Jiguang", 33); // (where a squad's leader stands, at its back, in his men's coat)
+                int general = blue.FindIndex(man => man.Style == "dao"); // (where a squad's leader stands, at its back)
+                Led(blue, general, "Qi Jiguang", 33);
+                blue[general] = c.MingCommander(blue[general]);
                 return CastSides.Of(red, blue);
             };
 
