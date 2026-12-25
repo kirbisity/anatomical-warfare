@@ -252,19 +252,32 @@ def ishida():
     return c
 
 def command_flag():
-    """The Ming command flag as the game has had it: a three-cornered red cloth with a yellow disc and yellow flame tongues along its foot
-    (weaponview.js 'chinese'; no source was looked up, and it carries no character: one would change what the flag says)."""
+    """The Ming command flag, a ling qi (令旗): a red cloth, a gold disc in its middle with 令 (the order) on it in black, and small even tongues
+    of flame along its three free edges, as Ming banners are fringed. Drawn after the common form of such flags; no one flag was copied and no
+    source was checked. The cloth's own cut is the game's (weaponview.js 'chinese': its foot rises a little toward the fly)."""
     c = Cloth("commandFlag", (0xc0, 0x39, 0x2b), 0.5 / 0.7)
     k = 0.5 / 0.7
     foot = lambda fx: (1 - 0.15 * fx - 0.008) * k
-    for t in range(7):
-        x0, xm, x1 = t / 7, t / 7 + 1 / 14, (t + 1) / 7
-        base0, base1 = foot(x0 + 0.004), foot(x1 - 0.004)
-        tip = min(0.86 * k, foot(xm) - 0.01 * k) - 0.035 * k
-        if foot(xm) - tip < 0.03 * k: continue
-        # a tongue: a full belly on the staff's side, its point drawn out toward the fly
-        c.poly(FLAME, [(x0 + 0.004, base0 + 0.03)] + smooth([(x0 + 0.004, base0), (x0 + 0.02, (base0 + tip) / 2 + 0.01 * k), (xm - 0.005, tip + 0.035 * k), (xm + 0.03, tip), (xm + 0.022, tip + 0.05 * k), (x1 - 0.02, (base1 + tip) / 2 + 0.03 * k), (x1 - 0.004, base1)], 6, closed=False) + [(x1 - 0.004, base1 + 0.03)])
-    c.disc(FLAME, 0.28, 0.55 * k, 0.16 * k)
+    deep = 0.075 * k
+    def tongue(bx, by, ox, oy, lx, ly, wide):
+        """One tongue: its root `wide` along (lx, ly) at (bx, by), licking out along (ox, oy) by `deep` and bent toward the fly."""
+        at = lambda along, out: (bx + lx * along + ox * out, by + ly * along + oy * out)
+        c.poly(FLAME, smooth([at(0, -0.01), at(wide * 0.1, deep * 0.45), at(wide * 0.62, deep * 0.98), at(wide * 0.72, deep * 0.55), at(wide * 0.96, deep * 0.3), at(wide, -0.01)], 8))
+    n = 11
+    for i in range(n):
+        x0 = 0.02 + i * 0.96 / n
+        # along the head, tongues licking up to the edge; along the foot, down to it (the foot rises toward the fly)
+        tongue(x0, deep + 0.004, 0, -1, 1, 0, 0.96 / n * 0.92)
+        y0, y1 = foot(x0), foot(x0 + 0.96 / n)
+        tongue(x0, y0 - deep - 0.004, 0, 1, 1, (y1 - y0) / (0.96 / n), 0.96 / n * 0.92)
+    m = 6
+    high = foot(1.0) - 2 * deep
+    for i in range(m):
+        # along the fly, licking out to it
+        tongue(1 - deep - 0.004, deep + i * high / m, 1, 0, 0, 1, high / m * 0.92)
+    mid = (0.47, 0.49 * k)
+    c.disc(FLAME, mid[0], mid[1], 0.215 * k)
+    c.word(BLACK, "令", mid[0], mid[1] - 0.006, 0.3 * k)
     return c
 
 made = [f() for f in (royal_england, lilies, burgundy, castile, ermine, rising_sun, command_flag, hollyhock, tomoe, eiraku, ishida)]
