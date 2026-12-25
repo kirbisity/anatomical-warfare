@@ -119,9 +119,21 @@ namespace Hacs.Viewer.Showcase.Places
             return null;
         }
 
+        /// <summary>
+        /// (12-25, the coordinator: Agincourt's field 15 m deeper at each end, so the French can fall back) A fought floor Unity has made deeper than the page's
+        /// (the table above is the frozen page's, src/props/arenasize.js): its half length (m), as the simulation's scenarios.json has it. The landscape keeps its
+        /// trees out of the floor by this, and the plough and the woods' edges follow the card's own works.
+        /// </summary>
+        public static readonly System.Collections.Generic.Dictionary<string, double> Deeper = new System.Collections.Generic.Dictionary<string, double> { ["agincourt"] = 65 };
+
         public static PlaceArenaEntry Arena(string key)
         {
-            foreach (PlaceArenaEntry e in Arenas) if (e.Key == key) return e;
+            foreach (PlaceArenaEntry e in Arenas)
+                if (e.Key == key)
+                {
+                    if (Deeper.TryGetValue(key, out double halfX) && e.HalfX < halfX) e.HalfX = halfX;
+                    return e;
+                }
             return null;
         }
 

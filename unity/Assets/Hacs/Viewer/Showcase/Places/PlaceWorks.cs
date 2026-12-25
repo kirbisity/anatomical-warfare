@@ -490,7 +490,7 @@ namespace Hacs.Viewer.Showcase.Places
         /// plough is trodden flat, its ridges gone into boot and hoof pits with their own small pools; the ridges stand clear only on the ground no one has crossed yet.
         /// Agincourt: the French vanguard's standing ground and the ground before the English stakes, where they met. The picture's only: the sim's mud is one sheet.
         /// </summary>
-        public static readonly Dictionary<string, double[]> Trodden = new Dictionary<string, double[]> { ["agincourt"] = new double[] { -50, -37, -7, 13 } };
+        public static readonly Dictionary<string, double[]> Trodden = new Dictionary<string, double[]> { ["agincourt"] = new double[] { -52, -37, -7, 13 } };   // (12-25: the field reaches -65 now; the French still stand from -43 back, the ground behind them to fall back on is untrodden plough)
 
         /// <summary>
         /// A ploughed card's cart ruts, as places across the furrows (m, a wheel each, pair after pair a gauge apart): deeper than a water furrow, so the rain
