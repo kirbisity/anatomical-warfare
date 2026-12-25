@@ -158,7 +158,7 @@ namespace Hacs.Story.Tests
             double Lit(double lx, double lz, double ly, double x, double z, double y, double tall = 0)
             {
                 stage.Place.Lights.Clear();
-                stage.Place.Lights.Add(new StoryLight { At = StorySpace.Ground(lx, lz), Reach = 10, Lit = 1, Y = ly, Show = "lantern" });
+                stage.Place.Lights.Add(new StoryLight { At = StorySpace.Ground(lx, lz), Reach = 10, Lit = 1, Y = 0, High = ly, Show = "lantern" });
                 double[] at = StorySpace.Ground(x, z);
                 return stage.Minds.LitAt(stage.World, run.Level, at[0], at[1], y, tall);
             }

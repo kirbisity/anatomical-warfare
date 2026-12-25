@@ -471,12 +471,21 @@ namespace Hacs.Story
             return (double)seen / parts;
         }
 
-        // How high one of the place's lights burns: where it is said to, a little over its bed; else as high as a man holds one, over the ground it stands on.
+        // How high one of the place's lights burns: over the floor it is given, else over the ground it stands on, as far as the file says or as its kind is drawn (Player/Story/StoryGround.Lamp).
         private static double Burns(World world, StoryLight light)
         {
-            if (light.Y.HasValue) return light.Y.Value + 0.25;
-            double land = world.Arena?.Terrain == null ? 0 : Terrain.TerrainLand(world.Arena.Terrain, light.At[0], light.At[1]);
-            return (double.IsInfinity(land) ? 0 : land) + 1.5;
+            double floor = light.Y ?? (world.Arena?.Terrain == null ? 0 : Terrain.TerrainLand(world.Arena.Terrain, light.At[0], light.At[1]));
+            if (double.IsInfinity(floor)) floor = 0;
+            if (light.High.HasValue) return floor + light.High.Value;
+            switch (light.Show)
+            {
+                case "ember": return floor + 0.25;
+                case "watchfire": return floor + 0.5;
+                case "brazier": return floor + 1.15;
+                case "cresset": return floor + 2.1;
+                case null: return floor + 2.3;
+                default: return floor + 1.6;
+            }
         }
 
         /// <summary>The light on a man now, over all of him that stands in it: from his knees to his eyes on his feet, from his hips where he lies or creeps.</summary>

@@ -68,6 +68,8 @@ namespace Hacs.Story
         public double Lit;
         /// <summary>Its height where it does not stand on the open ground (a candle in a room: it lights only its own floor), and how it is shown ("ember", "lantern", "candle"; null: a lantern on its post).</summary>
         public double? Y;
+        /// <summary>How far over that height (or the ground) it hangs, where the file says it (`high`); null: as its kind burns (StoryMinds.Burns).</summary>
+        public double? High;
         public string Show;
     }
 
@@ -338,7 +340,7 @@ namespace Hacs.Story
             if (root.Has("lights"))
                 for (int i = 0; i < root["lights"].Count; i++)
                     place.Lights.Add(new StoryLight { At = Numbers(root["lights"][i]["at"]), Reach = root["lights"][i]["reach"].Number(), Lit = root["lights"][i]["lit"].Number(),
-                        Y = root["lights"][i].Has("y") ? root["lights"][i]["y"].Number() : (double?)null, Show = root["lights"][i].Has("show") ? root["lights"][i]["show"].Text() : null });
+                        Y = root["lights"][i].Has("y") ? root["lights"][i]["y"].Number() : (double?)null, High = root["lights"][i].Has("high") ? root["lights"][i]["high"].Number() : (double?)null, Show = root["lights"][i].Has("show") ? root["lights"][i]["show"].Text() : null });
             if (root.Has("climate")) place.Climate = root["climate"].Text();
             if (root.Has("ground_chill")) place.GroundChill = root["ground_chill"].Bool();
             if (root.Has("searched")) for (int i = 0; i < root["searched"].Count; i++) place.Searched.Add(StoryHouse.Of(root["searched"][i]));
