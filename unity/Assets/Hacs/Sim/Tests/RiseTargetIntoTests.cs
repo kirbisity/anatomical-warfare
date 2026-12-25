@@ -22,7 +22,7 @@ namespace Hacs.Sim.Tests
             var stages = new SortedDictionary<string, int>();
             double[] target = new double[3], velocity = new double[3];
             int rolls = 0;
-            while (world.Time < 90 && !(stages.TryGetValue("stand", out int stood) && stood > 2000 && stages.Count >= 3))
+            while (world.Time < 90 && !(stages.TryGetValue("stand", out int stood) && stood > 2000 && stages.Count >= 3 && rolls > 0))
             {
                 SimStep.StepSim(play, world, sim.Command, sim.Orders.Orders, null, sim.Hooks);
                 foreach (Fighter man in world.Fighters)
