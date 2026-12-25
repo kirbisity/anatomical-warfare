@@ -196,6 +196,8 @@ namespace Hacs.Game.Tutorial
         /// <summary>A world just made: hold fire on, his men holding where they stand, the spearmen's leader holding their line.</summary>
         private void PlaceBattle()
         {
+            // (The lesson's enemy does what the lesson has him do, step by step: no general's judgement of his own beside it.)
+            _world.NoFieldGenerals = true;
             Fighter general = General;
             if (general == null) return;
             CommandFns.GiveFireOrder(_ai, _world, general, true);

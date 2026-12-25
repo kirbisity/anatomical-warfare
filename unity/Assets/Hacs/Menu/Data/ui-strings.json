@@ -2251,6 +2251,78 @@
     "en": "Nobody can hear the order.",
     "zh": "没有人能听到号令。"
   },
+  "their.all.advance": {
+    "en": "Their army advances in line.",
+    "zh": "敌军列队前进。"
+  },
+  "their.all.hold": {
+    "en": "Their army stands fast.",
+    "zh": "敌军原地坚守。"
+  },
+  "their.all.charge": {
+    "en": "Their army charges.",
+    "zh": "敌军冲锋。"
+  },
+  "their.all.free": {
+    "en": "Their army fights as it will.",
+    "zh": "敌军各自为战。"
+  },
+  "their.all.fallback": {
+    "en": "Their army falls back.",
+    "zh": "敌军后撤。"
+  },
+  "their.foot.advance": {
+    "en": "Their foot advance in line.",
+    "zh": "敌军步兵列队前进。"
+  },
+  "their.foot.hold": {
+    "en": "Their foot stand fast.",
+    "zh": "敌军步兵原地坚守。"
+  },
+  "their.foot.charge": {
+    "en": "Their foot charge.",
+    "zh": "敌军步兵冲锋。"
+  },
+  "their.foot.free": {
+    "en": "Their foot fight as they will.",
+    "zh": "敌军步兵各自为战。"
+  },
+  "their.foot.fallback": {
+    "en": "Their foot fall back.",
+    "zh": "敌军步兵后撤。"
+  },
+  "their.shot.advance": {
+    "en": "Their shot advance in line.",
+    "zh": "敌军射手列队前进。"
+  },
+  "their.shot.hold": {
+    "en": "Their shot stand fast.",
+    "zh": "敌军射手原地坚守。"
+  },
+  "their.shot.charge": {
+    "en": "Their shot charge.",
+    "zh": "敌军射手冲锋。"
+  },
+  "their.shot.free": {
+    "en": "Their shot fight as they will.",
+    "zh": "敌军射手各自为战。"
+  },
+  "their.shot.fallback": {
+    "en": "Their shot fall back.",
+    "zh": "敌军射手后撤。"
+  },
+  "their.horse.hold": {
+    "en": "Their horse stand fast.",
+    "zh": "敌军骑兵原地坚守。"
+  },
+  "their.horse.charge": {
+    "en": "Their horse charge.",
+    "zh": "敌军骑兵冲锋。"
+  },
+  "their.horse.free": {
+    "en": "Their horse fight as they will.",
+    "zh": "敌军骑兵各自为战。"
+  },
   "order.free": {
     "en": "Free",
     "zh": "自由行动"
