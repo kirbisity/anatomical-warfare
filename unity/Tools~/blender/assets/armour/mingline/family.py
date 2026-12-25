@@ -211,7 +211,7 @@ def riveted(name, a, rivets, kit, near):
     lone = [ZONES.index(z) for z in ('riveted', 'riveted_boxed')]
     a['zone'][a['zone'] == lone[0]] = ZONES.index('riveted_apart') if L.staggered else lone[1]
     lone.append(ZONES.index('riveted_apart'))
-    return lattice.laid(a, L, lone, ZONES.index('plates'))
+    return lattice.laid(a, L, lone, ZONES.index('plates'), None if near else ZONES.index('cloth'))
 
 
 LAID = {}                         # (the near level's lattices, for the coarse ones too)

@@ -53,7 +53,12 @@ What to take from it:
 - Pyongyang's own grade takes 42 % of all saturation, so a coat is judged there and in one other place.
 
 A side's theme can overrule an outfit's colour: `armythemes.json` BANNER_KINDS and ARMY_THEMES.banners give banner designs 4 and 5 and Bayara 3 colours of their own (white, blue and yellow). Change both files.
-Set on 12-25: middle and high Ming ochre #7f6029 to #94733a (garrison and elite as before); banner blue #1f2d52, yellow #b88822 to #bd9030, red #8c2428, borders #8e1c20.
+Set on 12-25: middle and high Ming ochre #7f6029 to #94733a (garrison and elite as before); banner blue #20273d (#1f2d52 was still drawn a royal blue, #112d63), yellow #b88822 to #bd9030, red #8c2428, borders #8e1c20.
+
+## One side out
+
+The game draws only the side a triangle faces. One turned over among its neighbours is a hole, and a picture that draws both sides does not show it. `facing.py` makes every part's triangles agree; judge
+new parts in a picture with the turned-away triangles left out.
 
 ## The parts in the simulation (armourbuild.json `parts`)
 
