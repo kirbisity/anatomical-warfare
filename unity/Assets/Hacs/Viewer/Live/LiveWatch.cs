@@ -103,8 +103,18 @@ namespace Hacs.Viewer
             {
                 Shown = bout;
                 // (U-WEATHER: raised with Shown set, before Open: Open raises the viewer's Opened, where the showcase stands the place and applies its look)
-                Opening?.Invoke(this);
-                Viewer.Open(bout);
+                try
+                {
+                    Opening?.Invoke(this);
+                    Viewer.Open(bout);
+                }
+                catch (Exception e)
+                {
+                    // (thrown out of the loading itself: this fight will not stand, whoever waits for it is told)
+                    _startFailure = "live: the fight could not be put on the screen: " + e.Message;
+                    UnityEngine.Debug.LogException(e);
+                    return;
+                }
                 Smoothing.Reset();
                 Trail.Clear();
                 _trailStatuses = -1;

@@ -30,8 +30,7 @@ namespace Hacs.Player
 
         private LiveWatch _watch;
         private float _endedAt = -1f;
-        private GUIStyle _title, _line, _blurb;
-        private Texture2D _shade;
+        private LoadingCard _card;
 
         public LiveWatch Watch => _watch;
 
@@ -59,8 +58,7 @@ namespace Hacs.Player
         private void Awake()
         {
             Running = this;
-            _begun = Time.realtimeSinceStartup;
-            Application.logMessageReceived += Logged;
+            if (GameSession.Current.Phase == GamePhase.Loading) _card = new GameObject("Anatomical Warfare loading card").AddComponent<LoadingCard>();
             ClothSwitch.Read();
             KitsOf(GameSession.Current.Request);
         }
@@ -77,8 +75,7 @@ namespace Hacs.Player
         private void OnDestroy()
         {
             if (Running == this) Running = null;
-            Application.logMessageReceived -= Logged;
-            if (_shade != null) Destroy(_shade);
+            if (_card != null) Destroy(_card.gameObject);
         }
 
         private static readonly Unity.Profiling.ProfilerMarker HacsUpdateMarker = new Unity.Profiling.ProfilerMarker("Hacs.LiveGameFlow.Update");
@@ -89,9 +86,17 @@ namespace Hacs.Player
             GameSession session = GameSession.Current;
             if (_leaving) return;
             // (Esc and the pad's Menu are the battle screen's once a fight stands on it; before that, and when none ever will, they lead back to the menu)
-            if ((BattleHud.Running == null || !BattleHud.Running.Standing) && LeaveAsked()) { Debug.Log("[game] left before the fight stood"); BackToMenu(); return; }
+            // (the moment between two bouts is not one of them: "Fight again", and Esc a little early)
+            bool stands = BattleHud.Running != null && BattleHud.Running.Standing;
+            if (stands) _stood = Time.realtimeSinceStartup;
+            if (!stands && (session.Phase == GamePhase.Loading || Time.realtimeSinceStartup - _stood > 1.5f) && LeaveAsked()) { Debug.Log("[game] left before the fight stood"); BackToMenu(); return; }
             if (_watch == null) _watch = FindAnyObjectByType<LiveWatch>();
             string wrong = _watch != null ? _watch.Failure : null;
+            if (_card != null)
+            {
+                if (session.Phase != GamePhase.Loading) { Destroy(_card.gameObject); _card = null; }
+                else _card.Stage(StageNow());
+            }
             if (wrong == null && session.Phase == GamePhase.Loading) wrong = Stuck();
             if (wrong != null && PlayersRun.Now && session.Phase != GamePhase.Ended)
             {
@@ -137,26 +142,24 @@ namespace Hacs.Player
         }
 
         private bool _leaving;
-        private float _begun, _thrownAt = -1f;
-        private string _thrown;
+        private float _stood, _still;
+        private int _stage = -1;
 
-        /// <summary>Seconds a fight still loading is given after an error in the log, and seconds the live scene may stand without a watch, before the start counts as failed.</summary>
-        public const float ThrownFor = 10f, NoWatchFor = 20f;
+        /// <summary>Seconds a load may stand at one stage without going on before it counts as failed. (What is thrown out of the loading itself is the watch's Failure at once; any other
+        /// error is the log's alone.)</summary>
+        public const float StillFor = 60f;
 
-        // (what the scene's own making throws reaches no watch: the first such error while the fight loads is kept)
-        private void Logged(string text, string trace, LogType type)
-        {
-            if (type != LogType.Exception || _thrown != null || GameSession.Current.Phase != GamePhase.Loading) return;
-            _thrown = text;
-            _thrownAt = Time.realtimeSinceStartup;
-        }
+        /// <summary>How far the loading is: 0 the scene, 1 the fight made, 2 its men dressed and its ground laid, 3 the first picture.</summary>
+        private int StageNow() => _watch == null ? 0 : _watch.Shown == null ? 1 : _watch.Shown.Status == null ? 2 : 3;
 
         /// <summary>Why a fight that still loads will not come any more, or null while it may.</summary>
         private string Stuck()
         {
-            float now = Time.realtimeSinceStartup;
-            if (_thrown != null && now - _thrownAt > ThrownFor) return "still loading " + ThrownFor + " s after: " + _thrown;
-            return _watch == null && now - _begun > NoWatchFor ? "the live scene has no watch" : null;
+            int stage = StageNow();
+            if (stage != _stage) { _stage = stage; _still = 0; }
+            // (one long frame is work, not standing still: it counts as a second at most)
+            _still += Mathf.Min(1f, Time.unscaledDeltaTime);
+            return _still > StillFor ? "no progress for " + StillFor + " s at stage " + stage + " of the loading" : null;
         }
 
         private static bool LeaveAsked()
@@ -166,7 +169,7 @@ namespace Hacs.Player
             if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) return true;
 #endif
             PadDevice.Poll();
-            return PadDevice.Present && PadDevice.Reader.Pressed(PadKey.Menu);
+            return PadDevice.Present && (PadDevice.Reader.Pressed(PadKey.Menu) || PadDevice.Reader.Pressed(PadKey.B));
         }
 
         /// <summary>The fight is decided: a duel's banner with its words, or a battle's (whose words are its summary's, so none on the banner).</summary>
@@ -199,59 +202,6 @@ namespace Hacs.Player
             _endedAt = -1f;
             GameSession.Current.BackToMenu();
             return Hacs.Menu.UI.MenuRouter.StartGame(request);
-        }
-
-        /// <summary>The language in force is Chinese: the menu's words where a menu opened, else the stored choice (as the HUD reads it).</summary>
-        private static bool Chinese()
-        {
-            Strings words = LiveLaunch.Words;
-            if (words != null) return words.Lang == Lang.Zh;
-            return LangChoice.Initial(PlayerPrefs.GetString(LangChoice.StorageKey, ""), Application.systemLanguage.ToString()) == Lang.Zh;
-        }
-
-        /// <summary>The card's "Loading" in the language in force (ui strings `load.loading`); English where no menu handed its words over.</summary>
-        private static string LoadingWord() => LiveLaunch.Words?.T("load.loading") ?? "Loading";
-
-        private string LeaveWord() => _leaveWord ??= PadDevice.Using ? PadDevice.Say(HudWords.Of(Chinese() ? Lang.Zh : Lang.En, "load.leavePad"), Chinese() ? Lang.Zh : Lang.En) : HudWords.Of(Chinese() ? Lang.Zh : Lang.En, "load.leave");
-        private string _leaveWord;
-
-        private void OnGUI()
-        {
-            GameSession session = GameSession.Current;
-            useGUILayout = false; // (every rect here is given: nothing for Unity to lay out, which it allocates for at every event)
-            if (session.Phase != GamePhase.Loading) return;
-            if (_shade == null)
-            {
-                _shade = new Texture2D(1, 1);
-                _shade.SetPixel(0, 0, new Color(0.04f, 0.035f, 0.03f, 1f));
-                _shade.Apply();
-            }
-            GUI.depth = -1000;
-            GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), _shade);
-            float scale = Mathf.Max(1f, Screen.height / 720f);
-            _title ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = Mathf.RoundToInt(30 * scale), normal = { textColor = new Color(0.93f, 0.86f, 0.7f) } };
-            _line ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = Mathf.RoundToInt(15 * scale), normal = { textColor = new Color(0.75f, 0.72f, 0.66f) } };
-            // the battle's place and date over the title and its blurb under it (main.js levelLoadInfo: kicker, title, line)
-            _blurb ??= new GUIStyle(_line) { wordWrap = true, alignment = TextAnchor.UpperCenter };
-            // (Chinese words need a font that has them: the menus' Noto Sans SC, where the language in force is Chinese; the default skin's font has none)
-            Font font = Chinese() ? Hacs.Menu.UI.CjkFonts.Imgui : null;
-            _title.font = font;
-            _line.font = font;
-            _blurb.font = font;
-            GameRequest request = session.Request;
-            float top = Screen.height * 0.36f;
-            if (!string.IsNullOrEmpty(request?.Kicker)) GUI.Label(new Rect(0, top, Screen.width, 30 * scale), request.Kicker, _line);
-            GUI.Label(new Rect(0, top + 30 * scale, Screen.width, 50 * scale), request?.Title ?? "", _title);
-            float below = top + 84 * scale;
-            if (!string.IsNullOrEmpty(request?.Line))
-            {
-                float width = Mathf.Min(Screen.width * 0.8f, 720f * scale);
-                GUI.Label(new Rect((Screen.width - width) / 2f, below, width, 90 * scale), request.Line, _blurb);
-                below += 96 * scale;
-            }
-            // (a long load says the way out)
-            if (Time.realtimeSinceStartup - _begun > 15f) GUI.Label(new Rect(0, Screen.height - 60 * scale, Screen.width, 30 * scale), LeaveWord(), _line);
-            GUI.Label(new Rect(0, below, Screen.width, 30 * scale), LoadingWord() + new string('.', 1 + (int)(Time.realtimeSinceStartup * 2) % 3), _line);
         }
     }
 }
