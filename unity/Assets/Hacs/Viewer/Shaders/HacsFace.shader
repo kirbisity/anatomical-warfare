@@ -295,6 +295,18 @@ Shader "Hacs/Face"
             float bruiseK = saturate(_Bruise / 0.6);
             // Where the eye is open (the face's own map says), and the upper lid's shade along its top.
             float faceEyeOpen = 1.0 - tex2D(_Fine, uv).b;
+        #ifdef HACS_SHOWCASE
+            // (faces near) How near the face is, by the atlas rows one pixel covers (a head is about a quarter of a metre tall: 0.008 is some 3 m and 0.016 some
+            // 6 m on a 1080-line screen): whole within about 3.5 m, nothing past about 7 m, and less at a grazing edge. A crowd's painted head never comes here.
+            float faceNear = sstep(0.019, 0.0095, fwidth(uv.y));
+            if (faceNear > 0.0)
+            {
+                // the lid's edge read off a 768-wide map came out in steps: four taps half a texel round it
+                float2 half_ = float2(0.00065, 0.0013);
+                float softLid = 0.25 * (tex2Dlod(_Fine, float4(uv + half_, 0, 0)).b + tex2Dlod(_Fine, float4(uv - half_, 0, 0)).b + tex2Dlod(_Fine, float4(uv + float2(half_.x, -half_.y), 0, 0)).b + tex2Dlod(_Fine, float4(uv - float2(half_.x, -half_.y), 0, 0)).b);
+                faceEyeOpen = lerp(faceEyeOpen, 1.0 - softLid, faceNear);
+            }
+        #endif
             float2 eyeAt = (float2(du, uv.y) - float2(EyeU, 1.0 - EyeRow)) / EyeHalf;
             float eyeIn = sstep(0.0, 0.4, 1.0 - dot(eyeAt, eyeAt) / 1.7);
             float4 texel = tex2D(_MainTex, uv - _Gaze.xy * EyeHalf * eyeIn * sstep(0.3, 0.7, faceEyeOpen));
@@ -328,6 +340,23 @@ Shader "Hacs/Face"
             float earShell = step(IN.color.a, 0.99);
             float lasting = saturate(area.g * 0.6 + earAt * 0.7 * fair);
             texel.rgb *= lerp(float3(1, 1, 1), float3(1.03, 0.94, 0.93), lasting);
+        #ifdef HACS_SHOWCASE
+            // (faces near) Skin is not one tone. Outside the photo's small patch the atlas is its neutral, so the skull, the ears' ground, the jaw and the neck's
+            // skirt were one flat colour, and the photo's own blood was the 6 % above. Blood near the surface at the nose, the cheeks' apples, the chin and the
+            // ears; a sallow forehead; the thin skin of the orbit darker and cooler; a man's shaven jaw cooler (the hair under the skin); and slow blotches over
+            // all of it. Melanin hides most of the blood: by how fair the skin is, never none.
+            float bloodShow = lerp(0.3, 1.0, fair);
+            float noseRed = exp(-pow(du / 0.034, 2.0) - pow((row - 0.6) / 0.042, 2.0));
+            float cheekRed = exp(-pow((du - 0.105) / 0.05, 2.0) - pow((row - 0.57) / 0.06, 2.0));
+            float chinRed = exp(-pow(du / 0.05, 2.0) - pow((row - 0.83) / 0.035, 2.0));
+            float blood = saturate(max(max(noseRed, cheekRed * 0.8), max(chinRed * 0.5, earAt * 0.8))) * (1.0 - eyeIn);
+            texel.rgb *= lerp(float3(1, 1, 1), float3(1.07, 0.9, 0.87), blood * 0.75 * bloodShow);
+            texel.rgb *= lerp(float3(1, 1, 1), float3(1.02, 1.0, 0.93), forehead * 0.6 * bloodShow);
+            float orbit = exp(-pow((du - EyeU) / 0.045, 2.0) - pow((row - EyeRow - 0.004) / 0.028, 2.0)) * (1.0 - eyeIn);
+            texel.rgb *= lerp(float3(1, 1, 1), float3(0.9, 0.86, 0.88), orbit * 0.5);
+            texel.rgb *= lerp(float3(1, 1, 1), float3(0.93, 0.95, 0.98), area.r * (1.0 - _Female) * 0.6 * bloodShow);
+            texel.rgb *= 1.0 + (faceNoise(uv * float2(26.0, 13.0) + _Seed) - 0.5) * float3(0.04, 0.075, 0.085);
+        #endif
             float hairDot = step(0.5, faceHash(floor(uv * float2(1100.0, 550.0)) + _Seed));
             texel.rgb *= lerp(float3(1, 1, 1), _HairTint.rgb, area.r * _Stubble * (0.3 + 0.55 * hairDot));
             float2 freckleCell = uv * float2(560.0, 280.0);
@@ -669,6 +698,24 @@ Shader "Hacs/Face"
             float underLid = sstep(-0.9, 0.7, eyeAt.y);
             o.Occlusion *= lerp(1.0, lerp(0.6, 0.3, underLid), o.Eye);
             o.Albedo *= lerp(float3(1, 1, 1), lerp(float3(0.92, 0.88, 0.83), float3(1, 1, 1), 1.0 - white) * lerp(1.0, 0.7, underLid), o.Eye);
+            // (faces near) The eye, near. The upper lid and its lashes shade the top of the ball (three taps up the lid's map, not the one thin line); the ball
+            // turns away to its corners, where the white is darker and pink with its vessels; and the lower lid's rim is wet: a pink margin a millimetre
+            // deep under the opening, glossy, which takes the sharp lobe's glint. (The iris and the pupil stay the photograph's own: their place differs from
+            // face to face by half an iris, measured over 52 eyes, so a drawn pupil would squint.)
+            if (faceNear > 0.0)
+            {
+                float lidAbove = (tex2Dlod(_Fine, float4(uv + float2(0.0, 0.0035), 0, 0)).b + tex2Dlod(_Fine, float4(uv + float2(0.0, 0.007), 0, 0)).b + tex2Dlod(_Fine, float4(uv + float2(0.0, 0.011), 0, 0)).b) / 3.0;
+                float corner = sstep(0.35, 1.15, abs(eyeAt.x));
+                float3 ball = lerp(float3(1, 1, 1), float3(0.8, 0.7, 0.68), corner * white) * (1.0 - 0.5 * lidAbove);
+                o.Albedo *= lerp(float3(1, 1, 1), ball, faceNear * o.Eye);
+                float openAbove = 1.0 - tex2Dlod(_Fine, float4(uv + float2(0.0, 0.0045), 0, 0)).b;
+                float wetRim = sstep(0.3, 0.7, openAbove) * (1.0 - sstep(0.3, 0.7, faceEyeOpen)) * step(eyeAt.y, 0.2) * step(abs(eyeAt.x), 1.3) * (1.0 - lidDown) * faceNear;
+                o.Albedo *= lerp(float3(1, 1, 1), float3(1.06, 0.88, 0.88), wetRim * 0.7);
+                roughness = lerp(roughness, 0.22, wetRim);
+                o.Oily = max(o.Oily, 0.9 * wetRim * _Luster);
+            }
+            // the oil's lobe broken by the pores, not one even film (outside the branch: it reads the pores' own mip)
+            o.Oily *= lerp(1.0, 0.55 + 0.9 * tex2D(_Pores, uv * float2(40.0, 20.0)).b, faceNear);
         #endif
             // The eyes' catchlight: the key light's bright spot on the wet cornea, above and beside the iris (it moves with the gaze, the lids cover it).
             // (lane 2: as strong as the key and the sky (none in the dark), smaller, and not the same in both eyes: the corneas curve away from each other)

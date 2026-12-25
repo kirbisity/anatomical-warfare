@@ -463,7 +463,9 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
         float3 reach = (float)max(s.wrap, 0.5h) * float3(1.0, 0.42, 0.25);
         float nlf = nl;
         float3 diffuse = pow(saturate((nlf + reach) / (1.0 + reach)), 1.0 + reach);
-        float3 shade = pow(max((float)lit, 1e-5), 1.0 / (1.0 + 2.0 * reach));
+        // (faces near: the widened penumbra only where there is a penumbra. A root of a light near nothing is many times it (0.04 gives 0.2 in red), so the grain of a
+        // soft shadow deep in a man's own shade, or under his hat, came up as red sand over his shaded side)
+        float3 shade = lit + (pow(max((float)lit, 1e-5), 1.0 / (1.0 + 2.0 * reach)) - lit) * smoothstep(0.0, 0.3, (float)lit);
         color.rgb += half3(s.albedo * 0.96 * sun.color * (diffuse * shade - saturate(nlf) * lit) * s.occlusion);
     }
     else if (s.wrap > 0)
