@@ -1281,6 +1281,35 @@ namespace Hacs.Viewer.Showcase.Places
             m.Lump(lit ? st.Ember : st.Charred, l.A(x, y + foot + 0.02, z), new P3(r0 + 0.04, 0.22, r0 + 0.04), 0, 0.3, 0, (int)Math.Floor(x * 7 + z * 13), 0, 8, 3, null, 0, 0.55, true);
         }
 
+        /// <summary>
+        /// A cresset on a wall's face: an iron arm out of the stone with a stay under it, and at its end a small basket of bars and two hoops,
+        /// coals in it (glowing when <paramref name="lit"/>; the flame and the light are the caller's). (<paramref name="x"/>,
+        /// <paramref name="z"/>): where the arm leaves the wall, in the plan; <paramref name="y"/>: the basket's foot (about 1.9 m over the
+        /// floor, over a man's head); <paramref name="facing"/>: the way the wall's face looks, the angle of its outward normal in the plan.
+        /// </summary>
+        public static void Cresset(TownMesh m, Func<double, double> north, ScotsStyle st, double x, double y, double z, double facing, bool lit)
+        {
+            var l = new Lay { M = m, North = north };
+            var f = new Face(l, x, y, z, facing);
+            const int bars = 8;
+            const double reach = 0.42, high = 0.26, r0 = 0.085, r1 = 0.15;
+            m.Pole(st.Iron, f.P(0, 0, 0), f.P(0, 0, reach), 0.016, 0.014, 4);
+            m.Pole(st.Iron, f.P(0, -0.3, 0), f.P(0, -0.01, reach - 0.1), 0.011, 0.011, 4);
+            f.Block(st.Iron, -0.035, 0.035, -0.34, 0.05, 0, 0.012, 0.9);
+            for (int i = 0; i < bars; i++)
+            {
+                double a0 = 2 * Math.PI * i / bars, a1 = 2 * Math.PI * (i + 1) / bars;
+                m.Pole(st.Iron, f.P(Math.Cos(a0) * r0, 0, reach + Math.Sin(a0) * r0), f.P(Math.Cos(a0) * r1, high, reach + Math.Sin(a0) * r1), 0.007, 0.007, 4);
+                foreach (double t in new[] { 0.0, 1.0 })
+                {
+                    double r = r0 + (r1 - r0) * t, h = high * t;
+                    m.Pole(st.Iron, f.P(Math.Cos(a0) * r, h, reach + Math.Sin(a0) * r), f.P(Math.Cos(a1) * r, h, reach + Math.Sin(a1) * r), 0.009, 0.009, 4);
+                }
+            }
+            m.Pole(st.Iron, f.P(0, -0.012, reach), f.P(0, 0, reach), r0, r0, bars, true);
+            m.Lump(lit ? st.Ember : st.Charred, f.P(0, 0.03, reach), new P3(r0 + 0.035, 0.17, r0 + 0.035), 0, 0.3, 0, (int)Math.Floor(x * 7 + z * 13), 0, 8, 3, null, 0, 0.55, true);
+        }
+
         private static void Fire(Lay l, ScotsStyle st, double x, double y, double z, bool lit)
         {
             TownMesh m = l.M;
