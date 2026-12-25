@@ -761,6 +761,9 @@ namespace Hacs.Sim.AI
             bool reachOut = pressing && spacing.KickRoom;
             double closing = reachOut ? ClosingSpeed(fighter, opponent, distance) : 0;
             double timed = closing > ai.Press.TimedFrom && !paced ? closing * ai.Press.Timing : 0;
+            // (A blow is thrown at where his man will be when it gets there: as the gap between them opens, whoever opens it, the blow
+            // must reach him there, as far as he reads it.)
+            double parting = PartingSpeed(fighter, opponent, distance) * Js.Min(1, ReadingOf(d, fighter));
             var choices = new OrderedMap<string, double>(jsObjectKeys: true);
             FitSense fitSeen = null;
             var fitOf = new OrderedMap<string, double>(jsObjectKeys: true);
@@ -824,7 +827,7 @@ namespace Hacs.Sim.AI
                 // (Pressing, a lunging blow is thrown from as far as its step carries him in: AI.press lunge.)
                 double moveReach = Moves.MoveRange(moveSpec, fighter.Body, held != null ? new MoveWeaponOf(held) : null) + opponent.Body.Lengths.HeadRadius + (reachOut ? LungeReach(d, moveSpec) + timed * N(moveSpec.ExtendUntil) : 0);
                 // Close-range moves only when close; long ones only when there is room. (As the moment fits it: movefit.js.)
-                if (distance <= moveReach && (moveSpec.Reach != "leg" || distance > N(fighter.Body.Reach) * 0.9))
+                if (distance + parting * N(moveSpec.ExtendUntil) <= moveReach && (moveSpec.Reach != "leg" || distance > N(fighter.Body.Reach) * 0.9))
                 {
                     double fit = moveSpec.Fits != null ? MoveFitFns.MoveFit(d, moveSpec, fitSeen ??= FitSense(d, t, fighter, opponent), distance, moveReach) : 1;
                     fitOf[name] = fit;
