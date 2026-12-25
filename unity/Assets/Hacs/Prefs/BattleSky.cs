@@ -41,12 +41,12 @@ namespace Hacs.Prefs
 
         /// <summary>
         /// (owner, 2026-12-25) The grounds the shared weather's storm is offered on, each with the weather the battle is then fought under: the heaviest rain the
-        /// simulation's content knows for that ground (the coordinator: a storm is never a picture only; no new weather in the content). So far the canal town
-        /// alone (its "rain", Showers): the meadow, Agincourt, the coastal fort and Canton have no weathers in the custom battle's content, and wait until they
-        /// do. The storm itself is the picture and the sound over that rain, kept here as the hour is.
+        /// simulation's content knows for that ground (the coordinator: a storm is never a picture only; no new weather in the content). The canal
+        /// town's own "rain" (Showers), and the rain Unity gave the meadow, Agincourt, the coastal fort and Canton (Content's CustomBattles.DryOrRain): a
+        /// custom battle's rain sets the simulation's rule (wet matches), so the storm's battle is fought under it. The storm itself is the picture and the sound over that rain, kept here as the hour is.
         /// </summary>
-        public static readonly string[] StormGrounds = { "canaltown" };
-        private static readonly string[] StormRains = { "rain" };
+        public static readonly string[] StormGrounds = { "canaltown", "meadow", "agincourt", "coastFort", "pearlRiver" };
+        private static readonly string[] StormRains = { "rain", "rain", "rain", "rain", "rain" };
         /// <summary>The content's weather a storm on <paramref name="ground"/> is fought under, or null where none is offered.</summary>
         public static string StormRainOf(string ground) { int i = ground == null ? -1 : Array.IndexOf(StormGrounds, ground); return i < 0 ? null : StormRains[i]; }
         public const string StormKey = "storm";

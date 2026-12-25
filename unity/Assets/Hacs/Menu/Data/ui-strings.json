@@ -4103,6 +4103,10 @@
     "en": "Storm",
     "zh": "暴风雨"
   },
+  "weather.rainNote": {
+    "en": "Rain: matchlocks often misfire",
+    "zh": "雨天：火绳枪常常哑火"
+  },
   "battle.hour": {
     "en": "Time of day",
     "zh": "时刻"
