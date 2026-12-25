@@ -27,6 +27,7 @@ import officer_rivets
 import qing
 import scarf
 import waist
+import yong
 from core import BONES, Mesh, load_bodies, nearest_on
 from drape import four
 from kitfile import ZONES, corners, read
@@ -45,13 +46,13 @@ def made(kit):
         if parts:
             out[name] = J(parts)
     # helmets, and what is worn under them
-    put('helmet.kettle', hat.bowl(kit, 'iron'))
-    put('helmet.lacquer', hat.bowl(kit, 'lacquer_brown'))
-    put('helmet.plumed', helmets.plumed(kit))
+    put('helmet.kettle', hat.bowl(kit, 'iron'), hat.cord(kit) if n else None)
+    put('helmet.lacquer', hat.bowl(kit, 'lacquer_brown'), hat.cord(kit) if n else None)
+    put('helmet.yong', yong.helmet(kit))
     put('helmet.banner', helmets.banner(kit))
     put('helmet.bayara', helmets.bayara(kit))
     if not kit.far:
-        put('helmet.cloth', hat.cap(kit), hat.cord(kit) if n else None)
+        put('helmet.cloth', hat.cap(kit))
     put('hat.wrap', hat.wrap(kit))
     put('collar', helmets.collar(kit))
     for side, t in ((1, 'l'), (-1, 'r')):
@@ -272,8 +273,10 @@ OUTFITS = {
     'mid': MID('plain') + GEAR,
     'mid.boxed': MID('boxed') + GEAR,
     'musketeer': ['helmet.lacquer', 'helmet.cloth', 'coat', 'long.lFront', 'long.rFront', 'long.lBack', 'long.rBack', 'skirt.lining', 'lGuard', 'rGuard', 'robe.sleeves', 'strap', 'girdle', 'gear.pouch'] + LEGS + SCARF,
-    'high': ['helmet.plumed', 'coat.dense', 'lSleeve.dense', 'rSleeve.dense', 'waistband', 'robe.sleeves'] + CURTAIN + SKIRTS + WRAPS + LEGS,
+    'high': ['helmet.kettle', 'helmet.cloth', 'coat.dense', 'lSleeve.dense', 'rSleeve.dense', 'waistband', 'robe.sleeves'] + CURTAIN + SKIRTS + WRAPS + LEGS,
     'top': ELITE,
+    'mid.yong': ['helmet.yong'] + MID('boxed')[1:] + GEAR,
+    'high.yong': ['helmet.yong', 'helmet.cloth', 'coat.dense', 'lSleeve.dense', 'rSleeve.dense', 'waistband', 'robe.sleeves'] + CURTAIN + SKIRTS + WRAPS + LEGS,
     'qing.mid': [p for p in MID('boxed') if p not in LEGS] + ['lBoot', 'rBoot', 'gear.pouch'],
     'qing.high': ['helmet.banner', 'robe.sleeves'] + WRAPS + QING,
     'qing.top': ['helmet.bayara', 'lSleeve.long', 'rSleeve.long', 'mirror'] + QING,

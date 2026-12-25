@@ -77,6 +77,7 @@ void HacsSurface(Varyings i, inout HacsSurf s)
     s.metallic = half(i.uv.z);
     s.smoothness = half(1.0 - i.uv.w);
     float3 normal = float3(0, 0, 1);
+    float chipped = 0.0;
     // (10: the plates inside, on faces of their own; on the coarse levels, a single skin, the riveted cloth's own back)
     if (finish == 10 || (finish == 6 || finish >= 13) && s.facing < 0)
     {
@@ -226,9 +227,18 @@ void HacsSurface(Varyings i, inout HacsSurf s)
         float scuff = smoothstep(0.5, 0.8, worn) * saturate(2.0 - pixel / 0.0012);
         s.albedo = half3(s.albedo * (1.0 + 0.7 * rubbed) + float3(0.030, 0.026, 0.022) * rubbed + 0.006 * scuff);
         normal.xy = (float2(HacsNoise(i.restOS * float3(420.0, 60.0, 420.0)), HacsNoise(i.restOS * float3(60.0, 420.0, 60.0) + 7.0)) - 0.5) * 0.10 * scuff;
+        // (a soldier's red hat, slot 5: chipped to the dark iron along its brim's edge and in a few spots over it, uv.y metres from the edge)
+        if (i.uv1.x > 4.5 && i.uv1.x < 5.5)
+        {
+            float chip = 0.6 * HacsNoise(i.restOS * 95.0) + 0.4 * HacsNoise(i.restOS * 310.0 + 5.0);
+            float bare = smoothstep(-0.05, 0.05, chip - lerp(0.40, 0.80, saturate(uv.y / 0.012))) * saturate(2.0 - pixel / 0.006);
+            s.albedo = half3(lerp(s.albedo, float3(0.075, 0.062, 0.052), bare));
+            s.smoothness = half(lerp(s.smoothness, 0.35, bare));
+            chipped = bare;
+        }
     }
     // (metal: its polish is HacsFinish's; a clear coat over it and over lacquer, as the lofted armour's and the helmets')
-    if (finish < 7) s.coat = finish == 4 ? 1 : finish == 0 ? 0.6 : 0;
+    if (finish < 7) s.coat = finish == 4 ? half(1.0 - chipped) : finish == 0 ? 0.6 : 0;
     // (a plate's turned rim, dark under it)
     if (finish == 0 || finish == 4) s.occlusion = half(1.0 - 0.5 * KitRim(i.color.a, 0.004, pixel));
     // (not on its laces and straps, which lie over it)

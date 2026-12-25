@@ -6,8 +6,9 @@ Mend a part once and every man who wears it is mended.
 | Part | What | Reference | Who wears it |
 |---|---|---|---|
 | hat.wrap | linen head wrap | owner's list | garrison |
-| helmet.kettle / helmet.lacquer | riveted, battered kettle hat, iron / brown lacquer | 35-38 / 39 | mid, Green Standard / musketeer |
-| helmet.plumed | the elite's bowl in dull iron, plain tube, small tuft | chinese 09 | high Ming |
+| helmet.kettle / helmet.lacquer | riveted, battered kettle hat, iron / brown lacquer | 35-38 / 39 | mid and high Ming, Green Standard / musketeer |
+| helmet.yong | the same hat, smooth, in red lacquer with a gold 勇 and a red tuft; vermilion to deep red by the man, worn at the brim (yong.py) | blue-studded-coat-red-yong-helmet-soldier-02, yong-character-01, red-lacquer-yong-04 | one Ming soldier in three (mid, musketeer, high), by his number: KitRecipes.Second |
+| helmet.cloth | black head cloth under the brim | 35-39 | all under a kettle hat |
 | helmet.bowl, .plume, .pennant | the elite's, as shipped | elite | elite |
 | helmet.banner / helmet.bayara | black lacquer with long horsehair / bright steel under gilt bands | qing 01 / 02-04 | banners / Bayara |
 | helmet.nape | the neck curtain behind, small boxes | 40, elite | high, elite, banners, Bayara |
@@ -136,7 +137,7 @@ new parts in a picture with the turned-away triangles left out.
 | mingGarrison | 0.033 (2.5) -> 0.035 (2.6) | .10/.10/.05 -> .14/.20/.10 (8 mm of wadding, as the levy's jack) | steel douli .58/.87/.78, 1.6 kg -> cloth, 0.1 kg |
 | mingBrigandine 0, 2 | 0.125 (9.4) -> 0.159 (11.9) | .48/.87/.72 same, now over the shoulders, half the upper arms and the hips too | same |
 | mingBrigandine 1 (musketeer) | 0.125 (9.4) -> 0.175 (13.1) | same figures, now over the thighs to the knee | same |
-| mingEliteInfantry | 0.160 (12.0) -> 0.236 (17.7) | .48/.87/.72 -> .58/.91/.74 (the elite's own coat) | douli 1.6 kg -> closed helmet 2.0 kg with neck curtain |
+| mingEliteInfantry | 0.160 (12.0) -> 0.231 (17.3) | .48/.87/.72 -> .58/.91/.74 (the elite's own coat) | the mid man's brimmed iron hat, 1.6 kg, .58/.87/.78, open, over the neck curtain (12-25, owner) |
 | mingElite | 0.270 same | same | same |
 | greenStandard 5-8 (new designs, before 1750; the card) | 0.033 (2.5) -> 0.159 (11.9) | .10/.12/.05 -> .48/.87/.72 | straw hat -> iron douli 1.6 kg |
 | greenStandard 0-3 (the men of 1841) | same | same | same |

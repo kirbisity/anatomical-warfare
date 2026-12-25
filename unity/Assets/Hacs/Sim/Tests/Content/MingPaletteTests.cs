@@ -1,5 +1,5 @@
 // The owner's Ming tiers (12-23 for the colours, 12-25 for the gear): every Ming unit's coat in its class's palette (armythemes.json BRIGANDINE_PALETTES); the low (garrison) in a
-// padded coat with no iron anywhere; the middle (the brigandine foot) in an iron douli and the torso brigandine with at most a short sleeve of it; the high (the elite foot) in that with
+// padded coat with no iron anywhere; the middle (the brigandine foot) in an iron douli and the torso brigandine with at most a short sleeve of it; the high (the elite foot) in that, hat and all, with
 // split skirts and a neck curtain; the elite in the full set (matching tassets, steel bibo and bifu, the chest mirror, the jiandingkui with its red plume). The side's theme never dyes
 // a coat out of its palette; plum only on a man who leads.
 using System;

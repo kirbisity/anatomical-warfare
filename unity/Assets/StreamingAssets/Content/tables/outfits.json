@@ -6590,21 +6590,29 @@
         "fists": "bare",
         "sidearm": "changdao",
         "spare": "dagger",
-        "extraMass": 0.236,
+        "extraMass": 0.231,
         "protection": {
           "blunt": 0.58,
           "cut": 0.91,
           "pierce": 0.74,
           "bullet": {
-            "head": 0.4,
+            "head": 0.3,
             "torso": 0.5,
             "limb": 0.15
           },
           "regions": {
             "head": {
+              "blunt": 0.58,
+              "cut": 0.87,
+              "pierce": 0.78,
               "deflects": true
             }
           }
+        },
+        "helmet": {
+          "mass": 1.6,
+          "padding": 0.35,
+          "curve": 0.75
         },
         "deflects": false,
         "gaps": {
@@ -6634,14 +6642,12 @@
               "leather": "#2a1d14"
             },
             "head": {
-              "kind": "mingHelm",
+              "kind": "mingHat",
               "color": "#8f949b",
-              "gold": "#c9a24a",
-              "coif": "#243c58",
               "aventail": "brigandine",
-              "lace": "#3a2016",
               "tassel": "#b3161b",
-              "design": "jiandingkui"
+              "design": "douli",
+              "finish": "steel"
             },
             "feet": {
               "kind": "clothBoot",
@@ -6667,14 +6673,12 @@
               "leather": "#2a1d14"
             },
             "head": {
-              "kind": "mingHelm",
+              "kind": "mingHat",
               "color": "#8f949b",
-              "gold": "#c9a24a",
-              "coif": "#8f6f34",
               "aventail": "brigandine",
-              "lace": "#3a2016",
               "tassel": "#b3161b",
-              "design": "jiandingkui"
+              "design": "douli",
+              "finish": "steel"
             },
             "feet": {
               "kind": "clothBoot",
@@ -6700,14 +6704,12 @@
               "leather": "#2a1d14"
             },
             "head": {
-              "kind": "mingHelm",
+              "kind": "mingHat",
               "color": "#8f949b",
-              "gold": "#c9a24a",
-              "coif": "#2b4666",
               "aventail": "brigandine",
-              "lace": "#3a2016",
               "tassel": "#b3161b",
-              "design": "jiandingkui"
+              "design": "douli",
+              "finish": "steel"
             },
             "feet": {
               "kind": "clothBoot",
@@ -6733,14 +6735,12 @@
               "leather": "#2a1d14"
             },
             "head": {
-              "kind": "mingHelm",
+              "kind": "mingHat",
               "color": "#8f949b",
-              "gold": "#c9a24a",
-              "coif": "#94733a",
               "aventail": "brigandine",
-              "lace": "#3a2016",
               "tassel": "#b3161b",
-              "design": "jiandingkui"
+              "design": "douli",
+              "finish": "steel"
             },
             "feet": {
               "kind": "clothBoot",
