@@ -73,11 +73,11 @@ namespace Hacs.Viewer
             {
                 colours[i] = new Color32(96, 98, 102, 0);
                 finish[i] = new Vector2(0.45f, 0.85f);
-                // (mirrored in z, as the weapons' meshes are: WeaponMeshes.Make)
-                points[i] = new Vector3(points[i].x, points[i].y, -points[i].z);
-                normals[i] = new Vector3(normals[i].x, normals[i].y, -normals[i].z);
+                // (z as drawn, as the weapons' meshes are: WeaponMeshes.Make)
+                points[i] = new Vector3(points[i].x, points[i].y, SimDrawn.Z(points[i].z));
+                normals[i] = new Vector3(normals[i].x, normals[i].y, SimDrawn.Z(normals[i].z));
             }
-            for (int t = 0; t < triangles.Count; t += 3) (triangles[t + 1], triangles[t + 2]) = (triangles[t + 2], triangles[t + 1]);
+            for (int t = 0; t < triangles.Count; t += 3) (triangles[t + 1], triangles[t + 2]) = (triangles[t + SimDrawn.B], triangles[t + SimDrawn.C]);
             var mesh = new Mesh { name = "weapon basket hilt" };
             mesh.SetVertices(points);
             mesh.SetNormals(normals);
