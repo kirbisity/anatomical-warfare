@@ -30,7 +30,7 @@ namespace Hacs.Sim.Tests.Bench
         private static bool Gone(Fighter man) => man.State == "out" || man.Fled == true;
 
         /// <summary>One fight watched to its verdict: its figures by name.</summary>
-        internal static SortedDictionary<string, double> Fought(string battle, int seed, out string words, double most = 650)
+        internal static SortedDictionary<string, double> Fought(string battle, int seed, out string words, double most = 650, StringBuilder trace = null)
         {
             World world = BodyDumpBench.Started(battle, seed, out ControlPlay play, out SimHost sim);
             var f = new SortedDictionary<string, double>(StringComparer.Ordinal);
@@ -96,6 +96,21 @@ namespace Hacs.Sim.Tests.Bench
                     }
                 if (decided < 0 && world.VerdictPending != null) decided = now;
                 if (steps++ % (int)Math.Round(every / SimStep.Step) != 0) continue;
+                // (A line every five seconds: each side's arms, how many are up, broken, down, where along the field they are, how fast, and how much wind they have.)
+                if (trace != null && steps % 300 == 1)
+                {
+                    trace.Append(now.ToString("0", CultureInfo.InvariantCulture)).Append("s ");
+                    foreach (string key in Enumerable.Range(0, n).Select(i => side[i] + " " + arm[i]).Distinct().OrderBy(k => k, StringComparer.Ordinal))
+                    {
+                        Fighter[] men = Enumerable.Range(0, n).Where(i => side[i] + " " + arm[i] == key && !gone[i]).Select(i => world.Fighters[i]).ToArray();
+                        if (men.Length == 0) continue;
+                        double[] xs = men.Select(m => m.X[P.Pelvis * 3]).OrderBy(x => x).ToArray();
+                        trace.Append("| ").Append(key).Append(' ').Append(men.Length).Append(" up").Append(men.Count(m => m.State == "up")).Append(" brk").Append(men.Count(m => m.Panicked == true))
+                            .Append(" x").Append(xs[0].ToString("0")).Append('/').Append(xs[xs.Length / 2].ToString("0")).Append('/').Append(xs[xs.Length - 1].ToString("0"))
+                            .Append(" wind").Append((100 * men.Average(m => m.Stamina)).ToString("0")).Append(" fear").Append((100 * men.Average(m => m.Fear ?? 0)).ToString("0"));
+                    }
+                    trace.Append('\n');
+                }
                 for (int i = 0; i < n; i++)
                 {
                     Fighter man = world.Fighters[i];
@@ -145,7 +160,9 @@ namespace Hacs.Sim.Tests.Bench
                 string line;
                 try
                 {
-                    SortedDictionary<string, double> f = Fought(job.Battle, job.Seed, out string words);
+                    StringBuilder trace = Environment.GetEnvironmentVariable("HACS_TRACE") == null ? null : new StringBuilder("### " + job.Battle + " " + job.Seed + "\n");
+                    SortedDictionary<string, double> f = Fought(job.Battle, job.Seed, out string words, 650, trace);
+                    if (trace != null) lock (writing) File.AppendAllText(path + ".trace", trace + words + "\n");
                     line = "battle=" + job.Battle + "\tseed=" + job.Seed + "\t" + words + "\t" + string.Join("\t", f.Select(p => p.Key + "=" + p.Value.ToString("0.###", CultureInfo.InvariantCulture)));
                 }
                 catch (Exception e) { line = "battle=" + job.Battle + "\tseed=" + job.Seed + "\terror=" + e.GetType().Name + " " + e.Message.Split('\n')[0]; }
