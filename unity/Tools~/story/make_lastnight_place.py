@@ -294,8 +294,8 @@ def round_of(id, area, preset, points, **more):
     man(id, area, preset, way[0], patrol=way, **more)
 
 
-# The black samurai: the lane west of N2 and the broad street before it; the lanes round L1 and L2; the back alley; the one before the family's gate.
-round_of("black1", "burnt", "demonOdachi", [[52.6, 7], [33, 7], [33, 32.5], [33, 7]])
+# The black samurai: the broad street before the family's gate and the neighbours'; the lanes round L1 and L2; the back alley; the one before the family's gate.
+round_of("black1", "burnt", "demonOdachi", [[46, 7], [21, 7]])   # (whoever stands in the breach of the family's yard and looks up the lane sees him cross its end, 20 m off, black before the sky)
 round_of("black2", "market", "demonOdachi", [[33, 66], [33, 99], [60, 99], [33, 99]])
 round_of("black3", "river", "demonOdachi", [[33, 122.3], [33, 100], [13, 100], [13, 122.3]])
 

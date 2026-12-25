@@ -107,17 +107,25 @@ namespace Hacs.Player
             if (Array.IndexOf(args, "-hacsHold") >= 0)
             {
                 LiveHold.Release = false;
+                // (The night itself stands still, not only the walk: its playback stopped, and the tuner's pace, clock and play given to it, as a held battle's are. The men walked on between two stills.)
+                BattleViewer viewer = live.Viewer;
+                if (viewer != null) viewer.Playback.Playing = false;
+                LiveHold.Pace = pace => { if (live.Viewer != null) live.Viewer.Playback.SetSpeed(pace); };
+                LiveHold.Clock = dt => live.FixedDt = dt;
+                LiveHold.Playing = on => { if (live.Viewer != null) live.Viewer.Playback.Playing = on; };
                 LiveHold.Held = true;
-                Line("held: the story " + _story);
+                Line("held: the story " + _story + " at " + (viewer != null ? "a standstill" : "its own pace: no viewer"));
                 string release = System.IO.Path.Combine(Application.dataPath, "..", "Live", "tune", "release");
                 while (!LiveHold.Release)
                 {
+                    LiveHold.Stepped();
                     try { LiveHold.Tick?.Invoke(); }
                     catch (Exception e) { Line("the tuner threw: " + e); }
                     if (Time.frameCount % 30 == 0 && System.IO.File.Exists(release)) { System.IO.File.Delete(release); LiveHold.Release = true; }
                     yield return null;
                 }
                 LiveHold.Held = false;
+                if (live.Viewer != null) live.Viewer.Playback.Playing = true;
             }
             live.Pad.Steer = null;
             Line(StoryHost.StepsLine() ?? "[story] no step came to the ear");

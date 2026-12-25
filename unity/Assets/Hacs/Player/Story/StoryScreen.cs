@@ -212,7 +212,7 @@ namespace Hacs.Player
             // the dark: over a new bout, and coming down on a man who has fallen
             float dark = Mathf.Clamp01(1f - (now - _darkAt) / DarkFor);
             if (_downAt >= 0f) dark = Mathf.Max(dark, Mathf.Clamp01((now - _downAt) / 3f) * 0.85f);
-            if (StoryHost.Setting(Story).Cards && (view.Ended != null || view.Choose != null || view.Dark > 0.02)) return;
+            if (StoryHost.Setting(Story).Cards && (view.Ended != null || view.Choose != null || view.Dark > 0.02 || view.Down)) return;
             if (view.Ended != null) dark = Mathf.Max(dark, 0.6f);
             if (dark > 0.001f) Shade(new Rect(0, 0, w, h), dark, _black);
 
