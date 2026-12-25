@@ -12,6 +12,8 @@ namespace Hacs.Viewer
         public bool Cloth;
         /// <summary>What men of one outfit differ in: of each group a man has one ("" none of them, "purse+knife" both), by his name (<see cref="KitRecipes.LeftOff"/>). Small things that stop nothing: never armour.</summary>
         public string[][] One;
+        /// <summary>How far it is let out for a stout man, over the body it was made on (0: as every kit, <see cref="KitWearer.GirthMost"/>): a harness of closed plates less than a coat.</summary>
+        public double Most;
         /// <summary>How much lighter or darker than its dye a man's cloth may be: washed, weathered, new (<see cref="KitRecipes.Wear"/>).</summary>
         public float Weathered;
     }

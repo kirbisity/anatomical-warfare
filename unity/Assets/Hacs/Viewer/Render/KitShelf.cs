@@ -54,7 +54,7 @@ namespace Hacs.Viewer
         /// <summary>How far it is let out for a stout man, over its own body.</summary>
         /// <summary>Whether its loose cloth is simulated on the few men drawn with it (BodyRendererCloth): not the soldiers' of the family, whose cloth hangs on hinges.</summary>
         public bool Cloth => !KitRecipes.All.TryGetValue(Name, out KitRecipe recipe) || recipe.Cloth;
-        public double Most => Name == "KnightBascinet" ? 1.10 : KitWearer.GirthMost;   // (its elbows go into its jupon beyond that)
+        public double Most => Name == "KnightBascinet" ? 1.10 : KitRecipes.All.TryGetValue(Name, out KitRecipe recipe) && recipe.Most > 0 ? recipe.Most : KitWearer.GirthMost;   // (its elbows go into its jupon beyond that)
 
         /// <summary>Whether a man posed for the crowd's level can be drawn on the far one's mesh too (its shadow's, <see cref="BodyRenderer.KitShadowsFar"/>): it rides the rig's bones alone, the first of any level's, and has the same parts.</summary>
         public bool FarOnCrowd => _farOnCrowd ??= Levels[KitLevels.Far] != Levels[KitLevels.Crowd] && Levels[KitLevels.Far].Bones.Bones.Length == 0 && string.Join("|", Levels[KitLevels.Far].File.Parts) == string.Join("|", Levels[KitLevels.Crowd].File.Parts);
