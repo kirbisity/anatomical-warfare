@@ -4,6 +4,11 @@
  "id": "dunnottar",
  "slice": 3,
  "sea": 1.0,
+ "bell": [
+  180.45,
+  55.6,
+  -8.5
+ ],
  "areas": {
   "masonstair": [
    {
@@ -82,6 +87,20 @@
     "y": [
      38,
      46.75
+    ]
+   },
+   {
+    "at": [
+     198.65,
+     -22.25
+    ],
+    "size": [
+     12.699999999999989,
+     28.5
+    ],
+    "y": [
+     -4,
+     42.3
     ]
    }
   ],
@@ -206,6 +225,10 @@
     "size": [
      24.5,
      24.5
+    ],
+    "y": [
+     42.3,
+     70
     ]
    }
   ],
@@ -213,11 +236,25 @@
    {
     "at": [
      145.8,
-     6.75
+     -19.75
     ],
     "size": [
      118.4,
-     86.5
+     33.5
+    ],
+    "y": [
+     40,
+     70
+    ]
+   },
+   {
+    "at": [
+     145.8,
+     23.5
+    ],
+    "size": [
+     118.4,
+     53.0
     ]
    }
   ]
@@ -2397,7 +2434,7 @@
    ],
    "yaw": 0,
    "top": 47,
-   "bottom": 0,
+   "bottom": 42.3,
    "id": "ward-east",
    "stone": "turf"
   },
@@ -2413,7 +2450,7 @@
    ],
    "yaw": 0,
    "top": 47,
-   "bottom": 0,
+   "bottom": 37.0,
    "id": "ward-east",
    "stone": "turf"
   },
@@ -2429,7 +2466,7 @@
    ],
    "yaw": 0,
    "top": 47,
-   "bottom": 0,
+   "bottom": 37.0,
    "id": "ward-east",
    "stone": "turf"
   },
@@ -2445,7 +2482,7 @@
    ],
    "yaw": 0,
    "top": 47,
-   "bottom": 0,
+   "bottom": 37.0,
    "id": "ward-east",
    "stone": "turf"
   },
@@ -2461,7 +2498,7 @@
    ],
    "yaw": 0,
    "top": 47,
-   "bottom": 0,
+   "bottom": 37.0,
    "id": "ward-east",
    "stone": "turf"
   },
@@ -2477,7 +2514,7 @@
    ],
    "yaw": 0,
    "top": 47,
-   "bottom": 0,
+   "bottom": 37.0,
    "id": "ward-east",
    "stone": "turf"
   },
@@ -2493,7 +2530,7 @@
    ],
    "yaw": 0,
    "top": 47,
-   "bottom": 0,
+   "bottom": 37.0,
    "id": "ward-east",
    "stone": "turf"
   },
@@ -2525,7 +2562,7 @@
    ],
    "yaw": 0,
    "top": 47,
-   "bottom": 0,
+   "bottom": 37.0,
    "id": "chapel-north-step",
    "stone": "flags"
   },
@@ -6397,7 +6434,7 @@
    ],
    "yaw": 0,
    "top": 47,
-   "bottom": 0,
+   "bottom": 37.0,
    "id": "chapel-ground",
    "stone": "flags"
   },
@@ -6413,7 +6450,7 @@
    ],
    "yaw": 0,
    "top": 47,
-   "bottom": 0,
+   "bottom": 37.0,
    "id": "chapel-ground",
    "stone": "flags"
   },
@@ -6429,7 +6466,7 @@
    ],
    "yaw": 0,
    "top": 47,
-   "bottom": 0,
+   "bottom": 37.0,
    "id": "chapel-ground",
    "stone": "flags"
   },
@@ -6445,7 +6482,7 @@
    ],
    "yaw": 0,
    "top": 47,
-   "bottom": 0,
+   "bottom": 37.0,
    "id": "chapel-ground",
    "stone": "flags"
   },
@@ -6461,7 +6498,7 @@
    ],
    "yaw": 0,
    "top": 47,
-   "bottom": 0,
+   "bottom": 37.0,
    "id": "chapel-ground",
    "stone": "flags"
   },
@@ -6477,7 +6514,7 @@
    ],
    "yaw": 0,
    "top": 47,
-   "bottom": 0,
+   "bottom": 37.0,
    "id": "chapel-ground",
    "stone": "flags"
   },
@@ -6493,7 +6530,7 @@
    ],
    "yaw": 0,
    "top": 47,
-   "bottom": 0,
+   "bottom": 37.0,
    "id": "chapel-ground",
    "stone": "flags"
   },
@@ -6509,7 +6546,7 @@
    ],
    "yaw": 0,
    "top": 47,
-   "bottom": 0,
+   "bottom": 37.0,
    "id": "chapel-ground",
    "stone": "flags"
   },
@@ -6525,7 +6562,7 @@
    ],
    "yaw": 0,
    "top": 47,
-   "bottom": 0,
+   "bottom": 37.0,
    "id": "chapel-ground",
    "stone": "flags"
   },
@@ -6541,7 +6578,7 @@
    ],
    "yaw": 0,
    "top": 47,
-   "bottom": 0,
+   "bottom": 37.0,
    "id": "kirkyard-strip",
    "stone": "turf"
   },
@@ -6557,7 +6594,7 @@
    ],
    "yaw": 0,
    "top": 47,
-   "bottom": 0,
+   "bottom": 37.0,
    "id": "kirkyard-strip",
    "stone": "turf"
   },
@@ -6573,7 +6610,7 @@
    ],
    "yaw": 0,
    "top": 42,
-   "bottom": 0,
+   "bottom": 37.0,
    "id": "stair-well-floor",
    "stone": "rock"
   },
@@ -6589,7 +6626,7 @@
    ],
    "yaw": 0,
    "top": 46.7,
-   "bottom": 0,
+   "bottom": 37.0,
    "id": "stair-spine",
    "stone": "rubble"
   },
@@ -6605,7 +6642,7 @@
    ],
    "yaw": 0,
    "top": 42,
-   "bottom": 0,
+   "bottom": 37.0,
    "id": "undercroft-floor",
    "stone": "flags"
   },
@@ -6621,7 +6658,7 @@
    ],
    "yaw": 0,
    "top": 42,
-   "bottom": 0,
+   "bottom": 37.0,
    "id": "lair-floor",
    "stone": "rock"
   },
@@ -6717,7 +6754,7 @@
    ],
    "yaw": 0,
    "top": 44.2769,
-   "bottom": 0.0,
+   "bottom": 37.0,
    "id": "chapel-stair-a",
    "stone": "dressed"
   },
@@ -6733,7 +6770,7 @@
    ],
    "yaw": 0,
    "top": 44.5038,
-   "bottom": 0.0,
+   "bottom": 37.0,
    "id": "chapel-stair-a",
    "stone": "dressed"
   },
@@ -6749,7 +6786,7 @@
    ],
    "yaw": 0,
    "top": 44.7308,
-   "bottom": 0.0,
+   "bottom": 37.0,
    "id": "chapel-stair-a",
    "stone": "dressed"
   },
@@ -6765,7 +6802,7 @@
    ],
    "yaw": 0,
    "top": 44.9577,
-   "bottom": 0.0,
+   "bottom": 37.0,
    "id": "chapel-stair-a",
    "stone": "dressed"
   },
@@ -6781,7 +6818,7 @@
    ],
    "yaw": 0,
    "top": 45.1846,
-   "bottom": 0.0,
+   "bottom": 37.0,
    "id": "chapel-stair-a",
    "stone": "dressed"
   },
@@ -6797,7 +6834,7 @@
    ],
    "yaw": 0,
    "top": 45.4115,
-   "bottom": 0.0,
+   "bottom": 37.0,
    "id": "chapel-stair-a",
    "stone": "dressed"
   },
@@ -6813,7 +6850,7 @@
    ],
    "yaw": 0,
    "top": 45.6385,
-   "bottom": 0.0,
+   "bottom": 37.0,
    "id": "chapel-stair-a",
    "stone": "dressed"
   },
@@ -6829,7 +6866,7 @@
    ],
    "yaw": 0,
    "top": 45.8654,
-   "bottom": 0.0,
+   "bottom": 37.0,
    "id": "chapel-stair-a",
    "stone": "dressed"
   },
@@ -6845,7 +6882,7 @@
    ],
    "yaw": 0,
    "top": 46.0923,
-   "bottom": 0.0,
+   "bottom": 37.0,
    "id": "chapel-stair-a",
    "stone": "dressed"
   },
@@ -6861,7 +6898,7 @@
    ],
    "yaw": 0,
    "top": 46.3192,
-   "bottom": 0.0,
+   "bottom": 37.0,
    "id": "chapel-stair-a",
    "stone": "dressed"
   },
@@ -6877,7 +6914,7 @@
    ],
    "yaw": 0,
    "top": 46.5462,
-   "bottom": 0.0,
+   "bottom": 37.0,
    "id": "chapel-stair-a",
    "stone": "dressed"
   },
@@ -6893,7 +6930,7 @@
    ],
    "yaw": 0,
    "top": 46.7731,
-   "bottom": 0.0,
+   "bottom": 37.0,
    "id": "chapel-stair-a",
    "stone": "dressed"
   },
@@ -6909,7 +6946,7 @@
    ],
    "yaw": 0,
    "top": 47.0,
-   "bottom": 0.0,
+   "bottom": 37.0,
    "id": "chapel-stair-a",
    "stone": "dressed"
   },
@@ -6925,7 +6962,7 @@
    ],
    "yaw": 0,
    "top": 44.05,
-   "bottom": 0,
+   "bottom": 37.0,
    "id": "chapel-stair-landing",
    "stone": "dressed"
   },
@@ -6941,7 +6978,7 @@
    ],
    "yaw": 0,
    "top": 42.2278,
-   "bottom": 0.0,
+   "bottom": 37.0,
    "id": "chapel-stair-b",
    "stone": "dressed"
   },
@@ -6957,7 +6994,7 @@
    ],
    "yaw": 0,
    "top": 42.4556,
-   "bottom": 0.0,
+   "bottom": 37.0,
    "id": "chapel-stair-b",
    "stone": "dressed"
   },
@@ -6973,7 +7010,7 @@
    ],
    "yaw": 0,
    "top": 42.6833,
-   "bottom": 0.0,
+   "bottom": 37.0,
    "id": "chapel-stair-b",
    "stone": "dressed"
   },
@@ -6989,7 +7026,7 @@
    ],
    "yaw": 0,
    "top": 42.9111,
-   "bottom": 0.0,
+   "bottom": 37.0,
    "id": "chapel-stair-b",
    "stone": "dressed"
   },
@@ -7005,7 +7042,7 @@
    ],
    "yaw": 0,
    "top": 43.1389,
-   "bottom": 0.0,
+   "bottom": 37.0,
    "id": "chapel-stair-b",
    "stone": "dressed"
   },
@@ -7021,7 +7058,7 @@
    ],
    "yaw": 0,
    "top": 43.3667,
-   "bottom": 0.0,
+   "bottom": 37.0,
    "id": "chapel-stair-b",
    "stone": "dressed"
   },
@@ -7037,7 +7074,7 @@
    ],
    "yaw": 0,
    "top": 43.5944,
-   "bottom": 0.0,
+   "bottom": 37.0,
    "id": "chapel-stair-b",
    "stone": "dressed"
   },
@@ -7053,7 +7090,7 @@
    ],
    "yaw": 0,
    "top": 43.8222,
-   "bottom": 0.0,
+   "bottom": 37.0,
    "id": "chapel-stair-b",
    "stone": "dressed"
   },
@@ -7069,7 +7106,7 @@
    ],
    "yaw": 0,
    "top": 44.05,
-   "bottom": 0.0,
+   "bottom": 37.0,
    "id": "chapel-stair-b",
    "stone": "dressed"
   },
@@ -7581,7 +7618,7 @@
    ],
    "yaw": 0,
    "top": 46.7,
-   "bottom": 0,
+   "bottom": 37.0,
    "id": "undercroft-west",
    "stone": "rubble"
   },
@@ -7597,7 +7634,7 @@
    ],
    "yaw": 0,
    "top": 42,
-   "bottom": 0,
+   "bottom": 37.0,
    "id": "drain-stub",
    "stone": "rock"
   },
@@ -7629,7 +7666,7 @@
    ],
    "yaw": 0,
    "top": 39.93,
-   "bottom": 0.0,
+   "bottom": 37.0,
    "id": "undercroft-steps-down",
    "stone": "rock"
   },
@@ -7645,7 +7682,7 @@
    ],
    "yaw": 0,
    "top": 40.16,
-   "bottom": 0.0,
+   "bottom": 37.0,
    "id": "undercroft-steps-down",
    "stone": "rock"
   },
@@ -7661,7 +7698,7 @@
    ],
    "yaw": 0,
    "top": 40.39,
-   "bottom": 0.0,
+   "bottom": 37.0,
    "id": "undercroft-steps-down",
    "stone": "rock"
   },
@@ -7677,7 +7714,7 @@
    ],
    "yaw": 0,
    "top": 40.62,
-   "bottom": 0.0,
+   "bottom": 37.0,
    "id": "undercroft-steps-down",
    "stone": "rock"
   },
@@ -7693,7 +7730,7 @@
    ],
    "yaw": 0,
    "top": 40.85,
-   "bottom": 0.0,
+   "bottom": 37.0,
    "id": "undercroft-steps-down",
    "stone": "rock"
   },
@@ -7709,7 +7746,7 @@
    ],
    "yaw": 0,
    "top": 41.08,
-   "bottom": 0.0,
+   "bottom": 37.0,
    "id": "undercroft-steps-down",
    "stone": "rock"
   },
@@ -7725,7 +7762,7 @@
    ],
    "yaw": 0,
    "top": 41.31,
-   "bottom": 0.0,
+   "bottom": 37.0,
    "id": "undercroft-steps-down",
    "stone": "rock"
   },
@@ -7741,7 +7778,7 @@
    ],
    "yaw": 0,
    "top": 41.54,
-   "bottom": 0.0,
+   "bottom": 37.0,
    "id": "undercroft-steps-down",
    "stone": "rock"
   },
@@ -7757,7 +7794,7 @@
    ],
    "yaw": 0,
    "top": 41.77,
-   "bottom": 0.0,
+   "bottom": 37.0,
    "id": "undercroft-steps-down",
    "stone": "rock"
   },
@@ -7773,7 +7810,7 @@
    ],
    "yaw": 0,
    "top": 42.0,
-   "bottom": 0.0,
+   "bottom": 37.0,
    "id": "undercroft-steps-down",
    "stone": "rock"
   },
@@ -7821,7 +7858,7 @@
    ],
    "yaw": 0,
    "top": 47,
-   "bottom": 0,
+   "bottom": 37.0,
    "id": "lair-sill",
    "stone": "dressed"
   },
@@ -7837,7 +7874,7 @@
    ],
    "yaw": 0,
    "top": 42.3846,
-   "bottom": 0.0,
+   "bottom": 37.0,
    "id": "lair-ladder",
    "stone": "rock"
   },
@@ -7853,7 +7890,7 @@
    ],
    "yaw": 0,
    "top": 42.7692,
-   "bottom": 0.0,
+   "bottom": 37.0,
    "id": "lair-ladder",
    "stone": "rock"
   },
@@ -7869,7 +7906,7 @@
    ],
    "yaw": 0,
    "top": 43.1538,
-   "bottom": 0.0,
+   "bottom": 37.0,
    "id": "lair-ladder",
    "stone": "rock"
   },
@@ -7885,7 +7922,7 @@
    ],
    "yaw": 0,
    "top": 43.5385,
-   "bottom": 0.0,
+   "bottom": 37.0,
    "id": "lair-ladder",
    "stone": "rock"
   },
@@ -7901,7 +7938,7 @@
    ],
    "yaw": 0,
    "top": 43.9231,
-   "bottom": 0.0,
+   "bottom": 37.0,
    "id": "lair-ladder",
    "stone": "rock"
   },
@@ -7917,7 +7954,7 @@
    ],
    "yaw": 0,
    "top": 44.3077,
-   "bottom": 0.0,
+   "bottom": 37.0,
    "id": "lair-ladder",
    "stone": "rock"
   },
@@ -7933,7 +7970,7 @@
    ],
    "yaw": 0,
    "top": 44.6923,
-   "bottom": 0.0,
+   "bottom": 37.0,
    "id": "lair-ladder",
    "stone": "rock"
   },
@@ -7949,7 +7986,7 @@
    ],
    "yaw": 0,
    "top": 45.0769,
-   "bottom": 0.0,
+   "bottom": 37.0,
    "id": "lair-ladder",
    "stone": "rock"
   },
@@ -7965,7 +8002,7 @@
    ],
    "yaw": 0,
    "top": 45.4615,
-   "bottom": 0.0,
+   "bottom": 37.0,
    "id": "lair-ladder",
    "stone": "rock"
   },
@@ -7981,7 +8018,7 @@
    ],
    "yaw": 0,
    "top": 45.8462,
-   "bottom": 0.0,
+   "bottom": 37.0,
    "id": "lair-ladder",
    "stone": "rock"
   },
@@ -7997,7 +8034,7 @@
    ],
    "yaw": 0,
    "top": 46.2308,
-   "bottom": 0.0,
+   "bottom": 37.0,
    "id": "lair-ladder",
    "stone": "rock"
   },
@@ -8013,7 +8050,7 @@
    ],
    "yaw": 0,
    "top": 46.6154,
-   "bottom": 0.0,
+   "bottom": 37.0,
    "id": "lair-ladder",
    "stone": "rock"
   },
@@ -8029,7 +8066,7 @@
    ],
    "yaw": 0,
    "top": 47.0,
-   "bottom": 0.0,
+   "bottom": 37.0,
    "id": "lair-ladder",
    "stone": "rock"
   },
@@ -11535,6 +11572,131 @@
    "y": 48.2,
    "facing": 0.0,
    "low": true
+  },
+  {
+   "kind": "lectern",
+   "id": "tide-book",
+   "at": [
+    171.0,
+    -2.7
+   ],
+   "y": [
+    47.05
+   ],
+   "facing": -1.5707963267948966
+  },
+  {
+   "kind": "tomb",
+   "id": "old-tomb",
+   "at": [
+    188.6,
+    -11.0
+   ],
+   "y": [
+    42
+   ],
+   "facing": 1.5707963267948966,
+   "width": 2.1,
+   "lit": 1.0
+  },
+  {
+   "kind": "candle",
+   "of": "end",
+   "at": [
+    182.37,
+    -9.4
+   ],
+   "y": [
+    44.05
+   ]
+  },
+  {
+   "kind": "candle",
+   "of": "end",
+   "at": [
+    182.64,
+    -9.35
+   ],
+   "y": [
+    43.8222
+   ]
+  },
+  {
+   "kind": "candle",
+   "of": "end",
+   "at": [
+    182.91,
+    -9.4
+   ],
+   "y": [
+    43.5944
+   ]
+  },
+  {
+   "kind": "candle",
+   "of": "end",
+   "at": [
+    183.09,
+    -9.35
+   ],
+   "y": [
+    43.3667
+   ]
+  },
+  {
+   "kind": "candle",
+   "of": "end",
+   "at": [
+    183.36,
+    -9.4
+   ],
+   "y": [
+    43.1389
+   ]
+  },
+  {
+   "kind": "candle",
+   "of": "end",
+   "at": [
+    183.63,
+    -9.35
+   ],
+   "y": [
+    42.9111
+   ]
+  },
+  {
+   "kind": "candle",
+   "of": "end",
+   "at": [
+    183.81,
+    -9.4
+   ],
+   "y": [
+    42.6833
+   ]
+  },
+  {
+   "kind": "candle",
+   "of": "end",
+   "at": [
+    184.08,
+    -9.35
+   ],
+   "y": [
+    42.4556
+   ]
+  },
+  {
+   "kind": "candle",
+   "of": "end",
+   "at": [
+    184.35,
+    -9.4
+   ],
+   "y": [
+    42.2278
+   ]
   },
   {
    "kind": "lancet",

@@ -2,7 +2,7 @@
  "version": 1,
  "generator": "unity/Tools~/assets/convert.mjs",
  "note": "Every asset the web game loads that no other slice converts; see unity/Tools~/assets/INVENTORY.md. Keys are the JS own names. Hashes are SHA-256 (text: over LF line endings).",
- "count": 443,
+ "count": 593,
  "assets": [
   {
    "key": "battles/agincourt",
@@ -4191,6 +4191,122 @@
    }
   },
   {
+   "key": "samples/beam-1",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/beam-1.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/beam-1.mp3",
+   "sourceSha256": "6f550338d9f8fd664166f164bbc243f2726f6be1fb377961421520a5c8e30ac9",
+   "targetSha256": "6f550338d9f8fd664166f164bbc243f2726f6be1fb377961421520a5c8e30ac9",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 13680,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 56,
+    "seconds": 1.344,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/beam-2",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/beam-2.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/beam-2.mp3",
+   "sourceSha256": "d44c4d5ccfaa9ad4887d1c8039970c8bfa09836c0eacd5bcc7fd80842b25a0f3",
+   "targetSha256": "d44c4d5ccfaa9ad4887d1c8039970c8bfa09836c0eacd5bcc7fd80842b25a0f3",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 27840,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 115,
+    "seconds": 2.76,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/beam-3",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/beam-3.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/beam-3.mp3",
+   "sourceSha256": "e0447344df187215c1c4cf22462af38f39be064e607cd7688152b7f0a74e2788",
+   "targetSha256": "e0447344df187215c1c4cf22462af38f39be064e607cd7688152b7f0a74e2788",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 21120,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 87,
+    "seconds": 2.088,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/beam-4",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/beam-4.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/beam-4.mp3",
+   "sourceSha256": "bfb6fcb2da976a5af6d969d9cc1945dc8a395cb34397b6f3b47c2fcc538c3820",
+   "targetSha256": "bfb6fcb2da976a5af6d969d9cc1945dc8a395cb34397b6f3b47c2fcc538c3820",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 15360,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 63,
+    "seconds": 1.512,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
    "key": "samples/bigdeflect-1",
    "group": "samples",
    "kind": "audio",
@@ -5119,6 +5235,296 @@
    }
   },
   {
+   "key": "samples/breath-fear-female-1",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/breath-fear-female-1.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/breath-fear-female-1.mp3",
+   "sourceSha256": "621ec280170203dce5f96476d68e8f7a7c2dcf3e1979659554f5b2171f8fba3f",
+   "targetSha256": "621ec280170203dce5f96476d68e8f7a7c2dcf3e1979659554f5b2171f8fba3f",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 20640,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 85,
+    "seconds": 2.04,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/breath-fear-female-2",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/breath-fear-female-2.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/breath-fear-female-2.mp3",
+   "sourceSha256": "137632ba34b389c22e7651016934b526df0ddc063d3d02ef236231cbb70e7218",
+   "targetSha256": "137632ba34b389c22e7651016934b526df0ddc063d3d02ef236231cbb70e7218",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 22560,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 93,
+    "seconds": 2.232,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/breath-fear-female-3",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/breath-fear-female-3.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/breath-fear-female-3.mp3",
+   "sourceSha256": "776ba549835d582b5cdfca6499850ff72c2944d54d56d1ddc5a57766a29756f7",
+   "targetSha256": "776ba549835d582b5cdfca6499850ff72c2944d54d56d1ddc5a57766a29756f7",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 18720,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 77,
+    "seconds": 1.848,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/breath-fear-female-4",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/breath-fear-female-4.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/breath-fear-female-4.mp3",
+   "sourceSha256": "97966e2060f9b7ac077eece74fa3f35ea350da8d917940b4f5f980b944027d85",
+   "targetSha256": "97966e2060f9b7ac077eece74fa3f35ea350da8d917940b4f5f980b944027d85",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 20160,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 83,
+    "seconds": 1.992,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/breath-fear-female-5",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/breath-fear-female-5.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/breath-fear-female-5.mp3",
+   "sourceSha256": "7852cc26020e17ded777276f1cf94f5dce4bc805ec2f418943b79067fdf7b3e6",
+   "targetSha256": "7852cc26020e17ded777276f1cf94f5dce4bc805ec2f418943b79067fdf7b3e6",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 17520,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 72,
+    "seconds": 1.728,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/breath-fear-male-1",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/breath-fear-male-1.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/breath-fear-male-1.mp3",
+   "sourceSha256": "2455674049f598631637e1e73049b8ddf191c469b966781f39e9e3fa391300c1",
+   "targetSha256": "2455674049f598631637e1e73049b8ddf191c469b966781f39e9e3fa391300c1",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 13680,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 56,
+    "seconds": 1.344,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/breath-fear-male-2",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/breath-fear-male-2.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/breath-fear-male-2.mp3",
+   "sourceSha256": "03a3bb7482e58bd46c9d01a3b57de4cce2074f00ffb37f676a3192070edacc1b",
+   "targetSha256": "03a3bb7482e58bd46c9d01a3b57de4cce2074f00ffb37f676a3192070edacc1b",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 15840,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 65,
+    "seconds": 1.56,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/breath-fear-male-3",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/breath-fear-male-3.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/breath-fear-male-3.mp3",
+   "sourceSha256": "87396ae63f42f6ca7fa4de33aa7f0e9c2afff988b7ac6aef2a5f64ac42b906f8",
+   "targetSha256": "87396ae63f42f6ca7fa4de33aa7f0e9c2afff988b7ac6aef2a5f64ac42b906f8",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 12480,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 51,
+    "seconds": 1.224,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/breath-fear-male-4",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/breath-fear-male-4.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/breath-fear-male-4.mp3",
+   "sourceSha256": "f991993c551b7907412b4c47a4adbe901803b32d03fd98e081cebbe82da9cee0",
+   "targetSha256": "f991993c551b7907412b4c47a4adbe901803b32d03fd98e081cebbe82da9cee0",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 14160,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 58,
+    "seconds": 1.392,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/breath-fear-male-5",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/breath-fear-male-5.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/breath-fear-male-5.mp3",
+   "sourceSha256": "c157653f62178b8199d0aaf70066236e731a377a3bb8d7881d68afc79fbaee8c",
+   "targetSha256": "c157653f62178b8199d0aaf70066236e731a377a3bb8d7881d68afc79fbaee8c",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 18480,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 76,
+    "seconds": 1.824,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
    "key": "samples/breath-female-in-1",
    "group": "samples",
    "kind": "audio",
@@ -5288,6 +5694,238 @@
     "compressionFormat": "Vorbis",
     "quality": 0.9,
     "preload": true,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/breath-hold-female-1",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/breath-hold-female-1.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/breath-hold-female-1.mp3",
+   "sourceSha256": "58426ba03481f26ad3e2efda5e90b5b174fd4783a476893795f9fed5ff90d3a9",
+   "targetSha256": "58426ba03481f26ad3e2efda5e90b5b174fd4783a476893795f9fed5ff90d3a9",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 10320,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 42,
+    "seconds": 1.008,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/breath-hold-female-2",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/breath-hold-female-2.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/breath-hold-female-2.mp3",
+   "sourceSha256": "b705c24cfa2869dbe857daf9e48325043c601f43db7f14b598756eb3c9feb1aa",
+   "targetSha256": "b705c24cfa2869dbe857daf9e48325043c601f43db7f14b598756eb3c9feb1aa",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 12000,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 49,
+    "seconds": 1.176,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/breath-hold-female-3",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/breath-hold-female-3.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/breath-hold-female-3.mp3",
+   "sourceSha256": "331a3f8f247016634136640a980261553184fb12489d45f99f9c71f16b72fc78",
+   "targetSha256": "331a3f8f247016634136640a980261553184fb12489d45f99f9c71f16b72fc78",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 13200,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 54,
+    "seconds": 1.296,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/breath-hold-female-4",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/breath-hold-female-4.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/breath-hold-female-4.mp3",
+   "sourceSha256": "92db00f50eb588660865247de12a97195209e4f38a7ac410cbdbb07200a663a7",
+   "targetSha256": "92db00f50eb588660865247de12a97195209e4f38a7ac410cbdbb07200a663a7",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 13920,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 57,
+    "seconds": 1.368,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/breath-hold-male-1",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/breath-hold-male-1.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/breath-hold-male-1.mp3",
+   "sourceSha256": "1205faa5e9c068b14c4684e1858c2e3eae5637e5f74393206121725d1cc0c287",
+   "targetSha256": "1205faa5e9c068b14c4684e1858c2e3eae5637e5f74393206121725d1cc0c287",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 6720,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 27,
+    "seconds": 0.648,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/breath-hold-male-2",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/breath-hold-male-2.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/breath-hold-male-2.mp3",
+   "sourceSha256": "63f300a01354ac2cbfd938133f1e7c7f335dde7bb72cfda2fda15c5b665d8d87",
+   "targetSha256": "63f300a01354ac2cbfd938133f1e7c7f335dde7bb72cfda2fda15c5b665d8d87",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 14640,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 60,
+    "seconds": 1.44,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/breath-hold-male-3",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/breath-hold-male-3.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/breath-hold-male-3.mp3",
+   "sourceSha256": "e891a473aaa981635688b5139b4e7385c9a6d51e7604333ddbedef114206db14",
+   "targetSha256": "e891a473aaa981635688b5139b4e7385c9a6d51e7604333ddbedef114206db14",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 18480,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 76,
+    "seconds": 1.824,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/breath-hold-male-4",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/breath-hold-male-4.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/breath-hold-male-4.mp3",
+   "sourceSha256": "356cf240afb46d6f13b0cd55b5962d299c2c852d926bc70534f09777f21c085f",
+   "targetSha256": "356cf240afb46d6f13b0cd55b5962d299c2c852d926bc70534f09777f21c085f",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 5760,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 23,
+    "seconds": 0.552,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
     "forceToMono": false,
     "loadInBackground": false
    }
@@ -5467,6 +6105,151 @@
    }
   },
   {
+   "key": "samples/breath-mask-1",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/breath-mask-1.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/breath-mask-1.mp3",
+   "sourceSha256": "5b4c8f44d6abaa75a24b3f51698c7a6f27974fb7c59643d709601a3532c69da8",
+   "targetSha256": "5b4c8f44d6abaa75a24b3f51698c7a6f27974fb7c59643d709601a3532c69da8",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 22800,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 94,
+    "seconds": 2.256,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/breath-mask-2",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/breath-mask-2.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/breath-mask-2.mp3",
+   "sourceSha256": "5525f6e092670bddfea534ebab5569fd562dab0f247469dbc187a30ef1a6f1f4",
+   "targetSha256": "5525f6e092670bddfea534ebab5569fd562dab0f247469dbc187a30ef1a6f1f4",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 23520,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 97,
+    "seconds": 2.328,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/breath-mask-3",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/breath-mask-3.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/breath-mask-3.mp3",
+   "sourceSha256": "a8cc20bb1533eba6aaf99ef63cdd53d52024ba14664d5dae480e35ad6284337d",
+   "targetSha256": "a8cc20bb1533eba6aaf99ef63cdd53d52024ba14664d5dae480e35ad6284337d",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 22560,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 93,
+    "seconds": 2.232,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/breath-mask-4",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/breath-mask-4.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/breath-mask-4.mp3",
+   "sourceSha256": "c9225c7f7a92904b5d4bdcd56a97a2e8406ae20bb38896349457c12a9325043f",
+   "targetSha256": "c9225c7f7a92904b5d4bdcd56a97a2e8406ae20bb38896349457c12a9325043f",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 22320,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 92,
+    "seconds": 2.208,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/breath-mask-5",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/breath-mask-5.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/breath-mask-5.mp3",
+   "sourceSha256": "4990caaf09ea4e14744cfc855408cd4d1b96dae82e29fa5c7dc4f1440ce79ffa",
+   "targetSha256": "4990caaf09ea4e14744cfc855408cd4d1b96dae82e29fa5c7dc4f1440ce79ffa",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 22560,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 93,
+    "seconds": 2.232,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
    "key": "samples/chain-1",
    "group": "samples",
    "kind": "audio",
@@ -5578,6 +6361,35 @@
     "compressionFormat": "Vorbis",
     "quality": 0.9,
     "preload": true,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/churchbell-1",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/churchbell-1.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/churchbell-1.mp3",
+   "sourceSha256": "82cc7bc931a82317998ce697480f547fbb3bf6a1b96c3c5dee5f461baaad2db8",
+   "targetSha256": "82cc7bc931a82317998ce697480f547fbb3bf6a1b96c3c5dee5f461baaad2db8",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 59616,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 206,
+    "seconds": 4.944,
+    "bitrateKbps": 96
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
     "forceToMono": false,
     "loadInBackground": false
    }
@@ -5844,6 +6656,238 @@
    }
   },
   {
+   "key": "samples/cough-1",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/cough-1.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/cough-1.mp3",
+   "sourceSha256": "0478843ce34eeae895c49b5d72bad5c21f1189d0572267633cdc3194cb414159",
+   "targetSha256": "0478843ce34eeae895c49b5d72bad5c21f1189d0572267633cdc3194cb414159",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 7920,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 32,
+    "seconds": 0.768,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/cough-2",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/cough-2.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/cough-2.mp3",
+   "sourceSha256": "ee466b66d5d37591f0d1558e1e6e8bfd287b49b39e4c3bf5e535712a03a1f8c8",
+   "targetSha256": "ee466b66d5d37591f0d1558e1e6e8bfd287b49b39e4c3bf5e535712a03a1f8c8",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 5760,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 23,
+    "seconds": 0.552,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/cough-3",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/cough-3.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/cough-3.mp3",
+   "sourceSha256": "fea780733d9dabfcc29dc3c9ab9d110c7321822448c5a0c6bd141c9a2b4d6aaa",
+   "targetSha256": "fea780733d9dabfcc29dc3c9ab9d110c7321822448c5a0c6bd141c9a2b4d6aaa",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 11040,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 45,
+    "seconds": 1.08,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/cough-4",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/cough-4.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/cough-4.mp3",
+   "sourceSha256": "38804c14c2b3eeec26fc9d8ae383f6e9f4c9a55f0412f54567343a92c4be70c1",
+   "targetSha256": "38804c14c2b3eeec26fc9d8ae383f6e9f4c9a55f0412f54567343a92c4be70c1",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 12000,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 49,
+    "seconds": 1.176,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/cough-5",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/cough-5.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/cough-5.mp3",
+   "sourceSha256": "8e72d5e4ba43ba3837d146eb7396a8c360b4c31aab7d7b2e400501ffa63ef261",
+   "targetSha256": "8e72d5e4ba43ba3837d146eb7396a8c360b4c31aab7d7b2e400501ffa63ef261",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 5520,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 22,
+    "seconds": 0.528,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/cough-6",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/cough-6.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/cough-6.mp3",
+   "sourceSha256": "c34aa173c96e18ddaed67da5eb1b497a1629ad03a1c8116ac1f57f40bb8a0510",
+   "targetSha256": "c34aa173c96e18ddaed67da5eb1b497a1629ad03a1c8116ac1f57f40bb8a0510",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 8880,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 36,
+    "seconds": 0.864,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/cough-7",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/cough-7.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/cough-7.mp3",
+   "sourceSha256": "d8a7adea9022801058efd3b73b85c62677d98ae193b61e4f6c83fcf458a17e8b",
+   "targetSha256": "d8a7adea9022801058efd3b73b85c62677d98ae193b61e4f6c83fcf458a17e8b",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 8880,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 36,
+    "seconds": 0.864,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/cough-8",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/cough-8.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/cough-8.mp3",
+   "sourceSha256": "b727964a8de768058ddeb9a1ea84c28bf49c681d0dd810036dfdbc2d4ed93860",
+   "targetSha256": "b727964a8de768058ddeb9a1ea84c28bf49c681d0dd810036dfdbc2d4ed93860",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 11520,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 47,
+    "seconds": 1.128,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
    "key": "samples/crossbow-1",
    "group": "samples",
    "kind": "audio",
@@ -5931,6 +6975,93 @@
    }
   },
   {
+   "key": "samples/crow-1",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/crow-1.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/crow-1.mp3",
+   "sourceSha256": "1077d2373b0e612518e9b10e12f9a75cf0daade91fe7dd26484307f454a31006",
+   "targetSha256": "1077d2373b0e612518e9b10e12f9a75cf0daade91fe7dd26484307f454a31006",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 11760,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 48,
+    "seconds": 1.152,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/crow-2",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/crow-2.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/crow-2.mp3",
+   "sourceSha256": "721632a1f7c0e2842f17bac05f15992b32d6bee3205161f1d20b660119411d63",
+   "targetSha256": "721632a1f7c0e2842f17bac05f15992b32d6bee3205161f1d20b660119411d63",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 31920,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 132,
+    "seconds": 3.168,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/crow-3",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/crow-3.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/crow-3.mp3",
+   "sourceSha256": "2b323f4619e58c9fd6dc57d9a78b370d1164bd11246c65f43e77002014024c30",
+   "targetSha256": "2b323f4619e58c9fd6dc57d9a78b370d1164bd11246c65f43e77002014024c30",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 33360,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 138,
+    "seconds": 3.312,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
    "key": "samples/deflect-1",
    "group": "samples",
    "kind": "audio",
@@ -5955,6 +7086,209 @@
     "compressionFormat": "Vorbis",
     "quality": 0.9,
     "preload": true,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/dog-1",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/dog-1.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/dog-1.mp3",
+   "sourceSha256": "f785599a703160b5490ed9de24a395ca6cfc76ba78077671dc3cd39833920de2",
+   "targetSha256": "f785599a703160b5490ed9de24a395ca6cfc76ba78077671dc3cd39833920de2",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 21840,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 90,
+    "seconds": 2.16,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/dog-2",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/dog-2.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/dog-2.mp3",
+   "sourceSha256": "afbd56e453a9478cc5a8e129065bb2ab166c12a0e6e95706378c34bb1d40a830",
+   "targetSha256": "afbd56e453a9478cc5a8e129065bb2ab166c12a0e6e95706378c34bb1d40a830",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 17760,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 73,
+    "seconds": 1.752,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/dog-3",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/dog-3.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/dog-3.mp3",
+   "sourceSha256": "d3aefbd4dd7c9b1abb9a4d3c62307bd0391975e0208a84e0073cdec03a31651c",
+   "targetSha256": "d3aefbd4dd7c9b1abb9a4d3c62307bd0391975e0208a84e0073cdec03a31651c",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 24960,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 103,
+    "seconds": 2.472,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/door-break-1",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/door-break-1.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/door-break-1.mp3",
+   "sourceSha256": "aa32b7ff3fe0fb37ad352f9959bd794c93667c852fb0a336d074e0759f9a3587",
+   "targetSha256": "aa32b7ff3fe0fb37ad352f9959bd794c93667c852fb0a336d074e0759f9a3587",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 9600,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 39,
+    "seconds": 0.936,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/door-break-2",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/door-break-2.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/door-break-2.mp3",
+   "sourceSha256": "a06fd7e702ee3059e6cb2bfcdfb43378f93b3eec4527b7501bf146f2ac1fa700",
+   "targetSha256": "a06fd7e702ee3059e6cb2bfcdfb43378f93b3eec4527b7501bf146f2ac1fa700",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 18240,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 75,
+    "seconds": 1.8,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/door-break-3",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/door-break-3.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/door-break-3.mp3",
+   "sourceSha256": "a48cf9b201ef699fa921dcae3179e3912c034eee35edfa66e54345f9f5c5e3e9",
+   "targetSha256": "a48cf9b201ef699fa921dcae3179e3912c034eee35edfa66e54345f9f5c5e3e9",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 9840,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 40,
+    "seconds": 0.96,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/door-break-4",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/door-break-4.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/door-break-4.mp3",
+   "sourceSha256": "dfb32ab65a0653c30713dfd1014f424b8ea01a545c5bc8000c36c6b0d1204f86",
+   "targetSha256": "dfb32ab65a0653c30713dfd1014f424b8ea01a545c5bc8000c36c6b0d1204f86",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 10320,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 42,
+    "seconds": 1.008,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
     "forceToMono": false,
     "loadInBackground": false
    }
@@ -6018,6 +7352,122 @@
    }
   },
   {
+   "key": "samples/door-paper-1",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/door-paper-1.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/door-paper-1.mp3",
+   "sourceSha256": "711add169e0854875623f36fd59eb9ab910748b87eb9fda2b3599ad684f053ef",
+   "targetSha256": "711add169e0854875623f36fd59eb9ab910748b87eb9fda2b3599ad684f053ef",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 13200,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 54,
+    "seconds": 1.296,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/door-paper-2",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/door-paper-2.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/door-paper-2.mp3",
+   "sourceSha256": "ee2070209e3f8b170a692df5838e01447ea62462cac77f3019f983d11997a781",
+   "targetSha256": "ee2070209e3f8b170a692df5838e01447ea62462cac77f3019f983d11997a781",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 12480,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 51,
+    "seconds": 1.224,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/door-paper-3",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/door-paper-3.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/door-paper-3.mp3",
+   "sourceSha256": "6ca82abee77b0d993b29673d0e59c181f1561a24ad2840cc9ab2d01381dd6060",
+   "targetSha256": "6ca82abee77b0d993b29673d0e59c181f1561a24ad2840cc9ab2d01381dd6060",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 11760,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 48,
+    "seconds": 1.152,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/door-paper-4",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/door-paper-4.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/door-paper-4.mp3",
+   "sourceSha256": "75d095b6f68cdd1c3285c685cb69a3bdbef2e9709a1aa0ead7fca81bc0244f01",
+   "targetSha256": "75d095b6f68cdd1c3285c685cb69a3bdbef2e9709a1aa0ead7fca81bc0244f01",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 20640,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 85,
+    "seconds": 2.04,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
    "key": "samples/door-slam-1",
    "group": "samples",
    "kind": "audio",
@@ -6071,6 +7521,180 @@
     "compressionFormat": "Vorbis",
     "quality": 0.9,
     "preload": true,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/embers-1",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/embers-1.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/embers-1.mp3",
+   "sourceSha256": "dbe011c7c5c1b39586ec8d71803b76d5db3c188eaeec4c091fc2e65f45342df7",
+   "targetSha256": "dbe011c7c5c1b39586ec8d71803b76d5db3c188eaeec4c091fc2e65f45342df7",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 40560,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 168,
+    "seconds": 4.032,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/embers-2",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/embers-2.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/embers-2.mp3",
+   "sourceSha256": "32de889827a7ee650f7a5450885e498003bcd40c74c220d967e14f90d5959dfb",
+   "targetSha256": "32de889827a7ee650f7a5450885e498003bcd40c74c220d967e14f90d5959dfb",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 40560,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 168,
+    "seconds": 4.032,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/embers-3",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/embers-3.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/embers-3.mp3",
+   "sourceSha256": "43d6be69db63558acdce340fbdec053e100100daa0f96e92a207455e3f72d020",
+   "targetSha256": "43d6be69db63558acdce340fbdec053e100100daa0f96e92a207455e3f72d020",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 36480,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 151,
+    "seconds": 3.624,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/embers-4",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/embers-4.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/embers-4.mp3",
+   "sourceSha256": "5a8bae55267cc1c2e6318ee18cf502a8a8f47e6ce60a7ddd12695ebbc19d8d24",
+   "targetSha256": "5a8bae55267cc1c2e6318ee18cf502a8a8f47e6ce60a7ddd12695ebbc19d8d24",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 40560,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 168,
+    "seconds": 4.032,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/embers-5",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/embers-5.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/embers-5.mp3",
+   "sourceSha256": "060c8e0fb2997ad01de2b27d1a631618f240324a97829da68fc4bf66b8a5c687",
+   "targetSha256": "060c8e0fb2997ad01de2b27d1a631618f240324a97829da68fc4bf66b8a5c687",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 40560,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 168,
+    "seconds": 4.032,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/embers-6",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/embers-6.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/embers-6.mp3",
+   "sourceSha256": "111c0fa4c80866cc5d6b35f1ae4301a289c79421eb2d640006d6a0520c781141",
+   "targetSha256": "111c0fa4c80866cc5d6b35f1ae4301a289c79421eb2d640006d6a0520c781141",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 37680,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 156,
+    "seconds": 3.744,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
     "forceToMono": false,
     "loadInBackground": false
    }
@@ -6801,6 +8425,441 @@
    }
   },
   {
+   "key": "samples/floor-creak-1",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/floor-creak-1.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/floor-creak-1.mp3",
+   "sourceSha256": "394d817493f033092049a337d1103f859ce3d013c8de57e254ade3089ce25bb1",
+   "targetSha256": "394d817493f033092049a337d1103f859ce3d013c8de57e254ade3089ce25bb1",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 7440,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 30,
+    "seconds": 0.72,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/floor-creak-2",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/floor-creak-2.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/floor-creak-2.mp3",
+   "sourceSha256": "1bc4091a0bd44b241210434e30fd5919d43bdd168df6c3c668cda456c291f1b1",
+   "targetSha256": "1bc4091a0bd44b241210434e30fd5919d43bdd168df6c3c668cda456c291f1b1",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 4320,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 17,
+    "seconds": 0.408,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/floor-creak-3",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/floor-creak-3.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/floor-creak-3.mp3",
+   "sourceSha256": "4fe2f3e7f759833b4f787909d23a58c809a4768a008c2317d54914382a241a1f",
+   "targetSha256": "4fe2f3e7f759833b4f787909d23a58c809a4768a008c2317d54914382a241a1f",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 8640,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 35,
+    "seconds": 0.84,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/floor-creak-4",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/floor-creak-4.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/floor-creak-4.mp3",
+   "sourceSha256": "3f8e872bec2fd0d461ee77f7a9761c5bba7734f37d0a398a44854653c36d3225",
+   "targetSha256": "3f8e872bec2fd0d461ee77f7a9761c5bba7734f37d0a398a44854653c36d3225",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 6480,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 26,
+    "seconds": 0.624,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/floor-creak-5",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/floor-creak-5.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/floor-creak-5.mp3",
+   "sourceSha256": "e90d78d4cd548bc8583f03bed0a08f1215595f5763bda4ee7e06e77fbf44a57d",
+   "targetSha256": "e90d78d4cd548bc8583f03bed0a08f1215595f5763bda4ee7e06e77fbf44a57d",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 2880,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 11,
+    "seconds": 0.264,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/floor-creak-6",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/floor-creak-6.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/floor-creak-6.mp3",
+   "sourceSha256": "572c7f2fa19cd4186f3522d7207f2bd61ecddc682005e225f141b573d072df76",
+   "targetSha256": "572c7f2fa19cd4186f3522d7207f2bd61ecddc682005e225f141b573d072df76",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 3600,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 14,
+    "seconds": 0.336,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/floor-creak-7",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/floor-creak-7.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/floor-creak-7.mp3",
+   "sourceSha256": "3d8f4e14001331f5cb6881288136ebcad892cff474895c517d2880eba90105dd",
+   "targetSha256": "3d8f4e14001331f5cb6881288136ebcad892cff474895c517d2880eba90105dd",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 4080,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 16,
+    "seconds": 0.384,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/floor-creak-8",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/floor-creak-8.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/floor-creak-8.mp3",
+   "sourceSha256": "df8cde8902e0afe7b4795468aa3f66e57325010b9ef4b8c4ad91a0aa9e979fe0",
+   "targetSha256": "df8cde8902e0afe7b4795468aa3f66e57325010b9ef4b8c4ad91a0aa9e979fe0",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 5760,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 23,
+    "seconds": 0.552,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/floor-creak-9",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/floor-creak-9.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/floor-creak-9.mp3",
+   "sourceSha256": "93a3556258b6256a9bf92f0cb89fd7f3bb6c37a6440afa914638b96dddfdf917",
+   "targetSha256": "93a3556258b6256a9bf92f0cb89fd7f3bb6c37a6440afa914638b96dddfdf917",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 3360,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 13,
+    "seconds": 0.312,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/gasp-female-1",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/gasp-female-1.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/gasp-female-1.mp3",
+   "sourceSha256": "2b134db9f2ccce15845d0cbcc97c98166dbd219217722b3a088d3a05d0459ac9",
+   "targetSha256": "2b134db9f2ccce15845d0cbcc97c98166dbd219217722b3a088d3a05d0459ac9",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 5040,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 20,
+    "seconds": 0.48,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/gasp-female-2",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/gasp-female-2.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/gasp-female-2.mp3",
+   "sourceSha256": "247e3c7eecbed4185aa34de23fc0668858671c9df28c0f0d48e5e30b2de54be1",
+   "targetSha256": "247e3c7eecbed4185aa34de23fc0668858671c9df28c0f0d48e5e30b2de54be1",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 6720,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 27,
+    "seconds": 0.648,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/gasp-female-3",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/gasp-female-3.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/gasp-female-3.mp3",
+   "sourceSha256": "6b6223100a30b58c042afecd05edb83242f20ea04f65d85bd97b37e3bc656dae",
+   "targetSha256": "6b6223100a30b58c042afecd05edb83242f20ea04f65d85bd97b37e3bc656dae",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 6240,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 25,
+    "seconds": 0.6,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/gasp-male-1",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/gasp-male-1.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/gasp-male-1.mp3",
+   "sourceSha256": "0366bff9a6b8da1f4eac9e165cae6d62067fc2f3c6bb8ff35a4b353e4821b07a",
+   "targetSha256": "0366bff9a6b8da1f4eac9e165cae6d62067fc2f3c6bb8ff35a4b353e4821b07a",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 11040,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 45,
+    "seconds": 1.08,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/gasp-male-2",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/gasp-male-2.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/gasp-male-2.mp3",
+   "sourceSha256": "8768ea10db02ca6e915d38c43b71c7729e56437af9a386e10409fa1cd217976c",
+   "targetSha256": "8768ea10db02ca6e915d38c43b71c7729e56437af9a386e10409fa1cd217976c",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 12960,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 53,
+    "seconds": 1.272,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/gasp-male-3",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/gasp-male-3.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/gasp-male-3.mp3",
+   "sourceSha256": "f043b78bfbe7d07fad562f795a56c340dac610e00f01097ea11603f9a0287e6a",
+   "targetSha256": "f043b78bfbe7d07fad562f795a56c340dac610e00f01097ea11603f9a0287e6a",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 4080,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 16,
+    "seconds": 0.384,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
    "key": "samples/gore-1",
    "group": "samples",
    "kind": "audio",
@@ -6999,6 +9058,93 @@
     "compressionFormat": "Vorbis",
     "quality": 0.9,
     "preload": true,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/gull-1",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/gull-1.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/gull-1.mp3",
+   "sourceSha256": "8d856f02df07ca535bb6a3c4a7d0a250e4530906433fd83aec39a9c0f7678d51",
+   "targetSha256": "8d856f02df07ca535bb6a3c4a7d0a250e4530906433fd83aec39a9c0f7678d51",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 30720,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 127,
+    "seconds": 3.048,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/gull-2",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/gull-2.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/gull-2.mp3",
+   "sourceSha256": "6215c025cfcdfd0b93f4b0eaee4e6c3eac952823a7bc24a4094e8884ccf711b8",
+   "targetSha256": "6215c025cfcdfd0b93f4b0eaee4e6c3eac952823a7bc24a4094e8884ccf711b8",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 35280,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 146,
+    "seconds": 3.504,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/gull-3",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/gull-3.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/gull-3.mp3",
+   "sourceSha256": "8e7444209a40202d1731139df3c96c068733080c084f0a49c78b384531e36986",
+   "targetSha256": "8e7444209a40202d1731139df3c96c068733080c084f0a49c78b384531e36986",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 31440,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 130,
+    "seconds": 3.12,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
     "forceToMono": false,
     "loadInBackground": false
    }
@@ -7260,6 +9406,122 @@
     "compressionFormat": "Vorbis",
     "quality": 0.9,
     "preload": true,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/hammer-1",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/hammer-1.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/hammer-1.mp3",
+   "sourceSha256": "258224d6209d8b258417d3ded6ba1bfcebf4f47d8978b80e312647d89a5a961a",
+   "targetSha256": "258224d6209d8b258417d3ded6ba1bfcebf4f47d8978b80e312647d89a5a961a",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 7680,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 31,
+    "seconds": 0.744,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/hammer-2",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/hammer-2.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/hammer-2.mp3",
+   "sourceSha256": "86be72713ca8ae313550747a597ff82c664d08b50639a7c80d20f44ccd9ed1da",
+   "targetSha256": "86be72713ca8ae313550747a597ff82c664d08b50639a7c80d20f44ccd9ed1da",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 7200,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 29,
+    "seconds": 0.696,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/hammer-3",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/hammer-3.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/hammer-3.mp3",
+   "sourceSha256": "da77dafb7ecc9148503261142ba7ecf63c17b6697b487c03f449e3751673a9b6",
+   "targetSha256": "da77dafb7ecc9148503261142ba7ecf63c17b6697b487c03f449e3751673a9b6",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 8640,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 35,
+    "seconds": 0.84,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/hammer-4",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/hammer-4.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/hammer-4.mp3",
+   "sourceSha256": "2ab92b6b0c965e5c8c4afb5cc99a90524341a2ebebd7776ef379a79681bfdf15",
+   "targetSha256": "2ab92b6b0c965e5c8c4afb5cc99a90524341a2ebebd7776ef379a79681bfdf15",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 12000,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 49,
+    "seconds": 1.176,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
     "forceToMono": false,
     "loadInBackground": false
    }
@@ -7666,6 +9928,122 @@
     "compressionFormat": "Vorbis",
     "quality": 0.9,
     "preload": true,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/ice-1",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/ice-1.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/ice-1.mp3",
+   "sourceSha256": "2933e11993aa97fb1a74e948c0709c0322560dedfe71d5fa07495d9c1367b48b",
+   "targetSha256": "2933e11993aa97fb1a74e948c0709c0322560dedfe71d5fa07495d9c1367b48b",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 38640,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 160,
+    "seconds": 3.84,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/ice-2",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/ice-2.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/ice-2.mp3",
+   "sourceSha256": "13d523ce8b84c4d56d602a1bdba325b2860fdd2db8364a61b2d76d0182252b4b",
+   "targetSha256": "13d523ce8b84c4d56d602a1bdba325b2860fdd2db8364a61b2d76d0182252b4b",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 30720,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 127,
+    "seconds": 3.048,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/ice-3",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/ice-3.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/ice-3.mp3",
+   "sourceSha256": "05ff63297131a4e962c2b3a1546c4708d510a66542d174bc335fd7d6e5a19e23",
+   "targetSha256": "05ff63297131a4e962c2b3a1546c4708d510a66542d174bc335fd7d6e5a19e23",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 22080,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 91,
+    "seconds": 2.184,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/ice-4",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/ice-4.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/ice-4.mp3",
+   "sourceSha256": "9d07723f1f4acf1127e6215c8ba168b4993d3cf4b5bed3b021c93687ad9a08a5",
+   "targetSha256": "9d07723f1f4acf1127e6215c8ba168b4993d3cf4b5bed3b021c93687ad9a08a5",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 22560,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 93,
+    "seconds": 2.232,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
     "forceToMono": false,
     "loadInBackground": false
    }
@@ -8150,6 +10528,64 @@
    }
   },
   {
+   "key": "samples/loop-ruinhowl",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/loop-ruinhowl.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/loop-ruinhowl.mp3",
+   "sourceSha256": "86ecdf28114425aad167d98460cda83ff3d984fbb9db10788214d6e605d27d35",
+   "targetSha256": "86ecdf28114425aad167d98460cda83ff3d984fbb9db10788214d6e605d27d35",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 198720,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 689,
+    "seconds": 16.536,
+    "bitrateKbps": 96
+   },
+   "import": {
+    "loadType": "DecompressOnLoad",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/loop-ruinwind",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/loop-ruinwind.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/loop-ruinwind.mp3",
+   "sourceSha256": "a912b0603676aecca88838eae84cfa3bfab2f5eee72762e7cbab494c57940b61",
+   "targetSha256": "a912b0603676aecca88838eae84cfa3bfab2f5eee72762e7cbab494c57940b61",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 222624,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 772,
+    "seconds": 18.528,
+    "bitrateKbps": 96
+   },
+   "import": {
+    "loadType": "DecompressOnLoad",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
    "key": "samples/loop-sewer",
    "group": "samples",
    "kind": "audio",
@@ -8237,6 +10673,35 @@
    }
   },
   {
+   "key": "samples/loop-torch",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/loop-torch.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/loop-torch.mp3",
+   "sourceSha256": "d968744c9b7f4304c40d3442453769f765a6ea7bfbeb4cf53862a71f6f38d69f",
+   "targetSha256": "d968744c9b7f4304c40d3442453769f765a6ea7bfbeb4cf53862a71f6f38d69f",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 114624,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 397,
+    "seconds": 9.528,
+    "bitrateKbps": 96
+   },
+   "import": {
+    "loadType": "DecompressOnLoad",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
    "key": "samples/loop-wind",
    "group": "samples",
    "kind": "audio",
@@ -8261,6 +10726,35 @@
     "compressionFormat": "Vorbis",
     "quality": 0.9,
     "preload": true,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/loop-woodcreak",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/loop-woodcreak.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/loop-woodcreak.mp3",
+   "sourceSha256": "11333ae32d14c28f06a2e9c5422645781c6ab5f1897bc07617fd426382ba6d8b",
+   "targetSha256": "11333ae32d14c28f06a2e9c5422645781c6ab5f1897bc07617fd426382ba6d8b",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 222624,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 772,
+    "seconds": 18.528,
+    "bitrateKbps": 96
+   },
+   "import": {
+    "loadType": "DecompressOnLoad",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
     "forceToMono": false,
     "loadInBackground": false
    }
@@ -8614,6 +11108,122 @@
    }
   },
   {
+   "key": "samples/mat-1",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/mat-1.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/mat-1.mp3",
+   "sourceSha256": "1260c95f2447797490fd00f66d6d6188dbf1315dcd37341b88fc9d15470a48ca",
+   "targetSha256": "1260c95f2447797490fd00f66d6d6188dbf1315dcd37341b88fc9d15470a48ca",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 11760,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 48,
+    "seconds": 1.152,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/mat-2",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/mat-2.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/mat-2.mp3",
+   "sourceSha256": "5e08c51ae53faa3029feecc2ae6d35c95e7c867c9d375cbacd34901b1704103b",
+   "targetSha256": "5e08c51ae53faa3029feecc2ae6d35c95e7c867c9d375cbacd34901b1704103b",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 11520,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 47,
+    "seconds": 1.128,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/mat-3",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/mat-3.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/mat-3.mp3",
+   "sourceSha256": "c579374b8b52f42c0949fe0175819493979d264ac88527b8ea43c90662345406",
+   "targetSha256": "c579374b8b52f42c0949fe0175819493979d264ac88527b8ea43c90662345406",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 11520,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 47,
+    "seconds": 1.128,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/mat-4",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/mat-4.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/mat-4.mp3",
+   "sourceSha256": "011fb5ec63c4cf06bc52431810b95c3556f47f88313006ac24a19327f389d37b",
+   "targetSha256": "011fb5ec63c4cf06bc52431810b95c3556f47f88313006ac24a19327f389d37b",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 11280,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 46,
+    "seconds": 1.104,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
    "key": "samples/mortal-1",
    "group": "samples",
    "kind": "audio",
@@ -8667,6 +11277,35 @@
     "compressionFormat": "Vorbis",
     "quality": 0.9,
     "preload": true,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/pen-1",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/pen-1.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/pen-1.mp3",
+   "sourceSha256": "e7a687ec40cbcb0ca7cc97932e78e2355a924dcb27d881d3ebaeae302a1caa0a",
+   "targetSha256": "e7a687ec40cbcb0ca7cc97932e78e2355a924dcb27d881d3ebaeae302a1caa0a",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 77040,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 320,
+    "seconds": 7.68,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
     "forceToMono": false,
     "loadInBackground": false
    }
@@ -8841,6 +11480,35 @@
     "compressionFormat": "Vorbis",
     "quality": 0.9,
     "preload": true,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/psalm-1",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/psalm-1.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/psalm-1.mp3",
+   "sourceSha256": "4274d997d6deba89c4bc12c2ebba9d4dfafce5431eeccc39de7997b8da2037f0",
+   "targetSha256": "4274d997d6deba89c4bc12c2ebba9d4dfafce5431eeccc39de7997b8da2037f0",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 348864,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 1816,
+    "seconds": 43.584,
+    "bitrateKbps": 64
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
     "forceToMono": false,
     "loadInBackground": false
    }
@@ -9049,6 +11717,209 @@
    }
   },
   {
+   "key": "samples/raven-1",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/raven-1.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/raven-1.mp3",
+   "sourceSha256": "86521150666bd5fb619e5d7c0e721b401cb723f4a821a57fee2fa0a696216630",
+   "targetSha256": "86521150666bd5fb619e5d7c0e721b401cb723f4a821a57fee2fa0a696216630",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 14640,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 60,
+    "seconds": 1.44,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/raven-2",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/raven-2.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/raven-2.mp3",
+   "sourceSha256": "ed8aa8a17c6e2fa23436b77d9120a3ccfda623683d8a01f4ef8c0000e24e1b0b",
+   "targetSha256": "ed8aa8a17c6e2fa23436b77d9120a3ccfda623683d8a01f4ef8c0000e24e1b0b",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 14880,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 61,
+    "seconds": 1.464,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/raven-3",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/raven-3.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/raven-3.mp3",
+   "sourceSha256": "91cc1fe557ae25f00b09fbe9dee6b2bbf050d15c55212ffb5103383e76c288b5",
+   "targetSha256": "91cc1fe557ae25f00b09fbe9dee6b2bbf050d15c55212ffb5103383e76c288b5",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 10080,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 41,
+    "seconds": 0.984,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/raven-4",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/raven-4.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/raven-4.mp3",
+   "sourceSha256": "90b9183b9f4690255f130634743c66114d0b55558bf0064787f9fd7a91f82398",
+   "targetSha256": "90b9183b9f4690255f130634743c66114d0b55558bf0064787f9fd7a91f82398",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 15840,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 65,
+    "seconds": 1.56,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/raven-5",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/raven-5.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/raven-5.mp3",
+   "sourceSha256": "d6bf63e3dcc2bc568c34f74e22cd1bcc63e06cb67d3ab5f6ea71dace33f59599",
+   "targetSha256": "d6bf63e3dcc2bc568c34f74e22cd1bcc63e06cb67d3ab5f6ea71dace33f59599",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 31200,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 129,
+    "seconds": 3.096,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/raven-rise-1",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/raven-rise-1.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/raven-rise-1.mp3",
+   "sourceSha256": "202931f17cf92bd6ec1fe54270742aa00426fb02ff74ce6f740df77d379f150c",
+   "targetSha256": "202931f17cf92bd6ec1fe54270742aa00426fb02ff74ce6f740df77d379f150c",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 21600,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 89,
+    "seconds": 2.136,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/raven-rise-2",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/raven-rise-2.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/raven-rise-2.mp3",
+   "sourceSha256": "908daffd116f113d488773d839c8dbefd23992405286170e38feea5adb620875",
+   "targetSha256": "908daffd116f113d488773d839c8dbefd23992405286170e38feea5adb620875",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 48720,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 202,
+    "seconds": 4.848,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
    "key": "samples/shackle-1",
    "group": "samples",
    "kind": "audio",
@@ -9223,6 +12094,180 @@
    }
   },
   {
+   "key": "samples/shutter-1",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/shutter-1.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/shutter-1.mp3",
+   "sourceSha256": "f8adec402320381e437cc9a8ab6ab98c77814e15415ea0bfd53c2e83d2a54845",
+   "targetSha256": "f8adec402320381e437cc9a8ab6ab98c77814e15415ea0bfd53c2e83d2a54845",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 3120,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 12,
+    "seconds": 0.288,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/shutter-2",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/shutter-2.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/shutter-2.mp3",
+   "sourceSha256": "c390c75e236ca69eb9f96fa5f2e3adde5965161ac982d3015883eb83cb3faf2e",
+   "targetSha256": "c390c75e236ca69eb9f96fa5f2e3adde5965161ac982d3015883eb83cb3faf2e",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 3120,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 12,
+    "seconds": 0.288,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/shutter-3",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/shutter-3.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/shutter-3.mp3",
+   "sourceSha256": "6bf1193cc35d37f65cf0e49f495a7daac938b27f28d6f298e736be6c32842899",
+   "targetSha256": "6bf1193cc35d37f65cf0e49f495a7daac938b27f28d6f298e736be6c32842899",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 3600,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 14,
+    "seconds": 0.336,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/shutter-4",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/shutter-4.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/shutter-4.mp3",
+   "sourceSha256": "364937dae5a94be24e65e45c182559ddbc02c1e42d8bac6c39c1ce05da7264ea",
+   "targetSha256": "364937dae5a94be24e65e45c182559ddbc02c1e42d8bac6c39c1ce05da7264ea",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 7680,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 31,
+    "seconds": 0.744,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/shutter-5",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/shutter-5.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/shutter-5.mp3",
+   "sourceSha256": "5de80b970a1736219fefeab493dc1b3a258529185b37d76f354fe5858e9e123d",
+   "targetSha256": "5de80b970a1736219fefeab493dc1b3a258529185b37d76f354fe5858e9e123d",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 5760,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 23,
+    "seconds": 0.552,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/slab-1",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/slab-1.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/slab-1.mp3",
+   "sourceSha256": "01a1a3621e69243a917fe5ff07db0f8409a13d9dea14b375243e15cdd09341ac",
+   "targetSha256": "01a1a3621e69243a917fe5ff07db0f8409a13d9dea14b375243e15cdd09341ac",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 17040,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 70,
+    "seconds": 1.68,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
    "key": "samples/slice-1",
    "group": "samples",
    "kind": "audio",
@@ -9276,6 +12321,267 @@
     "compressionFormat": "Vorbis",
     "quality": 0.9,
     "preload": true,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/snore-1",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/snore-1.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/snore-1.mp3",
+   "sourceSha256": "f254ddbb11e87f7b5a15d3389b0446b3cd55632fdbe69f1759ac4e46d11a0be8",
+   "targetSha256": "f254ddbb11e87f7b5a15d3389b0446b3cd55632fdbe69f1759ac4e46d11a0be8",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 34800,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 144,
+    "seconds": 3.456,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/snore-2",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/snore-2.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/snore-2.mp3",
+   "sourceSha256": "2b6d9c72c6245015a48a0032fd956223967e37a59853cb0f3af062313b7f362e",
+   "targetSha256": "2b6d9c72c6245015a48a0032fd956223967e37a59853cb0f3af062313b7f362e",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 42000,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 174,
+    "seconds": 4.176,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/snore-3",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/snore-3.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/snore-3.mp3",
+   "sourceSha256": "80b164b21a34e02724faa22df27620cea34ccd3fdfecccc814c87f2fdf70c19f",
+   "targetSha256": "80b164b21a34e02724faa22df27620cea34ccd3fdfecccc814c87f2fdf70c19f",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 39360,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 163,
+    "seconds": 3.912,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/snore-4",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/snore-4.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/snore-4.mp3",
+   "sourceSha256": "1d7bbf1342466ce2a2116858ca4f3456d1f4c80b117aaff5f84eb2f46de2d206",
+   "targetSha256": "1d7bbf1342466ce2a2116858ca4f3456d1f4c80b117aaff5f84eb2f46de2d206",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 41040,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 170,
+    "seconds": 4.08,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/snore-5",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/snore-5.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/snore-5.mp3",
+   "sourceSha256": "33e46ad884c68b83f7c5b0b995fed2b76353ab5fabfa2c0a3e4efada2682c10e",
+   "targetSha256": "33e46ad884c68b83f7c5b0b995fed2b76353ab5fabfa2c0a3e4efada2682c10e",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 39600,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 164,
+    "seconds": 3.936,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/snore-6",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/snore-6.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/snore-6.mp3",
+   "sourceSha256": "ea5ba476f7d2bf594779ba09beceacf04f17a4c6b0cf21218720e62d5948918f",
+   "targetSha256": "ea5ba476f7d2bf594779ba09beceacf04f17a4c6b0cf21218720e62d5948918f",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 26880,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 111,
+    "seconds": 2.664,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/snowfall-1",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/snowfall-1.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/snowfall-1.mp3",
+   "sourceSha256": "b9db8f66f51d4e76d83e732b0875c3962ce78b019bc400bb07836678998b129e",
+   "targetSha256": "b9db8f66f51d4e76d83e732b0875c3962ce78b019bc400bb07836678998b129e",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 32640,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 135,
+    "seconds": 3.24,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/snowfall-2",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/snowfall-2.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/snowfall-2.mp3",
+   "sourceSha256": "24a24902739f5f4f7965343d4c7be8efd6dc14053d5265b2b064332cd6c1d98b",
+   "targetSha256": "24a24902739f5f4f7965343d4c7be8efd6dc14053d5265b2b064332cd6c1d98b",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 28560,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 118,
+    "seconds": 2.832,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/snowfall-3",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/snowfall-3.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/snowfall-3.mp3",
+   "sourceSha256": "d0d12c8f596bab837fd141a1caed1fb71c682b4db6288c15b28ff06c424c887e",
+   "targetSha256": "d0d12c8f596bab837fd141a1caed1fb71c682b4db6288c15b28ff06c424c887e",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 20640,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 85,
+    "seconds": 2.04,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
     "forceToMono": false,
     "loadInBackground": false
    }
@@ -9774,6 +13080,760 @@
    }
   },
   {
+   "key": "samples/step-snow-creep-1",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/step-snow-creep-1.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/step-snow-creep-1.mp3",
+   "sourceSha256": "208c2efd1d192a99ed68dfcf4da599f3cd60d76b961d95b366ce773d33dffd02",
+   "targetSha256": "208c2efd1d192a99ed68dfcf4da599f3cd60d76b961d95b366ce773d33dffd02",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 5280,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 21,
+    "seconds": 0.504,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/step-snow-creep-2",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/step-snow-creep-2.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/step-snow-creep-2.mp3",
+   "sourceSha256": "243aacef3be06361f64159e67b1d3ecdc4699830742a29929b0cc12efab0a0bb",
+   "targetSha256": "243aacef3be06361f64159e67b1d3ecdc4699830742a29929b0cc12efab0a0bb",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 3840,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 15,
+    "seconds": 0.36,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/step-snow-creep-3",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/step-snow-creep-3.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/step-snow-creep-3.mp3",
+   "sourceSha256": "45f189c38426a95bbf8e70b9652bb5f40031ee295ba4b19524d93cd28d91f412",
+   "targetSha256": "45f189c38426a95bbf8e70b9652bb5f40031ee295ba4b19524d93cd28d91f412",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 4320,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 17,
+    "seconds": 0.408,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/step-snow-creep-4",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/step-snow-creep-4.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/step-snow-creep-4.mp3",
+   "sourceSha256": "a84cdd3fffcd687f2a5c6b6603f6efdeca3f0b0d78e8f92b505e51b227cab98f",
+   "targetSha256": "a84cdd3fffcd687f2a5c6b6603f6efdeca3f0b0d78e8f92b505e51b227cab98f",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 6000,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 24,
+    "seconds": 0.576,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/step-snow-creep-5",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/step-snow-creep-5.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/step-snow-creep-5.mp3",
+   "sourceSha256": "2d9ef87962f4d5c24e4c0a54814731012a3b7b1f6b15757297734db51e89ef31",
+   "targetSha256": "2d9ef87962f4d5c24e4c0a54814731012a3b7b1f6b15757297734db51e89ef31",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 6000,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 24,
+    "seconds": 0.576,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/step-snow-creep-6",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/step-snow-creep-6.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/step-snow-creep-6.mp3",
+   "sourceSha256": "8c6bb1366ed9533573e67a1f6bb8b27c410df46d56e4ba30446f3ead3ffef826",
+   "targetSha256": "8c6bb1366ed9533573e67a1f6bb8b27c410df46d56e4ba30446f3ead3ffef826",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 6000,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 24,
+    "seconds": 0.576,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/step-snow-heavy-1",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/step-snow-heavy-1.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/step-snow-heavy-1.mp3",
+   "sourceSha256": "02520203e336bd99a4c62c48c8638af66ed980212463b091b18b3171d28897f4",
+   "targetSha256": "02520203e336bd99a4c62c48c8638af66ed980212463b091b18b3171d28897f4",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 6480,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 26,
+    "seconds": 0.624,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/step-snow-heavy-2",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/step-snow-heavy-2.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/step-snow-heavy-2.mp3",
+   "sourceSha256": "6660c9fc6a485c682b56d5ca757464dd15910015d76c5d8abb992b0300437582",
+   "targetSha256": "6660c9fc6a485c682b56d5ca757464dd15910015d76c5d8abb992b0300437582",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 7200,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 29,
+    "seconds": 0.696,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/step-snow-heavy-3",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/step-snow-heavy-3.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/step-snow-heavy-3.mp3",
+   "sourceSha256": "46c1cf53140f7d4a61c4ae847aef42ff6f39e2afb85d9576695747364e4942fb",
+   "targetSha256": "46c1cf53140f7d4a61c4ae847aef42ff6f39e2afb85d9576695747364e4942fb",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 7440,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 30,
+    "seconds": 0.72,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/step-snow-heavy-4",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/step-snow-heavy-4.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/step-snow-heavy-4.mp3",
+   "sourceSha256": "f6d4f22c5697d2c48a9e96781f3507a22716642d4bfc9d1e70afdeb7288623a3",
+   "targetSha256": "f6d4f22c5697d2c48a9e96781f3507a22716642d4bfc9d1e70afdeb7288623a3",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 5520,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 22,
+    "seconds": 0.528,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/step-snow-heavy-5",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/step-snow-heavy-5.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/step-snow-heavy-5.mp3",
+   "sourceSha256": "fc553cad8608fc6dc181d10660f6a371609b9d5fafdf3d23fa6d0cd58071ebe8",
+   "targetSha256": "fc553cad8608fc6dc181d10660f6a371609b9d5fafdf3d23fa6d0cd58071ebe8",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 6960,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 28,
+    "seconds": 0.672,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/step-snow-heavy-6",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/step-snow-heavy-6.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/step-snow-heavy-6.mp3",
+   "sourceSha256": "d2b79bfd9bbec7fd8cbbd8be41a5ec0b927edc72fe3ca52e43491a57909d2814",
+   "targetSha256": "d2b79bfd9bbec7fd8cbbd8be41a5ec0b927edc72fe3ca52e43491a57909d2814",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 9360,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 38,
+    "seconds": 0.912,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/step-snow-run-1",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/step-snow-run-1.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/step-snow-run-1.mp3",
+   "sourceSha256": "a8d9a572235cf503f21b86e83052807cc7d9f39d7372e700a930fc82884ee741",
+   "targetSha256": "a8d9a572235cf503f21b86e83052807cc7d9f39d7372e700a930fc82884ee741",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 3120,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 12,
+    "seconds": 0.288,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/step-snow-run-2",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/step-snow-run-2.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/step-snow-run-2.mp3",
+   "sourceSha256": "01daa053aed4ba33818535d56010dc58c57d98dc06e2e1cd5a3b194b428fd239",
+   "targetSha256": "01daa053aed4ba33818535d56010dc58c57d98dc06e2e1cd5a3b194b428fd239",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 3120,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 12,
+    "seconds": 0.288,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/step-snow-run-3",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/step-snow-run-3.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/step-snow-run-3.mp3",
+   "sourceSha256": "6c616e807105083fbc567903f139122f663532e9cd452178e9df36d22776925b",
+   "targetSha256": "6c616e807105083fbc567903f139122f663532e9cd452178e9df36d22776925b",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 2880,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 11,
+    "seconds": 0.264,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/step-snow-run-4",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/step-snow-run-4.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/step-snow-run-4.mp3",
+   "sourceSha256": "2cbeddc1006b659c1ff4062302a363edcd4ca657ec7c8f9a36179a2f4241d8da",
+   "targetSha256": "2cbeddc1006b659c1ff4062302a363edcd4ca657ec7c8f9a36179a2f4241d8da",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 3120,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 12,
+    "seconds": 0.288,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/step-snow-run-5",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/step-snow-run-5.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/step-snow-run-5.mp3",
+   "sourceSha256": "de9d8725e870f1792bfaf43cf7e6ee89aaa933e769bbcfc507618ed1f8b76175",
+   "targetSha256": "de9d8725e870f1792bfaf43cf7e6ee89aaa933e769bbcfc507618ed1f8b76175",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 3360,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 13,
+    "seconds": 0.312,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/step-snow-run-6",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/step-snow-run-6.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/step-snow-run-6.mp3",
+   "sourceSha256": "d264219843a0aa6f44b73c13aa94ae12efa1d4004174f4a00fcd43667c290042",
+   "targetSha256": "d264219843a0aa6f44b73c13aa94ae12efa1d4004174f4a00fcd43667c290042",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 3360,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 13,
+    "seconds": 0.312,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/step-snow-walk-1",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/step-snow-walk-1.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/step-snow-walk-1.mp3",
+   "sourceSha256": "1e9a076b39aafe71ca79bc5126ff51c1a784cad6ae75ed879c52c474491f313a",
+   "targetSha256": "1e9a076b39aafe71ca79bc5126ff51c1a784cad6ae75ed879c52c474491f313a",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 5280,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 21,
+    "seconds": 0.504,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/step-snow-walk-2",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/step-snow-walk-2.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/step-snow-walk-2.mp3",
+   "sourceSha256": "d1098858cac7729f5a69ac6fea3d580a99c765660ce8b3bc57152b584340a7f0",
+   "targetSha256": "d1098858cac7729f5a69ac6fea3d580a99c765660ce8b3bc57152b584340a7f0",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 5520,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 22,
+    "seconds": 0.528,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/step-snow-walk-3",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/step-snow-walk-3.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/step-snow-walk-3.mp3",
+   "sourceSha256": "b36b3f8cc31067f2d8484b5b3fd977a7943704370d3a04bec76eb4ade9c30f34",
+   "targetSha256": "b36b3f8cc31067f2d8484b5b3fd977a7943704370d3a04bec76eb4ade9c30f34",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 6000,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 24,
+    "seconds": 0.576,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/step-snow-walk-4",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/step-snow-walk-4.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/step-snow-walk-4.mp3",
+   "sourceSha256": "ff1353574d20679c67fff5131d21fd2e44de6f0962d1dfa6f79d87d364c5c4cb",
+   "targetSha256": "ff1353574d20679c67fff5131d21fd2e44de6f0962d1dfa6f79d87d364c5c4cb",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 6480,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 26,
+    "seconds": 0.624,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/step-snow-walk-5",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/step-snow-walk-5.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/step-snow-walk-5.mp3",
+   "sourceSha256": "25bd72e49a65873e8b17ab016081c74617fc2dc889bcc01cb7af0ca113ca3d27",
+   "targetSha256": "25bd72e49a65873e8b17ab016081c74617fc2dc889bcc01cb7af0ca113ca3d27",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 5520,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 22,
+    "seconds": 0.528,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/step-snow-walk-6",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/step-snow-walk-6.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/step-snow-walk-6.mp3",
+   "sourceSha256": "c2bdaa44440339f5ba01ceedfe2322f7e1bd1b256e61fcef36cdcc7a2e1827c1",
+   "targetSha256": "c2bdaa44440339f5ba01ceedfe2322f7e1bd1b256e61fcef36cdcc7a2e1827c1",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 5040,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 20,
+    "seconds": 0.48,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/step-snow-walk-7",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/step-snow-walk-7.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/step-snow-walk-7.mp3",
+   "sourceSha256": "c6b1fd8e22b5cb06b962b7801cd8d1cf5e519c674d520d3353625a050f4ff25c",
+   "targetSha256": "c6b1fd8e22b5cb06b962b7801cd8d1cf5e519c674d520d3353625a050f4ff25c",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 4800,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 19,
+    "seconds": 0.456,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/step-snow-walk-8",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/step-snow-walk-8.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/step-snow-walk-8.mp3",
+   "sourceSha256": "3d50fcf16c40073767b555413f11b0453a1c855541ccd4a5f72a52dba316c12a",
+   "targetSha256": "3d50fcf16c40073767b555413f11b0453a1c855541ccd4a5f72a52dba316c12a",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 3600,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 14,
+    "seconds": 0.336,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
    "key": "samples/step-stone-run-1",
    "group": "samples",
    "kind": "audio",
@@ -10209,6 +14269,122 @@
    }
   },
   {
+   "key": "samples/straw-stab-1",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/straw-stab-1.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/straw-stab-1.mp3",
+   "sourceSha256": "ca39a9fcba9138d7821f8abafb370e760e046dd21ff77d98c9cbc33aa93469a3",
+   "targetSha256": "ca39a9fcba9138d7821f8abafb370e760e046dd21ff77d98c9cbc33aa93469a3",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 7200,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 29,
+    "seconds": 0.696,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/straw-stab-2",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/straw-stab-2.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/straw-stab-2.mp3",
+   "sourceSha256": "6f1c7d521ef8e41d3e26a64fb41f70527ac2899839c93ca24978c164e746e587",
+   "targetSha256": "6f1c7d521ef8e41d3e26a64fb41f70527ac2899839c93ca24978c164e746e587",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 7440,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 30,
+    "seconds": 0.72,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/straw-stab-3",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/straw-stab-3.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/straw-stab-3.mp3",
+   "sourceSha256": "ed0e41d6f470aa9ddba147e2c9161c1f0f47871bc4632b319a5351a47e0d3f6b",
+   "targetSha256": "ed0e41d6f470aa9ddba147e2c9161c1f0f47871bc4632b319a5351a47e0d3f6b",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 7440,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 30,
+    "seconds": 0.72,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/straw-stab-4",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/straw-stab-4.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/straw-stab-4.mp3",
+   "sourceSha256": "18d4d11f4c3d3f410e625928a377e487463d12d3c873fe25b3ad7b9ae0b614f7",
+   "targetSha256": "18d4d11f4c3d3f410e625928a377e487463d12d3c873fe25b3ad7b9ae0b614f7",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 7680,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 31,
+    "seconds": 0.744,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
    "key": "samples/thunder-1",
    "group": "samples",
    "kind": "audio",
@@ -10378,6 +14554,122 @@
     "compressionFormat": "Vorbis",
     "quality": 0.9,
     "preload": true,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/torch-swing-1",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/torch-swing-1.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/torch-swing-1.mp3",
+   "sourceSha256": "61c63459dc9d7e8825f6519e9d4d7459d60b2dd964636c074b5c00358db6376f",
+   "targetSha256": "61c63459dc9d7e8825f6519e9d4d7459d60b2dd964636c074b5c00358db6376f",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 8640,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 35,
+    "seconds": 0.84,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/torch-swing-2",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/torch-swing-2.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/torch-swing-2.mp3",
+   "sourceSha256": "212ffde962de3c6ab554831ad164f095843632f39b2926700a6fb74f2f6c10d0",
+   "targetSha256": "212ffde962de3c6ab554831ad164f095843632f39b2926700a6fb74f2f6c10d0",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 6240,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 25,
+    "seconds": 0.6,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/torch-swing-3",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/torch-swing-3.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/torch-swing-3.mp3",
+   "sourceSha256": "d8c6445c8a504472c357c08479ce85c209c57ec853b111935ac242f168ef4611",
+   "targetSha256": "d8c6445c8a504472c357c08479ce85c209c57ec853b111935ac242f168ef4611",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 12000,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 49,
+    "seconds": 1.176,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/torch-swing-4",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/torch-swing-4.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/torch-swing-4.mp3",
+   "sourceSha256": "31f5429ce99eed4c532aa90a2b85395fa7ba15a618e205721803f69ac27fb861",
+   "targetSha256": "31f5429ce99eed4c532aa90a2b85395fa7ba15a618e205721803f69ac27fb861",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 20880,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 86,
+    "seconds": 2.064,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
     "forceToMono": false,
     "loadInBackground": false
    }
@@ -12408,6 +16700,64 @@
     "compressionFormat": "Vorbis",
     "quality": 0.9,
     "preload": true,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/wings-1",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/wings-1.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/wings-1.mp3",
+   "sourceSha256": "23b58b24e586285aa480fa42c72b1cf6681748cea98cbc164029e75716bebc2d",
+   "targetSha256": "23b58b24e586285aa480fa42c72b1cf6681748cea98cbc164029e75716bebc2d",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 16320,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 67,
+    "seconds": 1.608,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
+    "forceToMono": false,
+    "loadInBackground": false
+   }
+  },
+  {
+   "key": "samples/wings-2",
+   "group": "samples",
+   "kind": "audio",
+   "source": {
+    "path": "unity/Assets/Hacs/GameAssets/samples/wings-2.mp3"
+   },
+   "target": "Assets/Hacs/GameAssets/samples/wings-2.mp3",
+   "sourceSha256": "97760def3b14c3615969fbebd948654b30a03c5894bca1964cb441d793bc26ed",
+   "targetSha256": "97760def3b14c3615969fbebd948654b30a03c5894bca1964cb441d793bc26ed",
+   "format": "mp3",
+   "sourceFormat": "mp3",
+   "bytes": 27840,
+   "audio": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "frames": 115,
+    "seconds": 2.76,
+    "bitrateKbps": 80
+   },
+   "import": {
+    "loadType": "CompressedInMemory",
+    "compressionFormat": "Vorbis",
+    "quality": 0.9,
+    "preload": false,
     "forceToMono": false,
     "loadInBackground": false
    }

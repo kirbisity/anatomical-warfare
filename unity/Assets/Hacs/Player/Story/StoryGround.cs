@@ -110,18 +110,17 @@ namespace Hacs.Player
             }
             _kit.Begin("story lights");
             for (int i = 0; i < _place.Lights.Count; i++) Lamp(_place.Lights[i], i);
-            if (_iron != null) _kit.Lay("story braziers", _iron);
             // (the windlass where the story has one: two oak cheeks, the drum between them with its bars, by the wall)
             foreach (StorySpot spot in _place.Spots)
             {
                 if (spot.Kind != "act" || spot.Id != "windlass") continue;
-                double wx = spot.At[0] + 0.5, wz = spot.At[1], wy = spot.Y ?? FloorAt(wx, wz);
-                _kit.Box("darkwood", At(wx, wy, wz - 0.55), new Vector3(0.5f, 1.15f, 0.14f), 0f);
-                _kit.Box("darkwood", At(wx, wy, wz + 0.55), new Vector3(0.5f, 1.15f, 0.14f), 0f);
-                _kit.Box("darkwood", At(wx, wy + 0.72, wz), new Vector3(0.3f, 0.3f, 1.0f), 0f);
-                _kit.Box("darkwood", At(wx, wy + 0.42, wz - 0.3), new Vector3(0.06f, 0.9f, 0.06f), 0f);
-                _kit.Box("darkwood", At(wx - 0.42, wy + 0.84, wz + 0.3), new Vector3(0.9f, 0.06f, 0.06f), 0f);
+                // (the kit's windlass against the wall east of the spot: frame, drum with its chain's turns and hand bars, the chain going up to its sheave under the vault;
+                // drawn whole and still: the turning drum is a later look)
+                double wz = spot.At[1], wy = spot.Y ?? FloorAt(spot.At[0], wz), wall = spot.At[0] + 1.4;
+                _iron ??= new TownMesh();
+                ScotsKit.Windlass(_iron, Hacs.Sim.SimSpace.Z, new ScotsStyle(), wall, wy, wz, Math.PI, 4.0, drum: true);
             }
+            if (_iron != null) _kit.Lay("story ironwork", _iron);
             _kit.Build(transform);
             // (the night's low cloud: a plain unlit layer over the place)
             if (PlaceHours.Hour == "night") ScotsSky.Stand(transform);
@@ -252,13 +251,14 @@ namespace Hacs.Player
             {
                 // (an iron cup on a bracket at head height, its fire burnt low: a small flame and a short warm light, with shadows, so what stands by it has a shape)
                 double cx = lamp.At[0], cz = lamp.At[1];
-                _kit.Box("darkwood", At(cx, floor + 1.55, cz), new Vector3(0.16f, 0.1f, 0.16f), 0f);
-                _kit.Box("darkwood", At(cx + 0.14, floor + 1.5, cz), new Vector3(0.26f, 0.04f, 0.04f), 0f);
-                _fires.Add(At(cx, floor + 1.68, cz));
+                // (the kit's own cresset, hung from the wall the light's "facing" looks out of: pi, a wall east of it, where the data says nothing)
+                _iron ??= new TownMesh();
+                ScotsKit.Cresset(_iron, Hacs.Sim.SimSpace.Z, new ScotsStyle(), cx + 0.42, floor + 1.9, cz, Math.PI, true);
+                _fires.Add(At(cx, floor + 2.05, cz));
                 _fireSizes.Add(0.3f);
                 var cup = new GameObject("story light " + index + " cresset") { hideFlags = HideFlags.DontSave };
                 cup.transform.SetParent(transform, false);
-                cup.transform.localPosition = At(cx - 0.3, floor + 1.8, cz);
+                cup.transform.localPosition = At(cx - 0.3, floor + 2.1, cz);
                 Light low = cup.AddComponent<Light>();
                 low.type = LightType.Point;
                 low.color = new Color(1f, 0.5f, 0.2f);
@@ -276,12 +276,14 @@ namespace Hacs.Player
                 bare.transform.localPosition = At(lamp.At[0], lamp.Show == "ember" ? Math.Max(0.25, floor - 0.35) : floor + 1.6, lamp.At[1]);
                 Light glow = bare.AddComponent<Light>();
                 glow.type = LightType.Point;
-                glow.color = lamp.Show == "ember" ? new Color(1f, 0.36f, 0.12f) : new Color(1f, 0.8f, 0.5f);
+                // (sea: the night's light come in off the water, cold and still)
+                glow.color = lamp.Show == "ember" ? new Color(1f, 0.36f, 0.12f) : lamp.Show == "sea" ? new Color(0.35f, 0.75f, 0.65f) : new Color(1f, 0.8f, 0.5f);
                 glow.range = (float)lamp.Reach * (lamp.Show == "ember" ? 1.1f : 1f);
                 glow.intensity = (lamp.Show == "ember" ? EmberLight : 4f) * (float)lamp.Lit;
                 glow.shadows = LightShadows.None;
                 // (coals breathe, they do not flicker)
                 if (lamp.Show == "ember" && _airs.Count > 0) { PlaceEmbers.Add(glow, index); return; }
+                if (lamp.Show == "sea") return;
                 _flames.Add(glow);
                 _bright.Add(glow.intensity);
                 return;
@@ -322,7 +324,9 @@ namespace Hacs.Player
         private readonly List<Vector3> _heads = new List<Vector3>();
         private bool _burned;
         /// <summary>A carried torch's light at its mean (seen 12-25 at the planted torches' 9: the snow under it blown out to a white disc at the night's exposure, 1.25; this is reckoned so that the snow there stays warm and a floor 6 m off still shows. Not yet seen).</summary>
-        public static float TorchLight = 2.2f;
+        public static float TorchLight = 3.3f;
+        /// <summary>The least a carried torch's light reaches on the screen, metres: from a dark room one sees where its bearer walks by the light on walls and snow before one sees him (lead, 12-25).</summary>
+        public static float TorchReach = 6f;
         /// <summary>How many of the carried lights cast shadows, the nearest the camera first: each is six views of every man near it.</summary>
         public static int CarriedShadows = 2;
 
@@ -419,7 +423,7 @@ namespace Hacs.Player
                 // (a torch's light is its flame's, a hand over the burning head)
                 _lanterns[i].transform.localPosition = torch ? at + new Vector3(0f, 0.12f, 0f) : at;
                 // (the light ends where the watch's eyes have it end: a torch of 6.5 m shows a floor at 6 and none at 8)
-                _lanterns[i].range = (float)l[3] * 1.25f;
+                _lanterns[i].range = torch ? Mathf.Max((float)l[3] * 1.25f, TorchReach) : (float)l[3] * 1.25f;
                 _lanterns[i].color = torch ? new Color(1f, 0.5f, 0.17f) : new Color(1f, 0.78f, 0.46f);
                 _lanterns[i].intensity = torch ? TorchLight * (float)l[4] * Hacs.Viewer.Showcase.Fx.FireRules.Flicker(Time.time, i)
                     : 5f * (float)l[4] * (0.9f + 0.1f * Mathf.PerlinNoise(Time.time * 2.3f, i * 5.1f));

@@ -51,17 +51,357 @@
       "en": "Lock the empty branks and leave them in the straw, as they lay.",
       "zh": "锁上空的铁口枷，照原样留在稻草里。"
     },
+    "card.alone": {
+      "en": "You leave the rock alone.",
+      "zh": "你独自离开礁岩。"
+    },
+    "card.knew": {
+      "en": "Under the iron was your brother.",
+      "zh": "铁面之下，是你的兄弟。"
+    },
+    "card.knew_not": {
+      "en": "The man under the iron never gave a name. You had not asked why the iron was on him.",
+      "zh": "铁面下的人始终没有说出名字。你也没有问过，那铁为什么在他头上。"
+    },
+    "card.not_mine": {
+      "en": "It was not your hand that did it. That is no use to anyone.",
+      "zh": "不是死在你手上的。这话对谁都没有用。"
+    },
+    "card.served": {
+      "en": "Among the dead were some who only carried water and lit fires.",
+      "zh": "死者之中，有人不过是挑水生火的。"
+    },
+    "card.no_bread": {
+      "en": "The captain has turned his horse before you finish. There is no bread.",
+      "zh": "你话没说完，上尉已经拨转马头。没有饼。"
+    },
+    "card.fell": {
+      "en": "The night was lived {n} times before it was lived once.",
+      "zh": "这一夜，先死过 {n} 回，才活过一回。"
+    },
+    "card.may": {
+      "en": "In May the castle yields. The chest is opened, and it is empty.",
+      "zh": "五月，城堡降了。箱子打开，是空的。"
+    },
     "end.branks": {
       "en": "The Branks",
       "zh": "铁口枷"
+    },
+    "card.two": {
+      "en": "Two men come down to the boat, and they have one face.",
+      "zh": "两个人走下来，到了船边，长着同一张脸。"
+    },
+    "card.four_words": {
+      "en": "He does not speak. For the captain he writes four words: they are not there.",
+      "zh": "他不说话。他只给上尉写了四个字：早已不在。"
+    },
+    "card.bread": {
+      "en": "Your bairns eat. Nobody asks him what he saw.",
+      "zh": "你的孩子有饭吃了。没有人问他看见过什么。"
+    },
+    "card.sought": {
+      "en": "In May the castle yields, and they begin to look for who carried it away.",
+      "zh": "五月，城堡降了。他们开始追查，是谁把东西带走的。"
     },
     "end.brother": {
       "en": "The Brother",
       "zh": "兄弟"
     },
+    "card.as_it_lay": {
+      "en": "Behind you the iron lies locked in its straw, and the lamp burns in the window.",
+      "zh": "在你们身后，铁口枷锁着躺在草里，窗上的灯还亮着。"
+    },
+    "card.neither": {
+      "en": "Neither army has anything from either of you.",
+      "zh": "两边的军队，谁也没有从你们这里得到什么。"
+    },
+    "card.nobody": {
+      "en": "In May the chest is opened. Nobody can say which way it went, or when, or in whose hands.",
+      "zh": "五月，箱子打开了。没有人说得出，它是从哪条路，什么时候，经谁的手走的。"
+    },
     "end.notrace": {
       "en": "No Trace",
       "zh": "无痕"
+    },
+    "look.north_track": {
+      "en": "A track goes down the north slope where no sheep has reason to walk. At its foot a keel has cut the shingle.",
+      "zh": "北坡有一条小径，羊没有理由走那里。坡脚下，一道龙骨划开了卵石。"
+    },
+    "look.north_track.name": {
+      "en": "A track down the north slope",
+      "zh": "北坡的小径"
+    },
+    "look.south_path": {
+      "en": "The dulse cutters' path. Far down, a lantern moves along the edge of the water and stops, and moves.",
+      "zh": "采海藻人的小路。下面很远处，一盏灯笼沿着水边移动，停下，又移动。"
+    },
+    "look.south_path.name": {
+      "en": "The dulse cutters' path",
+      "zh": "采海藻人的小路"
+    },
+    "look.drowned": {
+      "en": "A soldier of the rock. The sea has had him three days. Both palms are worn raw in one line, as from an iron bar.",
+      "zh": "是礁岩上的兵，在海里泡了三天。两只手掌都磨破了一道，像是磨过铁条。"
+    },
+    "look.drowned.name": {
+      "en": "The drowned soldier",
+      "zh": "溺死的士兵"
+    },
+    "look.window": {
+      "en": "One lit window hangs over the bay. Under it the cliff is stained brown, all the way down to an arch at the water.",
+      "zh": "一扇亮着的窗悬在海湾上方。窗下的崖壁有一道褐色的污迹，直流到水边的拱门。"
+    },
+    "look.window.name": {
+      "en": "The window from the shore",
+      "zh": "从岸边望见的窗"
+    },
+    "look.blind_foot": {
+      "en": "The gun loops look out over your head. None of them can see its own foot, and here the ledge is worn by someone's shoes.",
+      "zh": "枪眼从你头顶上望出去，没有一个看得见自己的脚下。这里的石棱，被谁的鞋磨过。"
+    },
+    "look.blind_foot.name": {
+      "en": "Under the gun loops",
+      "zh": "枪眼之下"
+    },
+    "look.bones": {
+      "en": "A lion's bones, under a hundred years of dust. One slab in the wall has none on it, and the air moves there.",
+      "zh": "狮子的骨头，积了近百年的灰。墙上有一块石板一点灰也没有，那里有风。"
+    },
+    "look.bones.name": {
+      "en": "Bones in the den",
+      "zh": "兽穴里的骨头"
+    },
+    "look.new_brick": {
+      "en": "New brick on old stone. The mortar was never pointed. Whoever built it stood on the other side.",
+      "zh": "旧石上砌着新砖，灰缝没有勾过。砌它的人站在另一边。"
+    },
+    "look.new_brick.name": {
+      "en": "New brick",
+      "zh": "新砖"
+    },
+    "look.candle": {
+      "en": "A bricked arch behind the barrels. The candle's flame leans toward it, and nobody has opened a door.",
+      "zh": "木桶后面是一道砖封的拱门。没有人开门，烛火却朝它歪着。"
+    },
+    "look.candle.name": {
+      "en": "The leaning candle",
+      "zh": "歪着的烛火"
+    },
+    "look.from_above": {
+      "en": "From here the rock lies open like a plan. Every man who crosses it turns his face once to the same window.",
+      "zh": "从这里看，礁岩像一张图纸摊开。每个走过的人，都要朝同一扇窗望一眼。"
+    },
+    "look.from_above.name": {
+      "en": "The rock from above",
+      "zh": "从高处看礁岩"
+    },
+    "look.tide_book": {
+      "en": "Psalms. In the margin the bells are set against the sea: it turns at each one. Below, the muster, one name struck out: John Mill.",
+      "zh": "是诗篇。页边把钟点和海潮对着写：每一声钟，潮水便转一次。下面是名册，划去了一个名字：约翰·米尔。"
+    },
+    "look.tide_book.name": {
+      "en": "The reader's book",
+      "zh": "诵经人的簿子"
+    },
+    "look.crosses": {
+      "en": "Twelve crosses, cut when the walls were blessed. Eleven are at one height. One is lower, over a slab.",
+      "zh": "十二个十字，祝圣这四壁时刻下的。十一个一般高，有一个低些，在一块石板上方。"
+    },
+    "look.crosses.name": {
+      "en": "Twelve crosses",
+      "zh": "十二个十字"
+    },
+    "look.grave": {
+      "en": "One edge of this slab is scraped bright. The grass beside it is flat and has not had time to rise.",
+      "zh": "这块墓石有一条边刮得发亮。旁边的草倒着，还没来得及直起来。"
+    },
+    "look.grave.name": {
+      "en": "A scraped slab",
+      "zh": "刮亮的墓石"
+    },
+    "look.tomb_lamp": {
+      "en": "A lamp burns before the old tombs, filled tonight. Candle ends stand on every step of the stair beside it.",
+      "zh": "古墓前点着一盏灯，油是今晚添的。旁边的楼梯，每一级上都有蜡烛头。"
+    },
+    "look.tomb_lamp.name": {
+      "en": "The tomb lamp",
+      "zh": "墓灯"
+    },
+    "look.yett_bar": {
+      "en": "The bar is worn smooth on this side only. This door has let people out, and never in.",
+      "zh": "门闩只有这一侧磨得光滑。这扇门放人出去，从不放人进来。"
+    },
+    "look.yett_bar.name": {
+      "en": "The postern's bar",
+      "zh": "后门的门闩"
+    },
+    "look.tallies": {
+      "en": "Chalk: a bell and a wave, a bell and bare stones, over and over. By every second row of bare stones, a small bowl.",
+      "zh": "粉笔记号：一口钟，一道浪；一口钟，一片裸石，反反复复。每隔一行裸石，旁边画着一只小碗。"
+    },
+    "look.tallies.name": {
+      "en": "Chalk on the cave wall",
+      "zh": "洞壁上的粉笔记号"
+    },
+    "look.grille": {
+      "en": "The grille was made to keep a sea out. It is rusted through at the foot, where the water never stops working.",
+      "zh": "这道铁栅本是用来挡海的。根部已经锈穿，海水在那里从不歇手。"
+    },
+    "look.grille.name": {
+      "en": "The grille",
+      "zh": "铁栅"
+    },
+    "look.window_bars": {
+      "en": "Two bars of the window shine. Hands did that, over many nights. One man was thin enough.",
+      "zh": "窗上有两根铁条发亮，是许多个夜里用手磨出来的。有一个人，够瘦。"
+    },
+    "look.window_bars.name": {
+      "en": "Two bright bars",
+      "zh": "两根发亮的铁条"
+    },
+    "look.trapdoor": {
+      "en": "Under the straw a trapdoor. The men along the wall look at anything but you.",
+      "zh": "稻草下面有一扇活板门。靠墙的人什么都看，就是不看你。"
+    },
+    "look.trapdoor.name": {
+      "en": "Under the straw",
+      "zh": "稻草下面"
+    },
+    "look.last_stall": {
+      "en": "The other stalls have names in chalk. This one was wiped. Its floor drain is as wide as a man, with scratches round it.",
+      "zh": "别的隔间都用粉笔写着名字，这一间被抹掉了。地上的排水口有一人宽，四周都是抓痕。"
+    },
+    "look.last_stall.name": {
+      "en": "The last stall",
+      "zh": "最里面的隔间"
+    },
+    "look.threshold": {
+      "en": "Seven doors, all alike. This threshold is worn hollow and its lintel is black with lamp smoke, and nobody lodges here.",
+      "zh": "七扇一样的门。这道门槛磨凹了，门楣被灯烟熏黑，可是这间没有人住。"
+    },
+    "look.threshold.name": {
+      "en": "One worn threshold",
+      "zh": "磨平的门槛"
+    },
+    "look.cistern": {
+      "en": "There is a sound in the cistern, slow, in and out. It is the sea. Inside the rim, wet steps go down.",
+      "zh": "蓄水池里有一种声音，慢慢地，一进一出。是海。池沿里侧，有湿台阶往下去。"
+    },
+    "look.cistern.name": {
+      "en": "The cistern",
+      "zh": "蓄水池"
+    },
+    "look.turret": {
+      "en": "The smoke of the candles bends and goes under this door. There is open sky behind it.",
+      "zh": "烛烟弯过去，钻进这扇门下。门后是露天。"
+    },
+    "look.turret.name": {
+      "en": "The turret door",
+      "zh": "角楼的门"
+    },
+    "look.muster": {
+      "en": "Forty-three names, nine months unpaid. Each month the sum is carried over in the same careful hand, and nobody has signed for it.",
+      "zh": "四十三个名字，九个月没有发饷。每个月的数目都用同一笔工整的字结转下去，没有一个人签收。"
+    },
+    "look.muster.name": {
+      "en": "The muster roll",
+      "zh": "名册与饷账"
+    },
+    "look.order": {
+      "en": "“Receive the Honours of the kingdom, and keep them from the enemy.” It does not say for how long, or with what bread.",
+      "zh": "“收存王国之器，勿使落入敌手。”没有说要守多久，也没有说拿什么吃。"
+    },
+    "look.order.name": {
+      "en": "An order, June 1651",
+      "zh": "一道命令，一六五一年六月"
+    },
+    "look.chest": {
+      "en": "Three seals on the chest, and dust on all three. The men on the stair have never seen it opened.",
+      "zh": "箱上三道封印，三道都落了灰。守楼梯的人，从没见过它打开。"
+    },
+    "look.chest.name": {
+      "en": "The chest",
+      "zh": "箱子"
+    },
+    "look.window_lamp": {
+      "en": "The lamp is trimmed and full. It stands where the sea can see it, not where a man could read by it.",
+      "zh": "灯芯剪过，油是满的。它放在海上看得见的地方，不是放在人能借光读书的地方。"
+    },
+    "look.window_lamp.name": {
+      "en": "The lamp in the window",
+      "zh": "窗里的灯"
+    },
+    "look.service_stair": {
+      "en": "A stair behind the hearth, greasy at the height of a hand. Seven dishes go up it. Six men's, and one better.",
+      "zh": "炉灶后有一道楼梯，齐手高处一片油腻。每回端上去七份，六份是兵的，一份好些。"
+    },
+    "look.service_stair.name": {
+      "en": "The service stair",
+      "zh": "仆役楼梯"
+    },
+    "look.scratched_boat": {
+      "en": "Low on the wall somebody has scratched a boat with a nail, and in it two men of one size.",
+      "zh": "墙脚有人用钉子刻了一条船，船上两个人，一般高。"
+    },
+    "look.scratched_boat.name": {
+      "en": "Scratched on the stone",
+      "zh": "石头上的刻痕"
+    },
+    "look.wet_stair": {
+      "en": "Steps going down into the rock. They are wet on one side only, where something dripping was carried up.",
+      "zh": "台阶往岩石里去。只有一侧是湿的：有人提着滴水的东西，从这里走上来。"
+    },
+    "look.wet_stair.name": {
+      "en": "Water on the steps",
+      "zh": "台阶上的水迹"
+    },
+    "look.tide_line": {
+      "en": "Weed grows on the wall up to your shoulder, and stops in a straight line. The last steps have it too.",
+      "zh": "墙上长着海藻，齐你的肩头，到一条直线为止。最后几级台阶上也有。"
+    },
+    "look.tide_line.name": {
+      "en": "The line on the wall",
+      "zh": "墙上的水线"
+    },
+    "look.pattens": {
+      "en": "Small round prints in the silt: a woman's iron pattens. They go in light and come out deep.",
+      "zh": "淤泥里有小小的圆印，是女人的铁底木屐。进去时浅，出来时深。"
+    },
+    "look.pattens.name": {
+      "en": "Prints in the silt",
+      "zh": "淤泥里的脚印"
+    },
+    "look.rope_block": {
+      "en": "A block hangs over the water, its rope new and greased. It was rigged to let something down gently.",
+      "zh": "水面上吊着一只滑车，绳子是新的，上过油。装它的人，要把什么东西轻轻放下去。"
+    },
+    "look.rope_block.name": {
+      "en": "The rope and block",
+      "zh": "绳子和滑车"
+    },
+    "look.wet_creel": {
+      "en": "A creel, still wet, and it smells of dulse. The bottom has been lined with wool.",
+      "zh": "一只鱼篓，还是湿的，有海藻的气味。篓底垫着羊毛。"
+    },
+    "look.wet_creel.name": {
+      "en": "The creel",
+      "zh": "鱼篓"
+    },
+    "look.his_face": {
+      "en": "You turn him to the light. Under the iron is your own face, thinner. It is John.",
+      "zh": "你把他翻向亮处。铁面之下是你自己的脸，只是更瘦。是约翰。"
+    },
+    "look.his_face.name": {
+      "en": "The man under the iron",
+      "zh": "铁面下的人"
+    },
+    "act.look": {
+      "en": "Look",
+      "zh": "细看"
+    },
+    "act.read": {
+      "en": "Read",
+      "zh": "阅读"
     },
     "say.begin": {
       "en": "“He has your face. Bring it out by morning and your bairns eat.”",
@@ -76,8 +416,8 @@
       "zh": "一只箱子。一盏灯。呻吟声顺着滑道传上来。"
     },
     "say.read_cell": {
-      "en": "A rope and block, a wet creel, slit wool sacks. They are already gone.",
-      "zh": "滑车和绳子，一只湿鱼篓，割开的羊毛袋。它们早就走了。"
+      "en": "A cave, and the sea in it. Somebody has worked here by candlelight, and gone.",
+      "zh": "一个洞，海在里面。有人在这里点着蜡烛做过活，已经走了。"
     },
     "say.empty_branks": {
       "en": "The branks lie in the straw as they lay.",
@@ -98,6 +438,34 @@
     "say.locked": {
       "en": "It does not open from this side.",
       "zh": "从这一侧打不开。"
+    },
+    "say.locked_key": {
+      "en": "Locked. There is a keyhole, and no key in it.",
+      "zh": "锁着。有锁孔，没有钥匙。"
+    },
+    "say.killed": {
+      "en": "The iron face lies still. Nobody comes to see.",
+      "zh": "铁脸不动了。没有人来看。"
+    },
+    "say.freed": {
+      "en": "The iron comes away. He looks at you with your own eyes, and does not speak.",
+      "zh": "铁口枷松开了。他用你自己的眼睛望着你，没有说话。"
+    },
+    "say.not_with_you": {
+      "en": "Not without him.",
+      "zh": "不能丢下他。"
+    },
+    "tide.low": {
+      "en": "The sea has gone out. The foot of the rock is bare.",
+      "zh": "潮水退了，礁岩的脚露了出来。"
+    },
+    "tide.high": {
+      "en": "The sea has come in. It stands against the rock.",
+      "zh": "潮水涨了，海贴着礁岩。"
+    },
+    "act.leave": {
+      "en": "Leave the rock",
+      "zh": "离开礁岩"
     },
     "act.take": {
       "en": "Take",

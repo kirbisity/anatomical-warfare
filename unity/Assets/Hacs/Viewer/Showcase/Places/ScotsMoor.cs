@@ -49,9 +49,11 @@ namespace Hacs.Viewer.Showcase.Places
         /// within Near as rich as the moor was; to Mid one blade in MidOneIn; past it one in FarOneIn and every other plant; grass to GrassReach
         /// (the game's grounds keep grass to about 40 m), bracken and heather to ShrubReach. (The whole moor is some hundred paces, most of it
         /// within the reaches of any spot on it, so the far versions are harsher than a battle ground's sixth: a few wide blades a plant.)</summary>
-        public static float Square = 8f, Near = 5f, Mid = 16f, GrassReach = 40f, ShrubReach = 90f;
-        public static int MidOneIn = 10, FarOneIn = 24;
-        public static float MidWiden = 2.8f, FarWiden = 4f;
+        /// (Read in the editor by a8c7 with Near 5, one in 10 and one in 24: "at most 0.59M triangles round one spot", all directions at once,
+        /// about a third of it in any one view. Drawn in since: Near 3.5, one in 14 and one in 28. NOT SEEN.)
+        public static float Square = 8f, Near = 3.5f, Mid = 16f, GrassReach = 40f, ShrubReach = 90f;
+        public static int MidOneIn = 14, FarOneIn = 28;
+        public static float MidWiden = 3.2f, FarWiden = 4.3f;
 
         public int Plants { get; private set; }
         /// <summary>The most triangles drawn round any one spot a camera may stand at (every square's middle tried), all directions at once.</summary>

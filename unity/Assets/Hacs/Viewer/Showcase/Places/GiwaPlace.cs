@@ -557,12 +557,12 @@ namespace Hacs.Viewer.Showcase.Places
         private static void Embers(Lay l, double x, double z, double y, double sx, double sz, int seed, bool dying)
         {
             l.M.Lump(Ash, l.P(x, y - 0.12, z), new P3(sx * 0.62 + 0.3, 0.2, sz * 0.62 + 0.3), 0, 0.12, 2, seed, 0.5, 12, 3);
-            int n = (int)Math.Max(6, sx * sz * (dying ? 5 : 16));
+            int n = (int)Math.Max(8, sx * sz * (dying ? 7 : 28));
             for (int k = 0; k < n; k++)
             {
-                double u = H(seed, k, 151) - 0.5, v = H(seed, k, 152) - 0.5, r = 0.035 + 0.075 * H(seed, k, 153), far = 4 * (u * u + v * v);
+                double u = H(seed, k, 151) - 0.5, v = H(seed, k, 152) - 0.5, r = 0.025 + 0.04 * H(seed, k, 153), far = 4 * (u * u + v * v);
                 // (the bright ones in the middle of the bed, the dull ones out at its rim)
-                string coal = dying || H(seed, k, 154) < far ? Dying : Coals[k % 3];
+                string coal = dying || H(seed, k, 154) < far ? Dying : Coals[1 + k % 2];   // (the palest surface kept for the cracks under timbers: a lump of it read as a pale paper shape)
                 // (a broken lump: ash grey where it looks up, red only in its sides and under it; one in seven broken open and red all over. Seen 12-25: lumps
                 // glowing all over read as flat bright polygons)
                 bool open = !dying && k % 7 == 3;

@@ -19,7 +19,7 @@ namespace Hacs.Player
         private BattleHud _hud;
         private int _page, _pick, _styled;
         private bool _sent, _held, _stick, _left;
-        private float _lineAt = -1f, _pageAt;
+        private float _lineAt = -1f, _pageAt, _downAt = -1f;
         private Texture2D _black;
         private GUIStyle _title, _small, _text, _choice, _note;
         private readonly List<Rect> _boxes = new List<Rect>();
@@ -59,6 +59,9 @@ namespace Hacs.Player
             StoryView view = StoryHost.Wire.Current;
             if (view == null || view.Story != Story || GameSession.Current.Phase != GamePhase.Playing) return;
             if (_hud == null) _hud = FindAnyObjectByType<BattleHud>();
+            // (His breath, held: X, or the left stick pressed. In a battle the key draws up a wedge; here nobody is commanded.)
+            StoryHost.Wire.Hold = view.Air != null && view.Choose == null && !view.Down && (_hud == null || !_hud.PauseOpen) && Application.isFocused
+                && ((Keyboard.current != null && Keyboard.current.xKey.isPressed) || (Gamepad.current != null && Gamepad.current.leftStickButton.isPressed));
             bool paused = _hud != null && _hud.PauseOpen;
             if (paused) return;
             bool choosing = view.Choose != null && !_sent;
@@ -184,6 +187,19 @@ namespace Hacs.Player
                 }
                 return;
             }
+            // (He is dead: the dark comes down with its line, and the night begins again from the last place he hid, or from the floor of the room.)
+            if (view.Down)
+            {
+                if (_downAt < 0f) _downAt = now;
+                float gone = now - _downAt;
+                Shade(all, Mathf.Clamp01(gone / 1.6f));
+                Color keep = GUI.color;
+                GUI.color = new Color(1f, 1f, 1f, Mathf.Clamp01((gone - 0.8f) / 0.8f));
+                GUI.Label(new Rect(left, h * 0.4f, wide, h * 0.2f), Say("say.death") ?? "", _text);
+                GUI.color = keep;
+                return;
+            }
+            _downAt = -1f;
             if (view.Dark > 0.001)
             {
                 Shade(all, (float)view.Dark);
@@ -200,6 +216,7 @@ namespace Hacs.Player
 
         private void OnDestroy()
         {
+            StoryHost.Wire.Hold = false;
             Hold(false);
             if (_black != null) Destroy(_black);
         }

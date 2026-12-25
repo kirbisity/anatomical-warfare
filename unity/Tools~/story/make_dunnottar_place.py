@@ -128,7 +128,7 @@ for g in G:
     elif g["kind"] == "slab" and g.get("bottom", 0) <= 0.01 and g["size"][0] >= 8 and g["size"][1] >= 8: g["stone"] = "crag" if g["id"] in ("fiddle", "cleft-south-rock", "shelf", "ledge", "den", "benholm-base") else "flags" if g["id"] == "court" else "rock"   # (the foot's living rock: one crag surface over these, no boxes: ScotsKit.CragMass; a room's rock floor stays a floor)
 place["ground"] = G
 place["doors"] = [O(link="fiddle-gate", at=[29, 0], size=[1.2, 2.6], bottom=26, top=29.4)]
-place["spots"] = [O(kind="rest", id="moor", at=[-152, 0]), O(kind="act", id="windlass", at=[84.6, 3.6], loud=12, rings=[29, 0, 14]), O(kind="open", id="fiddle-gate", area="fiddle", at=[27.2, 0])]
+place["spots"] = [O(kind="rest", id="moor", at=[-152, 0]), O(kind="leave", id="road", area="moor", at=[-168, 0], reach=3), O(kind="act", id="windlass", at=[84.6, 3.6], loud=12, rings=[29, 0, 14]), O(kind="open", id="fiddle-gate", area="fiddle", at=[27.2, 0])]
 # What is only seen: the King's Chamber's one lit window, in the west face of the wing that stands out over the north-east cliff, which a man on
 # the Black Hill and one in Old Hall Bay look straight at (the wing itself is make_dunnottar_palace.py's). The screen draws it; the sim never reads it.
 place["seen"] = O(blocks=[], windows=[O(id="kings-chamber", at=[210.9, 53.9], y=[50.7, 52.2], width=1.2, facing=math.pi)])
@@ -151,7 +151,7 @@ place["covered"] = [O(at=[34.7, 9.5], size=[9.4, 9], y=[25, 36]), O(at=[81, 0], 
 place["lights"] = [O(at=[-152, 0], reach=10, lit=0.7), O(at=[24, 0], reach=16, lit=0.8), O(at=[31, 2.6], reach=6, lit=0.85, y=26, show="brazier"),
                    O(at=[76.9, -4.1], reach=4, lit=0.8, y=36, show="brazier"), O(at=[60, 0], reach=6, lit=0.6),
                    # (a cresset burnt low on the east wall by the chains: the windlass is seen by it, and so is the man who stands at it)
-                   O(at=[85.7, 2.2], reach=3.5, lit=0.35, y=36, show="cresset")]
+                   O(at=[85.58, 2.2], reach=3.5, lit=0.35, y=36, show="cresset")]
 W = math.pi
 place["men"] = [
     # The Gate, three men on a wet March night: the corporal walks his round with the lantern (out to the pend's stair, along Benholm's wall, to

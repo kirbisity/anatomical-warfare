@@ -202,6 +202,25 @@ namespace Hacs.Story.Tests
             Assert.That(stage.Minds.Prints.Prints.Count, Is.GreaterThan(4));
         }
 
+        [Test]
+        public void RunDownHeScreamsAndFallsSilentWhenHeIsLost()
+        {
+            string level = LevelText.Replace("\"chase\":true", "\"chase\":true,\"screams\":true");
+            StoryLevel snow = StoryLevel.Of(Data.ParseJson(level, "snow-level"));
+            var stage = new StoryStage(StoryFiles.Tables, snow, StoryPlace.Of(Data.ParseJson(PlaceText(), "snow-place")), StoryCast.Player(StoryFiles.Tables, snow.Settings), 1000);
+            StoryRun run = StoryRun.Begin(snow, stage);
+            World world = stage.World;
+            Fighter me = world.Fighters[0];
+            Fighters.PlaceOnFloor(me, -12, 3, 0, Math.PI);
+            Advance(run, 4, () => { me.Move = 1; me.Running = true; me.RunMode = true; me.Walking = false; me.GoTo = new double[] { -36, 0, 3 }; });
+            TestContext.Out.WriteLine("night: he screams " + (stage.Minds.Scream?.Cry != null) + ", a shout " + stage.Minds.Sounds.Last.Exists(s => s.Kind == "shout") + "; " + string.Join(" | ", stage.Minds.Log.Take(6)));
+            Assert.That(Caught(stage), Is.True);
+            Assert.That(stage.Minds.Sounds.Last.Exists(s => s.Kind == "scream") && stage.Minds.Sounds.Last.Exists(s => s.Kind == "shout"), Is.True);
+            foreach (string id in new[] { "a1", "a2" }) stage.Man(id).State = "out";
+            Advance(run, 1, () => { me.Move = 1; me.GoTo = new double[] { -36, 0, 3 }; });
+            Assert.That(stage.Minds.Scream.Cry, Is.Null, "nobody after him: he is silent");
+        }
+
         private const string Black = "{\"id\":\"s1\",\"preset\":\"demonOdachi\",\"post\":[20,0,-12],\"facing\":3.14159265}";
 
         [Test]

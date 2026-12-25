@@ -60,10 +60,10 @@ namespace Hacs.Story.Tests
         }
 
         [Test]
-        public void EveryLinkOfTheLevelIsBuiltButTheOneKeptBack()
+        public void EveryLinkOfTheLevelIsBuilt()
         {
             var built = new HashSet<string>();
-            foreach (string part in new[] { "place.json", "place-top.json", "place-sea.json", "place-palace.json" })
+            foreach (string part in new[] { "place.json", "place-top.json", "place-sea.json", "place-palace.json", "place-deep.json" })
             {
                 DataNode proof = Proof(part);
                 for (int i = 0; i < proof["walks"].Count; i++) built.Add(proof["walks"][i]["link"].Text());
@@ -71,8 +71,7 @@ namespace Hacs.Story.Tests
             }
             foreach (StoryLink link in Level.Links)
             {
-                if (built.Contains(link.Key) || built.Contains(link.B + "-" + link.A)) continue;
-                Assert.That(Level.Area(link.B).Secret, Is.True, "the way " + link.Key + " is not built");
+                Assert.That(built.Contains(link.Key) || built.Contains(link.B + "-" + link.A), Is.True, "the way " + link.Key + " is not built");
             }
         }
 
@@ -163,7 +162,7 @@ namespace Hacs.Story.Tests
             Assert.That(stage.Minds.Sees(stage.World, Level, stage.Place, run.Facts, sleeper), Is.False);
             Advance(run, 1);
             Assert.That(sleeper.State, Is.EqualTo("sleep"), "a man standing still beside him");
-            Assert.That(stage.Minds.Minds.Count(m => m.State == "sleep"), Is.EqualTo(10));
+            Assert.That(stage.Minds.Minds.Count(m => m.State == "sleep"), Is.EqualTo(14));
         }
 
         [Test]
@@ -183,7 +182,7 @@ namespace Hacs.Story.Tests
                 Assert.That(Math.Max(High(P.Pelvis), High(P.Head)), Is.LessThan(0.35), how);
                 Assert.That(off, Is.LessThan(0.3), how);
                 double over = High(P.LHip) - High(P.RHip);
-                Assert.That(Math.Abs(over), int.Parse(man.Id.Substring(8)) % 3 == 1 ? Is.LessThan(0.06) : (NUnit.Framework.Constraints.IResolveConstraint)Is.GreaterThan(0.1), how);
+                Assert.That(Math.Abs(over), stage.Place.Men.IndexOf(man) % 3 == 0 ? Is.LessThan(0.06) : (NUnit.Framework.Constraints.IResolveConstraint)Is.GreaterThan(0.1), how);
                 Assert.That(Solver.Asleep(world.Tables, he), Is.True, how + ": he costs nothing");
                 Assert.That(StageBed.Own(world, he), Is.Not.Null, how + ": his weapon by him");
             }

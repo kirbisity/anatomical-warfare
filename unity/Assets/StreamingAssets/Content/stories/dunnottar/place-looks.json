@@ -1,0 +1,391 @@
+{
+ "version": 1,
+ "kind": "story-place",
+ "id": "dunnottar",
+ "slice": 5,
+ "areas": {},
+ "ground": [],
+ "spots": [
+  {
+   "kind": "look",
+   "id": "north_track",
+   "area": "moor",
+   "at": [
+    -46,
+    6
+   ],
+   "reach": 1.5
+  },
+  {
+   "kind": "look",
+   "id": "south_path",
+   "area": "moor",
+   "at": [
+    -46,
+    -6
+   ],
+   "reach": 1.5
+  },
+  {
+   "kind": "look",
+   "id": "drowned",
+   "area": "strand",
+   "at": [
+    -21.4,
+    -34.6
+   ],
+   "reach": 1.5,
+   "y": 4.4
+  },
+  {
+   "kind": "look",
+   "id": "window",
+   "area": "northbay",
+   "at": [
+    -34,
+    20
+   ],
+   "reach": 1.5
+  },
+  {
+   "kind": "look",
+   "id": "blind_foot",
+   "area": "fiddle",
+   "at": [
+    12,
+    -11
+   ],
+   "reach": 1.5
+  },
+  {
+   "kind": "look",
+   "id": "bones",
+   "area": "lionden",
+   "at": [
+    41.6,
+    -20.6
+   ],
+   "reach": 1.5,
+   "y": 30
+  },
+  {
+   "kind": "look",
+   "id": "new_brick",
+   "area": "masonstair",
+   "at": [
+    86.6,
+    -21.5
+   ],
+   "reach": 1.5,
+   "y": 44
+  },
+  {
+   "kind": "look",
+   "id": "candle",
+   "area": "keepcellar",
+   "at": [
+    90.6,
+    -21.5
+   ],
+   "reach": 1.5,
+   "y": 44
+  },
+  {
+   "kind": "look",
+   "id": "from_above",
+   "area": "keeproof",
+   "at": [
+    96.6,
+    -20.4
+   ],
+   "reach": 1.5,
+   "y": 62
+  },
+  {
+   "kind": "look",
+   "id": "tide_book",
+   "area": "priest",
+   "at": [
+    171.0,
+    -4.2
+   ],
+   "reach": 1.5,
+   "y": 47
+  },
+  {
+   "kind": "look",
+   "id": "crosses",
+   "area": "chapel",
+   "at": [
+    188.6,
+    -7.0
+   ],
+   "reach": 1.5,
+   "y": 47
+  },
+  {
+   "kind": "look",
+   "id": "grave",
+   "area": "graveyard",
+   "at": [
+    194.2,
+    -16.4
+   ],
+   "reach": 1.5,
+   "y": 47
+  },
+  {
+   "kind": "look",
+   "id": "tomb_lamp",
+   "area": "crypt",
+   "at": [
+    188.6,
+    -9.4
+   ],
+   "reach": 1.5,
+   "y": 42
+  },
+  {
+   "kind": "look",
+   "id": "yett_bar",
+   "area": "watergate",
+   "at": [
+    149.5,
+    52.5
+   ],
+   "reach": 1.5,
+   "y": 38
+  },
+  {
+   "kind": "look",
+   "id": "tallies",
+   "area": "cave",
+   "at": [
+    151.2,
+    54.6
+   ],
+   "reach": 1.5,
+   "y": 5
+  },
+  {
+   "kind": "look",
+   "id": "grille",
+   "area": "seagate",
+   "at": [
+    210.6,
+    23.4
+   ],
+   "reach": 1.5,
+   "y": 4
+  },
+  {
+   "kind": "look",
+   "id": "window_bars",
+   "area": "whigs",
+   "at": [
+    219.4,
+    27.4
+   ],
+   "reach": 1.5,
+   "y": 44
+  },
+  {
+   "kind": "look",
+   "id": "trapdoor",
+   "area": "whigs",
+   "at": [
+    217.9,
+    38.4
+   ],
+   "reach": 1.5,
+   "y": 44
+  },
+  {
+   "kind": "look",
+   "id": "last_stall",
+   "area": "lowvault",
+   "at": [
+    217.6,
+    30.6
+   ],
+   "reach": 1.5,
+   "y": 39
+  },
+  {
+   "kind": "look",
+   "id": "threshold",
+   "area": "lodgings",
+   "at": [
+    184.4,
+    21.4
+   ],
+   "reach": 1.5,
+   "y": 45
+  },
+  {
+   "kind": "look",
+   "id": "cistern",
+   "area": "quad",
+   "at": [
+    210.7,
+    24.7
+   ],
+   "reach": 1.5,
+   "y": 45
+  },
+  {
+   "kind": "look",
+   "id": "turret",
+   "area": "gallery",
+   "at": [
+    182.7,
+    41.4
+   ],
+   "reach": 1.5,
+   "y": 50
+  },
+  {
+   "kind": "look",
+   "id": "muster",
+   "area": "silver",
+   "at": [
+    186.7,
+    -1.6
+   ],
+   "reach": 1.5,
+   "y": 50
+  },
+  {
+   "kind": "look",
+   "id": "order",
+   "area": "silver",
+   "at": [
+    180.3,
+    1.0
+   ],
+   "reach": 1.5,
+   "y": 50
+  },
+  {
+   "kind": "look",
+   "id": "chest",
+   "area": "litroom",
+   "at": [
+    216.2,
+    54.2
+   ],
+   "reach": 1.5,
+   "y": 50
+  },
+  {
+   "kind": "look",
+   "id": "window_lamp",
+   "area": "litroom",
+   "at": [
+    212.8,
+    52.6
+   ],
+   "reach": 1.5,
+   "y": 50
+  },
+  {
+   "kind": "look",
+   "id": "service_stair",
+   "area": "kitchen",
+   "at": [
+    202.6,
+    44.9
+   ],
+   "reach": 1.5,
+   "y": 44
+  },
+  {
+   "kind": "look",
+   "id": "scratched_boat",
+   "area": "sump",
+   "at": [
+    201.0,
+    35.4
+   ],
+   "reach": 1.5,
+   "y": 10
+  },
+  {
+   "kind": "look",
+   "id": "wet_stair",
+   "area": "crypt",
+   "at": [
+    199.6,
+    -10.2
+   ],
+   "reach": 1.5,
+   "y": 41.08
+  },
+  {
+   "kind": "look",
+   "id": "tide_line",
+   "area": "crypt",
+   "at": [
+    196.85,
+    -10.4
+   ],
+   "reach": 1.5,
+   "y": 2.122
+  },
+  {
+   "kind": "look",
+   "id": "pattens",
+   "area": "deep",
+   "at": [
+    190.6,
+    -11.4
+   ],
+   "reach": 1.5,
+   "y": 0.3
+  },
+  {
+   "kind": "look",
+   "id": "rope_block",
+   "area": "deep",
+   "at": [
+    190.6,
+    -23.8
+   ],
+   "reach": 1.5,
+   "y": 4.6
+  },
+  {
+   "kind": "look",
+   "id": "wet_creel",
+   "area": "deep",
+   "at": [
+    190.6,
+    -21.4
+   ],
+   "reach": 1.5,
+   "y": 4.6
+  }
+ ],
+ "lights": [
+  {
+   "at": [
+    171.26,
+    -3.0
+   ],
+   "reach": 3,
+   "lit": 0.45,
+   "y": 47,
+   "show": "candle"
+  },
+  {
+   "at": [
+    179.53,
+    1.74
+   ],
+   "reach": 2.6,
+   "lit": 0.4,
+   "y": 50,
+   "show": "candle"
+  }
+ ]
+}

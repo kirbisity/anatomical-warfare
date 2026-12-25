@@ -77,7 +77,7 @@ namespace Hacs.Story
         }
     }
 
-    public sealed class StoryStage : IStage
+    public sealed partial class StoryStage : IStage
     {
         public readonly Tables Tables;
         public readonly StoryLevel Level;
@@ -178,6 +178,7 @@ namespace Hacs.Story
         /// </summary>
         public void Make(StoryFacts facts, double[] at, int turn)
         {
+            Place.Bell(StoryClock.BellOfDay(Level, facts));
             Def def = Place.ToDef();
             if (at != null) def.Start.At = at;
             World = StageFns.CreateStageWorld(Tables, def, BodyInputsClone.Of(Player), new StageWorldOptions { Seed = unchecked(Seed + (uint)turn), Awareness = false, Presets = new StoryCast(Tables, Place) });
@@ -196,12 +197,17 @@ namespace Hacs.Story
             Flood(facts);
             LayDead(facts);
             LaySleepers();
+            Dress(facts);
+            // (steel put up stays up through a rest: StoryGame.Tick keeps the mark by the man)
+            if (facts.Marks.Contains("steel_up")) SimStep.WalkMode(World, World.Fighters[0], true);
+            Freed(facts);
             KeepDoors(facts);
         }
 
         /// <summary>The world of a save put back: loaded, its hooks bound again, the minds as the save has them.</summary>
         public void Load(StorySave save, StoryFacts facts)
         {
+            Place.Bell(StoryClock.BellOfDay(Level, facts));
             World = save.LoadWorld(new SnapshotCodec(Tables)) ?? throw new FormatException("the save holds no world");
             StageHooks.BindHooks(World, this);
             // (the night's weather is the world's rule, as in a battle: in rain a match goes out and a pan is wet, by the simulation's own chances)
@@ -219,7 +225,15 @@ namespace Hacs.Story
         /// The world as a save holds it: the snapshot codec's record of the world with what of its engine outlives a step, so that a world
         /// loaded goes on as the one saved would have.
         /// </summary>
-        public string WorldJson() => new SnapshotCodec(Tables).SaveProbe(World, Lifetime.Carried).ToJson();
+        public string WorldJson()
+        {
+            // (The night's own air in the save, not that of the warm place he is in now.)
+            double air = World.Climate?.Air ?? 0;
+            if (World.Climate != null && !double.IsNaN(_night)) World.Climate.Air = _night;
+            string json = new SnapshotCodec(Tables).SaveProbe(World, Lifetime.Carried).ToJson();
+            if (World.Climate != null) World.Climate.Air = air;
+            return json;
+        }
 
         /// <summary>The fighter of a man of the place; null for no such man.</summary>
         public Fighter Man(string id)
@@ -234,6 +248,13 @@ namespace Hacs.Story
             for (int i = 0; i < Place.Men.Count; i++)
             {
                 StoryMan man = Place.Men[i];
+                if (man.LiesDead)
+                {
+                    // (as the sea left him: on his face, and nothing of him wakes)
+                    StageBed.Lay(World, World.Fighters[i + 1], man.Post, new[] { -Math.Cos(man.Facing), Math.Sin(man.Facing) }, 1);
+                    World.Fighters[i + 1].State = "out";
+                    continue;
+                }
                 if (!man.Sleeps || Minds.Minds[i].State != "sleep") continue;
                 StageBed.Lay(World, World.Fighters[i + 1], man.Post, new[] { -Math.Cos(man.Facing), Math.Sin(man.Facing) }, new[] { 0, 1, -1 }[i % 3]);
             }
@@ -282,14 +303,17 @@ namespace Hacs.Story
         public bool AtHand(StoryFacts facts, StoryMove move)
         {
             if (move.Kind == StoryMoveKind.Wait) return true;
-            string kind = move.Kind == StoryMoveKind.Take ? "take" : move.Kind == StoryMoveKind.Act ? "act" : move.Kind == StoryMoveKind.Rest ? "rest" : "open";
+            // (what a man carries, and what is done to a man, is at him: OnAMan)
+            if (move.Kind == StoryMoveKind.Take && Level.Items.Find(i => i.Id == move.Id)?.Carrier != null) return false;
+            if (move.Kind == StoryMoveKind.Act && Level.Actions.Find(a => a.Id == move.Id)?.Of != null) return false;
+            string kind = move.Kind == StoryMoveKind.Leave ? "leave" : move.Kind == StoryMoveKind.Look ? "look" : move.Kind == StoryMoveKind.Take ? "take" : move.Kind == StoryMoveKind.Act ? "act" : move.Kind == StoryMoveKind.Rest ? "rest" : "open";
             string id = move.Kind == StoryMoveKind.Walk ? move.Link.Key : move.Id;
             Fighter me = World.Fighters[0];
             double x = me.X[P.Pelvis * 3], z = me.X[P.Pelvis * 3 + 2];
             for (int i = 0; i < Place.Spots.Count; i++)
             {
                 StorySpot spot = Place.Spots[i];
-                if (spot.Kind != kind || spot.Id != id || (spot.Area != null && spot.Area != facts.Area)) continue;
+                if (spot.Kind != kind || (move.Kind != StoryMoveKind.Leave && spot.Id != id) || (spot.Area != null && spot.Area != facts.Area)) continue;
                 if ((x - spot.At[0]) * (x - spot.At[0]) + (z - spot.At[1]) * (z - spot.At[1]) <= spot.Reach * spot.Reach) return true;
             }
             return false;
@@ -313,6 +337,24 @@ namespace Hacs.Story
             Minds.Sound(World, spot.At[0], spot.At[1], me.X[P.Pelvis * 3 + 1] - 0.9, spot.Loud * (slow ? Minds.Config.SlowDeed : 1) * Minds.Hush(me), "heard the " + deed);
         }
 
+        // The air he is in: the night's, or a warm place's (the simulation has one air for the whole world, and the player's is the one that matters here: the watch is dressed for it and moves).
+        private double _night = double.NaN;
+
+        private void Warm(Fighter me)
+        {
+            if (Place.Warm.Count == 0 || World.Climate == null) return;
+            if (double.IsNaN(_night) || !ReferenceEquals(_climate, World.Climate))
+            {
+                if (double.IsNaN(_night)) _night = World.Climate.Air;
+                World.Climate = _climate = new Climate { Air = _night, Humidity = World.Climate.Humidity };
+            }
+            double air = _night, x = me.X[P.Pelvis * 3], z = me.X[P.Pelvis * 3 + 2], y = me.X[P.Pelvis * 3 + 1];
+            for (int i = 0; i < Place.Warm.Count; i++) if (Place.Warm[i].Key.Holds(x, z, y)) air = Math.Max(air, Place.Warm[i].Value);
+            World.Climate.Air = air;
+        }
+
+        private Climate _climate;
+
         /// <summary>The story's step, once a step of the simulation: the stage kept up, the body's area, the fallen, the doors, the minds.</summary>
         public void Step(StoryRun run)
         {
@@ -330,14 +372,17 @@ namespace Hacs.Story
             {
                 Fighter fighter = World.Fighters[i + 1];
                 StoryMan man = Place.Men[i];
-                if (fighter.State != "out" || !facts.Dead.Add(man.Id)) continue;
+                if (fighter.State != "out" || man.LiesDead || !facts.Dead.Add(man.Id)) continue;
                 double x = fighter.X[P.Pelvis * 3], z = fighter.X[P.Pelvis * 3 + 2];
                 double floor = Terrain.FloorAt(World.Arena.Terrain, x, z, fighter.X[P.Pelvis * 3 + 1] + 0.5);
                 if (!double.IsInfinity(floor) && !double.IsNaN(floor)) facts.Fell[man.Id] = new[] { x, floor, z };
                 if (man.Kind == "servant") facts.Marks.Add("serves." + man.Id);
+                StoryRules.Fallen(Level, facts, man.Id, fighter.LastHitBy == 0 || fighter.LastWoundedBy == 0, run.Told);
             }
             KeepDoors(facts);
+            Warm(me);
             Place.Opening?.Step(World, Minds);
+            TellShut(run);
             Minds.Update(World, Level, Place, facts);
         }
 

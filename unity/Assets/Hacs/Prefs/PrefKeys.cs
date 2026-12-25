@@ -54,6 +54,10 @@ namespace Hacs.Prefs
         public const string FightControls = Prefix + "fightControls";
         /// <summary>Who wears simulated cloth: "off", "one" (the man played), "two" (and his opponent). New here: nothing older to copy.</summary>
         public const string Cloth = Prefix + "cloth";
+        /// <summary>The picture's brightness ("1" to "7", <see cref="Comfort"/>), softer flashes ("on" or "off"), and whether the brightness has been asked for before a dark story ("1"). New here.</summary>
+        public const string Brightness = Prefix + "brightness";
+        public const string SoftFlashes = Prefix + "softFlashes";
+        public const string BrightnessAsked = Prefix + "brightnessAsked";
         /// <summary>The hit feel (<see cref="HitFeelSettings"/>: hitfeel.js's JSON).</summary>
         public const string HitFeel = Prefix + "hitfeel";
 

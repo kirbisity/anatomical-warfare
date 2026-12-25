@@ -64,9 +64,9 @@ class Ground:
                     top = s.get("top", 0)
                     if s["kind"] == "ramp": top = s["from"] + (s["to"] - s["from"]) * part
                     if s["kind"] == "stairs": top = s["from"] + s["rise"] * min(s["steps"], int(part * s["steps"]) + 1)
-                    # (his shoulders against a wall; a floor's edge or a beam touches him only where he is under it or in it)
-                    wide = self.WIDE if s["kind"] == "wall" else 0.08
-                    if abs(u) <= hu + wide and abs(v) <= hv + wide: self.block.setdefault((i, j), []).append((s.get("bottom", -9), top, s["kind"] == "wall"))
+                    # (his shoulders against a wall; a floor higher than a step as well; a beam touches him only where he is under it)
+                    if abs(u) <= hu + self.WIDE and abs(v) <= hv + self.WIDE:
+                        self.block.setdefault((i, j), []).append((s.get("bottom", -9), top, s["kind"] == "wall", s["kind"] == "wall" or (abs(u) <= hu + 0.08 and abs(v) <= hv + 0.08)))
                     if s["kind"] != "wall" and abs(u) <= hu + 1e-6 and abs(v) <= hv + 1e-6: self.floor.setdefault((i, j), set()).add(round(top, 2))
 
     def floors(self, key, y, high, drop=0.46):
@@ -80,8 +80,8 @@ class Ground:
         if not tops: return []
         t = max(tops)
         if t < y - drop: return []
-        for b, top, wall in self.block.get(key, ()):
-            if top > t + (0.02 if wall else self.STEP) and b < t + high: return []
+        for b, top, wall, near in self.block.get(key, ()):
+            if top > t + (0.02 if wall else self.STEP) and b < t + high and (near or b < t + 0.3): return []
         return [t]
 
     def cell(self, p):
@@ -294,10 +294,12 @@ def round_of(id, area, preset, points, **more):
     man(id, area, preset, way[0], patrol=way, **more)
 
 
-# The black samurai: the lane west of N2 and the broad street before it; the lanes round L1 and L2; the back alley; the one before the family's gate.
-round_of("black1", "burnt", "demonOdachi", [[52.6, 7], [33, 7], [33, 32.5], [33, 7]])
-round_of("black2", "market", "demonOdachi", [[33, 66], [33, 99], [60, 99], [33, 99]])
-round_of("black3", "river", "demonOdachi", [[33, 122.3], [33, 100], [13, 100], [13, 122.3]])
+# (their breath in the mask, heard at 4 m and not at 10)
+MASK = dict(set="breath-mask", level=50, every=[0.9, 2.2], strokes=1, beat=2.6, always=True)
+# The black samurai: the broad street before the family's gate and the neighbours'; the lanes round L1 and L2; the back alley; the one before the family's gate.
+round_of("black1", "burnt", "demonOdachi", [[46, 7], [21, 7]], work=MASK)   # (whoever stands in the breach of the family's yard and looks up the lane sees him cross its end, 20 m off, black before the sky)
+round_of("black2", "market", "demonOdachi", [[33, 66], [33, 99], [60, 99], [33, 99]], work=MASK)
+round_of("black3", "river", "demonOdachi", [[33, 122.3], [33, 100], [13, 100], [13, 122.3]], work=MASK)
 
 # The searchers: two pairs to a stretch.
 # (The first comes back to the family's house after the scream; then it takes the neighbours'; and theirs only after the first five minutes: who lies still till then lives.)
@@ -331,6 +333,11 @@ sounds = [{"kind": "beam", "at": [41, 19.2], "y": 1.5, "reach": 26, "every": [55
           {"kind": "snowfall", "at": [42.2, 61], "y": 3, "reach": 18, "every": [60, 160]}, {"kind": "snowfall", "at": [23.1, 117], "y": 3, "reach": 18, "every": [50, 150]},
           {"kind": "embers", "at": [25.2, 28.4], "y": 1, "reach": 9, "every": [6, 20]}, {"kind": "dog", "at": [110, 60], "y": 0.5, "reach": 160, "every": [70, 200]}]
 
+# (Where the fire of the night before still warms: near a bed of coals, and the family's room, whose heated floor and clay walls hold it. The degrees are estimates: a few over nothing where the
+# roof is gone, a cool room's where it holds, against -9 outside.)
+warm = [{"at": l["at"], "size": [5, 5], "y": [-1.5, 4], "air": 8} for l in ground["lights"] if l.get("show") == "ember"]
+warm += [{"at": [21.85, 28.4], "size": [3.4, 3.8], "y": [0, 3], "air": 6}, {"at": [48, 48], "size": [3.2, 3.2], "y": [-1.5, 1.2], "air": 12}]
+
 place = {
     "version": 1, "kind": "story-place", "id": "lastnight", "source": "Tools~/story/make_lastnight_place.py", "frame": "the town's own numbers: x east, z south, streets at y 0",
     "climate": "pyongyangNight", "ground_chill": True, "start": {"at": [20.75, 0.85, 28.7], "facing": -0.9, "low": True},
@@ -340,7 +347,7 @@ place = {
         "burnt": {"at": [52, 18], "size": [90, 48.2]}, "market": {"at": [52, 71], "size": [90, 57.6]},
         "river": {"at": [50, 113], "size": [100, 27]}, "bank": {"at": [-20, 162], "size": [170, 71]}, "ice": {"at": [-44, 361], "size": [210, 327]}, "far": {"at": [-44, 582], "size": [210, 114]},
     },
-    "ground": solids, "lights": lights, "sounds": sounds, "men": men, "searched": list(searched.values()), "searches": searches,
+    "ground": solids, "lights": lights, "warm": warm, "sounds": sounds, "men": men, "searched": list(searched.values()), "searches": searches,
     "spots": [{"kind": "rest", "id": "hide1", "area": "hide1", "at": [47.4, 48.6], "reach": 1.8, "y": 0}, {"kind": "rest", "id": "hide2", "area": "hide2", "at": [42.7, 113.2], "reach": 1.8, "y": 0}],
 }
 
@@ -354,7 +361,7 @@ level = {
                  "players": [{"id": "father", "preset": "pyFather", "flag": "is_father", "voice": "female", "scream": 2.0}, {"id": "daughter", "preset": "pyDaughter", "flag": "is_daughter", "voice": "male", "scream": 2.0}],
                  "men_most": 40, "context": ["rest", "act", "take", "open"]},
     "tides": ["none"],
-    "minds": {"stance": {"run": 14, "walk": 10, "still": 5, "crawl": 2}, "chase": True, "lamp_walls": True, "breath": True, "talk": 36, "near": 1.2, "range": 18, "cone": 120, "glare": 0.5, "earshot": 22, "lose": 3, "search": 18,
+    "minds": {"stance": {"run": 14, "walk": 10, "still": 5, "crawl": 2}, "chase": True, "lamp_walls": True, "breath": True, "screams": True, "talk": 36, "near": 1.2, "range": 18, "cone": 120, "glare": 0.5, "earshot": 22, "lose": 3, "search": 18,
               "patrol_pace": 0.7, "home_pace": 1},
     "areas": [area("house", fire=True), area("burnt"), area("market"), area("hide1", fire=True), area("river"), area("hide2", fire=True), area("bank"), area("ice"), area("far")],
     "links": [{"a": a, "b": b} for a, b in (("house", "burnt"), ("burnt", "market"), ("market", "hide1"), ("market", "river"), ("river", "hide2"), ("river", "bank"), ("bank", "ice"), ("ice", "far"))],

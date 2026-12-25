@@ -303,6 +303,14 @@ DRESS.append(O(kind="vault", id="undercroft-vault", at=[(UX0 + UX1) / 2, (UZ0 + 
 crosses = [(x, NZ0, N) for x in (183.0, 186.5, 193.0, 196.5)] + [(x, NZ1, S_) for x in (190.5, 196.5)] + [(NX1, z, W) for z in (-10.0, -8.5, -7.0)] + [(NX0, -10.4, E), (NX0, -6.6, E)]
 for i, (x, z, f) in enumerate(crosses): DRESS.append(O(kind="cross", id="cross-%d" % (i + 1), at=[x, z], y=49.0, facing=f))
 DRESS.append(O(kind="cross", id="cross-low", at=[AX_HEAD + 0.3, (AZ0 + AZ1) / 2], y=48.2, facing=E, low=True))   # on the slab itself, a hand lower than the others' line
+# What the eye finds where the story has something to read (place-looks.json): the reader's book open on its desk under his rushlight, against
+# his north wall; an old chest tomb against the undercroft's south wall with the lamp before it; a candle end on every step of the stair beside it.
+DRESS.append(O(kind="lectern", id="tide-book", at=[171.0, PZ1 - PT], y=[47.05], facing=-math.pi / 2))
+DRESS.append(O(kind="tomb", id="old-tomb", at=[188.6, UZ0], y=[42], facing=math.pi / 2, width=2.1, lit=1.0))
+for i in range(9):
+    sx = TURN + (i + 0.5) * (BX_FOOT - TURN) / 9
+    tops = [g["top"] for g in G if g.get("id") == "chapel-stair-b" and abs(g["at"][0] - sx) <= g["size"][0] / 2]
+    if tops: DRESS.append(O(kind="candle", of="end", at=[round(sx + 0.03 * (i % 3 - 1), 3), BZ0 + 0.1 + 0.05 * (i % 2)], y=[round(max(tops), 4)]))
 crosses_n = sum(1 for d in DRESS if d["kind"] == "cross")
 for (x, z, y) in [(184.0, CZ0, 48.3), (187.5, CZ0, 48.3), (195.5, CZ0, 48.3), (186.0, CZ1, 48.3), (190.0, CZ1, 48.3)]:
     hole("lancet", "chapel-lancet", x, z, y, y + 2.0, 0.45, S_ if z == CZ0 else N)
@@ -402,18 +410,26 @@ def box(x0, x1, z0, z1, y0=None, y1=None):
     b = O(at=[(x0 + x1) / 2, (z0 + z1) / 2], size=[x1 - x0, z1 - z0])
     if y0 is not None: b["y"] = [y0, y1]
     return b
+place["bell"] = [round(CX0 + 0.45, 4), 55.6, -8.5]      # where it hangs in its cote (the story rings it at each rest)
 place["areas"] = O([
     ("masonstair", [box(45, 88, SZ0, SZ1, 29, 46.2)]),
     ("keepcellar", [box(KX0, KX1, KZ0, KZ1, 43.5, 48.2)]),
     ("keephall", [box(KX0, KX1 + 1.5, KZ0, KZ1, 48.2, 61.4)]),
     ("keeproof", [box(KX0, KX1, KZ0, KZ1, 61.4, 67)]),
-    ("crypt", [box(NX0, 201.6, -14.6, -3.6, 38, 46.75)]),
+    ("crypt", [box(NX0, 201.6, -14.6, -3.6, 38, 46.75), box(192.3, 205, TOP_S, -8, -4, 42.3)]),
     ("chapel", [box(CX0, CX1, CZ0, CZ1, 46.75, 58), box(KW0, CX0, -12, -7.4, 49.5, 52)]),
     ("wallwalk", [box(LX0 - 0.4, LX1, -36.5, KZ0, 49.3, 53), box(LX0 - 0.4, SWX1, -36.5, -34.5, 49.3, 53), box(KW0 - 0.4, KW1, -36.5, -12, 49.3, 53), box(148.5, 156, -34.5, -33.3, 46.5, 53)]),
     ("stables", [box(RX0, RX1, RZ0, RZ1 + 3)]),
     ("priest", [box(PX0, PX1, PZ0, PZ1 + 2)]),
-    ("graveyard", [box(KW1, 205, TOP_S, CZ0)]),
-    ("ward", [box(86.6, 205, TOP_S, TOP_N)])])
+    ("graveyard", [box(KW1, 205, TOP_S, CZ0, 42.3, 70)]),
+    ("ward", [box(86.6, 205, TOP_S, -3, 40, 70), box(86.6, 205, -3, TOP_N)])])
+# (under the chapel and the kirkyard the rock is another part's from its own top down: what stands to the bottom here stands on that)
+import make_dunnottar_deep as deep
+for g in G:
+    if g["kind"] != "slab" or g["bottom"] > 0.01: continue
+    x0, x1, z0, z1 = g["at"][0] - g["size"][0] / 2, g["at"][0] + g["size"][0] / 2, g["at"][1] - g["size"][1] / 2, g["at"][1] + g["size"][1] / 2
+    if x0 < deep.X0 - 0.01 or x1 > deep.X1 + 0.01 or z0 < deep.Z0 - 0.01 or z1 > deep.Z1 + 0.01: continue
+    g["bottom"] = deep.SHAFT_TOP if x0 > deep.SHAFT_X - 0.01 else deep.DEEP_TOP
 place["ground"] = G
 # The doors: only the gated links have one. The bricked arch (opened first from the stair), the slab under the low cross, the lair's slab.
 place["doors"] = [O(link="lionden-masonstair", at=[44.5, (SZ0 + SZ1) / 2], size=[0.4, SZ1 - SZ0], bottom=30, top=32, stone="flags"),
