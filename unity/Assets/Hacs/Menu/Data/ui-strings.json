@@ -2311,6 +2311,14 @@
     "en": "Their shot fall back.",
     "zh": "敌军射手后撤。"
   },
+  "their.horse.advance": {
+    "en": "Their horse advance in line.",
+    "zh": "敌军骑兵列队前进。"
+  },
+  "their.horse.fallback": {
+    "en": "Their horse fall back.",
+    "zh": "敌军骑兵后撤。"
+  },
   "their.horse.hold": {
     "en": "Their horse stand fast.",
     "zh": "敌军骑兵原地坚守。"
