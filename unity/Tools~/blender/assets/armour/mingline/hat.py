@@ -118,6 +118,28 @@ def cap(kit):
     return face_out(sheet(place(kit, G), len(G), cols, weights(len(G) * cols, HEAD, kit.bones), 'black', wrap=True), turnway(kit, n))
 
 
+def band(kit):
+    """Where a neck curtain hangs under this hat: a band of its cloth from the bowl's foot down over the curtain's top, all round but the face, so nobody sees in between the two."""
+    import helmet
+    k = kit.body.head_r / .1025
+    rows, cols = kit.pick((5, 45), (2, 9), None)
+    az = np.linspace(np.radians(46), np.radians(314), cols)
+    a = (az + np.pi) % (2 * np.pi) - np.pi
+    low, high = (helmet.rim_y(a) - .013) * k, (rim_y(a) + .004) * k
+    r0, r1 = helmet.bowl_radius(kit, helmet.rim_y(a) * k, a) + .0052 * k, bowl_radius(kit, high, a) - .0012 * k
+    t = np.linspace(0, 1, rows)[:, None]
+    r = r0 + (r1 - r0) * t
+    g = np.stack([r * np.cos(az), low + (high - low) * t, r * np.sin(az)], -1)
+    n = np.tile(np.stack([np.cos(az), 0 * az, np.sin(az)], 1), (rows, 1))
+    W = weights(rows * cols, HEAD, kit.bones)
+    m = face_out(sheet(place(kit, g), rows, cols, W, 'cloth'), turnway(kit, n))
+    if not kit.near:
+        return m
+    i = m.copy(m.v - turnway(kit, n) * .0012)
+    i.f, i.side, i.zone = m.f[:, ::-1], np.ones(len(m.f), int), np.array(['cloth_dark'] * len(m.f), dtype=object)
+    return Mesh.join([m, i, tube(place(kit, g[0]), .0016, W[:cols], 'cloth_dark', 4, up=turnway(kit, n[:cols]))])
+
+
 def cord(kit):
     """The chin cord, from under the brim before the ears to a knot under the jaw."""
     k = kit.body.head_r / .1025

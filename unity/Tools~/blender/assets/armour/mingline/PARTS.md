@@ -8,6 +8,7 @@ Mend a part once and every man who wears it is mended.
 | hat.wrap | linen head wrap | owner's list | garrison |
 | helmet.kettle / helmet.lacquer | riveted, battered kettle hat, iron / brown lacquer | 35-38 / 39 | mid and high Ming, Green Standard / musketeer |
 | helmet.yong | the same hat, smooth, in red lacquer with a gold 勇 and a red tuft; vermilion to deep red by the man, worn at the brim (yong.py) | blue-studded-coat-red-yong-helmet-soldier-02, yong-character-01, red-lacquer-yong-04 | one Ming soldier in three (mid, musketeer, high), by his number: KitRecipes.Second |
+| helmet.band | the curtain's cloth up into the kettle hat, which sits higher than the officer's bowl | brim.jpg 12-25 | high |
 | helmet.cloth | black head cloth under the brim | 35-39 | all under a kettle hat |
 | helmet.bowl, .plume, .pennant | the elite's, as shipped | elite | elite |
 | helmet.banner / helmet.bayara | black lacquer with long horsehair / bright steel under gilt bands | qing 01 / 02-04 | banners / Bayara |
