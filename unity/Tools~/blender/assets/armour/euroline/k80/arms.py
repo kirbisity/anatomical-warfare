@@ -10,12 +10,22 @@ from shapes import studs
 r_ = np.radians
 
 
+# The arm in its doublet, m from the bone's middle by the way down it: slimmer than the game's dressed arm, which carries a robe's sleeve, and nothing of that is drawn under him.
+UPPER = [(-.04, .034), (0, .040), (.05, .0465), (.10, .0480), (.14, .0475), (.18, .0470), (.22, .0450), (.26, .0430), (.32, .0445)]
+
+
+def upper_arm(kit, t):
+    S = Sleeve(kit.of(t + 'UpperArm'))
+    S.front, S.back, S.left, S.right = (keyed(UPPER, S.ys / kit.k, True) * kit.k for _ in range(4))
+    return S
+
+
 def elbow(kit, side, t):
     """The round the couter's plates share."""
     F = kit.body.bind[B[t + 'Forearm']]
     U = kit.body.bind[B[t + 'UpperArm']]
     face = -(F[:3, 0] + U[:3, 0])
-    R = Round(kit, F[:3, 3], face, -(F[:3, 1] + U[:3, 1]), .0625 * kit.k, np.array([(-88, .0940), (-80, .0905), (-60, .0850), (-40, .0785), (0, .0740), (40, .0790), (60, .0865), (80, .0915)]) * [1, kit.k], square=3.3)
+    R = Round(kit, F[:3, 3], face, -(F[:3, 1] + U[:3, 1]), .0575 * kit.k, np.array([(-88, .0890), (-80, .0855), (-60, .0800), (-40, .0740), (0, .0700), (40, .0745), (60, .0815), (80, .0865)]) * [1, kit.k], square=3.3)
     out = np.array([0, 0, side])
     R.sign = 1 if R.across @ out > 0 else -1          # which way along its axis is out from the body
     R.middle = -.0015 * R.sign * kit.k
@@ -59,7 +69,7 @@ def couter(kit, side, t):
 def upper(kit, side, t):
     """The rerebrace: from under the pauldron's lames to above the elbow, open inside the arm."""
     k = kit.k
-    S = Sleeve(kit.of(t + 'UpperArm'))
+    S = upper_arm(kit, t)
     L = S.limb.length / k
     S.drawn_in(S.limb.length, .07 * k, .12)
     bone = B[t + 'UpperArm']
@@ -83,7 +93,7 @@ def upper(kit, side, t):
     return parts
 
 
-TAPER = [(-.02, .0455), (.05, .0475), (.10, .0450), (.14, .0380), (.18, .0290), (.205, .0250), (.33, .0240)]
+TAPER = [(-.02, .0440), (.05, .0455), (.10, .0425), (.14, .0362), (.18, .0290), (.205, .0250), (.33, .0240)]
 
 
 def lower(kit, side, t):
@@ -120,7 +130,7 @@ def gussets(kit, side, t):
     if kit.far:
         return []
     k, parts = kit.k, []
-    U, F = Sleeve(kit.of(t + 'UpperArm')), Sleeve(kit.of(t + 'Forearm'), square=2.05)
+    U, F = upper_arm(kit, t), Sleeve(kit.of(t + 'Forearm'), square=2.05)
     L = U.limb.length / k
     U.drawn_in(U.limb.length, .07 * k, .12)
     F.front, F.back, F.left, F.right = (keyed(TAPER, F.ys / k, True) * k for _ in range(4))

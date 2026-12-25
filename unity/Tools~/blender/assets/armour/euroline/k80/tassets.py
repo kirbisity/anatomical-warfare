@@ -39,7 +39,7 @@ def one(kit, side, t):
     else:
         J, E = point(TOP + .018), point(FOOT)
         down = unit(E - J)
-        stops = [[c for c in thigh_stops(kit, kit.pick(.006, .028, 0)) if c.bone[0] == t]]
+        stops = [[c for c in thigh_stops(kit, kit.pick(.027, .034, 0)) if c.bone[0] == t]]
         bone = hang.chain(kit, t + 'Tasset', kit.chains['fauld']['low2'], [J, E], axis=unit(np.cross(down, out)), limits=(16,), stops=stops, halves=(.07,), pushed=100, hang=1.0, slide=.02, ground=True)[0].index
 
     def g(u, v):

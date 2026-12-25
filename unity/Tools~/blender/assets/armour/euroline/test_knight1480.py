@@ -71,12 +71,12 @@ def layers(P, kit, b, borders=False):
         m[n('hose')] = hose.keep((hose.W[:, th] > .9)[hose.f].all(1) & (hose.v[hose.f][:, :, 1].min(1) > .54 * kit.k))
         own = lambda x: x.keep((x.W[:, [i for i in (u, f, *[q for k, q in named.items() if k.startswith(t + 'UpperArm-')]) if i < x.W.shape[1]]].sum(1) > .6)[x.f].all(1))
         m[n('sleeve')] = own(m['sleeves'])
-        over += [(n('gusset'), n('rerebrace')), (n('gusset'), n('vambrace')), (n('sleeve'), n('gusset')), (n('gusset'), n('couter'))]
+        over += [(n('leaf'), n('main')), (n('gusset'), n('rerebrace')), (n('gusset'), n('vambrace')), (n('sleeve'), n('gusset')), (n('gusset'), n('couter'))]
         over += [(n('sleeve'), n('rerebrace')), (n('sleeve'), n('vambrace')), (n('sleeve'), n('couter')), (n('sleeve'), n('lames')), (n('sleeve'), n('main')), (n('lames'), n('main')), (n('rerebrace'), n('lames')), (n('rerebrace'), n('couter')), (n('vambrace'), n('couter')),
                  (n('vambrace'), n('gauntlet')), (n('hose'), n('cuisse')), (n('cuisse'), n('poleyn')), (n('greave'), n('poleyn')), (n('sabaton'), n('greave')), (n('cuisse'), 'fauld'), (n('cuisse'), n('tasset')), (n('cuisse'), 'mail'), (n('hose'), 'mail'), (n('hose'), 'fauld'), (n('hose'), n('tasset'))]
         solid += [(n(x), 'trunk') for x in ('sleeve', 'main', 'lames', 'rerebrace', 'couter', 'vambrace', 'gauntlet')] + [(n(x), 'fauld') for x in ('couter', 'vambrace', 'gauntlet')]
         solid += [('tail', n('leaf'))]
-        solid += [(n('leaf'), 'trunk'), (n('leaf'), 'bevor'), (n('leaf'), n('main')), (n('leaf'), n('rerebrace')), (n('leaf'), n('lames')), (n('leaf'), 'bowl')]
+        solid += [(n('leaf'), 'trunk'), (n('leaf'), 'bevor'), (n('leaf'), n('rerebrace')), (n('leaf'), n('lames')), (n('leaf'), 'bowl')]
         solid += [(n('main'), 'collar'), (n('lames'), 'collar'), (n('main'), 'bevor'), (n('main'), 'bowl'), (n('lames'), 'bowl'), ('tail', n('main')), (n('gauntlet'), n('tasset')), (n('vambrace'), n('tasset')), (n('gauntlet'), n('cuisse')), (n('couter'), n('tasset')), (n('rerebrace'), 'bowl'), (n('vambrace'), 'bowl')]
     for x in ('cuisse', 'poleyn', 'greave', 'sabaton'):
         solid += [('l ' + x, 'r ' + x)]
@@ -95,12 +95,12 @@ def place(body, mats, p):
 OWN = ('head*', 'l hose*', 'r hose*')
 
 
-def run(body, poses=None, drives=DRIVES, P=None, kit=None, show=True, wearer=None, level='near', least=.0015, only=None):
+def run(body, poses=None, drives=DRIVES, P=None, kit=None, show=True, wearer=None, level='near', least=.0015, only=None, most=1.20):
     """Every pose at rest and pushed four ways. `wearer`: another man in the same kit, stretched to him as the game stretches it."""
     if P is None:
         P, kit = harness(body, level)
     who = wearer or body
-    full = girths(kit, wearer) if wearer else None
+    full = girths(kit, wearer, most) if wearer else None
     m, pairs = layers(P, kit, who)
     # (what pokes is taken with its rolled edges, what covers without)
     m.update({n + '*': q for n, q in layers(P, kit, who, True)[0].items()})
@@ -129,5 +129,6 @@ def run(body, poses=None, drives=DRIVES, P=None, kit=None, show=True, wearer=Non
 
 if __name__ == '__main__':
     bodies = load_bodies(sys.argv[1])[1]
+    most = float(os.environ.get('MOST', 1.20))
     which, _, level = (sys.argv[2] if len(sys.argv) > 2 else 'standard').partition('.')
-    run(bodies['standard'], sys.argv[3:] or None, wearer=None if which == 'standard' else bodies[which], level=level or 'near')
+    run(bodies['standard'], sys.argv[3:] or None, wearer=None if which == 'standard' else bodies[which], level=level or 'near', most=most)

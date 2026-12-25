@@ -26,9 +26,10 @@ def build(kit):
 # What each closed piece hides of the man, 20 mm inside its rims (shares of a bone, degrees round it: 0 the front, positive to his left). His own hose stay behind the thighs, in the fork and behind the knees.
 _ = (-180, 180, 'all')
 COVERS = {'k80.breast': [('pelvis', .42, 1.02, *_), ('spine', 0, 1, *_), ('chest', 0, 1.02, *_)], 'k80.bevor': [('neck', -.4, 1.1, *_)]}
+COVERS['k80.fauld'] = [('pelvis', .24, .45, *_), ('lThigh', -.4, -.08, *_), ('rThigh', -.4, -.08, *_)]      # (his hips under the hoops, as KitShelf has it for the first model)
 for t, out in (('l', 1), ('r', -1)):
     arc = lambda a, b: (a, b, 'all') if out > 0 else (-b, -a, 'all')
     COVERS[t + 'K80.pauldron'] = [(t + 'Clavicle', -.1, 1.1, *_)]
     COVERS[t + 'K80.arm'] = [(t + 'UpperArm', -.3, 1.05, *_), (t + 'Forearm', -.05, 1.1, *_)]
-    COVERS[t + 'K80.leg'] = [(t + 'Thigh', .36, 1.04, *arc(-70, 100)), (t + 'Thigh', .20, .37, *arc(-25, 75)), (t + 'Shin', .22, 1.1, *_), (t + 'Shin', -.04, .24, -100, 100, 'all')]
+    COVERS[t + 'K80.leg'] = [(t + 'Thigh', .36, 1.04, *arc(-78, 124)), (t + 'Thigh', .20, .37, *arc(-25, 124)), (t + 'Shin', .22, 1.1, *_), (t + 'Shin', -.04, .24, -100, 100, 'all')]
     COVERS[t + 'K80.sabaton'] = [(t + 'Foot', -.5, 1.6, *_)]

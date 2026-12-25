@@ -30,10 +30,10 @@ def weigh(kit, t, y, n):
 
 def arm(kit, side, t):
     k = kit.k
-    U, F = (Sleeve(kit.of(t + b)) for b in ('UpperArm', 'Forearm'))
+    from .arms import TAPER, upper_arm
+    U, F = upper_arm(kit, t), Sleeve(kit.of(t + 'Forearm'))
     long = U.limb.length
     U.drawn_in(long, .07 * k, .16)
-    from .arms import TAPER
     F.front, F.back, F.left, F.right = (np.minimum(r, keyed(TAPER, F.ys / k, True) * k) for r in (F.front, F.back, F.left, F.right))
     F.drawn_in(.01 * k, .07 * k, .16)
     cols = kit.pick(12, 6, 4)
@@ -45,7 +45,7 @@ def arm(kit, side, t):
         fold = (.0012 * np.sin(y * 190 + 3 * np.sin(az)) + .0008 * np.sin(y * 260 + az * 2)) if kit.near else 0
         if y < long:
             tuck = .020 * smooth(.070, .010, y / k)                     # (small under the pauldron)
-            most = keyed([(-.04, .030), (0, .034), (.03, .044), (.06, .051), (.10, .052), (.14, .075)], y / k) * k     # (inside its lames)
+            most = keyed([(-.04, .029), (0, .033), (.03, .041), (.06, .0465), (.10, .0480), (.14, .070)], y / k) * k     # (inside its lames)
             g.append(U.limb.world(at, az, np.clip(U.radius(at, az) - .001 + fold - tuck, .030 * k, most)))
         else:
             g.append(F.limb.world(at - long, az, F.radius(at - long, az) - .001 + fold))

@@ -20,6 +20,7 @@ FRONT = [(-.20, .137), (-.09, .1350), (-.050, .1290), (-.02, .1300), (.0, .1310)
 SIDE = [(-.20, .128), (-.12, .1190), (-.09, .1115), (-.060, .1035), (-.03, .1030), (0, .1065), (.05, .1075)]
 BACK = [(-.210, .275), (-.190, .241), (-.165, .202), (-.14, .168), (-.11, .1385), (-.08, .1245), (-.05, .1205), (-.02, .1235), (.02, .1280), (.05, .1285)]
 SIGHT = (.0050, -.0055)           # the sight's lips, off the head's middle
+HEAD = .95                         # his whole helmet against the head's own size: as small as the game's head lets it be
 SOCKET = (.090, 180.0)            # where the plume stands: a height and an azimuth on the skull
 
 
@@ -45,7 +46,7 @@ def at(kit, y, az, out=0.0):
     r = profile(y, az)
     p = np.stack([r * np.cos(az), y, r * np.sin(az)], -1) + n * np.broadcast_to(out, y.shape)[..., None]
     M = kit.body.bind[B['head']]
-    return apply(M, p.reshape(-1, 3) * kit.body.head_r / .1025).reshape(p.shape), (n.reshape(-1, 3) @ M[:3, :3].T).reshape(p.shape)
+    return apply(M, p.reshape(-1, 3) * kit.body.head_r / .1025 * HEAD).reshape(p.shape), (n.reshape(-1, 3) @ M[:3, :3].T).reshape(p.shape)
 
 
 def rim(az):
@@ -152,7 +153,7 @@ def shoulders(kit):
 
 
 def tail(kit):
-    M, h = kit.body.bind[B['head']], kit.body.head_r / .1025
+    M, h = kit.body.bind[B['head']], kit.body.head_r / .1025 * HEAD
     bone = B['head']
     if not kit.far:
         J, F = (apply(M, np.array(q) * h) for q in ((-.118, -.092, 0), (-.246, -.204, 0)))
@@ -180,7 +181,7 @@ def tail(kit):
 def plume(kit):
     """Three ostrich feathers in a small brass socket: up from the crown's back, over, and falling behind."""
     P, N = at(kit, np.array([SOCKET[0]]), r_(np.array([SOCKET[1]])))
-    M, k = kit.body.bind[B['head']], kit.body.head_r / .1025
+    M, k = kit.body.bind[B['head']], kit.body.head_r / .1025 * HEAD
     fwd, up, across = M[:3, 0], M[:3, 1], M[:3, 2]
     base = P[0] + N[0] * .004
     head = one(kit, B['head'])

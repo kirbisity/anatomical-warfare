@@ -34,7 +34,7 @@ def one(kit, side, t):
         far = .172 - .066 * np.clip(np.sin(q), 0, 1) ** 1.6 + .008 * np.clip(-np.sin(q), 0, 1)
         y = .272 + (far - .272) * v
         cc = np.stack([np.interp(y * k, F.ys, F.c[:, i]) for i in (0, 1)], -1) / k
-        d, b = keyed([(0, .036), (.25, .038), (.6, .048), (1, .057)], v, True), np.where(np.sin(q) > 0, keyed([(0, .031), (.25, .034), (.6, .047), (1, .062)], v, True), keyed([(0, .031), (.25, .033), (.6, .039), (1, .040)], v, True))
+        d, b = keyed([(0, .035), (.25, .036), (.6, .0445), (1, .053)], v, True), np.where(np.sin(q) > 0, keyed([(0, .031), (.25, .034), (.6, .047), (1, .057)], v, True), keyed([(0, .031), (.25, .033), (.6, .039), (1, .040)], v, True))
         r = ((np.abs(np.cos(q)) / d) ** 2.1 + (np.abs(np.sin(q)) / b) ** 2.1) ** (-1 / 2.1)
         return apply(M, (np.stack([cc[..., 0] + r * np.cos(q), y, cc[..., 1] + out * r * np.sin(q)], -1) * k).reshape(-1, 3)).reshape(np.shape(q) + (3,))
     a = kit.pick(np.concatenate([np.arange(-78.75, 205, 11.25), [225, 247]]), np.arange(-90, 270, 72.0), np.arange(-90, 270, 120.0))

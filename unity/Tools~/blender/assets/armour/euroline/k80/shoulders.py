@@ -15,10 +15,10 @@ from .trunk import body, pierced, s_at, shape
 
 r_ = np.radians
 MIDDLE = -.014                    # the drum's middle before the shoulder's joint
-LONG = .0830                       # its half length, to where it would close
-MAIN = .0866                      # the main plate's drum
+LONG = .0790                       # its half length, to where it would close
+MAIN = .0822                      # the main plate's drum
 # the lames: (upper edge, lower edge: degrees round from the top, out and down; the drum's radius), the innermost and lowest first
-LAMES = [(84, 104, .0772), (72, 94, .0795), (60, 82, .0818)]
+LAMES = [(84, 104, .0728), (72, 94, .0751), (60, 82, .0774)]
 SWING_MOST, MAIN_MOST, LAME_MOST = 95, 48, 85
 SLOPE = np.radians(15)             # how steeply the shoulder rises to the neck
 FOOT = 66                         # the main plate's own lower edge
@@ -30,7 +30,7 @@ def drum(kit, side, t, R):
     S = kit.body.bind[B[t + 'UpperArm']][:3, 3]
 
     def f(u, deg):
-        x = .0815 * np.sin(np.asarray(u, float) * 1.45) / np.sin(1.45)     # (closer columns where it turns in to the front and the back)
+        x = .0775 * np.sin(np.asarray(u, float) * 1.45) / np.sin(1.45)     # (closer columns where it turns in to the front and the back)
         rad = R(u, np.clip(deg, 0, None)) if callable(R) else R
         r = rad * np.clip(1 - np.abs(x / LONG) ** 2.7, 0, 1) ** (1 / 2.3)
         a = r_(np.asarray(deg, float))
@@ -65,13 +65,13 @@ def bones(kit, side, t, lames_=LAMES):
     axis = np.array([-side, 0, 0])
     J = S + np.array([MIDDLE, .080, -.055 * side]) * k
     F = S + np.array([MIDDLE, .010, .086 * side]) * k
-    main = hang.chain(kit, t + 'Shoulder.main', swing, [J, F], axis=axis, limits=(0,), stops=[[arm_stop(kit, t, .072)]], halves=(.08,), pushed=MAIN_MOST, hang=0.0)[0]
+    main = hang.chain(kit, t + 'Shoulder.main', swing, [J, F], axis=axis, limits=(0,), stops=[[arm_stop(kit, t, .0675)]], halves=(.08,), pushed=MAIN_MOST, hang=0.0)[0]
     lames = []
     for i, (_, lo, R) in enumerate(lames_):
         a = r_(lo - 1)
         E = S + np.array([MIDDLE, R * np.cos(a), side * R * np.sin(a)]) * k
         O = S + np.array([MIDDLE, 0, 0]) * k
-        lames.append(hang.chain(kit, '%sShoulder.lame%d' % (t, i + 1), swing, [O, E], axis=axis, limits=(0,), stops=[[arm_stop(kit, t, .0725)]], halves=(.08,), pushed=LAME_MOST, hang=0.0)[0])
+        lames.append(hang.chain(kit, '%sShoulder.lame%d' % (t, i + 1), swing, [O, E], axis=axis, limits=(0,), stops=[[arm_stop(kit, t, .0680)]], halves=(.08,), pushed=LAME_MOST, hang=0.0)[0])
     return main, lames
 
 
@@ -87,8 +87,8 @@ def on_arm(kit, side, t):
     S = Sleeve(kit.of(t + 'UpperArm'))
     # (their own round, not the flesh's: it runs on from the main plate's and closes to the rerebrace)
     from core import keyed
-    S.front = S.back = keyed([(0, .052), (.03, .0565), (.06, .0600), (.09, .0585), (.13, .0560)], S.ys / k, True) * k
-    inner, outer = (keyed(q, S.ys / k, True) * k for q in ([(0, .046), (.03, .0555), (.06, .0590), (.09, .0580), (.13, .0550)], [(0, .0680), (.03, .0690), (.06, .0675), (.09, .0650), (.13, .0605)]))
+    S.front = S.back = keyed([(0, .049), (.03, .0530), (.06, .0555), (.09, .0545), (.13, .0520)], S.ys / k, True) * k
+    inner, outer = (keyed(q, S.ys / k, True) * k for q in ([(0, .044), (.03, .0520), (.06, .0545), (.09, .0535), (.13, .0510)], [(0, .0635), (.03, .0645), (.06, .0630), (.09, .0605), (.13, .0560)]))
     S.left, S.right = (inner, outer) if side > 0 else (outer, inner)        # (the bone's z runs in to the body on his left)
     parts = []
     for y0, y1, over, last in ((.004, .046, .0035, False), (.036, .082, .0055, False), (.072, .126, .0080, True)) if kit.near else ((.002, .126, .0070, True),):
@@ -118,13 +118,13 @@ def leaf(kit, side, t, hind=False):
     """Fast on the breast (or the back), far enough in from the arm-hole that the arm swings clear of it."""
     k, T, S = kit.k, shape(kit), body(kit)
     a0, a1, low, rise = HIND if hind else LEAF[t]
-    top = 1.378 if hind else 1.392
-    u = np.linspace(0, 1, kit.pick(11, 4, 0))
+    top = 1.378 if hind else 1.402
+    u = np.linspace(0, 1, kit.pick(11, 4, 0)) ** 1.25
     v = np.linspace(0, 1, kit.pick(8, 3, 0))[:, None]
     # it comes out from under the top plate's front corner and sweeps in over the breast to its lowest point, then is cut up round the arm-hole
-    foot = low + rise * u ** 1.3 + .036 * np.clip((.22 - u) / .22, 0, 1) ** 2
+    foot = low + rise * u ** 1.3 + .058 * np.clip((.40 - u) / .40, 0, 1) ** 2.2
     y = top + (foot - top) * v
-    a = a0 + (r_(141 if hind else 53) - a0) * np.clip(1 - v / .62, 0, 1) ** 1.7
+    a = a0 + (r_(141 if hind else 62) - a0) * np.clip(1 - v / .70, 0, 1) ** 1.5
     phi = a + (a1 - a) * u
     s = s_at(S, y, phi * side)
     q = T.point(s, phi * side, (.0135 + .006 * u) * k + 0 * s)
@@ -141,7 +141,7 @@ def leaf(kit, side, t, hind=False):
 
 def one(kit, side, t):
     k = kit.k
-    todo = kit.pick(LAMES, [(58, 106, .0790)], [])
+    todo = kit.pick(LAMES, [(58, 106, .0746)], [])
     if kit.far:
         main, lames = B[t + 'UpperArm'], []
     else:
@@ -169,7 +169,7 @@ def one(kit, side, t):
 
     def g(u, v):
         a = np.abs(u)
-        hi = -56 + 12 * a ** 2 + 6 * np.cos(u * 6) * (1 - a)
+        hi = -56 + np.where(u > 0, 24, 12) * a ** 2 + 6 * np.cos(u * 6) * (1 - a)
         lo = FOOT + np.where(u < 0, 12, -10) * a ** 3
         return f(u, hi + (lo - hi) * v)
     if kit.near:

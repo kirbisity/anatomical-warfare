@@ -1,7 +1,6 @@
 """The man-at-arms of about 1400 to 1415, on the accepted bascinet knight's own body, mail, limbs and helmet (lifted by family.py as shipped): in place of his lone breastplate either the
 new closed cuirass with its skirt of hoops (the white harness that the French writers saw above the long coats of steel), or the breast covered in red cloth over its plates (photograph 31).
 Everything here stands on the bascinet kit's own outline (kit.trunk) and, below the waist, outside its mail skirt."""
-import hang
 import numpy as np
 import skirt
 from around import between, grid, mirrored, put
@@ -69,47 +68,44 @@ def back(kit):
     return parts
 
 
-HOOPS = [(1.082, 1.034, .0060, None), (1.044, .996, .0095, None), (1.006, .958, .0130, 1), (.968, .920, .0170, 2), (.930, .878, .0210, 3)]
-HOOPS_CROWD = [(1.082, 1.000, .0110, None), (1.010, .878, .0200, 1)]
-HOOPS_FAR = [(1.082, .878, .0240, None)]
-LINE_AT = 1.040                   # the height of the line the lower hoops tip about, before and behind
+# (upper edge, lower edge, how far out over the mail)
+HOOPS = [(1.082, 1.034, .0060), (1.044, .996, .0092), (1.006, .958, .0124), (.968, .920, .0156), (.930, .878, .0188)]
+HOOPS_CROWD = [(1.082, 1.000, .0110), (1.010, .878, .0200)]
+HOOPS_FAR = [(1.082, .878, .0240)]
 
 
-def tipping(kit):
-    """The bones of the lower hoops, three before and three behind: a thigh raised or thrown back pushes them out on their leathers, as it does the mail under them."""
-    if 'k00.fauld' not in kit.chains:
-        out = {}
-        for name, f in (('fore', 0.0), ('hind', np.pi)):
-            w = np.cos(f)
-            for i, more in ((1, .004), (2, .006), (3, .008)) if kit.near else ((1, .010),):
-                J = np.array([-.022 - .004 * w, LINE_AT, 0]) * kit.k
-                E = around_(kit, .958 - .040 * (i - 1) if kit.near else .90, f, .014)[0:1][0].reshape(3)
-                stops = [c for t in 'lr' for c in skirt.thigh(kit, t, more, .010 if name == 'fore' else -.004)]
-                out[name, i] = hang.chain(kit, 'k00.fauld.%s%d' % (name, i), 'pelvis', [J, E], axis=[0, 0, w], limits=(0,), stops=[stops], halves=(.17,), pushed=62 if name == 'fore' else 30, hang=0.0)[0].index
-        kit.chains['k00.fauld'] = out
-    return kit.chains['k00.fauld']
+def beside(phi, share=.55):
+    """Flatter at the hips, where the arms hang."""
+    return 1 - share * np.exp(-((np.abs(np.abs(np.asarray(phi, float)) - r_(92)) / r_(24)) ** 2))
 
 
 def fauld(kit):
-    """Five hoops from the waist to the fork, each over the one above, their rivets in a row down each side and one down the middle."""
-    parts, tips = [], {} if kit.far else tipping(kit)
+    """Five hoops from the waist to the fork, each over the one above, a rivet at each end and one in the middle. Each hangs on the mail skirt's own hinges at its height, as the real
+    ones slide on their leathers: a raised thigh pushes the mail and the hoops before it together, and they cannot cross."""
+    from plates import Held
+    parts = []
     hoops = kit.pick(HOOPS, HOOPS_CROWD, HOOPS_FAR)
-    for i, (y1, y0, over, who) in enumerate(hoops):
+    for i, (y1, y0, over) in enumerate(hoops):
         last = i == len(hoops) - 1
-        for name, f in (('fore', 0.0), ('hind', np.pi)):
-            bone = B['pelvis'] if kit.far else (kit.mix('pelvis', 'chest', .5) if i == 0 else B['pelvis']) if who is None else tips[name, who]
-            u = mirrored(np.linspace(0, 1, kit.pick(9, 4, 3)))
+        for f in (0.0, np.pi):
+            fore = f == 0
+            u = mirrored(np.linspace(0, 1, kit.pick(11, 4, 3)))
             a = np.abs(u)
-            dn = y0 + (.016 * np.clip(1 - (a / .20) ** 2, 0, 1) if last and name == 'fore' and not kit.far else 0 * a)
+            dn = y0 + (.016 * np.clip(1 - (a / .20) ** 2, 0, 1) if last and fore and not kit.far else 0 * a)
             v = np.linspace(0, 1, kit.pick(3, 2, 2))[:, None]
             y = y1 + (dn - y1) * v
-            phi = f + u * r_(93 if name == 'fore' else 90) + 0 * y
-            lap = (.0018 if name == 'fore' else -.0012) * smooth(.86, .97, a)
-            p, n = around_(kit, y, phi, over + lap + .0012 * v ** 2)
-            from plates import Held
+            phi = f + u * r_(93 if fore else 90) + 0 * y
+            lap = (.0018 if fore else -.0012) * smooth(.86, .97, a)
+            p, n = around_(kit, y, phi, over * beside((phi + np.pi) % (2 * np.pi) - np.pi) + lap + .0010 * v ** 2)
+            q = p.reshape(-1, 3).copy()
+            q[:, 1] = (y1 + y0) / 2 * kit.k
+            W = skirt.weigh(kit, q, ((phi + np.pi) % (2 * np.pi) - np.pi).ravel())
             H = Held(p, n)
-            P = Plate(kit, H.point, *H.grid(), H.out, bone, step=(.35, .35), thick=.0016, inner=last, rims={'foot': ('roll', .0030 if last else .0015)}, bare=('left', 'right', 'top'))
-            P.rivets([(1.1, c) for c in (1.2, 8, 14.8)], .0032, 'gilt')
+            P = Plate(kit, H.point, *H.grid(), H.out, np.pad(W, ((0, 0), (0, kit.bones - W.shape[1]))), step=(.35, .35), thick=.0016, inner=last, rims={'foot': ('roll', .0030 if last else .0015)}, bare=('left', 'right', 'top'))
+            if kit.near:
+                at = np.array([(1.1, c) for c in (1.2, 10, 18.8)])
+                j = np.round(at[:, 1]).astype(int)
+                parts.append(border(studs(P.p[1, j] + P.n[1, j] * .0004, P.n[1, j], .0034, P.W.reshape(P.rows, P.cols, -1)[1, j], 'gilt', 5)))
             parts += P.parts
     return parts
 
@@ -123,7 +119,7 @@ CLOSE = r_(4)                     # its front edge, a hand's breadth of nothing:
 def cover_out(kit, y, phi):
     """Velvet over plates: smooth, a little drawn in by the belt, the skirt of it standing out over the hips."""
     base = .0055 + kit.pick(0, .003, .004)
-    return base + .0075 * smooth(1.045, .955, y) - .0040 * np.exp(-((y - 1.052) / .016) ** 2) * kit.near + (.0014 * np.sin(y * 70 + 2 * np.sin(2 * phi)) if kit.near else 0)
+    return base + .0075 * smooth(1.045, .955, y) * beside(phi, .75) - .0040 * np.exp(-((y - 1.052) / .016) ** 2) * kit.near + (.0014 * np.sin(y * 70 + 2 * np.sin(2 * phi)) if kit.near else 0)
 
 
 def covered(kit):
@@ -254,3 +250,5 @@ for t in 'lr':
 COVERS['helmet.k00.aventail'] = [('neck', -.4, 1.1, *_)]
 LIMBS = ['helmet.k00.bowl', 'helmet.k00.visor', 'helmet.k00.aventail', 'lHand.k00', 'rHand.k00', 'lK00.spaudler', 'rK00.spaudler', 'lK00.arm', 'rK00.arm', 'lK00.leg', 'rK00.leg', 'lK00.sabaton', 'rK00.sabaton', 'mail.skirt', 'k00.mail', 'mail.collar', 'k00.sleeves']
 OUTFITS = {'white1415': ['k00.breast', 'k00.back', 'k00.fauld'] + LIMBS, 'covered1415': ['k00.covered', 'k00.covered.straps'] + LIMBS}
+# (for 1351 and 1381: the same without the pointed visor, his face open in the mail)
+OUTFITS['covered1351'] = [p for p in OUTFITS['covered1415'] if p != 'helmet.k00.visor']
