@@ -163,6 +163,24 @@ namespace Hacs.Sim.Tests
             Assert.That(host.World.Time - was, Is.EqualTo(0.2 + 6 * 0.3 / 60).Within(1.5 * SimStep.Step));
         }
 
+        /// <summary>What the men went out of is counted for both sides, never more than were lost: the raiders at Taizhou fall to spears and guns on foot, none to a horse.</summary>
+        [Test, Timeout(600000)]
+        public void WhatBroughtTheMenDown_IsCounted()
+        {
+            LiveHost host = Start("{\"mode\":\"battle\",\"key\":\"qiJiguang\"}", -1, out string error);
+            Assert.That(error, Is.Null);
+            for (int i = 0; i < 30 && !HostData.Value.Battle.Over; i++) Tick(host, 20);
+            BattleReading r = HostData.Value.Battle;
+            foreach (BattleCount side in new[] { r.Mine, r.Theirs })
+            {
+                Assert.That(side.ToHorse, Is.EqualTo(0));
+                Assert.That(side.ToShot + side.ToGuns + side.ToHorse + side.ToHand, Is.LessThanOrEqualTo(side.Start));
+            }
+            BattleCount raiders = r.Mine;
+            TestContext.WriteLine("raiders lost " + raiders.Lost + ": shot " + raiders.ToShot + ", hand " + raiders.ToHand);
+            Assert.That(raiders.ToShot + raiders.ToHand, Is.GreaterThan(raiders.Dead / 2), "most of the falls are known");
+        }
+
         [Test, Timeout(600000)]
         public void ADuelIsNotABattle()
         {

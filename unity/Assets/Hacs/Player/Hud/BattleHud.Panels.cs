@@ -13,6 +13,8 @@ namespace Hacs.Player
     public sealed partial class BattleHud
     {
         private VisualElement _pause, _end, _result, _tally;
+        private VisualElement _felled;
+        private readonly Label[] _felledLines = new Label[2];
         private Button _lesson, _harder;
         private Label _endFate, _endTip, _pausedAt, _pauseTitle, _endWhen, _endTitle, _endWhy, _endBest;
         private Button _setup, _justWatch, _pauseConclude, _pauseSkip, _pauseResult;
@@ -83,6 +85,10 @@ namespace Hacs.Player
             _chart = new CourseChart();
             _result.Add(_chart);
             _tally = HudKit.Box(_result, "");
+            _felled = HudKit.Box(_result, "felled");
+            HudKit.Text(_felled, "muted", W("felled.title"));
+            _felledLines[0] = HudKit.Text(_felled, "soft");
+            _felledLines[1] = HudKit.Text(_felled, "soft");
             VisualElement foot = HudKit.Box(_result, "foot");
             _endBest = HudKit.Text(foot, "muted");
             _battleFoot = HudKit.Box(foot, "row");
@@ -183,6 +189,12 @@ namespace Hacs.Player
             HudKit.Show(_duelFoot, !battle);
             HudKit.Show(_chart, battle && !Low);
             HudKit.Show(_tally, battle);
+            string leftFelled = battle ? FelledWords.Line(_lang, _leftName, _left) : null, rightFelled = battle ? FelledWords.Line(_lang, _rightName, _right) : null;
+            HudKit.Show(_felled, !Low && (leftFelled ?? rightFelled) != null);
+            HudKit.Set(_felledLines[0], leftFelled ?? "");
+            HudKit.Set(_felledLines[1], rightFelled ?? "");
+            HudKit.Show(_felledLines[0], leftFelled != null);
+            HudKit.Show(_felledLines[1], rightFelled != null);
             if (battle) DrawBattleEnd(watch, r); else DrawDuelEnd(bout, r);
             Fate(watch, r, battle);
             if (!_counted) Count(watch, battle);

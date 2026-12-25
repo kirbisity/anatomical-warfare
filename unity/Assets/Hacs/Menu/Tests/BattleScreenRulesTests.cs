@@ -129,6 +129,15 @@ namespace Hacs.Menu.Tests
         }
 
         [Test]
+        public void WhatBroughtThemDown_IsSaidTheGreatestPartFirst()
+        {
+            var side = new SideNumbers { Start = 40, Fit = 4, ToShot = 26, ToHand = 5, ToHorse = 5 };
+            Assert.That(FelledWords.Line(Lang.En, "The French", side), Does.StartWith("The French: 26 by arrows and shot, ").And.EndsWith(".").And.Not.Contain("cannon"));
+            Assert.That(FelledWords.Line(Lang.Zh, "法军", side), Does.StartWith("法军：中箭或中弹 26 人，"));
+            Assert.That(FelledWords.Line(Lang.En, "The French", new SideNumbers { Start = 40, Fit = 40 }), Is.Null);
+        }
+
+        [Test]
         public void AnArmsMood_ComesOfItsFearAndItsBroken()
         {
             Assert.That(Mood.Key(0.1, 0, 20), Is.EqualTo("mood.steady"));
