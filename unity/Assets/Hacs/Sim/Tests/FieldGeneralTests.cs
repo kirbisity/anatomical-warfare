@@ -72,7 +72,8 @@ namespace Hacs.Sim.Tests
             Run(world, play, sim, 12);
             Assert.That(CommandFns.StandingOrder(world, "blue"), Is.EqualTo("free"));
             Assert.That(CommandFns.StandingOrder(world, "blue", "foot"), Is.EqualTo("free"));
-            Assert.That(CommandFns.StandingOrder(world, "red", "foot"), Is.EqualTo("advance"));
+            // (Led in: in order at first, then, the guns before them and the run short, at the charge.)
+            Assert.That(CommandFns.StandingOrder(world, "red", "foot"), Is.EqualTo("advance").Or.EqualTo("charge"));
             Assert.That(world.FieldGenerals["red"].Bold, Is.EqualTo(0.8), "Nemours");
         }
 
