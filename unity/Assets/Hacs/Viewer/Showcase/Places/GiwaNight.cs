@@ -103,7 +103,7 @@ namespace Hacs.Viewer.Showcase.Places
         /// The smoke where a bed of coals lights it from below: a dull dark red, far under the coals themselves and under the night's bloom. Without it the banks were
         /// black before black. A bank over a bed takes it whole in its foot; the one that has drifted off the bed (<see cref="DriftLit"/>) a third of it.
         /// </summary>
-        public static Color SmokeLit = new Color(0.42f, 0.14f, 0.08f, 1f);
+        public static Color SmokeLit = new Color(0.176f, 0.059f, 0.034f, 1f);   // (0.42, 0.14, 0.08 at exposure 1.25; x0.42 with the night lifted to 2.5: the smoke is unlit, its colour is emitted)
         public static float DriftLit = 0.35f;
         /// <summary>A bank's height against the file's box (its foot stays): low, under the eaves. And its sight against the file's: thin. Live knobs, taken when the air is next stood.</summary>
         public static float BankHigh = 0.8f, BankSight = 1.3f;
