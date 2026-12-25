@@ -67,7 +67,7 @@ namespace Hacs.Sim.AI
                 ids.Add(fighter.Id);
                 // (a man on the march who is before his place waits for it: the line does not wait for him)
                 double[] me = CommandAt(fighter);
-                bool before = fighter.MarchesAtEase && command.Heading != null && (place[0] - me[0]) * command.Heading[0] + (place[1] - me[1]) * command.Heading[1] < 0;
+                bool before = fighter.MarchesAtEase && command.Heading != null && (command.Kind == "fallback" ? -1 : 1) * ((place[0] - me[0]) * command.Heading[0] + (place[1] - me[1]) * command.Heading[1]) < 0;
                 lags.Add(before ? System.Math.Abs((place[1] - me[1]) * command.Heading[0] - (place[0] - me[0]) * command.Heading[1]) : CommandApart(place, me));
             }
             if (places.Count == 0 || dt <= 0) return;
@@ -84,10 +84,11 @@ namespace Hacs.Sim.AI
                 command.Offset = new[] { command.Offset[0] + (shortOf[0] / distance) * stepBy, command.Offset[1] + (shortOf[1] / distance) * stepBy };
                 return;
             }
-            KeepPace(d, world, command);
+            KeepPace(d, world, corner, command);
             double[] centre = MeanOf(places);
             double[] want = WayToEnemy(world, corner, centre);
             if (want == null) return;
+            if (command.Kind == "fallback") want = WayBack(d, world, command, places, want);
             command.Heading = TurnedToward(command.Heading, want, spec.Turn * dt);
             double[] heading = command.Heading;
             if (command.Kind == "advance")
@@ -98,12 +99,13 @@ namespace Hacs.Sim.AI
                     BecomeCharge(d, world, corner, command, centre, front);
                     return;
                 }
-                double forward = spec.Advance * command.PaceShare * dressing * dt;
+                double forward = command.Pace * dressing * dt;
                 command.Offset = new[] { command.Offset[0] + heading[0] * forward, command.Offset[1] + heading[1] * forward };
                 return;
             }
-            double back = spec.FallBack * command.PaceShare * dressing * dt;
+            double back = command.Pace * dressing * dt;
             if (back <= 0) return;
+            GoOnRound(d, world, command);
             if (!GoOnBack(d, world, command, ids, places, heading))
             {
                 if (command.By is double giver) Refuse(world, giver, command.Kind, "noRoom", command.Serial);
@@ -209,8 +211,12 @@ namespace Hacs.Sim.AI
         private static bool MarchAtEase(AiData d, World world, OrderGiven command, Fighter fighter, double[] place, Fighter opponent)
         {
             double[] heading = command.Heading, me = CommandAt(fighter);
+            // (Falling back, clear of the enemy, they turn round and walk: the way they go is the other one. Not he who has stopped at the field's edge.)
+            bool back = command.Kind == "fallback";
+            if (back && (command.FoeNear || command.Stopped != null && command.Stopped.ContainsKey(fighter.Id))) return false;
+            if (back && heading != null) heading = new[] { -heading[0], -heading[1] };
             // (a rider's pace is his horse's)
-            if (fighter.Mount != null || command.Kind != "advance" || command.Offset == null || heading == null || CommandApart(me, CommandAt(opponent)) <= EaseFrom) return false;
+            if (fighter.Mount != null || (command.Kind != "advance" && !back) || command.Offset == null || heading == null || CommandApart(me, CommandAt(opponent)) <= EaseFrom) return false;
             double x = place[0] - me[0], z = place[1] - me[1];
             double along = x * heading[0] + z * heading[1], aside = x * -heading[1] + z * heading[0];
             if (along > 3 || along < -2.5 || System.Math.Abs(aside) > 3) return false;
@@ -227,7 +233,7 @@ namespace Hacs.Sim.AI
             double pace = d.Command.Command.March.Advance + (along > 0 ? Js.Min(EaseMore, EaseDress * along) : EaseWait * along);
             pace *= 1 + RoamPace * Roam(id, 3, now);
             bool waits = pace < EaseLeast;
-            fighter.WalkSpeed = waits ? (double?)null : pace * command.PaceShare;
+            fighter.WalkSpeed = waits ? (double?)null : pace * (command.Pace >= 0 ? command.Pace / d.Command.Command.March.Advance : 1);
             fighter.JsSet("walkSpeed");
             fighter.Move = waits ? 0 : 1;
             fighter.JsSet("move");

@@ -108,7 +108,8 @@ namespace Hacs.Sim.Tests.Bench
             int n = world.Fighters.Count, read = 0, steps = 0;
             string[] arm = world.Fighters.Select(m => m.Weapon?.Spec.Ranged == true ? "shot" : "foot").ToArray();
             var busyAt = Enumerable.Repeat(-1e9, n).ToArray();
-            double contact = -1;
+            double contact = -1, met = -1;
+            int loosed = 0, struckByShot = 0;
             const double every = 0.5;
             while (world.Time < 800 && world.Verdict == null)
             {
@@ -120,6 +121,11 @@ namespace Hacs.Sim.Tests.Bench
                 {
                     SimEvent e = world.Events[read];
                     int by = e.Attacker >= 0 && e.Attacker < n ? (int)e.Attacker.Value : -1, to = e.Defender >= 0 && e.Defender < n ? (int)e.Defender.Value : -1;
+                    if (met < 0 && by >= 0 && world.Fighters[by].Corner == "blue")
+                    {
+                        if (e.Kind == "loosed") loosed++;
+                        if (to >= 0 && e.Harm > 0 && arm[by] == "shot" && Apart(world.Fighters[by], world.Fighters[to]) > 3) struckByShot++;
+                    }
                     if (by >= 0 && (e.Kind == "landed" || e.Kind == "blocked" || e.Kind == "parry" || e.Kind == "clash" || e.Kind == "loosed" || e.Kind == "shot")) busyAt[by] = now;
                     if (to >= 0 && (e.Kind == "landed" || e.Kind == "blocked" || e.Kind == "parry")) busyAt[to] = now;
                     if (by < 0 || to < 0) continue;
@@ -128,6 +134,20 @@ namespace Hacs.Sim.Tests.Bench
                     if (e.Harm > 0) Add(own ? "own wounds" : "wounds");
                 }
                 if (steps++ % (int)Math.Round(every / SimStep.Step) != 0) continue;
+                // The lines meet: three of red's foot have a man of blue within 3 m. With what wind, and what the way cost.
+                if (met < 0)
+                {
+                    Fighter[] red = Enumerable.Range(0, n).Where(i => arm[i] == "foot").Select(i => world.Fighters[i]).Where(m => m.Corner == "red" && m.Mount == null && Up(m) && m.Panicked != true).ToArray();
+                    if (red.Count(m => world.Fighters.Any(o => o.Corner == "blue" && Up(o) && Apart(o, m) < 3)) >= 3)
+                    {
+                        met = now;
+                        f["met"] = now;
+                        f["met wind of red foot"] = red.Average(m => m.Stamina);
+                        f["met red foot left"] = red.Length;
+                        f["met blue loosed before"] = loosed;
+                        f["met wounds by blue's shot before"] = struckByShot;
+                    }
+                }
                 for (int i = 0; i < n; i++)
                 {
                     Fighter man = world.Fighters[i];

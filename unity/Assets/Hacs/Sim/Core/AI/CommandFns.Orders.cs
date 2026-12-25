@@ -38,14 +38,15 @@ namespace Hacs.Sim.AI
         public double? ShootWithin;
         /// <summary>Who has fallen back as far as he can, and where he stopped (Unity's own: Command.Stopped).</summary>
         public OrderedMap<double, double[]> Stopped;
-        /// <summary>The share of its full pace the march goes at (Unity's own: Command.PaceShare).</summary>
-        public double PaceShare = 1;
+        /// <summary>The march's pace now (m/s), and whether an enemy is near any man of it (Unity's own: Command.Pace, FoeNear).</summary>
+        public double Pace = double.NaN;
+        public bool FoeNear;
 
         public static OrderGiven Of(Command c) =>
             c == null ? null : new OrderGiven
             {
                 Kind = c.Kind, Final = c.Final, By = c.By, At = c.At, Dir = c.Dir, Since = c.Since, Serial = c.Serial, Group = c.Group, Base = c.Base, Offset = c.Offset, Heading = c.Heading,
-                Anchor = c.Anchor, Places = c.Places, Engage = c.Engage, Leash = c.Leash, ShootWithin = c.ShootWithin, Stopped = c.Stopped, PaceShare = c.PaceShare,
+                Anchor = c.Anchor, Places = c.Places, Engage = c.Engage, Leash = c.Leash, ShootWithin = c.ShootWithin, Stopped = c.Stopped, Pace = c.Pace, FoeNear = c.FoeNear,
             };
     }
 
