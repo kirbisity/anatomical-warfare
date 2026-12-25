@@ -223,6 +223,19 @@ namespace Hacs.Story
             return false;
         }
 
+        /// <summary>
+        /// A deed done makes its noise (the spot's `loud`, m): less done slowly (the player in his walk or crawling: minds.slow_deed), less in rain and surf as a
+        /// step's is; the watch in hearing goes to look.
+        /// </summary>
+        public void Sounded(string deed)
+        {
+            StorySpot spot = Place.Spots.Find(s => s.Kind == "act" && s.Id == deed);
+            if (spot == null || spot.Loud <= 0) return;
+            Fighter me = World.Fighters[0];
+            bool slow = me.Walking == true || me.Crawling == true;
+            Minds.Sound(World, spot.At[0], spot.At[1], me.X[P.Pelvis * 3 + 1] - 0.9, spot.Loud * (slow ? Minds.Config.SlowDeed : 1) * Minds.Hush(me), "heard the " + deed);
+        }
+
         /// <summary>The story's step, once a step of the simulation: the stage kept up, the body's area, the fallen, the doors, the minds.</summary>
         public void Step(StoryRun run)
         {

@@ -5371,6 +5371,22 @@
    "bottom": 20,
    "top": 33,
    "id": "court-east-n"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    38.599999999999994,
+    -3.0500000000000003
+   ],
+   "size": [
+    1.6000000000000014,
+    3.7
+   ],
+   "yaw": 0,
+   "top": 27.9,
+   "bottom": 26,
+   "id": "timber-stack",
+   "stone": "timber"
   }
  ],
  "doors": [
@@ -5401,9 +5417,10 @@
    "kind": "act",
    "id": "windlass",
    "at": [
-    84,
-    -3
-   ]
+    84.6,
+    3.6
+   ],
+   "loud": 12
   },
   {
    "kind": "open",
@@ -5519,6 +5536,22 @@
     28.5
    ],
    "loud": 0.5
+  },
+  {
+   "name": "wet cobbles",
+   "at": [
+    37.2,
+    0
+   ],
+   "size": [
+    17.6,
+    10
+   ],
+   "y": [
+    25,
+    28
+   ],
+   "loud": 1.3
   }
  ],
  "covered": [
@@ -5570,19 +5603,23 @@
   },
   {
    "at": [
-    36,
-    0
+    31,
+    2.6
    ],
-   "reach": 10,
-   "lit": 0.9
+   "reach": 6,
+   "lit": 0.85,
+   "y": 26,
+   "show": "brazier"
   },
   {
    "at": [
-    80,
-    0
+    76.9,
+    -4.1
    ],
-   "reach": 8,
-   "lit": 0.7
+   "reach": 4,
+   "lit": 0.8,
+   "y": 36,
+   "show": "brazier"
   },
   {
    "at": [
@@ -5599,11 +5636,37 @@
    "area": "gate",
    "preset": "dunnottarGuard",
    "post": [
-    38,
+    35,
     26,
-    0
+    -1
    ],
    "facing": 3.141592653589793,
+   "lantern": [
+    7,
+    0.8
+   ],
+   "patrol": [
+    [
+     35,
+     -1
+    ],
+    [
+     44.5,
+     0
+    ],
+    [
+     44.5,
+     3.6
+    ],
+    [
+     36.6,
+     3.8
+    ],
+    [
+     31,
+     -3
+    ]
+   ],
    "outfit": [
     "scotsBuff",
     0
@@ -5616,9 +5679,9 @@
    "area": "gate",
    "preset": "dunnottarMatchlock",
    "post": [
-    33,
+    32.7,
     26,
-    -3
+    2.0
    ],
    "facing": 3.141592653589793,
    "outfit": [
@@ -5632,9 +5695,9 @@
    "area": "gate",
    "preset": "dunnottarMatchlock",
    "post": [
-    33,
+    32.4,
     26,
-    3
+    4.0
    ],
    "facing": 3.141592653589793,
    "outfit": [
@@ -5642,38 +5705,6 @@
     1
    ],
    "name": "Tam Carnegie"
-  },
-  {
-   "id": "gate-3",
-   "area": "gate",
-   "preset": "dunnottarMatchlock",
-   "post": [
-    42,
-    26,
-    -3.5
-   ],
-   "facing": 3.141592653589793,
-   "outfit": [
-    "scotsGarrison",
-    2
-   ],
-   "name": "Davie Strachan"
-  },
-  {
-   "id": "gate-4",
-   "area": "gate",
-   "preset": "dunnottarMatchlock",
-   "post": [
-    44,
-    26,
-    1
-   ],
-   "facing": 3.141592653589793,
-   "outfit": [
-    "scotsGarrison",
-    3
-   ],
-   "name": "Rob Falconer"
   },
   {
    "id": "gunner-1",
@@ -5728,9 +5759,9 @@
    "area": "pends",
    "preset": "dunnottarSoldier",
    "post": [
-    80,
+    78.8,
     36,
-    -3
+    -4.1
    ],
    "facing": 3.141592653589793,
    "outfit": [
@@ -5745,11 +5776,11 @@
    "area": "pends",
    "preset": "dunnottarSoldier",
    "post": [
-    83,
+    77.0,
     36,
-    2
+    -2.3
    ],
-   "facing": 3.141592653589793,
+   "facing": -1.5707963267948966,
    "outfit": [
     "scotsPike",
     1
@@ -5762,11 +5793,33 @@
    "area": "pends",
    "preset": "dunnottarGuard",
    "post": [
-    78,
+    81,
     36,
-    2.5
+    0
    ],
-   "facing": 3.141592653589793,
+   "facing": 1.5707963267948966,
+   "lantern": [
+    7,
+    0.8
+   ],
+   "patrol": [
+    [
+     81,
+     0
+    ],
+    [
+     81,
+     6
+    ],
+    [
+     81,
+     28
+    ],
+    [
+     81,
+     6
+    ]
+   ],
    "outfit": [
     "scotsBuff",
     1

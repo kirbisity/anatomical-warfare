@@ -90,6 +90,10 @@ masses = [(45, 58, 38), (58, 72, 43), (72, 86.6, 46)]
 for (x0, x1, top) in masses:
     slab("cliff-over-gate", x0, x1, SZ1, -5.6, top, 0, "rock")
     slab("cliff-over-gate", x0, x1, -36.5, SZ0, top, 0, "rock")
+# The shoulder's two drops (5 m and 3 m) are not a trap: a man who comes down them from the ward climbs back by the rock's own ledges,
+# rough treads worn in the pudding stone at the south end, out of the gate's sight (traps.py found the two terraces with no way back).
+steps("shoulder-scramble-low", 52.0, -31, 58.0, -31, 38, 43, 2.0, rise=0.3, stone="rock")
+steps("shoulder-scramble-high", 68.4, -33.5, 72.0, -33.5, 43, 46, 2.0, rise=0.3, stone="rock")
 slab("mason-foot", 44, SX0, SZ0, SZ1, 30, 0, "rock")              # from under the den wall's opening (its sill)
 steps("mason-stair", SX0, (SZ0 + SZ1) / 2, SX1, (SZ0 + SZ1) / 2, 30, 44, SZ1 - SZ0, rise=0.19, stone="rock")
 slab("mason-head", SX1, 88, SZ0, SZ1, 44, 0, "rock")

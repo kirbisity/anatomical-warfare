@@ -69,6 +69,7 @@ namespace Hacs.Story
             if (move == null) throw new ArgumentNullException(nameof(move));
             if (Stage != null && move.Kind == StoryMoveKind.Walk) StoryRules.Open(move.Link, Facts.Area, Facts);
             else StoryRules.Apply(Level, Facts, move, Told);
+            if (Stage != null && move.Kind == StoryMoveKind.Act) Stage.Sounded(move.Id);
             if (move.Kind == StoryMoveKind.Rest)
             {
                 Stage?.Make(Facts, Stage.FireAt(Facts.Area), Facts.Bells);

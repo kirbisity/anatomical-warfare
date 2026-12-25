@@ -491,10 +491,10 @@
    "tier": "gate",
    "h": 26,
    "size": "cleft 6 x 25",
-   "light": "torches, four gun loops facing in",
+   "light": "one brazier under the arch, the corporal's lantern; four gun loops facing in",
    "sound": "chains, dripping",
-   "who": "a corporal and four musketeers at the brass guns",
-   "men": 5,
+   "who": "a corporal on his round with the lantern, two musketeers at the brazier under the arch",
+   "men": 3,
    "fire": false,
    "plan": [
     1090,
