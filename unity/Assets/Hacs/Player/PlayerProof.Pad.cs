@@ -260,9 +260,10 @@ namespace Hacs.Player
             Expect(name != null && name.EndsWith("hugh", StringComparison.OrdinalIgnoreCase), "the name is " + name);
         }
 
+        // (the fighter creator alone is ten steps deep, and its screen besides)
         private IEnumerator Outside(string scope)
         {
-            for (int i = 0; i < 8 && Pads.ScopeName != scope; i++) yield return Tap(GamepadButton.East, 0.5f);
+            for (int i = 0; i < 14 && Pads.ScopeName != scope; i++) yield return Tap(GamepadButton.East, 0.5f);
             Expect(Pads.ScopeName == scope, "B did not lead out: " + Pads.ScopeName);
         }
 

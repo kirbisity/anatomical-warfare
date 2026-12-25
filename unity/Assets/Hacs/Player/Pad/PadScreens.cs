@@ -431,12 +431,34 @@ namespace Hacs.Player
                 if (near >= 0) { Set(near); return; }
             }
             int self = _stops.IndexOf(_focus);
-            int to = Seen(i => PadField.Next(_near, _boxes[self], way, i));
+            int to = Toward(self, way);
             if (to >= 0) { Set(to); return; }
             // (nothing more that way: the page's own top or foot, where its words may go on)
             ScrollView page = across ? null : Vertical();
             if (page != null) page.scrollOffset = new Vector2(page.scrollOffset.x, way == PadWay.Up ? 0f : page.contentContainer.layout.height);
         }
+
+        // Where the choice (at `at`) goes that way. Along a row the next of the same row comes before one off to the side, however far it is: Back and Next stand at a screen's two ends, and a
+        // short row of buttons above them lay nearer.
+        private int Toward(int at, PadWay way)
+        {
+            PadBox from = _boxes[at];
+            int to = Seen(self => PadField.Next(_near, from, way, self));
+            if (way != PadWay.Left && way != PadWay.Right || to >= 0 && Beside(from, _boxes[to])) return to;
+            int best = to;
+            float least = float.MaxValue;
+            for (int i = 0; i < _stops.Count; i++)
+            {
+                if (i == at || _stops[i].hierarchy.parent != _stops[at].hierarchy.parent || !Beside(from, _boxes[i])) continue;
+                float far = way == PadWay.Right ? _boxes[i].X - from.Right : from.X - _boxes[i].Right;
+                if (far < 0f || far >= least) continue;
+                least = far;
+                best = i;
+            }
+            return best;
+        }
+
+        private static bool Beside(PadBox a, PadBox b) => a.Y < b.Bottom && b.Y < a.Bottom;
 
         private readonly List<PadBox> _near = new List<PadBox>();
 
@@ -473,8 +495,7 @@ namespace Hacs.Player
                 _focus = _stops[at];
                 foreach (PadWay way in new[] { PadWay.Up, PadWay.Down, PadWay.Left, PadWay.Right })
                 {
-                    PadBox from = _boxes[at];
-                    int to = Seen(self => PadField.Next(_near, from, way, self));
+                    int to = Toward(at, way);
                     if (to >= 0 && seen.Add(to)) next.Enqueue(to);
                 }
             }
