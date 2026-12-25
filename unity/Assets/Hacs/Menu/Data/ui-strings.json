@@ -1915,6 +1915,10 @@
     "en": "You rest. The watch returns to its posts.",
     "zh": "你歇息片刻。哨兵各回其位。"
   },
+  "story.lost": {
+    "en": "The kept night could not be read. This one begins anew.",
+    "zh": "存下的那一夜读不出来了。这一夜从头开始。"
+  },
   "story.continued": {
     "en": "Continued from the last fire.",
     "zh": "从上一堆火继续。"

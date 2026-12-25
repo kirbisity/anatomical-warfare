@@ -22,15 +22,19 @@ namespace Hacs.Story
         /// <summary>The plan of the story whose files these are (the first that says one; none: the picture's own). Called as a story's place or level is read, before any number of it is turned.</summary>
         public static void Written(params DataNode[] files)
         {
-            East = 0; South = false;
+            // (found first, then written once: the host's thread and the picture's both read a place of the same story, and a reader between
+            // a zero and its number would turn that story's points unshifted)
+            double east = 0;
+            bool south = false;
             foreach (DataNode file in files)
             {
                 if (file == null || !file.Has("plan")) continue;
                 DataNode plan = file["plan"];
-                East = plan.Has("east") ? plan["east"].Number() : 0;
-                South = plan.Has("second") && plan["second"].Text() == "south";
-                return;
+                east = plan.Has("east") ? plan["east"].Number() : 0;
+                south = plan.Has("second") && plan["second"].Text() == "south";
+                break;
             }
+            East = east; South = south;
         }
 
         /// <summary>The plan of the story <paramref name="id"/>, from its files in the content.</summary>

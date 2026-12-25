@@ -34,9 +34,10 @@ namespace Hacs.Story.Tests
 
         private static string Quote(string text) => StoryFacts.Quote(text);
 
-        private static Played Start(string story, string save = null)
+        private static Played Start(string story, string save = null, StoryWire link = null)
         {
             var played = new Played();
+            if (link != null) played.Link = link;
             LiveHostData data = HostData.Value;
             played.Game = new StoryGame(data.T, StoryFiles.Content, played.Link);
             data.Stage = played.Game;
@@ -224,6 +225,71 @@ namespace Hacs.Story.Tests
             Assert.That(back.Errors, Is.Empty);
             Assert.That(back.Game.Run.Facts.Held, Does.Contain("coat"), "what he carried");
             Assert.That(back.Game.Run.Stage.World.Fighters[0].X, Is.EqualTo(stood), "where he stood");
+        }
+
+        /// <summary>
+        /// The chain a player plays: begin, pause, leave for the menu, a battle, back, Continue. One wire all the while, as the game has one: the night kept on the disk is the one he left, and
+        /// the new night's first instant is not kept over it for a leaving asked of the night before.
+        /// </summary>
+        [TestCase("yard")]
+        [TestCase("dunnottar")]
+        [TestCase("lastnight")]
+        public void BeginPauseLeaveABattleBackAndContinue(string story)
+        {
+            string folder = Path.Combine(Path.GetTempPath(), "hacs-story-chain-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(folder);
+            try
+            {
+                string path = Path.Combine(folder, "story-" + story + ".json");
+                var wire = new StoryWire();
+                Played played = Start(story, null, wire);
+                Tick(played, 3);
+                if (wire.Current.Choose != null)
+                {
+                    // (a story that asks who goes: answered, and the black of its opening lain through, breath held; nothing is kept before)
+                    wire.RequestWho(wire.Current.Choose[wire.Current.Choose.Length - 1]);
+                    Tick(played, 2);
+                    wire.Hold = true;
+                    for (int i = 0; i < 40 && wire.Current.Dark > 0; i++) Tick(played, 10);
+                    wire.Hold = false;
+                    Assert.That(wire.Current.Dark, Is.EqualTo(0), "the black has lifted");
+                }
+                Assert.That(played.Errors, Is.Empty);
+                StorySaveFile.Write(path, wire.Current.Save, StoryRun.Reads);        // (the beginning's save, as the screen keeps it)
+                wire.RequestLeft();                                                  // the pause opens
+                Tick(played, 2, null, true);
+                string left = wire.Current.Left;
+                Assert.That(left, Is.Not.Null, "nobody is after him: the night is kept as it stands");
+                StorySaveFile.Write(path, left, StoryRun.Reads);
+                double[] stood = (double[])played.Game.Run.Stage.World.Fighters[0].X.Clone();
+                double time = played.Game.Run.Stage.World.Time;
+
+                // The menu, and a battle: the wire says nothing and no stage game stands (StoryHost's Menu branch).
+                wire.Publish(null);
+                HostData.Value.Stage = null;
+                Assert.That(wire.Current, Is.Null);
+
+                // Back, and Continue: the file's night on the same wire.
+                StoryKept kept = StorySaveFile.Read(path, StoryRun.Reads);
+                Assert.That(kept.Text, Is.EqualTo(left));
+                Played back = Start(story, kept.Text, wire);
+                Assert.That(back.Errors, Is.Empty);
+                Assert.That(back.Game.Run.Stage.World.Fighters[0].X, Is.EqualTo(stood), "where he stood");
+                Assert.That(back.Game.Run.Stage.World.Time, Is.EqualTo(time));
+                Assert.That(wire.Current.Lost, Is.False);
+                Assert.That(wire.Current.Left, Is.Null, "nothing was asked of this night yet");
+                Assert.That(wire.Current.LeftAsked, Is.EqualTo(wire.LeftsAsked), "the screen sees no new answer to keep");
+                Tick(back, 2);
+                Assert.That(back.Errors, Is.Empty);
+                Assert.That(wire.Current.Left, Is.Null);
+
+                // A second leaving is asked and answered as the first was.
+                wire.RequestLeft();
+                Tick(back, 1, null, true);
+                Assert.That(wire.Current.Left, Is.Not.Null);
+                Assert.That(wire.Current.LeftAsked, Is.EqualTo(wire.LeftsAsked));
+            }
+            finally { Directory.Delete(folder, true); HostData.Value.Stage = null; }
         }
 
         /// <summary>The last fire is never overwritten by the kept night: it rides inside it, and is the save the screen has again as soon as the kept night is loaded, so that night is used once.</summary>

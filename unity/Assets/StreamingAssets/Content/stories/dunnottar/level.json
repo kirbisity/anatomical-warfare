@@ -76,6 +76,7 @@
     "thunder": 0.7,
     "rain_hush": 0.7,
     "roof_hush": 0.9,
+    "through_door": 0.85,
     "surf": {
       "low": 5,
       "high": 40,

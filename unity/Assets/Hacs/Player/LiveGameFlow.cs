@@ -173,7 +173,10 @@ namespace Hacs.Player
             _blurb ??= new GUIStyle(_line) { wordWrap = true, alignment = TextAnchor.UpperCenter };
             // (Chinese words need a font that has them: the menus' Noto Sans SC, where the language in force is Chinese; the default skin's font has none)
             Font font = Chinese() ? Hacs.Menu.UI.CjkFonts.Imgui : null;
-            _title.font = font;
+            // (a story's card in the menu title's serif, as the story is told in: StoryFonts)
+            bool story = session.Request?.Mode == GameModeKeys.Story;
+            _title.font = story ? Hacs.Menu.UI.StoryFonts.Serif(Chinese()) ?? font : font;
+            _title.fontSize = Mathf.RoundToInt(30 * scale * (story ? Hacs.Menu.UI.StoryFonts.Larger(Chinese()) : 1f));
             _line.font = font;
             _blurb.font = font;
             GameRequest request = session.Request;

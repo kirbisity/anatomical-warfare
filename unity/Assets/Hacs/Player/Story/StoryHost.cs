@@ -89,10 +89,15 @@ namespace Hacs.Player
         /// <summary>Where a story's save is kept: one file a story, the last fire's.</summary>
         public static string SavePath(string id) => Path.Combine(Application.persistentDataPath, "story-" + id + ".json");
 
+        /// <summary>A night of this story is on the disk and cannot be read (neither the last save nor the one before): Continue begins anew and says so.</summary>
+        public static bool SaveLost(string id) => StorySaveFile.Read(SavePath(id), StoryRun.Reads).Lost;
+
+        /// <summary>This run began anew because its kept night could not be read.</summary>
+        public static bool LostNight { get; private set; }
+
         public static string SavedText(string id)
         {
-            try { string path = SavePath(id); return File.Exists(path) ? File.ReadAllText(path) : null; }
-            catch (IOException) { return null; }
+            return StorySaveFile.Read(SavePath(id), StoryRun.Reads).Text;
         }
 
         /// <summary>Saves are written (a proof's run keeps none: it must not write over the player's night).</summary>
@@ -101,15 +106,15 @@ namespace Hacs.Player
         public static void Keep(string id, string save)
         {
             if (!Keeps) return;
-            try { File.WriteAllText(SavePath(id), save); }
-            catch (IOException e) { Debug.LogError("[story] the save was not written: " + e.Message); }
+            try { StorySaveFile.Write(SavePath(id), save, StoryRun.Reads); }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { Debug.LogError("[story] the save was not written: " + e.Message); }
         }
 
         public static void Forget(string id)
         {
             if (!Keeps) return;
-            try { if (File.Exists(SavePath(id))) File.Delete(SavePath(id)); }
-            catch (IOException e) { Debug.LogError("[story] the save was not removed: " + e.Message); }
+            try { StorySaveFile.Forget(SavePath(id)); }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { Debug.LogError("[story] the save was not removed: " + e.Message); }
         }
 
         /// <summary>The run a press of Story starts: the story from its save where there is one (<paramref name="fresh"/>: from its beginning).</summary>
@@ -147,6 +152,7 @@ namespace Hacs.Player
                 _armed = true;
                 Playing = id;
                 // (the last fire's save as it is now, whoever asks: the menu, the pause's Restart, which returns him to the last fire; none after Begin again)
+                LostNight = !Fresh && SaveLost(id);
                 GameSession.Current.Request.Fight = Request(id, Fresh).Fight;
                 Fresh = false;
                 Continued = GameSession.Current.Request.Fight.Contains("\"save\":\"");
@@ -166,6 +172,8 @@ namespace Hacs.Player
                 PlaceDress.Over = dress == null ? null : key => key == place ? dress : null;
                 if (night != null && Place != null) PlaceWeatherLook.Nights[Place] = night;
                 Hacs.Viewer.Showcase.Fx.WeatherFx.RainNight = setting.RainNight;
+                StoryPlace roofs = null;
+                Hacs.Viewer.Showcase.Fx.WeatherFx.Sheltered = eye => (roofs ??= StoryPlace.Load(DataFolder.Content(), id)).CoveredAt(eye.x, Hacs.Sim.SimSpace.Z(eye.z), eye.y);
                 HacsAudio.Steps = StepCarries;
                 // (on a pad the sidearm's button puts the steel up and draws it: a story's man carries one blade)
                 BattleHud.PadTakes = action => { if (action != "sidearm") return false; Wire.RequestSteel(); return true; };
@@ -188,9 +196,13 @@ namespace Hacs.Player
                 // (only the night this story lent the place: one that had its own there has put it back itself)
                 if (Place != null && lit) PlaceWeatherLook.Nights.Remove(Place);
                 Hacs.Viewer.Showcase.Fx.WeatherFx.RainNight = 1f;
+                Hacs.Viewer.Showcase.Fx.WeatherFx.Sheltered = null;
                 HacsAudio.Steps = null;
                 BattleHud.PadTakes = null;
                 ShowcaseDirector.PlaceCameraWorld = null;
+                // (and the wire says nothing, no stage game stands: a battle after it is a battle)
+                Wire.Publish(null);
+                CSharpSim.Data.Stage = null;
             }
         }
 

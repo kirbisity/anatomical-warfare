@@ -77,6 +77,8 @@ namespace Hacs.Story
         public string[] Card;
         /// <summary>The night continued was saved before the place changed: he is at his last fire, and is told so once ("say.older_night").</summary>
         public bool Remade;
+        /// <summary>A night was kept and could not be read: this one begins anew, and he is told so once ("story.lost").</summary>
+        public bool Lost;
         /// <summary>What he has looked at and read (their names are "look." + each + ".name", their texts "look." + each), for the pause.</summary>
         public string[] Found;
         /// <summary>Where the player's head is [x, y, z] (the ear's place); the men asleep within hearing [x, y, z, whose]; the man a deed waits for (bound, alive, not yet freed) [x, y, z], or null.</summary>
@@ -162,6 +164,7 @@ namespace Hacs.Story
         private readonly StoryWire _link;
         private StoryRun _run;
         private bool _again;
+        private bool _lost;
         private double _down;
         private int _saves, _bouts;
         private string _saved, _why = "begin", _left;
@@ -190,7 +193,19 @@ namespace Hacs.Story
                 if (person != null) level.Settings.Player = person.Preset;
                 var world = new StoryStage(_tables, level, place, StoryCast.Player(_tables, level.Settings), (uint)Math.Max(1, Math.Min(seed, uint.MaxValue)));
                 string save = stage.Has("save") && !stage["save"].IsNull ? stage["save"].Text() : null;
-                _run = save != null ? StoryRun.Load(level, save, world) : StoryRun.Begin(level, world, person?.Id);
+                _lost = false;
+                if (save == null) _run = StoryRun.Begin(level, world, person?.Id);
+                else
+                {
+                    // (a save that does not load never ends the story: the night begins anew on a stage of its own, and the screen says so)
+                    try { _run = StoryRun.Load(level, save, world); }
+                    catch (Exception e) when (!(e is OutOfMemoryException))
+                    {
+                        _lost = true;
+                        world = new StoryStage(_tables, level, place, StoryCast.Player(_tables, level.Settings), (uint)Math.Max(1, Math.Min(seed, uint.MaxValue)));
+                        _run = StoryRun.Begin(level, world, person?.Id);
+                    }
+                }
                 // (a proof's "from": the night begun this many seconds in, the player lying as he woke, so that a still can be taken of an hour of it without
                 // waiting for that hour. The same steps the game would have taken, taken at once; not a save, and no game asks it)
                 double from = stage.Has("from") && !stage["from"].IsNull ? stage["from"].Number() : 0;
@@ -202,6 +217,9 @@ namespace Hacs.Story
                 _asked = null;
                 _link.TakeActs();
                 _link.TakeSteel();
+                // (what was asked of the night before this one is not asked of this)
+                _leftAsked = _link.LeftsAsked;
+                _left = null;
                 _saved = null;
                 _why = "begin";
             }
@@ -227,8 +245,13 @@ namespace Hacs.Story
             if (level.Settings.Players.Count == 0) return null;
             if (stage.Has("save") && !stage["save"].IsNull)
             {
-                StoryFacts facts = StorySave.Of(StoryRun.Now(stage["save"].Text(), out _)).Facts;
-                return level.Settings.Players.Find(p => facts.Flags.Contains(p.Flag));
+                // (a save that does not read names nobody: the night begins anew, Start)
+                try
+                {
+                    StoryFacts facts = StorySave.Of(StoryRun.Now(stage["save"].Text(), out _)).Facts;
+                    return level.Settings.Players.Find(p => facts.Flags.Contains(p.Flag));
+                }
+                catch (Exception e) when (!(e is OutOfMemoryException)) { }
             }
             string who = _asked ?? (stage.Has("who") && !stage["who"].IsNull ? stage["who"].Text() : null);
             return level.Settings.Players.Find(p => p.Id == who);
@@ -349,7 +372,7 @@ namespace Hacs.Story
             {
                 Ear = new[] { me.X[Hacs.Sim.P.Head * 3], me.X[Hacs.Sim.P.Head * 3 + 1], me.X[Hacs.Sim.P.Head * 3 + 2] }, Asleep = run.Stage.Minds.Asleep(run.Stage.World), Working = run.Stage.Minds.AtWork(run.Stage.World), Bound = run.Stage.Bound(run.Facts),
                 Left = _left, LeftAsked = _leftAsked, Card = run.Ended != null ? run.Card().ToArray() : null, Found = run.Seen().ToArray(),
-                Why = _why, Remade = run.Remade,
+                Why = _why, Remade = run.Remade, Lost = _lost,
                 Dark = run.Stage.Place.Opening?.Dark(run.Stage.World) ?? 0, Cry = run.Stage.Place.Opening?.Cry ?? run.Stage.Minds.Scream?.Cry, Who = run.Level.Settings.Players.Find(p => run.Facts.Flags.Contains(p.Flag))?.Id,
                 Choose = _chosen ? null : run.Level.Settings.Players.ConvertAll(p => p.Id).ToArray(),
                 Sounds = run.Stage.Minds.Heard(run.Stage.World).ToArray(), Nearest = run.Stage.Minds.Nearest(run.Stage.World), Air = breath?.Air, Holding = breath?.Held ?? false, BreathReach = breath?.Reach ?? 0, Spent = breath?.Spentness ?? 0, Chill = breath?.Chill ?? 0,
