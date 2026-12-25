@@ -439,7 +439,8 @@ namespace Hacs.Viewer.Showcase.Places
                     case "tree":
                     {
                         P3 foot = s != null ? At(s, 0) : new P3(n[3], 0, -n[4]);
-                        TownMesh m = Mesh(foot);
+                        // (the square's own tree in the blocks never hidden: seen from under its boughs the tree went and its roots stayed)
+                        TownMesh m = n[2] > 0 ? merge.On(foot.X, foot.Z, false, true).Mesh : Mesh(foot);
                         int detail = Detail(foot);
                         if (n[2] > 0)
                         {

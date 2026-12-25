@@ -191,9 +191,9 @@ namespace Hacs.Viewer.Showcase.Places
                 // (each layer's seam comes and goes along it)
                 double here = seam * Smooth((Noise(u * 2.2, y * 31, 3) - 0.3) * 2.5);
                 bool on = line >= 0 && up >= lines[line].From && up <= lines[line].To, crack = on && lines[line].Crack;
-                double inset = 0.008 * here + 0.012 * Noise(u * 4, y * 14, 4) + 0.03 * Smooth(1 - (top - up) / 0.07) * Smooth((Noise(place * 5, 2, 5) - 0.45) * 4) + (crack ? 0.03 : on ? 0.004 : 0);
-                double r = Reach(k, up, inset), damp = 0.5 + 0.5 * Smooth((up + 0.22 * Noise(u * 1.5, 1, 6) - 0.08) / 0.42);
-                double shade = 0.86 * damp * tone * (1 - 0.42 * here) * (0.72 + 0.28 * Noise(u * 3, y * 9, 7)) * (crack ? 0.35 : on ? 0.72 : 1) + 0.12 * Smooth(1 - (top - up) / 0.12);
+                double inset = 0.008 * here + 0.03 * Noise(u * 4, y * 6, 4) + 0.03 * Smooth(1 - (top - up) / 0.07) * Smooth((Noise(place * 5, 2, 5) - 0.45) * 4) + (crack ? 0.03 : on ? 0.004 : 0);
+                double r = Reach(k, up, inset), damp = 0.62 + 0.38 * Smooth((up + 0.22 * Noise(u * 1.5, 1, 6) - 0.08) / 0.42);
+                double shade = 0.86 * damp * tone * (1 - 0.3 * here) * (0.66 + 0.34 * Noise(u * 3, y * 5, 7)) * (crack ? 0.5 : on ? 0.93 : 1) + 0.12 * Smooth(1 - (top - up) / 0.12);
                 P3 p = f.P(at + along * r, up, out_ * r);
                 return (y <= 0 ? new P3(p.X, ground(p.X, p.Z) + y, p.Z) : p, f.Way(way.X, 0.06, way.Z), shade);
             }, y, join);
@@ -201,9 +201,9 @@ namespace Hacs.Viewer.Showcase.Places
             for (double low = 0; low < high;)
             {
                 int c = (int)Math.Round(low / Course);
-                double tall = Course * (0.82 + 0.38 * TownMesh.Hash(c, seed, 74)), tone = 0.74 + 0.26 * TownMesh.Hash(c, seed, 75);
+                double tall = Course * (0.82 + 0.38 * TownMesh.Hash(c, seed, 74)), tone = 0.86 + 0.14 * TownMesh.Hash(c, seed, 75);
                 if (high - low - tall < 0.05) tall = high - low;
-                if (low > 0) Face(low, c % Lift == 0 ? 1.6 : 1, tone);
+                if (low > 0) Face(low, c % Lift == 0 ? 0.8 : 0.45, tone);
                 Face(low + tall * 0.22, 0, tone);
                 Face(low + tall * 0.85, 0, tone);
                 low += tall;
