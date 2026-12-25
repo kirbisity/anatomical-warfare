@@ -213,7 +213,7 @@ namespace Hacs.Sim.AI
             double[] heading = command.Heading, me = CommandAt(fighter);
             // (Falling back, clear of the enemy, they turn round and walk: the way they go is the other one. Not he who has stopped at the field's edge.)
             bool back = command.Kind == "fallback";
-            if (back && (command.FoeNear || command.Stopped != null && command.Stopped.ContainsKey(fighter.Id))) return false;
+            if (back && (!TheyTurnAndWalk || command.FoeNear || command.Stopped != null && command.Stopped.ContainsKey(fighter.Id))) return false;
             if (back && heading != null) heading = new[] { -heading[0], -heading[1] };
             // (a rider's pace is his horse's)
             if (fighter.Mount != null || (command.Kind != "advance" && !back) || command.Offset == null || heading == null || CommandApart(me, CommandAt(opponent)) <= EaseFrom) return false;

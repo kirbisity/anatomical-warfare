@@ -9,6 +9,12 @@ namespace Hacs.Sim.AI
 {
     public static partial class CommandFns
     {
+        /// <summary>
+        /// Falling back. The owner's word (2026-11-28, src/command.js): slower than going forward. True (the lead, 12-25): a step at a time at a share of the line's own pace with the enemy near, and
+        /// clear of him they turn round and walk. False: as it was, always a step at a time with every face to him, at COMMAND.march `fallBack` (0.35 m/s, well under half the advance) at the most.
+        /// </summary>
+        internal static readonly bool TheyTurnAndWalk = true;
+
         /// <summary>Falling back clear of the enemy: the share of the same line's advance they walk away at.</summary>
         private const double WalkAwayShare = 0.9;
 
@@ -65,7 +71,8 @@ namespace Hacs.Sim.AI
                 pace = command.Paces[command.Paces.Count < 4 ? 0 : (int)Js.Max(1, command.Paces.Count / 10)];
             }
             // (No step back has a pace of its own in the body: a step aside's share of it, the ground as little seen.)
-            command.Pace = !back ? pace : pace * (command.FoeNear ? world.Tables.Config.World.SidestepShare : WalkAwayShare);
+            double step = pace * world.Tables.Config.World.SidestepShare;
+            command.Pace = !back ? pace : !TheyTurnAndWalk ? Js.Min(spec.FallBack, step) : command.FoeNear ? step : pace * WalkAwayShare;
         }
 
         /// <summary>How far (m) the nearest enemy still in the fight stands from any man on the march; infinite with none.</summary>
