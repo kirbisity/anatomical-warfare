@@ -38,7 +38,7 @@ def ceiling(id, x0, x1, z0, z1, bottom, top): box("slab", id, x0, x1, z0, z1, bo
 def ramp(id, x0, x1, z0, z1, low, high, bottom, style=None, south=False):
     # the slope runs along x from x0 (low) to x1 (high); `south`: along z, by a quarter turn (the one turn the drawing takes)
     s = {"kind": "ramp", "id": id, "at": [r((x0 + x1) / 2), r((z0 + z1) / 2)], "size": [r(x1 - x0), r(z1 - z0)] if not south else [r(z1 - z0), r(x1 - x0)],
-         "yaw": 0 if not south else r(-math.pi / 2), "from": r(low), "to": r(high), "bottom": r(bottom)}
+         "yaw": 0 if not south else -math.pi / 2, "from": r(low), "to": r(high), "bottom": r(bottom)}
     if style: s["style"] = style
     ground.append(s)
 def piece(kind, id, **more): dress.append({"kind": kind, "id": id, **more})
