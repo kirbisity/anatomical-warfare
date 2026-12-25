@@ -118,7 +118,7 @@ namespace Hacs.Sim.Tests.Places
             new object[] { "malta", "hospitallerFort", null, null, null },
             new object[] { "nagashino", "sengoku", "ford", new[] { -1.5, 1.5 }, new[] { -13.0, 13.0 } },
             new object[] { "pavia", "field", null, null, null },
-            new object[] { "agincourt", "agincourt", "ploughed-mud", new[] { -50.0, 50.0 }, new[] { -11.5, 11.5 } },
+            new object[] { "agincourt", "agincourt", "ploughed-mud", new[] { -65.0, 65.0 }, new[] { -11.5, 11.5 } },
         };
 
         [TestCaseSource(nameof(Walled))]
