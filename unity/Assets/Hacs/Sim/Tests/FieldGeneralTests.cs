@@ -120,7 +120,7 @@ namespace Hacs.Sim.Tests
             World world = AgincourtWithARemnant(4, true, out ControlPlay play, out SimHost sim);
             Assert.That(CommandFns.StandingOrder(world, "blue"), Is.EqualTo("free"), "the level's plan till then");
             var was = new Dictionary<double, double>();
-            foreach (Fighter man in world.Fighters) if (man.Corner == "blue" && man.Weapon != null && man.Weapon.Spec.Ranged == true) was[man.Id] = man.X[Hacs.Sim.Physics.P.Pelvis * 3];
+            foreach (Fighter man in world.Fighters) if (man.Corner == "blue" && man.Weapon != null && man.Weapon.Spec.Ranged == true) was[man.Id] = man.X[Hacs.Sim.P.Pelvis * 3];
             Assert.That(was.Count, Is.GreaterThan(0), "archers");
             Run(world, play, sim, 10);
             Assert.That(CommandFns.StandingOrder(world, "blue"), Is.EqualTo("free"), "not at his first sight of it");
@@ -131,7 +131,7 @@ namespace Hacs.Sim.Tests
             Assert.That(world.Commands["blue"].By, Is.EqualTo(world.Commanders["blue"]), "his own order, as the player's");
             Run(world, play, sim, 40);
             double furthest = 0;
-            foreach (Fighter man in world.Fighters) if (was.TryGetValue(man.Id, out double x)) furthest = System.Math.Max(furthest, System.Math.Abs(man.X[Hacs.Sim.Physics.P.Pelvis * 3] - x));
+            foreach (Fighter man in world.Fighters) if (was.TryGetValue(man.Id, out double x)) furthest = System.Math.Max(furthest, System.Math.Abs(man.X[Hacs.Sim.P.Pelvis * 3] - x));
             Assert.That(furthest, Is.GreaterThan(5), "an archer with an empty quiver walks up with the line");
         }
 
