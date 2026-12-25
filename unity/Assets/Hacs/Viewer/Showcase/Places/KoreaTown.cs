@@ -120,7 +120,11 @@ namespace Hacs.Viewer.Showcase.Places
             Block On(double x, double z, bool far = false) => merge.On(x, z, far);
             int Detail(double x, double z, bool landmark = false) => merge.Detail(x, z, landmark);
 
-            foreach (Item item in only != null ? new List<Item> { only } : Items) Draw(item);
+            foreach (Item item in only != null ? new List<Item> { only } : Items)
+            {
+                if (set.Leave != null && item.First >= 0 && set.Leave(Solids[item.First])) continue;
+                Draw(item);
+            }
             if (only == null) Accents();
             return merge.Blocks();
 

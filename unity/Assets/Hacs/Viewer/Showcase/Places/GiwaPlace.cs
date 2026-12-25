@@ -34,6 +34,21 @@ namespace Hacs.Viewer.Showcase.Places
             if (file.Has("dress")) foreach (DataNode piece in file["dress"].Items) Dress(lay, piece);
         }
 
+        /// <summary>
+        /// What of the town itself the file stands again in its own state (its "replaces" boxes, in the town's plan): true of a town solid whose middle lies in one.
+        /// For <see cref="TownPlan.Settings.Leave"/>, so the town's own drawing leaves those yards to this one.
+        /// </summary>
+        public static Func<TownSolid, bool> Replaced(DataNode file)
+        {
+            var boxes = new List<double[]>();
+            if (file.Has("replaces")) foreach (DataNode r in file["replaces"].Items) { double[] at = Numbers(r["at"]), size = Numbers(r["size"]); boxes.Add(new[] { at[0] - size[0] / 2, at[0] + size[0] / 2, at[1] - size[1] / 2, at[1] + size[1] / 2 }); }
+            return s =>
+            {
+                foreach (double[] b in boxes) if (s.At[0] > b[0] && s.At[0] < b[1] && s.At[1] > b[2] && s.At[1] < b[3]) return true;
+                return false;
+            };
+        }
+
         /// <summary>The town's house style for a burnt winter night: thin snow, nothing lit.</summary>
         public static TownStyle Burnt() { TownStyle st = TownStyle.House(); st.Snow = 0.6; st.Lit = 0; return st; }
 

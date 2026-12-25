@@ -29,6 +29,8 @@ namespace Hacs.Viewer.Showcase.Places
             public bool Water;
             /// <summary>Lit from behind (paper screens with a lamp inside): no map, the tint is the colour and its glow, this many times over.</summary>
             public float Glow;
+            /// <summary>(12-25, The Last Night) Coals: a glowing surface of its own colour (the tint, Glow times over) and not a paper screen's, breathing with the others of its phase (1..3; 0 not a coal): <see cref="PlaceEmbers"/>.</summary>
+            public int Coal;
             /// <summary>(desert 4) Thin cloth with the sun behind it: this share of the sun let through toward the eye (the shader's _Translucency), so a banner against the light shows its dye and not a black shape.</summary>
             public float Through;
             /// <summary>(live7) Weathered (the Forest shader's _Age, 0..1): patchy grime, rain streaks, the damp's ragged tide line and moss; the grime's and the moss's
@@ -806,12 +808,33 @@ namespace Hacs.Viewer.Showcase.Places
             return _screens[variant] = made;
         }
 
+        /// <summary>(12-25) The coals' glow times this, set before the kit is built: a night's finish may ask for more or less of it.</summary>
+        public static float EmberGain = 1f;
+
         public Material MaterialOf(string surface, Shader shader)
         {
             if (_materials.TryGetValue(surface, out Material made)) return made;
             Surface s = Surfaces.TryGetValue(surface, out Surface found) ? found : new Surface("Ground054", Color.white, 3f);
             if (Retint != null) s.Tint = Retinted(surface, s.Tint);
             Material m;
+            if (s.Glow > 0f && s.Coal > 0)
+            {
+                // (12-25: a bed of coals. The saved screen material's variant (URP Lit with _EMISSION, kept in a player build), its maps taken off: black where it is
+                // not glowing, the glow the surface's own red. PlaceEmbers swells and sinks it, each phase out of step with the others)
+                Material saved = Resources.Load<Material>(ShojiResource);
+                m = saved != null ? new Material(saved) : new Material(Shader.Find("Universal Render Pipeline/Lit"));
+                m.hideFlags = HideFlags.DontSave; m.name = "Place " + surface;
+                m.SetTexture("_BaseMap", null); m.SetTexture("_EmissionMap", null);
+                m.SetColor("_BaseColor", new Color(0.02f, 0.015f, 0.012f));
+                m.SetFloat("_Smoothness", 0.1f);
+                m.EnableKeyword("_EMISSION");
+                Color full = s.Tint * s.Glow * EmberGain;
+                m.SetColor("_EmissionColor", full);
+                PlaceEmbers.Add(m, full, s.Coal);
+                _owned.Add(m);
+                _materials[surface] = m;
+                return m;
+            }
             if (s.Glow > 0f)
             {
                 // (a paper screen with a lamp behind it: its own warm light, whatever the night's sun does. Round 9: the saved material under Resources

@@ -1,0 +1,86 @@
+using System;
+using System.Collections.Generic;
+using Hacs.Sim.Foundation;
+using Hacs.Viewer.Showcase.Fx;
+using UnityEngine;
+
+namespace Hacs.Viewer.Showcase.Places
+{
+    /// <summary>
+    /// The town in its burnt state, for a story (12-25, The Last Night: the south quarter of Pyongyang the night after it burnt). A state of its own: while it is
+    /// <see cref="On"/> the town's own drawing leaves the yards the story's file stands again (<see cref="GiwaPlace.Replaced"/>), no window is lit, no lantern burns
+    /// and no house blazes (it burnt yesterday: smoke stands over it and no flame), and the place's night is this one's (<see cref="Burnt"/>). <see cref="Off"/> puts
+    /// the siege's night back: the town's battles by day and by night are as they were.
+    /// </summary>
+    public static class GiwaNight
+    {
+        /// <summary>The town's things left to the story's own drawing while it is on; null when off.</summary>
+        public static Func<TownSolid, bool> Leave { get; private set; }
+        public static bool Is => Leave != null;
+        private const string Place = "pyongyangtown";
+
+        public static void On(DataNode file)
+        {
+            Leave = GiwaPlace.Replaced(file);
+            PlaceWeatherLook.Nights[Place] = Burnt();
+        }
+
+        public static void Off()
+        {
+            Leave = null;
+            PlaceWeatherLook.Nights[Place] = PlaceWeatherLook.SiegeNight;
+        }
+
+        /// <summary>
+        /// The night after the fire. FIRST VALUES, not yet seen in Unity. The siege's night taken down: no moon to speak of under the smoke, the sky hardly lighter than the
+        /// roofs and without blue, no fill on walls or men (what is not near a fire is a shape), the colour left in the frame the coals' and a torch's. The coals bloom;
+        /// the haze is not lit.
+        /// </summary>
+        public static PlaceWeatherLook Burnt()
+        {
+            PlaceWeatherLook night = PlaceWeatherLook.SiegeNight.Copy();
+            night.Name = "burntnight";
+            night.Exposure = 0.9f;                 // (the siege's 1.9 shows a street by the moon; here a street is seen by its fires)
+            night.SunGain = 0.35f;                 // (the moon behind smoke: enough to part a roof from the sky, no shadow worth the name)
+            night.FillGain *= 0.3f; night.FigureFill = 1f;
+            night.NightZenith = 0x040507; night.NightHorizon = 0x0c0a0a;   // (the horizon a shade warm: a town still glowing under its smoke)
+            night.NightHazeLight = 0.6f;
+            night.Saturation = -30f; night.Contrast += 8f;
+            night.Lamps = 0f; night.Glow = 1f;
+            night.Torches = 3.0f; night.TorchReach = 4.0f;
+            night.Bloom = 0.7f; night.BloomThreshold = 0.9f; night.BloomScatter = 0.7f;
+            night.HighlightsWarm = 1.0f; night.ShadowsCool = 0f;
+            return night;
+        }
+
+        /// <summary>The smoke by night, unlit: near black with a little brown, so a bank is a darkness in front of what glows and never a grey sheet.</summary>
+        public static Color Smoke = new Color(0.035f, 0.031f, 0.028f, 1f);
+
+        /// <summary>
+        /// The quarter's air, from the file: a low bank for each of its "smoke" boxes (those over a bed lit red in the foot), and a thin thread of smoke climbing from each
+        /// bed of coals. <paramref name="at"/>: the file's plan (x, y, z) in the world. Nothing here is a light.
+        /// </summary>
+        public static int Air(FireFx fire, DataNode file, Func<double, double, double, Vector3> at)
+        {
+            int made = 0;
+            if (file.Has("smoke"))
+                foreach (DataNode box in file["smoke"].Items)
+                {
+                    double[] p = { box["at"][0].Number(), box["at"][1].Number() }, size = { box["size"][0].Number(), box["size"][1].Number() }, y = { box["y"][0].Number(), box["y"][1].Number() };
+                    bool overBed = box["id"].Text().EndsWith("-reek");
+                    fire.AddBank(at(p[0], (y[0] + y[1]) / 2, p[1]), new Vector3((float)size[0], (float)(y[1] - y[0]), (float)size[1]), (float)box["sight"].Number(), Smoke, overBed ? 1f : 0f);
+                    made++;
+                }
+            if (file.Has("dress"))
+                foreach (DataNode piece in file["dress"].Items)
+                {
+                    if (piece["kind"].Text() != "embers" || !piece.Has("reek")) continue;
+                    float reek = (float)piece["reek"].Number();
+                    if (reek <= 0f) continue;
+                    fire.AddPlace(at(piece["at"][0].Number(), piece["y"].Number() + 0.2, piece["at"][1].Number()), 0f, 0.22f + 0.2f * reek, new Color(Smoke.r, Smoke.g, Smoke.b, 0.4f));
+                    made++;
+                }
+            return made;
+        }
+    }
+}

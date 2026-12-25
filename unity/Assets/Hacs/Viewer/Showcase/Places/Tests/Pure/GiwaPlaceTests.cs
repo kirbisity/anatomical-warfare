@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Text;
 using Hacs.Sim.Foundation;
@@ -84,6 +85,20 @@ namespace Hacs.Viewer.Showcase.Places.Tests
             foreach (double[] s in spans) { if (s[0] > reach + 0.02) gaps++; reach = Math.Max(reach, s[1]); }
             Assert.That(gaps, Is.GreaterThanOrEqualTo(2), "a 3 m plank wall has boards a finger apart");
             Assert.That(mesh.Parts["hanji"].Indices.Count / 6, Is.InRange(40, 2 * 21 * 14 - 20), "the paper is on in places and off in others");
+        }
+
+        [Test]
+        public void TheTownLeavesTheStorysYardsToItAndKeepsTheRest()
+        {
+            KoreaTown town = KoreaTown.For("pyongyangtown");
+            Func<TownSolid, bool> leave = GiwaPlace.Replaced(File());
+            int left = 0, kept = 0;
+            foreach (KoreaTown.Item item in town.Items) { if (item.First < 0) continue; if (leave(town.Solids[item.First])) left++; else kept++; }
+            Assert.That(left, Is.GreaterThan(40), "the quarter's own houses, walls and jars are left to the story");
+            Assert.That(kept, Is.GreaterThan(left), "the town round the quarter stands");
+            int whole = town.Build(new KoreaTown.Settings { Lit = 0, Lanterns = false }).Sum(b => b.Mesh.Triangles), burnt = town.Build(new KoreaTown.Settings { Lit = 0, Lanterns = false, Leave = leave }).Sum(b => b.Mesh.Triangles);
+            Assert.That(burnt, Is.LessThan(whole));
+            TestContext.WriteLine("left " + left + " of " + (left + kept) + " things; town " + whole + " -> " + burnt + " triangles");
         }
 
         // GIWA_FILE=<place file> with GIWA_DUMP: any place file's mesh for a look outside Unity (no check: a tool).
