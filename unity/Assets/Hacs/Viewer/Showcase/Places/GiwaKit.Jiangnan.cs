@@ -429,8 +429,8 @@ namespace Hacs.Viewer.Showcase.Places
                 {
                     // (round 5, seen live: with the leaves narrow the limbs showed as an umbrella's ribs, straight and thick: each bowed through a knee, and thinner)
                     P3 knee = P3.Lerp(fork, crest, 0.5) + new P3(Math.Cos(a) * reach * 0.12, high * 0.05, Math.Sin(a) * reach * 0.12);
-                    m.Pole("willowbark", fork, knee, high * 0.016, high * 0.011, 5);
-                    m.Pole("willowbark", knee, crest, high * 0.011, high * 0.006, 4);
+                    m.Pole("willowbark", fork, knee, high * 0.016, high * 0.011, 4);
+                    m.Pole("willowbark", knee, crest, high * 0.011, high * 0.006, 3);
                 }
                 else m.Pole("willowbark", fork, crest, high * 0.018, high * 0.009, detail > 0 ? 5 : 3);
                 m.Pole("willowbark", crest, end, detail >= 2 ? high * 0.006 : high * 0.009, detail >= 2 ? high * 0.003 : high * 0.004, 3);
@@ -447,7 +447,7 @@ namespace Hacs.Viewer.Showcase.Places
                         // (final, pass 3: close to, a hanging twig thin as a cord with small narrow leaves down it, turned every way: the strands drew as green straps)
                         // (round 5, the owner's reader: the leaves drew as big flat triangles, 8 cm across at the twig. A willow's leaf: a sliver a finger wide and a
                         // hand long, hanging nearly down the twig, one every 19 cm on alternate sides; the twig a flat cord)
-                        int leaves = Math.Max(5, (int)(hang / 0.19));
+                        int leaves = Math.Max(5, (int)(hang / 0.2));
                         P3 last = from;
                         for (int q = 1; q <= leaves; q++)
                         {
