@@ -492,7 +492,8 @@ namespace Hacs.Viewer.Showcase.Places
             look.Name = "storm night";
             look.NightZenith = 0x020304; look.NightHorizon = 0x07090c; look.NightSky = 1f; look.Saturation = -45f; look.Temperature = 0f; look.Tint = 0f;
             look.SunGain = 0.15f; look.FillGain = 0.12f; look.Exposure = -0.8f; look.RimR = 0.02f; look.RimG = 0.022f; look.RimB = 0.026f;
-            look.DeckCover = 1f; look.DeckShade = 0.1f; look.BreakLight = 0.3f; look.DeckRims = 0f; look.DeckScale = 0.15f; look.DeckWarp = 0.3f; look.DeckRelief = 3f; look.DeckHaze = 0.25f; look.DeckGap = 0.6f;
+            look.DeckCover = 1f; look.DeckShade = 0.05f; look.BreakLight = 0.3f; look.DeckRims = 0f; look.DeckScale = 0.15f; look.DeckWarp = 0.3f; look.DeckRelief = 3f; look.DeckHaze = 0.08f;   // (seen 12-25: the sky an even grey-violet, lighter than the land; shade and haze halved and more, UNSEEN)
+             look.DeckGap = 0.6f;
             look.DeckSoft = 2f; look.DeckVolume = 1f; look.Break = 0.9995f;
             return look;
         }

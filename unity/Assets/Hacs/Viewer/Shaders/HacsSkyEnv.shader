@@ -366,7 +366,9 @@ Shader "Hacs/SkyEnv"
                 float disc = HacsSmooth(cos(HACS_DISC_RADIUS * 1.25), cos(HACS_DISC_RADIUS), toSun);
                 float glare = HACS_GLOW_GAIN * pow(max(toSun, 0.0), 900.0) + 0.12 * pow(max(toSun, 0.0), 90.0) + uEnvGlare.x * pow(max(toSun, 0.0), uEnvGlare.y);
                 float3 sun = sunTint * sunPower * (disc * HACS_DISC_GAIN * (1.0 - uEnvMirrorShot) * (1.0 - uEnvNight.w) + glare);
-                if (uEnvNight.w > 0.5) sun += (envSkyMoon(dir) + envSkyStars(dir) * uEnvMoon.w) * (1.0 - uEnvMirrorShot);
+                // (12-25, seen: the stars shone through the storm's deck. Under a deck the moon and the stars only where it is open, and not through its veil)
+                float open_ = uHacsSkyDeck.x > 0.0 ? pow(1.0 - saturate(max(density, deckVeil)), 4.0) : 1.0;
+                if (uEnvNight.w > 0.5) sun += (envSkyMoon(dir) + envSkyStars(dir) * uEnvMoon.w) * (1.0 - uEnvMirrorShot) * open_;
                 colour += sun * (1.0 - density) * step(0.0, dir.y + 0.01);
                 colour = lerp(colour, cloud, density);
 

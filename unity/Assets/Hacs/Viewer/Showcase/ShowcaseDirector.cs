@@ -1123,7 +1123,7 @@ namespace Hacs.Viewer.Showcase
         /// <summary>A night's fog in its own sky's horizon colour (off: the page's ring, as before 12-25). NOT SEEN YET; the Edo mansion's night to be checked with it.</summary>
         public static bool NightFogOfSky = true;
         /// <summary>(12-25) Plants at the lens fade out (Forest.shader NearCut): gone under LeafNear m of the eye's depth, whole from LeafNearOver m beyond it (0, 0: off). NOT SEEN YET.</summary>
-        public static float LeafNear = 1f, LeafNearOver = 1.5f;
+        public static float LeafNear = 1.5f, LeafNearOver = 1f;
         private bool NightNow => Shown != null && (Places.PlaceLookApplier.Resolve(Shown)?.Data?.Night ?? false);
         private float NightFill => NightNow ? Places.PlaceDress.For(Shown).NightFill * NightFillKnob : 1f;
         private float FinishFill => OpenAir && Places.PlaceLookApplier.WeatherLook(Shown) is Places.PlaceWeatherLook f ? f.FillGain * NightFill * (Places.PlaceLookApplier.Resolve(Shown)?.Data?.WeatherName == "mist" ? f.MistFill : 1f) : 1f;
@@ -1697,7 +1697,7 @@ namespace Hacs.Viewer.Showcase
         public static int StormSeed = 0;
         public static double StormLength = 300, StormLeast = 0.5;
         /// <summary>A full flash's light in the key light's units, the height it strikes from (degrees), its colour. TO TUNE LIVE: first values, not seen.</summary>
-        public static float SkyFlashGain = 1.2f;
+        public static float SkyFlashGain = 0.6f;   // (seen 12-25 at 1.2: the lit cloud near white by night)
         private static readonly int SkyFlashId = Shader.PropertyToID("uHacsSkyFlash");
         public static float FlashGain = 1.6f, FlashHeight = 38f, FlashRed = 0.82f, FlashGreen = 0.88f, FlashBlue = 1f;
         /// <summary>For tuning live only: a held flash of this strength (0: the course's own) from this bearing (rad).</summary>
