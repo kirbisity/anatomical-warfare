@@ -57,12 +57,12 @@ namespace Hacs.Viewer.Showcase.Places
         {
             PlaceWeatherLook night = PlaceWeatherLook.SiegeNight.Copy();
             night.Name = "burntnight";
-            night.Exposure = 0.9f;                 // (the siege's 1.9 shows a street by the moon; here a street is seen by its fires)
+            night.Exposure = 1.25f;                 // (the siege's 1.9 shows a street by the moon; here a street is seen by its fires)
             night.SunGain = 0.35f;                 // (the moon behind smoke: enough to part a roof from the sky, no shadow worth the name)
-            night.FillGain *= 0.3f; night.FigureFill = 1f;
-            night.NightZenith = 0x040507; night.NightHorizon = 0x0c0a0a;   // (the horizon a shade warm: a town still glowing under its smoke)
+            night.FillGain *= 0.6f; night.FigureFill = 1f;
+            night.NightZenith = 0x070505; night.NightHorizon = 0x34130a;   // (the horizon a shade warm: a town still glowing under its smoke)
             night.NightHazeLight = 0.6f;
-            night.Saturation = -30f; night.Contrast += 8f;
+            night.Saturation = -8f; night.Contrast += 8f;
             night.Lamps = 0f; night.Glow = 1f;
             night.Torches = 3.0f; night.TorchReach = 4.0f;
             night.Bloom = 0.7f; night.BloomThreshold = 0.9f; night.BloomScatter = 0.7f;

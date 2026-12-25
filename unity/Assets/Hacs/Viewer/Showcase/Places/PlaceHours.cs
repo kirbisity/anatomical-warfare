@@ -166,7 +166,7 @@ namespace Hacs.Viewer.Showcase.Places
                 w = ByNight(w);
                 EnvNight moon = day.Night ?? NightOf(place, air);
                 // (heavy snow falls from a closed sky: no stars, and the moon only a glow in the cloud)
-                if (w.Name == "heavysnow") moon = new EnvNight { MoonAzimuth = moon.MoonAzimuth, MoonElevation = moon.MoonElevation, MoonPhase = moon.MoonPhase, MoonSize = moon.MoonSize, MoonBright = 0.12 * (moon.MoonBright ?? 1), Clouds = moon.Clouds, Stars = 0, Light = moon.Light, Fill = moon.Fill, Sky = moon.Sky };
+                if (w.Name == "heavysnow" || GiwaNight.Is) moon = new EnvNight { MoonAzimuth = moon.MoonAzimuth, MoonElevation = moon.MoonElevation, MoonPhase = moon.MoonPhase, MoonSize = moon.MoonSize, MoonBright = 0.12 * (moon.MoonBright ?? 1), Clouds = moon.Clouds, Stars = 0, Light = moon.Light, Fill = moon.Fill, Sky = moon.Sky };
                 day = day.AtHour(az, el, moon);
             }
             else if (hour != null)
