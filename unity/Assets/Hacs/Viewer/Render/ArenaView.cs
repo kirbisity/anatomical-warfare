@@ -63,6 +63,9 @@ namespace Hacs.Viewer
 
         private EnvRig _env;
 
+        /// <summary>The viewer is gone: the sky rig's own things with it (they are marked to outlive a scene).</summary>
+        public void Dispose() { _env?.Dispose(); _env = null; }
+
         /// <summary>The plants of the open place standing in the official look (slice L3; planted with the place's land), or null (the classic look, the ring, an arena drawn from its features).</summary>
         public PlantScene Plants => _place.Plants;
 

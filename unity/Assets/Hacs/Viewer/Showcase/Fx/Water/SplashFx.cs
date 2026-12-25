@@ -184,9 +184,9 @@ namespace Hacs.Viewer.Showcase.Fx
         public void Destroy()
         {
             if (_root != null) Object.DestroyImmediate(_root);
-            Object.DestroyImmediate(_dropMaterial);
-            Object.DestroyImmediate(_ringMaterial);
-            Object.DestroyImmediate(_foamMaterial);
+            FxParts.Lose(_dropMaterial);
+            FxParts.Lose(_ringMaterial);
+            FxParts.Lose(_foamMaterial);
         }
     }
 }
