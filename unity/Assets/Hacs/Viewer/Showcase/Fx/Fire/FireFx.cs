@@ -242,7 +242,7 @@ namespace Hacs.Viewer.Showcase.Fx
                 var em = f.Embers.main;
                 em.startLifetime = new ParticleSystem.MinMaxCurve(1.6f, 3.2f);
                 em.startSize = new ParticleSystem.MinMaxCurve(0.02f, 0.04f);
-                em.startColor = new ParticleSystem.MinMaxGradient(new Color(1f, 0.28f, 0.06f, 0.9f), new Color(1f, 0.45f, 0.12f, 0.9f));
+                em.startColor = new ParticleSystem.MinMaxGradient(new Color(AshLight, 0.28f * AshLight, 0.06f * AshLight, 0.9f), new Color(AshLight, 0.45f * AshLight, 0.12f * AshLight, 0.9f));
                 var ee = f.Embers.emission; ee.enabled = true; ee.rateOverTime = 0.25f * BankAsh;
                 var es = f.Embers.shape; es.enabled = true; es.shapeType = ParticleSystemShapeType.Box; es.scale = new Vector3(size.x * 0.3f, 0.1f, size.z * 0.3f); es.position = new Vector3(0, -size.y * 0.5f + 0.25f, 0);
                 var ev = f.Embers.velocityOverLifetime;
@@ -274,7 +274,9 @@ namespace Hacs.Viewer.Showcase.Fx
         /// (12-25) A bank's drift against the place's light air (1: 0.06 to 0.14 of the lean, which in a still stood still), how strongly the lit smoke in its foot is
         /// seen (a puff's most alpha at a glow of 1) and the added red under it (the same). Live knobs: they take at the next bank stood.
         /// </summary>
-        public static float BankDrift = 1.5f, BankLit = 0.2f, BankGlow = 0.1f;
+        public static float BankDrift = 1.5f, BankLit = 0.2f, BankGlow = 0.042f;   // (the glow 0.1 until the burnt night's exposure went from 1.25 to 2.5: every emitted light held back by 0.42)
+        /// <summary>(12-25) The glowing ash fleck's own light (1: as first made; 0.42 with the burnt night's exposure at 2.5, its only user).</summary>
+        public static float AshLight = 0.42f;
         /// <summary>(12-25) The ash a bed sends up into its bank (1: four grey flecks a second and a glowing one every four seconds; 0: none).</summary>
         public static float BankAsh = 1f;
         /// <summary>A bank's thickness against what its sight asks (1: as worked). A live knob.</summary>
