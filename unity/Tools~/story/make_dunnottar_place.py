@@ -176,6 +176,9 @@ place["proof"] = O(
     swept=[[-40, 0, 23.58], [-20, 0, 18], [-20, 3, 18], [-12, 4, 18], [-5, 5, 18]],
     # the foot of the lodging's own wall, and the keeper's way south of the stair: no loop sees any
     dead=[[29, 6.6, 24], [29.2, 7.5, 24], [29, 8.4, 24], [29.3, 11, 24], [28.8, 13, 24], [6, -5.5, 20], [13, -12, 22], [20, -20, 25], [36, -19, 30]])
+# What is seen and never walked on the hill and at the gate (make_dunnottar_first_dress.py's list, in the Scottish kit's form).
+import os
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "dunnottar_first_dress.json"), encoding="utf-8") as f: place["dress"] = json.load(f)
 with open(out + "/place.json", "w", encoding="utf-8", newline="\n") as f:
     json.dump(place, f, ensure_ascii=False, indent=1); f.write("\n")
 print("dunnottar place:", len(G), "solids,", len(STEPS), "flights,", len(LOOPS), "loops,", len(place["men"]), "men")
