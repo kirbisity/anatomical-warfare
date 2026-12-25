@@ -191,7 +191,7 @@ namespace Hacs.Viewer.Showcase
             Hacs.Viewer.Env.Plants.PlantField.TreesCast = true;
             _hacsLookBefore = Shader.GetGlobalFloat(Hacs.Viewer.Env.EnvGlobals.HacsLook);
             RenderPipelineManager.beginContextRendering += OnBeginRendering;
-            viewer.Opened += OnOpened;
+            viewer.Dressing = OpenedSteps;
             viewer.AfterCameraPlaced = Place;
             var camera = viewer.ViewCamera;
             if (camera != null)
@@ -319,7 +319,7 @@ namespace Hacs.Viewer.Showcase
             if (_switchVolume != null) { if (Application.isPlaying) Destroy(_switchVolume.gameObject); else DestroyImmediate(_switchVolume.gameObject); }
             if (viewer != null)
             {
-                viewer.Opened -= OnOpened;
+                viewer.Dressing = null;
                 viewer.AfterCameraPlaced = null;
             }
             if (_dofVolume != null) { if (Application.isPlaying) Destroy(_dofVolume.gameObject); else DestroyImmediate(_dofVolume.gameObject); }
@@ -470,7 +470,7 @@ namespace Hacs.Viewer.Showcase
 
         /// <summary>The stage for the place now open: stood when the place or its floor changes, taken down for a place drawn otherwise. The viewer's own floor (its slab and
         /// the field's box, the Arena's flat boxes at or under the ground) is hidden under it; the arena's recorded features (walls, domes) stay.</summary>
-        private void StandStage(BattleViewer v)
+        private System.Collections.IEnumerator StageSteps(BattleViewer v)
         {
             var arena = v.Source?.Arena;
             string key = arena != null ? ShowcaseLooks.PlaceOf(v.Source) : null;
@@ -485,13 +485,14 @@ namespace Hacs.Viewer.Showcase
             {
                 if (_stage != null && _stage.OpenAir && !OpenAir) _stage.LightAir(sun);
                 HideFloor(v, want);
-                return;
+                yield break;
             }
             _stage?.Dispose(); _stage = null; _floorOn = null;
             _stageMade = made;
             HideFloor(v, false);
-            if (!want) return;
-            _stage = Places.PlaceStage.Stand(key, arena.HalfX, arena.HalfZ, v.ViewCamera, sun, transform);
+            if (!want) yield break;
+            // (the stage is ours from its first piece on: a load left off half way is taken down like a whole one)
+            yield return Places.PlaceStage.StandSteps(made => _stage = made, key, arena.HalfX, arena.HalfZ, v.ViewCamera, sun, transform);
             _floorOn = _stage?.Terrain;
             HideFloor(v, true);
             Debug.Log("[showcase] place stage " + key + ": " + (_stage.Dressing != null ? _stage.Dressing.Summary : "no dressing"));
@@ -574,6 +575,15 @@ namespace Hacs.Viewer.Showcase
         /// <summary>Read the kept values and, over them, <paramref name="over"/> (the live loop's look.json), and put them on: the profile, the wood, the look.</summary>
         public void Retune(string over = null)
         {
+            Tune(over);
+            if (!_begun) return;
+            if (viewer != null && viewer.Source != null) StandPlace(viewer);
+            ApplyLook();
+        }
+
+        // (the values alone, nothing stood by them yet)
+        private void Tune(string over)
+        {
             ShowcaseTuning.Clear();
             _over = over;
             _tunedFile = TuningFileFor(viewer != null ? ShowcaseLooks.PlaceOf(viewer.Source) : null);
@@ -590,9 +600,6 @@ namespace Hacs.Viewer.Showcase
             ColosseumLook = new Hacs.Viewer.Showcase.Colosseum.ColosseumLook();
             ShowcaseTuning.Apply("colosseum", ColosseumLook);
             ShowcaseLooks.Tune = (look, spec) => { if (look == ShowcaseLooks.Mist || look == ShowcaseLooks.Dust) ShowcaseTuning.Apply("look", spec); };
-            if (!_begun) return;
-            if (viewer != null && viewer.Source != null) StandPlace(viewer);
-            ApplyLook();
         }
 
         /// <summary>
@@ -612,23 +619,32 @@ namespace Hacs.Viewer.Showcase
         /// last stood, what that one stood is taken down first (DW-STANDS: fights played one after another must not keep a place's dressing into the next), whichever
         /// way the fight opened (the same-place fast path, or the retune a different kept look file takes). A same-place open keeps what stands unless its numbers changed.
         /// </summary>
-        private void StandPlace(BattleViewer v)
+        private void StandPlace(BattleViewer v) => LoadSteps.Drain(PlaceSteps(v));
+
+        private System.Collections.IEnumerator PlaceSteps(BattleViewer v)
         {
             string key = ShowcaseLooks.PlaceOf(v.Source);
             if (key != _placeStood) { TakeDownPlace(v); _placeStood = key; }
             long lap = LoadLap.Now;
             StandCamps(v);
-            lap = LoadLap.Add("stands: camps", lap);
+            LoadLap.Add("stands: camps", lap);
+            yield return "stands: camps";
+            lap = LoadLap.Now;
             StandForest(v);
-            lap = LoadLap.Add("stands: forest", lap);
+            LoadLap.Add("stands: forest", lap);
+            yield return "stands: forest";
+            lap = LoadLap.Now;
             StandColosseum(v);
-            lap = LoadLap.Add("stands: colosseum", lap);
-            StandStage(v);
+            LoadLap.Add("stands: colosseum", lap);
+            yield return "stands: colosseum";
+            lap = LoadLap.Now;
+            yield return StageSteps(v);
             lap = LoadLap.Add("stands: stage, all", lap);
             StandWorks(v);
             lap = LoadLap.Add("stands: works", lap);
             StandRingCrowd(v);
             LoadLap.Add("stands: ring crowd", lap);
+            yield return "stands: works and ring crowd";
         }
 
         /// <summary>Stand the open fight's place as an open does (the dressing only, no look): the seam the EditMode test drives, a fight at a time.</summary>
@@ -770,7 +786,7 @@ namespace Hacs.Viewer.Showcase
             TintCamps();
         }
 
-        private void OnOpened(BattleViewer v)
+        private System.Collections.IEnumerator OpenedSteps(BattleViewer v)
         {
             if (_beginMs >= 0)
             {
@@ -778,23 +794,26 @@ namespace Hacs.Viewer.Showcase
                 LoadLap.AddMs("showcase begun: shaders and states warmed (FxWarm)", _warmMs);
                 _beginMs = -1;
             }
-            using (LoadLap.Time("showcase opened")) OpenShowcase(v);
+            yield return ShowcaseSteps(v);
             LoadLap.Done ??= split => Debug.Log("[load] the viewer's load split " + split);
             LoadLap.FirstFrames(3);
         }
 
-        private void OpenShowcase(BattleViewer v)
+        private System.Collections.IEnumerator ShowcaseSteps(BattleViewer v)
         {
             long t = LoadLap.Now;
             // (C1: a place with its own kept look: its file read as it opens)
-            if (TuningFileFor(ShowcaseLooks.PlaceOf(v.Source)) != _tunedFile) { Retune(_over); t = LoadLap.Add("showcase opened: place look retuned", t); _snapShot = true; PrepareImpacts(v); LoadLap.Add("showcase opened: impacts prepared", t); return; }
-            StandPlace(v);
-            t = LoadLap.Add("showcase opened: stands (camps, forest, colosseum, stage, ring crowd)", t);
+            bool other = TuningFileFor(ShowcaseLooks.PlaceOf(v.Source)) != _tunedFile;
+            if (other) { Tune(_over); LoadLap.Add("showcase opened: place look retuned", t); yield return "the place's kept look read"; t = LoadLap.Now; }
+            yield return PlaceSteps(v);
+            LoadLap.Add("showcase opened: stands (camps, forest, colosseum, stage, ring crowd)", t);
+            t = LoadLap.Now;
             ApplyLook();
             t = LoadLap.Add("showcase opened: look applied", t);
             _snapShot = true;
             PrepareImpacts(v);
             LoadLap.Add("showcase opened: impacts prepared", t);
+            yield return "the look and the impacts";
         }
 
         /// <summary>

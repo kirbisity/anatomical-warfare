@@ -217,8 +217,12 @@ namespace Hacs.Viewer
         public ClothSwing SwayOf(int i) => Lofted(i) ? _men[i].Sway : null;
 
         /// <summary>Build the skins of a fight's men (once a fight: lofting, relaxing and weighting a skin is a millisecond or two).</summary>
-        public void Build(IFrameSource source)
+        public void Build(IFrameSource source) => LoadSteps.Drain(BuildSteps(source));
+
+        /// <summary>The same in steps (LoadSteps): a lead at a time, some of the crowd at a time, and what the workers do waited for between frames.</summary>
+        public System.Collections.IEnumerator BuildSteps(IFrameSource source)
         {
+            double all = 0;
             long began = LoadLap.Now;
             Release();
             int n = source.FighterCount;
@@ -247,9 +251,17 @@ namespace Hacs.Viewer
             // (slice G4-W1d: the lofted armour's build and fit, nearly all of an armoured lead's cost at open, is made for every lead at once on worker threads while this thread lofts the skins)
             long t = LoadLap.Now;
             Task<FitFinal>[] ahead = BuildArmourAhead(source, crowded, redLead, blueLead);
-            t = LoadLap.Add("bodies: armour started ahead", t);
-            Dictionary<int, (LoftMesh Skin, FarMesh Far)> lofted = LoftCrowd(source, crowded, redLead, blueLead);
+            LoadLap.Add("bodies: armour started ahead", t);
+            all += Since(began);
+            yield return "bodies: armour started";
+            t = began = LoadLap.Now;
+            var lofting = new CrowdLoft(source, crowded, redLead, blueLead);
+            yield return lofting.Work;
+            Dictionary<int, (LoftMesh Skin, FarMesh Far)> lofted = lofting.Made();
             t = LoadLap.Add("bodies: crowd lofted and far bodies made (worker threads)", t);
+            all += Since(began);
+            yield return "bodies: crowd lofted";
+            t = began = LoadLap.Now;
             for (int i = 0; i < n; i++)
             {
                 FighterInfo info = source.Fighter(i);
@@ -334,6 +346,13 @@ namespace Hacs.Viewer
                 }
                 men[skin].Add(i);
                 _men[i] = man;
+                if (!man.Crowd || Since(began) > 20)
+                {
+                    LoadLap.Add("bodies: rigs", t);
+                    all += Since(began);
+                    yield return man.Crowd ? "bodies: some of the crowd" : "bodies: a lead";
+                    t = began = LoadLap.Now;
+                }
             }
             _skins = new Skin[skins.Count];
             for (int s = 0; s < skins.Count; s++)
@@ -343,33 +362,55 @@ namespace Hacs.Viewer
             }
             t = LoadLap.Add("bodies: rigs", t);
             ShareTinySkins(source, templates, templateMeshes, lofted);
-            t = LoadLap.Add("bodies: shared far bodies", t);
-            PlanCrowdDress(source);
-            t = LoadLap.Add("bodies: crowd dress groups", t);
-            if (_skins.Length == 0) { LoadLap.Add("bodies", began); return; }
+            LoadLap.Add("bodies: shared far bodies", t);
+            all += Since(began);
+            yield return "bodies: shared far bodies";
+            t = LoadLap.Now;
+            yield return DressSteps(source);
+            LoadLap.Add("bodies: crowd dress groups", t);
+            all += Since(t);
+            began = LoadLap.Now;
+            if (_skins.Length == 0) { LoadLap.AddMs("bodies", all); yield break; }
             int bones = PlanBones(source);
             _boneRows = new float[bones * 12];
             // (No graphics device, -nographics: the men are posed and chosen as ever, and nothing is sent to be drawn.)
-            if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) { LoadLap.Add("bodies", began); return; }
+            if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) { LoadLap.AddMs("bodies", all + Since(began)); yield break; }
             _bones = new ComputeBuffer(bones * 3, 16);
             _bones.SetData(_boneRows);
             _block.Clear();
             _block.SetBuffer(BonesId, _bones);
             ClothForget();
-            LoadLap.Add("bodies", began);
+            LoadLap.AddMs("bodies", all + Since(began));
+            yield return "bodies: their bones' store";
         }
+
+        private static double Since(long lap) => (LoadLap.Now - lap) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
 
         /// <summary>A lead's lofted armour from his records (<see cref="ArmourSkins"/>), or null and why: the pipeline does not draw him yet (NotSupported), or no tables.</summary>
         /// <summary>
         /// (the load split) Each crowd template's low skin and far body, made on worker threads (a custom battle's 500 men are 500 templates: 2.3 s on one
         /// thread). The same pure builds as before, so the same meshes; the meshes themselves are made on this thread after.
         /// </summary>
-        private static Dictionary<int, (LoftMesh Skin, FarMesh Far)> LoftCrowd(IFrameSource source, bool crowded, int redLead, int blueLead)
+        private sealed class CrowdLoft
         {
+            /// <summary>The workers' part, begun at once.</summary>
+            public readonly Task Work = Task.CompletedTask;
+            private readonly List<int> _templates = new List<int>();
+            private readonly LoftMesh[] _skins = Array.Empty<LoftMesh>();
+            private readonly FarMesh[] _fars = Array.Empty<FarMesh>();
+
+            public Dictionary<int, (LoftMesh Skin, FarMesh Far)> Made()
+            {
+                var made = new Dictionary<int, (LoftMesh, FarMesh)>();
+                for (int k = 0; k < _templates.Count; k++) made.Add(_templates[k], (_skins[k], _fars[k]));
+                return made;
+            }
+
+            public CrowdLoft(IFrameSource source, bool crowded, int redLead, int blueLead)
+            {
             int n = source.FighterCount;
-            var made = new Dictionary<int, (LoftMesh, FarMesh)>();
-            if (!crowded) return made;
-            var templates = new List<int>();
+            if (!crowded) return;
+            List<int> templates = _templates;
             var bodies = new List<BodyRecord>();
             var colours = new List<float[]>();
             var seen = new HashSet<int>();
@@ -385,15 +426,14 @@ namespace Hacs.Viewer
                 bodies.Add(of.Body);
                 colours.Add(new[] { (float)(ofSkin.r / 255.0), (float)(ofSkin.g / 255.0), (float)(ofSkin.b / 255.0) });
             }
-            var skins = new LoftMesh[templates.Count];
-            var fars = new FarMesh[templates.Count];
-            Parallel.For(0, templates.Count, k =>
+            LoftMesh[] skins = _skins = new LoftMesh[templates.Count];
+            FarMesh[] fars = _fars = new FarMesh[templates.Count];
+            Work = Task.Run(() => Parallel.For(0, templates.Count, k =>
             {
                 skins[k] = LoftBody.Build(bodies[k], lowDetail: true);
                 fars[k] = FarBody.Build(skins[k], colours[k]);
-            });
-            for (int k = 0; k < templates.Count; k++) made.Add(templates[k], (skins[k], fars[k]));
-            return made;
+            }));
+            }
         }
 
         /// <summary>(round 12) Each crowd man's shared far body for when he is small: the first template of his sex, his bones stretched to it.</summary>

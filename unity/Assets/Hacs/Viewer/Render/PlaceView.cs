@@ -255,7 +255,18 @@ namespace Hacs.Viewer
         /// </summary>
         public bool ApplyLight(Camera camera, EnvRig rig = null)
         {
-            if (_spec == null) return false;
+            LoadSteps.Drain(LightSteps(camera, rig));
+            return Lit;
+        }
+
+        /// <summary>What the last <see cref="LightSteps"/> came to (ApplyLight's answer).</summary>
+        public bool Lit { get; private set; }
+
+        /// <summary>The same in steps (LoadSteps): the light, then the land and its plants.</summary>
+        public System.Collections.IEnumerator LightSteps(Camera camera, EnvRig rig = null)
+        {
+            Lit = _spec != null;
+            if (_spec == null) yield break;
             SaveSun();
             PlaceLight l = _spec.Light;
             Color Of(int hex, float k = 1f) => new Color(((hex >> 16) & 255) / 255f * k, ((hex >> 8) & 255) / 255f * k, (hex & 255) / 255f * k);
@@ -307,21 +318,21 @@ namespace Hacs.Viewer
                     (EnvWeather weather, string variant) = WeatherOf != null ? WeatherOf(_spec.Place) : default;
                     rig.Apply(_spec.Place, camera, _sun, weather, variant, AirOf?.Invoke(_spec.Place));
                 }
-                if (rig.OpenAir) StandLand(rig);
+                yield return "place lit: the air";
+                if (rig.OpenAir) yield return LandSteps(rig);
                 _rim.enabled = false;
                 if (rig.OpenAir) _key.enabled = false;
                 else _key.intensity *= rig.HallKeyGain;
             }
-            return true;
         }
 
         /// <summary>The land of the place standing, made once for the floor and the air's sun (L2): hands its near map to the shared globals.</summary>
-        private void StandLand(EnvRig rig)
+        private System.Collections.IEnumerator LandSteps(EnvRig rig)
         {
-            if (LandPlaces.Find(_spec.Place) == null) return;
+            if (LandPlaces.Find(_spec.Place) == null) yield break;
             // (the land's shader first: a look with none, the showcase's before its land is ported, draws neither land nor plants)
             Shader landShader = ShaderLookup.Find("Hacs/Land");
-            if (landShader == null) return;
+            if (landShader == null) yield break;
             double[] sun = rig.Air.Sun;
             string key = _spec.Place + "|" + _spec.HalfX + "|" + _spec.HalfZ + "|" + sun[0] + "|" + sun[1] + "|" + sun[2] + (NoPlants ? "|bare" : "");
             // (index.js envFillSteps: the footprints, the planting for the day's sun, then the near map with the planted shadows, once: the place's one land)
@@ -330,11 +341,13 @@ namespace Hacs.Viewer
             {
                 using (LoadLap.Time("place lit: plants planted (PlantScene)")) plants = PlantScene.Build(_spec, sun);
                 _planted[key] = plants;
+                yield return "place lit: plants planted";
             }
             if (!_lands.TryGetValue(key, out LandView land))
             {
                 using (LoadLap.Time("place lit: land built (LandView)")) land = new LandView(_spec.Place, LieArena.Of(_spec.HalfX, _spec.HalfZ), landShader, _root.parent, sun, plants?.Shadows, plants?.Footprints);
                 _lands[key] = land;
+                yield return "place lit: land built";
             }
             Land = land;
             Plants = plants;

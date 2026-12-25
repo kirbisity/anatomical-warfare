@@ -99,18 +99,24 @@ namespace Hacs.Viewer
         /// (round 23) A battle opened: its men's looks bound and the pieces they wear read and finished now, on worker threads (HelmetLooks.Warm), not in
         /// its first frames; then the inflated files let go.
         /// </summary>
-        public void Open(IFrameSource source)
+        public void Open(IFrameSource source) => LoadSteps.Drain(OpenSteps(source));
+
+        /// <summary>The same in steps (LoadSteps).</summary>
+        public System.Collections.IEnumerator OpenSteps(IFrameSource source)
         {
-            if (source == null) return;
+            if (source == null) yield break;
             long t = LoadLap.Now;
             Bind(source);
-            t = LoadLap.Add("open: helmet dresser: the men's looks bound", t);
-            if (_looks == null || !_looks.Lazy) return;
+            LoadLap.Add("open: helmet dresser: the men's looks bound", t);
+            yield return "helmets: the looks bound";
+            t = LoadLap.Now;
+            if (_looks == null || !_looks.Lazy) yield break;
             var used = new HashSet<int>();
             foreach (int[] pieces in _lookPieces) if (pieces != null) used.UnionWith(pieces);
             _looks.Warm(used);
             _looks.Settle();
             LoadLap.Add("open: helmet dresser: the looks' pieces the men wear read and finished (" + used.Count + " of " + _looks.File.Pieces.Length + ")", t);
+            yield return "helmets: their pieces";
         }
 
         /// <summary>(v14 REBUILT) Forget the bound source: the men's helmets and looks are bound again from their latest records at the next draw.</summary>

@@ -165,7 +165,7 @@ namespace Hacs.Player
         public const float StillFor = 180f;
 
         /// <summary>How far the loading is: 0 the scene, 1 the fight made, 2 its men dressed and its ground laid, 3 the first picture.</summary>
-        private int StageNow() => _watch == null ? 0 : _watch.Shown == null ? 1 : _watch.Shown.Status == null ? 2 : 3;
+        private int StageNow() => _watch == null ? 0 : _watch.Putting ? 2 : _watch.Shown == null ? 1 : _watch.Shown.Status == null ? 2 : 3;
 
         /// <summary>Why a fight that still loads will not come any more, or null while it may.</summary>
         private string Stuck()

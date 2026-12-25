@@ -115,12 +115,23 @@ namespace Hacs.Viewer.Showcase.Places
         /// <summary>Stand <paramref name="plan"/>'s water, trees and rocks on the Terrains under <paramref name="parent"/>.</summary>
         public static PlaceLandscapeStage Stand(PlaceLandscape.Plan plan, Terrain near, Terrain far, Transform parent)
         {
+            PlaceLandscapeStage stands = null;
+            LoadSteps.Drain(StandSteps(made => stands = made, plan, near, far, parent));
+            return stands;
+        }
+
+        /// <summary>The same in steps (LoadSteps); <paramref name="mine"/> is given it before its first piece stands.</summary>
+        public static System.Collections.IEnumerator StandSteps(Action<PlaceLandscapeStage> mine, PlaceLandscape.Plan plan, Terrain near, Terrain far, Transform parent)
+        {
             var stage = new PlaceLandscapeStage(plan);
+            mine(stage);
             stage._root = new GameObject("Place landscape " + plan.Key) { hideFlags = HideFlags.DontSave };
             stage._root.transform.SetParent(parent, false);
             long lap = LoadLap.Now;
             if (plan.Has(PlaceLandscape.Piece.Water)) stage.Water();
-            lap = LoadLap.Add("stands: landscape: its water", lap);
+            LoadLap.Add("stands: landscape: its water", lap);
+            yield return "landscape: its water";
+            lap = LoadLap.Now;
             if (plan.Has(PlaceLandscape.Piece.Trees) || plan.Has(PlaceLandscape.Piece.Rocks))
             {
                 Func<double, double, double> height = HeightOn(near, far);
@@ -133,7 +144,9 @@ namespace Hacs.Viewer.Showcase.Places
                 if (things.Count == 0)
                 {
                     things = PlaceScatter.Plan(plan, height, rules);
-                    lap = LoadLap.Add("stands: landscape: trees and rocks scattered", lap);
+                    LoadLap.Add("stands: landscape: trees and rocks scattered", lap);
+                    yield return "landscape: trees and rocks scattered";
+                    lap = LoadLap.Now;
                     // (next16: none in the place's own sea, canal or lake (PlaceDress's sea, carved into the Terrain past its shore): the coasts' woods stood in the water)
                     PlaceDress dress = PlaceDress.For(plan.Key);
                     if (dress.SeaSide != 0) things.RemoveAll(t => dress.SeaPull(t.X, t.Z, plan.HalfX, plan.HalfZ) > 0.02);
@@ -141,7 +154,9 @@ namespace Hacs.Viewer.Showcase.Places
                     Write(things, near, far);
                     things = Read(near, far);
                 }
-                lap = LoadLap.Add("stands: landscape: written into the Terrains", lap);
+                LoadLap.Add("stands: landscape: written into the Terrains", lap);
+                yield return "landscape: written into the Terrains";
+                lap = LoadLap.Now;
                 stage.Things = things;
                 stage.Posts = PlaceScatter.Posts(things, height, PostReach);
                 // (live5: the far woods past the planted trees, drawn only: no trunks for the camera, not written into the Terrains)
@@ -152,13 +167,16 @@ namespace Hacs.Viewer.Showcase.Places
                     stage.Things = new List<PlaceScatter.Thing>(things);
                     stage.Things.AddRange(PlaceScatter.FarWoods(plan, height, Math.Min(planted, PlaceScatter.FarFrom)));
                 }
-                lap = LoadLap.Add("stands: landscape: the far woods", lap);
-                stage.Draw(height);
-                lap = LoadLap.Add("stands: landscape: its meshes and draws, all", lap);
+                LoadLap.Add("stands: landscape: the far woods", lap);
+                yield return "landscape: the far woods";
+                lap = LoadLap.Now;
+                yield return stage.DrawSteps(height);
+                LoadLap.Add("stands: landscape: its meshes and draws, all", lap);
+                yield return "landscape: its meshes and draws, all";
+                lap = LoadLap.Now;
             }
             Debug.Log("[places] " + plan.Key + "'s landscape (" + plan.Pieces + "): " + plan.Rivers.Count + " rivers, " + plan.Ponds.Count + " ponds, " + plan.Paddies.Count + " paddies, "
                 + plan.Sites.Count + " buildings, " + stage.Things.Count + " trees and rocks (" + (stage.Triangles / 1e6).ToString("0.00") + "M triangles), " + stage.Posts.Count + " trunks for the camera");
-            return stage;
         }
 
         // ---- the water
@@ -531,10 +549,10 @@ namespace Hacs.Viewer.Showcase.Places
 
         private readonly Dictionary<string, PlacePlants.Model> _impostors = new Dictionary<string, PlacePlants.Model>();
 
-        private void Draw(Func<double, double, double> height)
+        private System.Collections.IEnumerator DrawSteps(Func<double, double, double> height)
         {
             Shader shader = Shader.Find("Hacs/Showcase/Forest");
-            if (shader == null || ShowcaseForest.Load == null || Things.Count == 0) return;
+            if (shader == null || ShowcaseForest.Load == null || Things.Count == 0) yield break;
             Shader impostorShader = PlaceLookApplier.Tier == PlaceTier.Phone ? null : Shader.Find("Hacs/Showcase/ForestImpostor");
             using IDisposable held = ShowcaseForest.HoldModelBytes();
             var look = new ForestLook();
@@ -569,8 +587,11 @@ namespace Hacs.Viewer.Showcase.Places
                     foreach (PlacePlants.Model m in made) foreach (Material material in m.Materials) if (material != null) material.SetFloat(SnowId, snow);
                 return _models[name] = made;
             }
+            long since = LoadLap.Now;
             foreach (PlaceScatter.Thing t in Things)
             {
+                // (38 thousand of them: some a frame, while a card is watched)
+                if ((LoadLap.Now - since) * 1000 > 20 * System.Diagnostics.Stopwatch.Frequency) { yield return "landscape: trees and rocks set out"; since = LoadLap.Now; }
                 var at = new Vector3((float)t.X, (float)height(t.X, t.Z), (float)t.Z);
                 float far = new Vector2(at.x, at.z).magnitude;
                 int pick = (int)(Math.Abs(t.X * 7.13 + t.Z * 3.71) * 10.0);
@@ -716,7 +737,8 @@ namespace Hacs.Viewer.Showcase.Places
             }
             Debug.Log("[places] " + Plan.Key + "'s landscape trees by band (M triangles): to " + FarTo + " m " + (bands[0] / 1e6).ToString("0.00") + ", to " + MidTo + " m " + (bands[1] / 1e6).ToString("0.00")
                 + ", beyond " + (bands[2] / 1e6).ToString("0.00") + ", impostors past " + ImpostorFrom + " m " + (bands[3] / 1e6).ToString("0.000") + " (" + _impostors.Count + " baked); " + _batches.Count + " batches");
-            if (all.Count == 0) return;
+            if (all.Count == 0) yield break;
+            yield return "landscape: its batches";
             _buffer = new GraphicsBuffer(GraphicsBuffer.Target.Structured, all.Count, 64);
             _buffer.SetData(all);
             foreach (Batch b in _batches) b.Block.SetBuffer("_HacsTufts", _buffer);

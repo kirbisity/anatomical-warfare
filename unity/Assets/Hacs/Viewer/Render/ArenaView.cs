@@ -45,20 +45,26 @@ namespace Hacs.Viewer
         /// </summary>
         public bool ApplyLight(Camera camera)
         {
-            using (LoadLap.Time("place lit")) return Light(camera);
+            LoadSteps.Drain(LightSteps(camera));
+            return Lit;
         }
 
-        private bool Light(Camera camera)
+        /// <summary>What the last <see cref="LightSteps"/> came to (ApplyLight's answer).</summary>
+        public bool Lit { get; private set; }
+
+        /// <summary>The same in steps (LoadSteps).</summary>
+        public System.Collections.IEnumerator LightSteps(Camera camera)
         {
             _env ??= new EnvRig(Shader.Find("Hacs/SkyEnv"), Shader.Find("Hacs/SteelCube"));
-            if (_place.ApplyLight(camera, Official ? _env : null))
+            yield return _place.LightSteps(camera, Official ? _env : null);
+            Lit = _place.Lit;
+            if (Lit)
             {
                 if (!Official) _env.Off(camera);
-                return true;
+                yield break;
             }
             _env.Off(camera);
             _place.ResetLight();
-            return false;
         }
 
         private EnvRig _env;
