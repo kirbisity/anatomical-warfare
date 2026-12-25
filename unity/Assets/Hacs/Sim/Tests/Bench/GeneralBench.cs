@@ -64,7 +64,10 @@ namespace Hacs.Sim.Tests.Bench
             string orders = "";
             trace?.Append("0:00 red ").Append(standing["red"]).Append(" | blue ").Append(standing["blue"]).Append(" | commanders ")
                 .Append(world.Commanders == null ? "none" : string.Join(",", sides.Select(s => world.Commanders.TryGetValue(s, out double? id) && id != null ? s + "=" + id : s + "=nobody")))
-                .Append(" | battleMode ").Append(world.BattleMode == true).Append('\n');
+                .Append(" | battleMode ").Append(world.BattleMode == true).Append(" | drill ")
+                .Append(string.Join(",", sides.Select(s => world.Formations != null && world.Formations.TryGetValue(s, out Formation fm) && fm != null
+                    ? s + "=" + (fm.Drill.Advance ? "advance" : "stand") + (fm.Drill.HoldFire == true ? "+holdfire" : "") + (fm.Drill.Square == true ? "+square" : "") + (fm.Drill.Squad == true ? "+squad" : "") + "(" + fm.Members.Length + ")" : s + "=none")))
+                .Append(" | wings ").Append(world.Wings == null ? "none" : "release " + F(world.Wings.Release) + " by " + F(world.Wings.By) + " held " + world.Fighters.Count(m => m.Wing != null && m.Wing.Held)).Append('\n');
             const double every = 0.5;
             int stride = (int)Math.Round(every / SimStep.Step);
             while (world.Time < most && world.Verdict == null)
@@ -81,7 +84,7 @@ namespace Hacs.Sim.Tests.Bench
                         Add(side[by] + " shots " + (contactOf[side[by]] < 0 ? "before" : "after") + " contact");
                     if (by >= 0 && to >= 0 && e.Harm > 0)
                     {
-                        if (side[by] == side[to]) { Add(side[by] + " wounds on own men"); continue; }
+                        if (side[by] == side[to]) { Add(side[by] + " wounds on own men"); Add(side[by] + " own wounds " + arm[by] + " " + e.Kind); continue; }
                         struckBy[to] = by;
                         struckWith[to] = e.Weapon ?? (e.Kind == "arrow" ? "arrow" : "hands");
                         Fighter killer = world.Fighters[by], struck = world.Fighters[to];
