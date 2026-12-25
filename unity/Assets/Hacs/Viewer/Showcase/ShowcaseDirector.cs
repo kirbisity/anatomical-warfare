@@ -912,6 +912,7 @@ namespace Hacs.Viewer.Showcase
                 _weather.Set(weather);
                 // (12-25: the one weather's storm: a place under the asked "storm" (the rainstorm) has its course, seeded)
                 _flashOn = false;
+                Places.StormCourse.Soften = CameraPrefs.Flash();   // (the Settings screen's choice: soft is a glow in the cloud)
                 _storm = StormOn && OpenAir && Shown != null && Places.PlaceLookApplier.Resolve(Shown)?.Data?.WeatherName == "rainstorm"
                     ? new Places.StormCourse(StormSeed != 0 ? StormSeed : StormSeedOf(Shown), StormLength, StormLeast) : null;
                 // (the men's wetness starts again with the weather: opened as that weather leaves them)

@@ -198,7 +198,7 @@ namespace Hacs.Sim.Tests
         public void ADryDayIsTheGroundAsItWas_AndRainIsTheSimulationsRainRule()
         {
             // (Unity's own, 12-25: the meadow, Agincourt, the coastal fort and Canton have a dry day and a rain; the canal town's Showers set the rule too)
-            foreach (string map in CustomBattles.DryOrRain)
+            foreach (string map in C.DryOrRain)
             {
                 LevelPlain Fought(params (string, LevelPlain)[] more) =>
                     Battle(map, "romans", "steppe", List(Men("legionary", 6, -8, 1)), List(Men("steppeArcher.horse", 4, 9, -2)), more);
