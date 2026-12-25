@@ -75,6 +75,24 @@ namespace Hacs.Menu.Setup.Tests
             NothingLeft();
         }
 
+        /// <summary>The two armies as the battle's own screen names them (the bar, the news, the end's card), in every battle of the menu.</summary>
+        [Test]
+        public void TheBattlesSides_AsTheBattleScreenNamesThem()
+        {
+            int read = 0;
+            foreach (string key in Catalog.Value.Battles.Keys)
+            {
+                ScenarioLevel level;
+                try { level = Content.Scenarios.BattleOf(key, false); }
+                catch (Exception) { continue; }   // (a card with no battle of the scenarios)
+                var tally = new BattleTally();
+                tally.NameSides(level.Data, Content.Scenarios);
+                foreach (string name in tally.Red.Concat(tally.Blue)) { Name("side " + key, name); read++; }
+            }
+            Assert.That(read, Is.GreaterThan(40), "the battles' sides were read");
+            NothingLeft();
+        }
+
         [Test]
         public void TheBattles_TheirUnits_SidesAndMen()
         {

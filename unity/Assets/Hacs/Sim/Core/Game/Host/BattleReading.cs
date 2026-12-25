@@ -21,7 +21,7 @@ namespace Hacs.Game.Host
         public int Hurt;
         /// <summary>Men who broke at some point (a 'panic' event), men taken (yielded and spared, still on the field) and men who came back to the fight: battletally.js.</summary>
         public int Broke, Taken, Rallied;
-        /// <summary>What its men went out of: an arrow or a ball, a cannon's shot, a horseman or his horse, a man on foot. ToOther: none of these (a fall, a blast, water).</summary>
+        /// <summary>What its dead went out of (together: Dead): an arrow or a ball, a cannon's shot, a horseman or his horse, a man on foot. ToOther: none of these (a fall, a blast, water).</summary>
         public int ToShot, ToGuns, ToHorse, ToHand, ToOther;
         /// <summary>The time the side's general was out of the fight (NaN: he is not, or the side has none), and the time it was first half broken or lost (NaN: never).</summary>
         public double GeneralFell = double.NaN;
@@ -137,7 +137,9 @@ namespace Hacs.Game.Host
         private readonly List<bool> _killed = new List<bool>(), _broke = new List<bool>(), _finished = new List<bool>(), _played = new List<bool>();
         private int[] _by = System.Array.Empty<int>();
         // (what each man's last wound that did harm came of, and what he went out of)
-        private WentDownBy[] _hitOf = System.Array.Empty<WentDownBy>(), _felled = System.Array.Empty<WentDownBy>();
+        private double[] _outAt = System.Array.Empty<double>();
+        // (_cutOf: the last that opened him, which is what a man who bleeds out went out of)
+        private WentDownBy[] _hitOf = System.Array.Empty<WentDownBy>(), _cutOf = System.Array.Empty<WentDownBy>(), _felled = System.Array.Empty<WentDownBy>();
         private string[] _arm = System.Array.Empty<string>();
         private readonly double[] _fell = { double.NaN, double.NaN };
         private readonly int[] _rallied = new int[2], _general = { -1, -1 };
@@ -225,9 +227,11 @@ namespace Hacs.Game.Host
             else if (e.Kind == "landed") how = world.Fighters[(int)e.Attacker.Value].Mount != null ? WentDownBy.Horse : WentDownBy.Hand;
             else return;
             int id = (int)man.Value;
-            bool harm = (e.Harm ?? 0) > 0 || (e.Cut ?? 0) > 0 || (e.Pierce ?? 0) > 0 || how == WentDownBy.Horse;
-            if (!harm && _hitOf[id] != WentDownBy.None) return;
-            _hitOf[id] = how;
+            // (the blow that put him out says so, and is logged after his death: Wounding.KnockOut writes that first)
+            if (e.Knockout == true && Marked(_finished, id) && e.Time == _outAt[id]) _felled[id] = how;
+            bool opened = (e.Cut ?? 0) > 0 || (e.Pierce ?? 0) > 0 || e.Bleeds == true;
+            if (opened) _cutOf[id] = how;
+            if (opened || (e.Harm ?? 0) > 0 || e.Harmed == true || e.Kind == "trampled" && e.Harmed == null) _hitOf[id] = how;
         }
 
         private static void Mark(List<bool> marks, int id)
@@ -269,7 +273,7 @@ namespace Hacs.Game.Host
         /// <summary>The reading now. <paramref name="health"/>: each man's health 0..1 by his id, as the status sends it (null: no man is counted hurt).</summary>
         public BattleReading Read(AiData ai, World world, int? player, double[] health = null)
         {
-            if (_by.Length < world.Fighters.Count) { System.Array.Resize(ref _by, world.Fighters.Count); System.Array.Resize(ref _arm, world.Fighters.Count); System.Array.Resize(ref _hitOf, world.Fighters.Count); System.Array.Resize(ref _felled, world.Fighters.Count); }
+            if (_by.Length < world.Fighters.Count) { System.Array.Resize(ref _by, world.Fighters.Count); System.Array.Resize(ref _arm, world.Fighters.Count); System.Array.Resize(ref _hitOf, world.Fighters.Count); System.Array.Resize(ref _cutOf, world.Fighters.Count); System.Array.Resize(ref _outAt, world.Fighters.Count); System.Array.Resize(ref _felled, world.Fighters.Count); }
             List<SimEvent> events = world.Events;
             for (; _seen < events.Count; _seen++)
             {
@@ -287,7 +291,10 @@ namespace Hacs.Game.Host
                     int by = e.Attacker != null && e.Attacker.Value >= 0 && e.Attacker.Value < world.Fighters.Count && e.Attacker.Value != id ? (int)e.Attacker.Value : -1;
                     Mark(_finished, id);
                     if (by >= 0) _by[by]++;
-                    _felled[id] = _hitOf[id] != WentDownBy.None ? _hitOf[id] : WentDownBy.Other;
+                    _outAt[id] = e.Time;
+                    bool bled = e.Kind == "bledOut" || e.Kind == "died";
+                    WentDownBy of = bled && _cutOf[id] != WentDownBy.None ? _cutOf[id] : _hitOf[id];
+                    _felled[id] = of != WentDownBy.None ? of : WentDownBy.Other;
                 }
                 if (death) Mark(_killed, id);
             }
@@ -309,11 +316,6 @@ namespace Hacs.Game.Host
                 BattleCount side = f.Corner == corner ? reading.Mine : f.Corner == other ? reading.Theirs : null;
                 if (side == null) continue;
                 side.Start++;
-                if (_felled[f.Id] == WentDownBy.Shot) side.ToShot++;
-                else if (_felled[f.Id] == WentDownBy.Gun) side.ToGuns++;
-                else if (_felled[f.Id] == WentDownBy.Horse) side.ToHorse++;
-                else if (_felled[f.Id] == WentDownBy.Hand) side.ToHand++;
-                else if (_felled[f.Id] == WentDownBy.Other) side.ToOther++;
                 if (f.Id < _broke.Count && _broke[f.Id]) side.Broke++;
                 if (f.Yielded != null && f.Spared == true && f.Fled != true) side.Taken++;
                 if (Hacs.Sim.Physics.IntentFns.InFight(f) && f.Panicked != true)
@@ -321,7 +323,15 @@ namespace Hacs.Game.Host
                     side.Fit++;
                     if (health != null && health[f.Id] < HurtUnder) side.Hurt++;
                 }
-                else if (f.Id < _killed.Count && _killed[f.Id]) side.Dead++;
+                else if (f.Id < _killed.Count && _killed[f.Id])
+                {
+                    side.Dead++;
+                    if (_felled[f.Id] == WentDownBy.Shot) side.ToShot++;
+                    else if (_felled[f.Id] == WentDownBy.Gun) side.ToGuns++;
+                    else if (_felled[f.Id] == WentDownBy.Horse) side.ToHorse++;
+                    else if (_felled[f.Id] == WentDownBy.Hand) side.ToHand++;
+                    else side.ToOther++;
+                }
                 else if (f.Fled == true) side.Fled++;
             }
             reading.Battle = red > 1 && blue > 1;

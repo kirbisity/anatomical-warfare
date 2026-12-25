@@ -119,7 +119,7 @@ namespace Hacs.Player
             switch (session.Phase)
             {
                 case GamePhase.Loading:
-                    if (_watch.Shown != null && _watch.Shown.Status != null)
+                    if (_watch.Shown != null && _watch.Shown.Status != null && Time.realtimeSinceStartup >= HoldLoadingUntil)
                     {
                         session.Loaded();
                         Debug.Log("[game] " + session.Request?.Title + ": playing");
@@ -141,6 +141,9 @@ namespace Hacs.Player
                     break;
             }
         }
+
+        /// <summary>A walk's: the loading card stays until then (Time.realtimeSinceStartup), to be looked at where the loading is quick.</summary>
+        public static float HoldLoadingUntil;
 
         private bool _leaving;
         private float _stood, _still;

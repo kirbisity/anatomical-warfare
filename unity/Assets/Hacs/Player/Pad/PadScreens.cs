@@ -116,6 +116,7 @@ namespace Hacs.Player
         // ---- the keyboard ------------------------------------------------------------------------------------------------------------------------
 
         private readonly PadReader _keys = new PadReader();
+        private int _spent = ~0;
         private bool _byKeys, _wasModal;
         private Vector2 _mouse;
 
@@ -125,18 +126,23 @@ namespace Hacs.Player
         // The arrows, Enter, Escape, Tab and the page keys as a pad's: the frame shows from the first arrow and goes when the mouse is moved. In a line of text they are the text's.
         private void Keys(VisualElement scope)
         {
+            // (a key counts from its press: one still held from what it did before, a loading left by Escape or a line of text, does nothing here till it is let go)
             PadInput now = PadDevice.KeysHeld();
+            _spent &= now.Buttons;
+            int down = now.Buttons;
+            now.Buttons &= ~_spent;
             bool writes = scope != null && scope.panel != null && scope.panel.focusController?.focusedElement is VisualElement held && (held is TextField || held.GetFirstAncestorOfType<TextField>() != null);
             bool modal = scope != null && scope.ClassListContains(PadMarks.Modal);
             if (scope == null || PadDevice.Using || writes || KeySettingsRows.Waiting)
             {
                 _byKeys = _byKeys && !PadDevice.Using && scope != null;
                 _keys.Clear();
+                _spent = down;
                 _wasModal = modal;
                 return;
             }
             // (in a fight Escape is the pause's own: BattleHud)
-            if (LiveGameFlow.Running != null && _sheet == null) now.Buttons &= ~(1 << (int)PadKey.B);
+            if (LiveGameFlow.Running != null && _sheet == null) { _spent |= now.Buttons & 1 << (int)PadKey.B; now.Buttons &= ~(1 << (int)PadKey.B); }
             _keys.Step(now, Time.unscaledTimeAsDouble);
             if (_byKeys && PadDevice.MouseStirred(ref _mouse)) _byKeys = false;
             bool arrow = _keys.Pressed(PadKey.Up) || _keys.Pressed(PadKey.Down) || _keys.Pressed(PadKey.Left) || _keys.Pressed(PadKey.Right);

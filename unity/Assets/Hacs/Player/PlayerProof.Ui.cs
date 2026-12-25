@@ -60,7 +60,7 @@ namespace Hacs.Player
             : path.StartsWith("men-", StringComparison.Ordinal) ? WalkMen(path.Substring(4))
             : path.StartsWith("generals-", StringComparison.Ordinal) ? WalkGenerals(path.Substring(9))
             : path.StartsWith("blood-", StringComparison.Ordinal) ? WalkBlood(path.Substring(6))
-            : path == "away" ? WalkAway() : path == "failstart" ? WalkFailedStart() : path == "zhall" ? WalkChineseAll() : path.StartsWith("marks-", StringComparison.Ordinal) ? WalkMarks(path.Substring(6)) : path == "cards" ? WalkCards() : null;
+            : path == "away" ? WalkAway() : path == "failstart" ? WalkFailedStart() : path.StartsWith("loading-", StringComparison.Ordinal) ? WalkLoading(path.Substring("loading-".Length)) : path == "zhall" ? WalkChineseAll() : path.StartsWith("marks-", StringComparison.Ordinal) ? WalkMarks(path.Substring(6)) : path == "cards" ? WalkCards() : null;
 
         private IEnumerator WalkUi(string key)
         {
@@ -80,6 +80,7 @@ namespace Hacs.Player
             yield return Step("photo mode", Do(() => { Hud.PauseOpen = false; Hud.Photo = true; }, 0.8f), "13-photo");
             yield return Step("fought to its end", ToEnd(), "14-end");
             yield return Step("the end in Chinese", Do(() => Speak(Lang.Zh), 1.2f), "15-end-zh");
+            yield return Step("no side's name left in English", Do(() => { Note(Hud.SidesNamed); Expect(!System.Text.RegularExpressions.Regex.IsMatch(Hud.SidesNamed, "[A-Za-z]"), "a side is named in English"); }, 0.1f), null);
             Speak(Lang.En);
             yield return Home();
         }
