@@ -27,6 +27,10 @@ namespace Hacs.Sim.Tests
             }
             TestContext.Out.WriteLine("room: field to -" + world.Arena.HalfX + ", their rearmost man at " + rearmost.ToString("0.0") + "; in 12 s they went back " + went.ToString("0.00") + " m, the order " + JsMath(back.Offset));
             Assert.That(went, Is.GreaterThan(1.5));
+            // (And no man starts elsewhere than on the old field, 50 m half long: more room was the wish, not another battle.)
+            List<double> riders = world.Fighters.Where(man => man.Mount != null).Select(man => start[man]).ToList();
+            Assert.That(riders.Min(), Is.EqualTo(-49.1).Within(0.15));
+            Assert.That(riders.Max(), Is.EqualTo(-43.1).Within(0.15));
         }
 
         private static string JsMath(double[] offset) => offset == null ? "none" : System.Math.Sqrt(offset[0] * offset[0] + offset[1] * offset[1]).ToString("0.00");

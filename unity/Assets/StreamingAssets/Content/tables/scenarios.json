@@ -4494,6 +4494,8 @@
             "perRow": 12,
             "loose": 0.15,
             "wings": {
+              "back": 0,
+              "rankBack": 3.75,
               "by": 3,
               "release": 40
             },
