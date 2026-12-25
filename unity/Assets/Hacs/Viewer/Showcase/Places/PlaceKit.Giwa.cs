@@ -84,6 +84,15 @@ namespace Hacs.Viewer.Showcase.Places
             Surfaces["mire"] = new Surface("Ground054", new Color(0.3f, 0.25f, 0.19f), 2.2f, 0.45f, 1.2f) { Shaded = true };
             CoastSurfaces();
             ScotsSurfaces();
+            // (12-25, The Last Night: a town the night after it burnt. Coals in three phases that breathe out of step and a dull one that is going out (the glow is
+            // HDR: the bed is the brightest thing in a frame exposed for a moonless night, and blooms); ash; plaster the fire blackened; ice with soot on it)
+            Surfaces["ember-a"] = new Surface(null, new Color(1f, 0.26f, 0.045f), 1f, 1f, 0f) { Glow = 5f, Coal = 1 };
+            Surfaces["ember-b"] = new Surface(null, new Color(1f, 0.19f, 0.03f), 1f, 1f, 0f) { Glow = 3.6f, Coal = 2 };
+            Surfaces["ember-c"] = new Surface(null, new Color(1f, 0.12f, 0.018f), 1f, 1f, 0f) { Glow = 2.4f, Coal = 3 };
+            Surfaces["ember-dim"] = new Surface(null, new Color(1f, 0.07f, 0.01f), 1f, 1f, 0f) { Glow = 0.5f, Coal = 4 };
+            Surfaces["ash"] = new Surface("Ground054", new Color(0.2f, 0.195f, 0.19f), 2.5f, 1f, 0.5f);
+            Surfaces["sootwall"] = new Surface("painted_plaster_wall", new Color(0.11f, 0.1f, 0.09f), 3f, 1f, 0.9f) { Shaded = true };
+            Surfaces["blackice"] = new Surface(null, new Color(0.035f, 0.045f, 0.06f), 8f, 0.12f, 0f) { Water = true };
             Surfaces["bronze"] = new Surface("Rock030", new Color(0.33f, 0.29f, 0.2f), 1.5f, 0.45f, 0.6f);
         }
 

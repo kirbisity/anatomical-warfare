@@ -1,0 +1,599 @@
+using System;
+using System.Collections.Generic;
+using Hacs.Sim.Foundation;
+
+namespace Hacs.Viewer.Showcase.Places
+{
+    /// <summary>
+    /// A story place's file drawn as a Korean town's houses, whole and burnt (pure; 12-25, The Last Night): its "ground" solids each by its
+    /// style (clay on wattle between posts, plank walls with their gaps, paper lattice, heated floors, boards on posts, yard walls, rubble,
+    /// ash) and its "dress" list (roofs whole, burnt through, slid and fallen; beds of coals; what was left lying in the rooms and yards).
+    /// The file is in the simulation's plan; <c>north</c> says how that plan's second axis lies in the picture, as for <see cref="ScotsPlace"/>.
+    /// The walls a fire or a torch is to shine through are drawn with real gaps (planks apart, paper torn off its lattice, daub fallen from
+    /// the wattle), so that one shadowed light behind them throws moving bars over a floor.
+    /// </summary>
+    public static class GiwaPlace
+    {
+        /// <summary>The coals' three surfaces (they breathe out of step: the viewer's materials), the dying glow, the ash, the soot-black plaster, black ice.</summary>
+        public static readonly string[] Coals = { "ember-a", "ember-b", "ember-c" };
+        public const string Dying = "ember-dim", Ash = "ash", Soot = "sootwall", Ice = "blackice", Charred = "charred";
+
+        /// <summary>Everything of the file that is seen, into <paramref name="mesh"/>. <paramref name="skip"/>: solids the caller draws itself (by id).</summary>
+        public static void Build(TownMesh mesh, DataNode file, Func<double, double> north, TownStyle style, double deep, Func<string, bool> skip = null)
+        {
+            var lay = new Lay(mesh, north, style ?? Burnt(), deep);
+            var drawn = new HashSet<string>();
+            if (file.Has("dress")) foreach (DataNode piece in file["dress"].Items) if (piece.Has("id")) drawn.Add(piece["id"].Text());
+            foreach (DataNode solid in file["ground"].Items)
+            {
+                string id = solid.Has("id") ? solid["id"].Text() : "";
+                if (skip != null && skip(id)) continue;
+                if (drawn.Contains(id)) continue;   // (a thing in a yard: its dress piece draws it)
+                Solid(lay, solid, id);
+            }
+            if (file.Has("dress")) foreach (DataNode piece in file["dress"].Items) Dress(lay, piece);
+        }
+
+        /// <summary>
+        /// What of the town itself the file stands again in its own state (its "replaces" boxes, in the town's plan): true of a town solid whose middle lies in one.
+        /// For <see cref="TownPlan.Settings.Leave"/>, so the town's own drawing leaves those yards to this one.
+        /// </summary>
+        public static Func<TownSolid, bool> Replaced(DataNode file)
+        {
+            var boxes = new List<double[]>();
+            if (file.Has("replaces")) foreach (DataNode r in file["replaces"].Items) { double[] at = Numbers(r["at"]), size = Numbers(r["size"]); boxes.Add(new[] { at[0] - size[0] / 2, at[0] + size[0] / 2, at[1] - size[1] / 2, at[1] + size[1] / 2 }); }
+            return s =>
+            {
+                foreach (double[] b in boxes) if (s.At[0] > b[0] && s.At[0] < b[1] && s.At[1] > b[2] && s.At[1] < b[3]) return true;
+                return false;
+            };
+        }
+
+        /// <summary>The town's house style for a burnt winter night: thin snow, nothing lit.</summary>
+        public static TownStyle Burnt() { TownStyle st = TownStyle.House(); st.Snow = 0.6; st.Lit = 0; return st; }
+
+        private sealed class Lay
+        {
+            public readonly TownMesh M; public readonly Func<double, double> North; public readonly TownStyle St; public readonly double Deep;
+            public readonly TownFrame Zero;
+            public Lay(TownMesh m, Func<double, double> north, TownStyle st, double deep) { M = m; North = north; St = st; Deep = deep; Zero = new TownFrame(new P3(0, 0, 0), 0); }
+            public P3 P(double x, double y, double z) => new P3(x, y, North(z));
+            /// <summary>A box square to the plan.</summary>
+            public void Box(string surface, double x0, double x1, double y0, double y1, double z0, double z1, double foot = 1, bool bottom = false, bool top = true)
+            {
+                double a = North(z0), b = North(z1);
+                M.Box(surface, Zero, Math.Min(x0, x1), Math.Max(x0, x1), y0, y1, Math.Min(a, b), Math.Max(a, b), foot, bottom, top);
+            }
+            /// <summary>A frame at a plan point whose own x runs along the plan's x (<paramref name="alongX"/>) or its z: for shapes even about their middle.</summary>
+            public TownFrame Along(double x, double y, double z, bool alongX) => new TownFrame(P(x, y, z), alongX ? 0 : 90);
+            public void Pole(string surface, double x0, double y0, double z0, double x1, double y1, double z1, double r0, double r1, int sides = 5, bool cap = true) => M.Pole(surface, P(x0, y0, z0), P(x1, y1, z1), r0, r1, sides, cap);
+        }
+
+        private static int Seed(string id) { unchecked { int h = 17; foreach (char c in id) h = h * 31 + c; return h & 0x7fffffff; } }
+        private static double H(int seed, int k, int salt) => TownMesh.Hash(seed % 9973, k, salt);
+        private static double Num(DataNode n, string key, double or = 0) => n.Has(key) && n[key].IsNumber ? n[key].Number() : or;
+        private static string Text(DataNode n, string key) => n.Has(key) && !n[key].IsNumber && !n[key].IsBool ? n[key].Text() : null;
+        private static bool Flag(DataNode n, string key) => n.Has(key) && n[key].IsBool && n[key].Bool();
+        private static double[] Numbers(DataNode list) { var v = new double[list.Count]; for (int i = 0; i < v.Length; i++) v[i] = list[i].Number(); return v; }
+
+        // ---- the ground's solids
+
+        private static void Solid(Lay l, DataNode solid, string id)
+        {
+            string kind = solid["kind"].Text(), style = Text(solid, "style");
+            double yaw = Num(solid, "yaw");
+            double[] at = Numbers(solid["at"]), size = Numbers(solid["size"]);
+            bool quarter = kind == "ramp" && Math.Abs(Math.Abs(yaw) - Math.PI / 2) < 1e-3;
+            if (!quarter && Math.Abs(yaw) > 1e-9) throw new NotSupportedException("giwa place: " + id + " is turned; the kit draws square-on solids");
+            if (quarter) size = new[] { size[1], size[0] };
+            double x0 = at[0] - size[0] / 2, x1 = at[0] + size[0] / 2, z0 = at[1] - size[1] / 2, z1 = at[1] + size[1] / 2;
+            double bottom = Num(solid, "bottom");
+            if (kind == "ramp") { Ramp(l, style, x0, x1, z0, z1, Math.Max(bottom, 0), Num(solid, "from"), Num(solid, "to"), quarter); return; }
+            double top = Num(solid, "top");
+            bool grounded = bottom <= 0.01;
+            double low = grounded ? Math.Max(l.Deep, -0.6) : bottom;
+            int seed = Seed(id);
+            bool alongX = size[0] >= size[1];
+            double len = alongX ? size[0] : size[1], thick = alongX ? size[1] : size[0];
+            TownStyle st = l.St;
+            switch (style)
+            {
+                case "over": case "trunk": case "rack": case "earth": return;
+                case "yardwall":
+                    if (!grounded || top < 1.2) { l.Box(st.Wall, x0, x1, low, top, z0, z1, 0.8); return; }
+                    GiwaKit.YardWall(l.M, l.Along(at[0], 0, at[1], alongX), -len / 2, len / 2, thick, top, 0.5, st, 1, false);
+                    return;
+                case "burnt":
+                    if (id.Contains("slid") || id.Contains("beam")) return;   // (the slid roof's foot, the fallen beam: their dress pieces draw them)
+                    if (kind == "slab") { l.Box(Charred, x0, x1, low, top - 0.03, z0, z1, 0.7); l.Box(Ash, x0, x1, top - 0.03, top, z0, z1); return; }
+                    Stub(l, at[0], at[1], alongX, len, thick, low, top, seed);
+                    return;
+                case "paper": Lattice(l, at[0], at[1], alongX, len, thick, bottom, top, seed, 0.35); return;
+                case "ondol": l.Box(st.Rubble, x0, x1, low, top - 0.04, z0, z1, 0.7); l.Box("oldpaper", x0 + 0.02, x1 - 0.02, top - 0.04, top, z0 + 0.02, z1 - 0.02); return;
+                case "boards":
+                    if (!grounded) { Boards(l, x0, x1, z0, z1, bottom, top, seed, id.Contains("pavilion") ? 0 : 1.9); return; }
+                    l.Box(st.Rubble, x0 - 0.04, x1 + 0.04, low, top - 0.07, z0 - 0.04, z1 + 0.04, 0.7); Boards(l, x0, x1, z0, z1, top - 0.07, top, seed, 0);
+                    return;
+                case "ash": l.Box(Ash, x0, x1, low, top, z0, z1, 0.6); return;
+                case "stone": l.Box(st.Stone, x0, x1, low, top, z0, z1, 0.75); if (st.Snow > 0.2 && H(seed, 1, 3) < 0.5) l.Box(st.White, x0 + 0.05, x1 - 0.1, top, top + 0.04, z0 + 0.06, z1 - 0.05); return;
+                case "footing": l.Box(st.Rubble, x0, x1, low, top, z0, z1, 0.7); return;
+                case "rubble": Heap(l, x0, x1, z0, z1, top, seed, kind == "wall"); return;
+                case "loft": l.Box(st.Under, x0, x1, bottom, top, z0, z1, 0.6, true, false); return;
+                case "citywall": l.Box("citystone", x0, x1, low, top, z0, z1, 0.8, !grounded); return;
+                case "ice": l.Box(Ice, x0, x1, top - 0.02, top, z0, z1); return;
+                case "tiles": l.Box(st.Tile, x0, x1, bottom, top, z0, z1, 0.8, true); l.Box(st.White, x0 + 0.2, x1 - 0.3, top, top + 0.05, z0 + 0.15, z1 - 0.2); return;
+                case "wood": Logs(l, x0, x1, z0, z1, top, seed); return;
+                case "snow": l.M.Lump(st.White, l.P(at[0], top * 0.2, at[1]), new P3(size[0] * 0.55, top * 0.9, size[1] * 0.55), 0, 0.12, 2, seed, 0.35, 10, 4, null, 0, 0.55, true); return;
+                case "post": l.Pole(st.Column, at[0], 0, at[1], at[0], top, at[1], 0.17, 0.16, 8, false); l.Box(st.Stone, x0 - 0.1, x1 + 0.1, low, 0.22, z0 - 0.1, z1 + 0.1, 0.8); return;
+                default: break;
+            }
+            // a house wall: clay on wattle between posts; a store's of planks; a kitchen's with its slatted vent
+            if (kind == "slab") { l.Box(st.Stone, x0, x1, low, top, z0, z1, 0.75); return; }
+            HouseWall(l, id, at[0], at[1], alongX, len, thick, low, top, seed);
+        }
+
+        private static void HouseWall(Lay l, string id, double cx, double cz, bool alongX, double len, double thick, double low, double top, int seed)
+        {
+            TownStyle st = l.St;
+            TownFrame f = l.Along(cx, 0, cz, alongX);
+            double h = len / 2, t = thick / 2;
+            bool lintel = id.EndsWith("-l"), sill = id.EndsWith("-s"), store = id.Contains("-store"), kitchen = id.Contains("-kitchen");
+            if (sill) { l.M.Box(st.Stone, f, -h, h, low, top, -t, t, 0.8); return; }
+            if (lintel)
+            {
+                l.M.Box(st.Timber, f, -h - 0.06, h + 0.06, low, Math.Min(top, low + 0.16), -t - 0.02, t + 0.02, 0.8, true);
+                if (top > low + 0.17) l.M.Box(store ? st.Plank : st.Wall, f, -h, h, low + 0.16, top, -t + 0.02, t - 0.02, 0.85, false, false);
+                return;
+            }
+            double foot = Math.Min(top, low + 0.3);
+            if (low < 0.4) { l.M.Box(st.Rubble, f, -h, h, Math.Min(low, -0.3), foot, -t - 0.03, t + 0.03, 0.7); } else foot = low;
+            if (store) Planks(l, f, -h, h, foot, top - 0.14, t, seed);
+            else if (kitchen && len > 1.0 && top - foot > 2.4 && (id.Contains("-end-") || id.Contains("-back-")))
+            {
+                // (the kitchen's vent: a band of upright slats under the plate, the smoke's way out and a light's way in)
+                double v0 = foot + (top - foot) * 0.52, v1 = top - 0.34;
+                l.M.Box(st.Wall, f, -h, h, foot, v0, -t + 0.02, t - 0.02, 0.8, false, true);
+                l.M.Box(st.Wall, f, -h, h, v1, top - 0.14, -t + 0.02, t - 0.02, 0.9, true, false);
+                for (double x = -h + 0.1; x < h - 0.05; x += 0.11) l.M.Box(st.Timber, f, x, x + 0.045, v0, v1, -0.03, 0.03, 0.9, false, false);
+            }
+            else Daub(l, f, -h, h, foot, top - 0.14, t, seed, id.Contains("n1-") || H(seed, 7, 5) < 0.25 ? 0.22 : 0.06);
+            l.M.Box(st.Timber, f, -h, h, top - 0.14, top, -t - 0.02, t + 0.02, 0.85, true);
+            foreach (double x in new[] { -h, h }) l.M.Box(st.Column, f, x - 0.08, x + 0.08, foot, top - 0.14, -t - 0.03, t + 0.03, 0.75, false, false);
+        }
+
+        /// <summary>Clay on wattle in panels of about 0.6 m; a share of them have lost their clay in the heat and show the sticks, with the gaps between them.</summary>
+        private static void Daub(Lay l, TownFrame f, double x0, double x1, double y0, double y1, double t, int seed, double bare)
+        {
+            int n = Math.Max(1, (int)Math.Round((x1 - x0) / 0.6));
+            for (int k = 0; k < n; k++)
+            {
+                double a = x0 + (x1 - x0) * k / n, b = x0 + (x1 - x0) * (k + 1) / n;
+                if (H(seed, k, 11) >= bare) { l.M.Box(l.St.Wall, f, a, b, y0, y1, -t + 0.02, t - 0.02, 0.8, false, false); continue; }
+                // (the hole is the panel's middle height; clay still above and below it)
+                double g0 = y0 + (y1 - y0) * (0.18 + 0.25 * H(seed, k, 12)), g1 = y0 + (y1 - y0) * (0.6 + 0.3 * H(seed, k, 13));
+                l.M.Box(Soot, f, a, b, y0, g0, -t + 0.02, t - 0.02, 0.8, false, true);
+                l.M.Box(Soot, f, a, b, g1, y1, -t + 0.02, t - 0.02, 0.9, true, false);
+                Wattle(l, f, a, b, g0, g1, 0);
+            }
+        }
+
+        /// <summary>Wattle bare: upright stakes and woven withes, with air between.</summary>
+        private static void Wattle(Lay l, TownFrame f, double x0, double x1, double y0, double y1, double ragged)
+        {
+            for (double x = x0 + 0.05; x < x1 - 0.02; x += 0.13)
+            {
+                double up = y1 - ragged * TownMesh.Hash((int)(x * 100), (int)(y1 * 10), 15);
+                l.M.Box(Charred, f, x - 0.014, x + 0.014, y0, Math.Max(y0 + 0.05, up), -0.014, 0.014, 0.9, false, false);
+            }
+            for (double y = y0 + 0.12; y < y1 - ragged; y += 0.2) l.M.Box(Charred, f, x0, x1, y - 0.011, y + 0.011, -0.03, -0.012, 0.9, true, true);
+        }
+
+        /// <summary>A plank wall, its boards shrunk apart: every board its own, some a finger from the next.</summary>
+        private static void Planks(Lay l, TownFrame f, double x0, double x1, double y0, double y1, double t, int seed)
+        {
+            double x = x0 + 0.08; int k = 0;
+            while (x < x1 - 0.08)
+            {
+                double wide = 0.17 + 0.07 * H(seed, k, 21), gap = H(seed, k, 22) < 0.45 ? 0.028 + 0.02 * H(seed, k, 23) : 0.006;
+                double b = Math.Min(x1 - 0.08, x + wide);
+                l.M.Box(l.St.Plank, f, x, b, y0, y1, -0.02, 0.02, 0.75, false, false);
+                x = b + gap; k++;
+            }
+            foreach (double y in new[] { y0 + (y1 - y0) * 0.3, y0 + (y1 - y0) * 0.75 }) l.M.Box(l.St.Timber, f, x0, x1, y - 0.05, y + 0.05, 0.02, 0.05, 0.8, true);
+        }
+
+        /// <summary>A paper door or window: a lattice of thin timber, its paper on in places and torn or burnt off in others (<paramref name="torn"/> the share gone).</summary>
+        private static void Lattice(Lay l, double cx, double cz, bool alongX, double len, double thick, double y0, double y1, int seed, double torn)
+        {
+            TownFrame f = l.Along(cx, 0, cz, alongX);
+            double h = len / 2;
+            l.M.Box(l.St.Timber, f, -h, h, y0, y0 + 0.07, -0.03, 0.03, 0.8); l.M.Box(l.St.Timber, f, -h, h, y1 - 0.07, y1, -0.03, 0.03, 0.9, true);
+            foreach (double x in new[] { -h, h }) l.M.Box(l.St.Timber, f, x - 0.035, x + 0.035, y0, y1, -0.03, 0.03, 0.8, false, false);
+            int cols = Math.Max(2, (int)Math.Round(len / 0.14)), rows = Math.Max(2, (int)Math.Round((y1 - y0) / 0.16));
+            for (int i = 1; i < cols; i++) { double x = -h + len * i / cols; l.M.Box(l.St.Timber, f, x - 0.008, x + 0.008, y0 + 0.07, y1 - 0.07, -0.012, 0.012, 0.9, false, false); }
+            for (int j = 1; j < rows; j++) { double y = y0 + (y1 - y0) * j / rows; l.M.Box(l.St.Timber, f, -h, h, y - 0.008, y + 0.008, -0.014, 0.014, 0.9, true, true); }
+            // (the paper: whole squares where it holds; where a patch is gone a run of squares is open together, as paper tears)
+            for (int i = 0; i < cols; i++)
+                for (int j = 0; j < rows; j++)
+                {
+                    if (TownMesh.Hash(seed % 997 + i / 2, j / 3, 31) < torn) continue;
+                    double a = -h + len * i / cols, b = -h + len * (i + 1) / cols, c = y0 + (y1 - y0) * j / rows, d = y0 + (y1 - y0) * (j + 1) / rows;
+                    l.M.Quad(l.St.Paper, f.P(a, c, 0), f.P(b, c, 0), f.P(b, d, 0), f.P(a, d, 0), f.Way(0, 0, 1));
+                    l.M.Quad(l.St.Paper, f.P(b, c, -0.002), f.P(a, c, -0.002), f.P(a, d, -0.002), f.P(b, d, -0.002), f.Way(0, 0, -1));
+                }
+        }
+
+        /// <summary>What a fire left of a wall: clay black with soot to about half its height, the wattle's sticks standing over it, a post burnt to a point.</summary>
+        private static void Stub(Lay l, double cx, double cz, bool alongX, double len, double thick, double low, double top, int seed)
+        {
+            TownFrame f = l.Along(cx, 0, cz, alongX);
+            double h = len / 2, t = thick / 2, clay = low + (top - low) * (0.45 + 0.3 * H(seed, 1, 41)), lean = clay - 0.25 * H(seed, 2, 41);
+            l.M.Box(l.St.Rubble, f, -h, h, Math.Min(low, -0.3), Math.Max(low, 0.25), -t - 0.03, t + 0.03, 0.7);
+            l.M.Beam(Soot, f, -h, h, Math.Max(low, 0.25), Math.Max(low, 0.25), clay, lean, -t + 0.02, t - 0.02, 0.7);
+            if (top - clay > 0.15) Wattle(l, f, -h, h, Math.Min(clay, lean) - 0.05, top, 0.5 * (top - clay));
+            if (H(seed, 3, 41) < 0.55)
+            {
+                double x = H(seed, 4, 41) < 0.5 ? -h : h, up = top + 0.3 + 1.1 * H(seed, 5, 41);
+                l.M.Pole(Charred, f.P(x, Math.Max(low, 0), 0), f.P(x + 0.06 * (H(seed, 6, 41) - 0.5), up, 0.05 * (H(seed, 7, 41) - 0.5)), 0.085, 0.02, 6, true);
+            }
+        }
+
+        /// <summary>Floor boards (each its own, a crack between), and where <paramref name="posts"/> is over 0 the posts and joists they lie on, that spacing apart.</summary>
+        private static void Boards(Lay l, double x0, double x1, double z0, double z1, double y0, double y1, int seed, double posts)
+        {
+            bool alongX = x1 - x0 >= z1 - z0;
+            double a0 = alongX ? z0 : x0, a1 = alongX ? z1 : x1; int k = 0;
+            for (double a = a0; a < a1 - 0.02; k++)
+            {
+                double b = Math.Min(a1, a + 0.24 + 0.08 * H(seed, k, 51));
+                if (alongX) l.Box(l.St.Plank, x0, x1, y1 - 0.04, y1, a + 0.004, b - 0.004, 0.8, true); else l.Box(l.St.Plank, a + 0.004, b - 0.004, y1 - 0.04, y1, z0, z1, 0.8, true);
+                a = b;
+            }
+            if (posts <= 0) { if (y1 - y0 > 0.05) l.Box(l.St.Timber, x0, x1, y0, y1 - 0.04, z0, z1, 0.7, true, false); return; }
+            int nx = Math.Max(1, (int)Math.Round((x1 - x0) / posts)), nz = Math.Max(1, (int)Math.Round((z1 - z0) / posts));
+            for (int i = 0; i <= nx; i++)
+            {
+                double x = x0 + 0.1 + (x1 - x0 - 0.2) * i / nx;
+                l.Box(l.St.Timber, x - 0.06, x + 0.06, y1 - 0.2, y1 - 0.04, z0, z1, 0.7, true, false);
+                for (int j = 0; j <= nz; j++)
+                {
+                    double z = z0 + 0.1 + (z1 - z0 - 0.2) * j / nz;
+                    l.Box(l.St.Column, x - 0.08, x + 0.08, 0.2, y1 - 0.2, z - 0.08, z + 0.08, 0.7, false, false);
+                    l.Box(l.St.Stone, x - 0.17, x + 0.17, -0.3, 0.2, z - 0.17, z + 0.17, 0.8);
+                }
+            }
+        }
+
+        /// <summary>Rubble: a wall come down in a heap of stones and clay, snow in its hollows. <paramref name="high"/>: a heap that shuts a way, its crest near the solid's top.</summary>
+        private static void Heap(Lay l, double x0, double x1, double z0, double z1, double top, int seed, bool high)
+        {
+            double w = x1 - x0, d = z1 - z0;
+            l.M.Lump(l.St.Rubble, l.P((x0 + x1) / 2, top * 0.15, (z0 + z1) / 2), new P3(w * 0.56, top * (high ? 0.8 : 0.9), d * 0.56), 0, 0.2, 3, seed, 0.3, 12, 5, l.St.White, l.St.Snow, 0.6);
+            int n = (int)Math.Min(40, Math.Max(4, w * d * 2.2));
+            for (int k = 0; k < n; k++)
+            {
+                double u = H(seed, k, 61), v = H(seed, k, 62), s = 0.14 + 0.2 * H(seed, k, 63), fall = 1 - 2.2 * ((u - 0.5) * (u - 0.5) + (v - 0.5) * (v - 0.5));
+                l.M.Lump(H(seed, k, 64) < 0.25 ? l.St.Wall : l.St.Rubble, l.P(x0 + w * u, Math.Max(0.05, top * Math.Max(0.1, fall) * (high ? 1 : 0.8)), z0 + d * v), new P3(s, s * 0.7, s * 0.85), 360 * H(seed, k, 65), 0.25, 2, seed + k, 0.1, 6, 3);
+            }
+        }
+
+        /// <summary>Split wood stacked: rows of billets end on.</summary>
+        private static void Logs(Lay l, double x0, double x1, double z0, double z1, double top, int seed)
+        {
+            bool alongX = x1 - x0 >= z1 - z0;
+            double a0 = alongX ? x0 : z0, a1 = alongX ? x1 : z1; int k = 0;
+            for (double y = 0.07; y < top; y += 0.13)
+                for (double a = a0 + 0.07; a < a1; a += 0.14, k++)
+                {
+                    double r = 0.055 + 0.015 * H(seed, k, 71);
+                    if (alongX) l.Pole("log", a, y, z0 + 0.03 * H(seed, k, 72), a, y, z1 - 0.03 * H(seed, k, 73), r, r, 5);
+                    else l.Pole("log", x0 + 0.03 * H(seed, k, 72), y, a, x1 - 0.03 * H(seed, k, 73), y, a, r, r, 5);
+                }
+            if (l.St.Snow > 0.2) l.Box(l.St.White, x0 + 0.05, x1 - 0.05, top, top + 0.06, z0 + 0.05, z1 - 0.05);
+        }
+
+        private static void Ramp(Lay l, string style, double x0, double x1, double z0, double z1, double bottom, double from, double to, bool quarter)
+        {
+            // a fallen roof as a slope: its tiles, and its rafters under it
+            string surface = style == "tiles" ? l.St.Tile : l.St.Rubble;
+            P3 a, b, c, d;
+            if (!quarter) { a = l.P(x0, from, z0); b = l.P(x1, to, z0); c = l.P(x1, to, z1); d = l.P(x0, from, z1); }
+            else { a = l.P(x0, from, z0); b = l.P(x1, from, z0); c = l.P(x1, to, z1); d = l.P(x0, to, z1); }
+            P3 up = P3.Cross(b - a, d - a); if (up.Y < 0) up = -up;
+            l.M.Quad(surface, a, b, c, d, up); l.M.Quad(l.St.Under, a - P3.Up * 0.12, b - P3.Up * 0.12, c - P3.Up * 0.12, d - P3.Up * 0.12, -up);
+            l.M.Quad(l.St.White, P3.Lerp(a, b, 0.1) + P3.Up * 0.03, P3.Lerp(a, b, 0.8) + P3.Up * 0.03, P3.Lerp(d, c, 0.9) + P3.Up * 0.03, P3.Lerp(d, c, 0.2) + P3.Up * 0.03, up);
+        }
+
+        // ---- the dress
+
+        private static void Dress(Lay l, DataNode n)
+        {
+            string kind = n["kind"].Text(), id = Text(n, "id") ?? kind;
+            int seed = Seed(id);
+            double[] at = n.Has("at") ? Numbers(n["at"]) : null, size = n.Has("size") ? Numbers(n["size"]) : null;
+            double y0 = 0, y1 = 0;
+            if (n.Has("y")) { if (n["y"].IsNumber) y0 = y1 = n["y"].Number(); else { double[] y = Numbers(n["y"]); y0 = y[0]; y1 = y[1]; } }
+            TownStyle st = l.St;
+            switch (kind)
+            {
+                case "roof": Roof(l, n, at, size, seed); break;
+                case "embers": Embers(l, at[0], at[1], y0, size[0], size[1], seed, Flag(n, "dying")); break;
+                case "beam":
+                {
+                    var p = new List<double>(); foreach (DataNode q in n["points"].Items) foreach (DataNode v in q.Items) p.Add(v.Number());
+                    double r = Num(n, "thick", 0.22) / 2;
+                    for (int k = 0; k + 5 < p.Count; k += 3)
+                    {
+                        l.Pole(Charred, p[k], p[k + 1], p[k + 2], p[k + 3], p[k + 4], p[k + 5], r, r * 0.9, 6);
+                        if (Num(n, "glow") > 0) l.Pole(Dying, p[k], p[k + 1] - r * 0.55, p[k + 2], p[k + 3], p[k + 4] - r * 0.55, p[k + 5], r * 0.62, r * 0.5, 5, false);
+                    }
+                    break;
+                }
+                case "slidroof":
+                {
+                    // the slope that slid: its head against the wall 1.45 over the floor line, its eave in the yard; tile on top, the rafters under, some burnt through
+                    double x0 = at[0] - size[0] / 2, x1 = at[0] + size[0] / 2, zh = at[1] + size[1] * 0.58, zf = at[1] - size[1] * 0.42, yh = Math.Min(y1, 2.3), yf = 0.12;
+                    P3 a = l.P(x0, yf, zf), b = l.P(x1, yf, zf), c = l.P(x1, yh, zh), d = l.P(x0, yh, zh), up = P3.Cross(b - a, d - a); if (up.Y < 0) up = -up;
+                    int rows = Math.Max(2, (int)(size[0] / 0.5));
+                    for (int k = 0; k < rows; k++)
+                    {
+                        double u0 = k / (double)rows, u1 = (k + 1) / (double)rows;
+                        if (H(seed, k, 81) < 0.8) l.M.Quad(H(seed, k, 82) < 0.5 ? st.White : st.Tile, P3.Lerp(a, b, u0), P3.Lerp(a, b, u1), P3.Lerp(d, c, u1), P3.Lerp(d, c, u0), up);
+                        P3 foot = P3.Lerp(a, b, u0) - P3.Up * 0.08, head = P3.Lerp(d, c, u0) - P3.Up * 0.08;
+                        l.M.Pole(Charred, foot, head, 0.055, 0.05, 5, true);
+                    }
+                    break;
+                }
+                case "jars":
+                {
+                    int count = (int)Num(n, "count", 5), broken = (int)Num(n, "broken");
+                    GiwaKit.Jars(l.M, l.Along(at[0], y0, at[1], true), Math.Max(1, count - broken), st, 2, seed);
+                    for (int k = 0; k < broken; k++)   // (the broken ones: a foot of a jar and its shards)
+                    {
+                        double x = at[0] + (H(seed, k, 91) - 0.5) * size[0], z = at[1] + (H(seed, k, 92) - 0.5) * size[1];
+                        l.M.Lump("onggi", l.P(x, y0 + 0.1, z), new P3(0.26, 0.16, 0.26), 0, 0.2, 2, seed + k, 0.5, 8, 2);
+                        for (int j = 0; j < 4; j++) l.Box("onggi", x + H(seed, k * 4 + j, 93) - 0.5, x + H(seed, k * 4 + j, 93) - 0.5 + 0.14, y0, y0 + 0.02, z + H(seed, k * 4 + j, 94) - 0.5, z + H(seed, k * 4 + j, 94) - 0.5 + 0.1);
+                    }
+                    break;
+                }
+                case "well":
+                    for (int s = 0; s < 4; s++) l.M.Box(st.Stone, l.Along(at[0], 0, at[1], true).Child(0, 0, 0, 90 * s), -0.65, 0.65, -0.3, 0.8, 0.45, 0.65, 0.75);
+                    l.Box("dark", at[0] - 0.45, at[0] + 0.45, 0.3, 0.32, at[1] - 0.45, at[1] + 0.45);
+                    break;
+                case "tree":
+                {
+                    string burnt = Text(n, "burnt");
+                    l.Pole(burnt != null ? Charred : "pinebark", at[0], -0.3, at[1], at[0] + 0.15, y1 * 0.55, at[1], 0.22, 0.14, 7, false);
+                    for (int k = 0; k < 7; k++)
+                    {
+                        double ang = 2 * Math.PI * H(seed, k, 101), from = y1 * (0.35 + 0.07 * k), reach = 1.2 + 1.6 * H(seed, k, 102);
+                        l.Pole(burnt != null && k % 2 == 0 ? Charred : "pinebark", at[0] + 0.1, from, at[1], at[0] + Math.Cos(ang) * reach, from + reach * (0.5 + 0.5 * H(seed, k, 103)), at[1] + Math.Sin(ang) * reach, 0.07, 0.015, 5, false);
+                    }
+                    l.Pole(burnt != null ? Charred : "pinebark", at[0] + 0.15, y1 * 0.55, at[1], at[0] + 0.3, y1, at[1] + 0.2, 0.14, 0.02, 6, false);
+                    break;
+                }
+                case "rack":
+                {
+                    bool alongX = size[0] >= size[1]; double h = Math.Max(size[0], size[1]) / 2;
+                    TownFrame f = l.Along(at[0], 0, at[1], alongX);
+                    foreach (double x in new[] { -h, 0, h }) l.M.Pole("log", f.P(x, 0, 0), f.P(x, y1, 0), 0.04, 0.035, 5, true);
+                    foreach (double y in new[] { y1 - 0.05, y1 * 0.6 }) l.M.Pole("log", f.P(-h - 0.1, y, 0), f.P(h + 0.1, y, 0), 0.025, 0.025, 5, true);
+                    for (int k = 0; k < 3; k++) if (H(seed, k, 111) < 0.7) { double x = -h + 0.3 + (2 * h - 1.2) * k / 2; l.M.Box(H(seed, k, 112) < 0.5 ? "palecloth" : "hemp", f, x, x + 0.7, y1 * 0.6 - 0.75 - 0.3 * H(seed, k, 113), y1 * 0.6, -0.012, 0.012, 0.9, true); }
+                    break;
+                }
+                case "cart":
+                {
+                    bool alongX = size[0] >= size[1], burnt = Flag(n, "burnt"); double h = Math.Max(size[0], size[1]) / 2, w = Math.Min(size[0], size[1]) / 2;
+                    TownFrame f = l.Along(at[0], 0, at[1], alongX); string wood = burnt ? Charred : "log";
+                    l.M.Box(wood, f, -h + 0.3, h - 0.5, 0.62, 0.7, -w + 0.12, w - 0.12, 0.8, true);
+                    foreach (double z in new[] { -w + 0.05, w - 0.05 })
+                    {
+                        for (int k = 0; k < 8; k++) { double a = Math.PI * 2 * k / 8; l.M.Pole(wood, f.P(-0.1, 0.55, z), f.P(-0.1 + 0.55 * Math.Cos(a), 0.55 + 0.55 * Math.Sin(a), z), 0.025, 0.025, 4); l.M.Pole(wood, f.P(-0.1 + 0.55 * Math.Cos(a), 0.55 + 0.55 * Math.Sin(a), z), f.P(-0.1 + 0.55 * Math.Cos(a + Math.PI / 4), 0.55 + 0.55 * Math.Sin(a + Math.PI / 4), z), 0.035, 0.035, 4); }
+                        l.M.Pole(wood, f.P(-h + 0.3, 0.66, z * 0.8), f.P(h, burnt ? 0.1 : 0.5, z * 0.5), 0.04, 0.035, 5, true);
+                    }
+                    if (burnt) Embers(l, at[0], at[1], 0.05, 0.8, 0.6, seed, true);
+                    break;
+                }
+                case "shed":
+                {
+                    // a lean-to come down: its roof flat on what was under it, the posts across it
+                    double x0 = at[0] - size[0] / 2, x1 = at[0] + size[0] / 2, z0 = at[1] - size[1] / 2, z1 = at[1] + size[1] / 2;
+                    l.Box(Charred, x0, x1, 0.0, y1 * 0.5, z0, z1, 0.6);
+                    l.M.Quad(st.Tile, l.P(x0 - 0.2, y1 * 0.6, z0 - 0.2), l.P(x1 + 0.2, y1, z0 - 0.2), l.P(x1 + 0.2, y1 * 0.9, z1 + 0.2), l.P(x0 - 0.2, y1 * 0.5, z1 + 0.2), P3.Up);
+                    for (int k = 0; k < 5; k++) l.Pole(Charred, x0 + size[0] * H(seed, k, 121), y1 * 0.7, z0 - 0.3, x0 + size[0] * H(seed, k, 122), y1 + 0.1 + 0.5 * H(seed, k, 123), z1 + 0.4, 0.06, 0.03, 5);
+                    break;
+                }
+                case "dung": l.M.Lump("dark", l.P(at[0], 0.05, at[1]), new P3(size[0] * 0.55, y1, size[1] * 0.55), 0, 0.15, 2, seed, 0.3, 10, 4, st.White, st.Snow * 0.6, 0.7); break;
+                case "boat":
+                {
+                    bool alongX = size[0] >= size[1]; double h = Math.Max(size[0], size[1]) / 2, w = Math.Min(size[0], size[1]) / 2;
+                    TownFrame f = l.Along(at[0], 0, at[1], alongX);   // (a river boat keel up for the winter)
+                    l.M.Beam("boatwood", f, -h, 0, 0.0, 0.0, 0.2, y1, -w, w, 0.7); l.M.Beam("boatwood", f, 0, h, 0.0, 0.0, y1, 0.25, -w, w, 0.7);
+                    if (st.Snow > 0.2) l.M.Box(st.White, f, -h * 0.7, h * 0.6, y1 - 0.02, y1 + 0.05, -w * 0.6, w * 0.6);
+                    break;
+                }
+                case "drift": l.M.Lump(st.White, l.P(at[0], 0.02, at[1]), new P3(size[0] * 0.6, Math.Max(0.2, y1), size[1] * 0.6), 0, 0.1, 2, seed, 0.35, 12, 4, null, 0, 0.55, true); break;
+                case "fallenwall":
+                {
+                    double x0 = at[0] - size[0] / 2, x1 = at[0] + size[0] / 2, z0 = at[1] - size[1] / 2, z1 = at[1] + size[1] / 2;
+                    Heap(l, x0, x1, z0, z1, y1, seed, true);
+                    for (int k = 0; k < 6; k++) l.Pole(Charred, x0 + size[0] * H(seed, k, 131), y1 * 0.4, z0 + size[1] * H(seed, k, 132), x0 + size[0] * H(seed, k, 133), y1 * (0.9 + 0.6 * H(seed, k, 134)), z0 + size[1] * H(seed, k, 135), 0.07, 0.03, 5);
+                    for (int k = 0; k < 10; k++) { double x = x0 + size[0] * H(seed, k, 136), z = z0 + size[1] * H(seed, k, 137); l.Box(st.Tile, x, x + 0.3, y1 * 0.7, y1 * 0.7 + 0.03, z, z + 0.24); }
+                    break;
+                }
+                case "culvert":
+                {
+                    double x0 = at[0] - size[0] / 2, x1 = at[0] + size[0] / 2, z0 = at[1] - size[1] / 2, z1 = at[1] + size[1] / 2;
+                    foreach (double z in new[] { z0 - 0.02, z1 + 0.02 })   // (its two mouths: jambs and a lintel of dressed stone)
+                    {
+                        l.Box(st.Stone, x0 - 0.3, x0, -0.3, y1 + 0.05, z - 0.08, z + 0.08, 0.8); l.Box(st.Stone, x1, x1 + 0.3, -0.3, y1 + 0.05, z - 0.08, z + 0.08, 0.8);
+                        l.Box(st.Coping, x0 - 0.4, x1 + 0.4, y1, y1 + 0.3, z - 0.1, z + 0.1, 0.85, true);
+                    }
+                    l.Box("dark", x0, x1, y1 - 0.01, y1, z0, z1, 1, true, false);
+                    break;
+                }
+                case "pavilion":
+                    GiwaKit.Roof(l.M, l.Along(at[0], y0, at[1], size[0] >= size[1]), Math.Max(size[0], size[1]), Math.Min(size[0], size[1]), y1 - y0, st, 1);
+                    break;
+                // ---- what was left lying in the rooms
+                case "hearth":
+                    l.Box(Soot, at[0] - 0.7, at[0] + 0.7, y0, y0 + 0.55, at[1] - 0.45, at[1] + 0.45, 0.7);
+                    l.M.Lump("dark", l.P(at[0], y0 + 0.62, at[1]), new P3(0.36, 0.2, 0.36), 0, 0, 0, seed, 0.3, 10, 3);
+                    l.Box("dark", at[0] - 0.2, at[0] + 0.2, y0 + 0.1, y0 + 0.4, at[1] - 0.47, at[1] - 0.44);
+                    break;
+                case "brokenbar":
+                    // the door's bar snapped and its leaf thrown in: broken from outside
+                    l.Pole("log", at[0] - 0.5, y0 + 0.05, at[1] + 0.5, at[0] + 0.1, y0 + 0.07, at[1] + 0.9, 0.045, 0.04, 5);
+                    l.Pole("log", at[0] + 0.25, y0 + 0.05, at[1] + 0.7, at[0] + 0.7, y0 + 0.3, at[1] + 0.4, 0.045, 0.03, 5);
+                    l.M.Box(st.Plank, l.Along(at[0], y0, at[1] + 1.2, true).Child(0, 0, 0, 24), -0.45, 0.45, 0.02, 0.07, -0.9, 0.9, 0.8, true);
+                    break;
+                case "chest":
+                    l.Box("darkwood", at[0] - 0.45, at[0] + 0.45, y0, y0 + 0.5, at[1] - 0.25, at[1] + 0.25, 0.7); l.Box("darkwood", at[0] - 0.47, at[0] + 0.1, y0 + 0.5, y0 + 0.56, at[1] - 0.27, at[1] + 0.27, 0.9);
+                    l.Box("palecloth", at[0] - 0.1, at[0] + 0.5, y0 + 0.5, y0 + 0.54, at[1] - 0.5, at[1] + 0.1);   // (its lid off, what was in it pulled out)
+                    break;
+                case "bedding": case "quilts":
+                {
+                    double sx = size != null ? size[0] : 1.8, sz = size != null ? size[1] : 0.9, high = size != null ? Math.Max(0.25, y1 - y0) : 0.12;
+                    for (int k = 0; k < (kind == "quilts" ? 3 : 1); k++)
+                        l.M.Lump(k % 2 == 0 ? "palecloth" : "indigocloth", l.P(at[0] + 0.08 * k, y0 + high * (0.25 + 0.3 * k), at[1] - 0.05 * k), new P3(sx * 0.5, high * 0.45, sz * 0.5), 12 * k, 0.12, 2, seed + k, 0.25, 10, 3);
+                    break;
+                }
+                case "table":
+                {
+                    // a small table (soban), and on it the meal that was not eaten
+                    l.M.Pole("darkwood", l.P(at[0], y0 + 0.24, at[1]), l.P(at[0], y0 + 0.27, at[1]), 0.3, 0.3, 10, true);
+                    for (int k = 0; k < 4; k++) { double a = Math.PI / 4 + Math.PI / 2 * k; l.Pole("darkwood", at[0] + 0.2 * Math.Cos(a), y0, at[1] + 0.2 * Math.Sin(a), at[0] + 0.17 * Math.Cos(a), y0 + 0.24, at[1] + 0.17 * Math.Sin(a), 0.018, 0.022, 4); }
+                    for (int k = 0; k < 4; k++) { double a = 1.3 * k; l.M.Lump(k == 0 ? "bronze" : "onggi", l.P(at[0] + 0.15 * Math.Cos(a), y0 + 0.3, at[1] + 0.15 * Math.Sin(a)), new P3(0.055, 0.035, 0.055), 0, 0, 0, seed + k, 0.4, 7, 2); }
+                    break;
+                }
+                case "loom":
+                {
+                    string wood = Flag(n, "burnt") ? Charred : "log";
+                    foreach (double dx in new[] { -0.45, 0.45 }) { l.Pole(wood, at[0] + dx, y0, at[1] - 0.7, at[0] + dx, y0 + 1.1, at[1] - 0.7, 0.035, 0.03, 5); l.Pole(wood, at[0] + dx, y0, at[1] + 0.7, at[0] + dx, y0 + 0.5, at[1] + 0.7, 0.035, 0.03, 5); l.Pole(wood, at[0] + dx, y0 + 1.0, at[1] - 0.7, at[0] + dx, y0 + 0.45, at[1] + 0.7, 0.03, 0.03, 5); }
+                    l.Pole(wood, at[0] - 0.5, y0 + 1.0, at[1] - 0.7, at[0] + 0.5, y0 + 1.0, at[1] - 0.7, 0.04, 0.04, 6); l.Pole(wood, at[0] - 0.5, y0 + 0.45, at[1] + 0.7, at[0] + 0.5, y0 + 0.45, at[1] + 0.7, 0.04, 0.04, 6);
+                    if (wood != Charred) l.M.Quad("palecloth", l.P(at[0] - 0.38, y0 + 0.98, at[1] - 0.68), l.P(at[0] + 0.38, y0 + 0.98, at[1] - 0.68), l.P(at[0] + 0.38, y0 + 0.47, at[1] + 0.66), l.P(at[0] - 0.38, y0 + 0.47, at[1] + 0.66), P3.Up);
+                    break;
+                }
+                case "screen":
+                {
+                    // a folding screen stood half open: its panels zigzag
+                    bool alongX = size[0] >= size[1]; double h = Math.Max(size[0], size[1]) / 2;
+                    TownFrame f = l.Along(at[0], y0, at[1], alongX); int panels = 6;
+                    for (int k = 0; k < panels; k++) { double a = -h + 2 * h * k / panels, b = -h + 2 * h * (k + 1) / panels, za = k % 2 == 0 ? -0.1 : 0.1; l.M.Quad("oldpaper", f.P(a, 0.03, za), f.P(b, 0.03, -za), f.P(b, y1 - y0, -za), f.P(a, y1 - y0, za), f.Way(0, 0, 1)); l.M.Quad("oldpaper", f.P(b, 0.03, -za - 0.01), f.P(a, 0.03, za - 0.01), f.P(a, y1 - y0, za - 0.01), f.P(b, y1 - y0, -za - 0.01), f.Way(0, 0, -1)); }
+                    break;
+                }
+                case "straw": l.M.Lump("thatch", l.P(at[0], y0 + (y1 - y0) * 0.3, at[1]), new P3(size[0] * 0.55, (y1 - y0) * 0.75, size[1] * 0.55), 0, 0.2, 3, seed, 0.3, 10, 4); break;
+                case "sacks":
+                    for (int k = 0; k < 6; k++) l.M.Lump("hemp", l.P(at[0] + (H(seed, k, 141) - 0.5) * size[0] * 0.7, y0 + 0.18 + 0.3 * (k / 3), at[1] + (H(seed, k, 142) - 0.5) * size[1] * 0.6), new P3(0.42, 0.2, 0.28), 90 * H(seed, k, 143), 0.1, 2, seed + k, 0.2, 8, 3);
+                    break;
+                case "shoes": case "childshoes":
+                {
+                    double s = kind == "childshoes" ? 0.6 : 1; int pairs = (int)Num(n, "pairs", 1);
+                    for (int k = 0; k < pairs * 2; k++) l.M.Lump("thatch", l.P(at[0] + 0.13 * s * (k % 2) + 0.4 * (k / 2), y0 + 0.03, at[1] + 0.02 * k), new P3(0.05 * s, 0.03, 0.13 * s), 8 * k, 0, 0, seed + k, 0.4, 6, 2);
+                    break;
+                }
+                default: break;   // (snowfall, scorch, farglow, woodpile: the viewer's or the solids')
+            }
+        }
+
+        /// <summary>A bed of coals: ash in a low mound, the coals in it in three surfaces that breathe out of step, charred timbers across it with red under them. <paramref name="dying"/>: a few dull coals only.</summary>
+        private static void Embers(Lay l, double x, double z, double y, double sx, double sz, int seed, bool dying)
+        {
+            l.M.Lump(Ash, l.P(x, y - 0.12, z), new P3(sx * 0.62 + 0.3, 0.2, sz * 0.62 + 0.3), 0, 0.12, 2, seed, 0.5, 12, 3);
+            int n = (int)Math.Max(6, sx * sz * (dying ? 5 : 16));
+            for (int k = 0; k < n; k++)
+            {
+                double u = H(seed, k, 151) - 0.5, v = H(seed, k, 152) - 0.5, r = 0.035 + 0.075 * H(seed, k, 153), far = 4 * (u * u + v * v);
+                // (the bright ones in the middle of the bed, the dull ones out at its rim)
+                string coal = dying || H(seed, k, 154) < far ? Dying : Coals[k % 3];
+                l.M.Lump(coal, l.P(x + u * sx, y + 0.02 + 0.05 * (1 - far), z + v * sz), new P3(r, r * 0.6, r * 0.8), 360 * H(seed, k, 155), 0.3, 2, seed + k, 0.1, 5, 2);
+            }
+            int timbers = dying ? 2 : (int)Math.Max(2, sx * sz * 0.9);
+            for (int k = 0; k < timbers; k++)
+            {
+                double a = Math.PI * H(seed, k, 161), cx = x + (H(seed, k, 162) - 0.5) * sx, cz = z + (H(seed, k, 163) - 0.5) * sz, len = 0.7 + 0.9 * H(seed, k, 164), lift = 0.1 + 0.5 * H(seed, k, 165);
+                l.Pole(Charred, cx - Math.Cos(a) * len, y + 0.06, cz - Math.Sin(a) * len, cx + Math.Cos(a) * len, y + lift, cz + Math.Sin(a) * len, 0.07, 0.045, 5);
+                if (!dying && k % 2 == 0) l.Pole(Coals[k % 3], cx - Math.Cos(a) * len * 0.8, y + 0.03, cz - Math.Sin(a) * len * 0.8, cx + Math.Cos(a) * len * 0.3, y + lift * 0.6 - 0.03, cz + Math.Sin(a) * len * 0.3, 0.045, 0.03, 4, false);
+            }
+        }
+
+        /// <summary>
+        /// A house's roof, one ridge along it: each room's share whole, holed (burnt through over the room: the rafters stand black across the hole), slid (its front slope
+        /// gone down over the veranda: the back half stands, the front's rafters burnt to points) or fallen (nothing up but stumps of rafters at the plates).
+        /// </summary>
+        private static void Roof(Lay l, DataNode n, double[] at, double[] size, int seed)
+        {
+            string front = Text(n, "front") ?? "n";
+            bool alongX = front == "n" || front == "s";
+            double L = alongX ? size[0] : size[1], D = alongX ? size[1] : size[0], eave = Num(n, "eave", 3), ridge = Num(n, "ridge", 4.5), over = 0.6, drop = (ridge - eave) * over / (D / 2);
+            TownStyle st = l.St;
+            P3 W(double u, double y, double v)
+            {
+                switch (front)
+                {
+                    case "n": return l.P(at[0] - size[0] / 2 + u, y, at[1] - size[1] / 2 + v);
+                    case "s": return l.P(at[0] - size[0] / 2 + u, y, at[1] + size[1] / 2 - v);
+                    case "w": return l.P(at[0] - size[0] / 2 + v, y, at[1] - size[1] / 2 + u);
+                    default: return l.P(at[0] + size[0] / 2 - v, y, at[1] - size[1] / 2 + u);
+                }
+            }
+            // one slope of a span between u0 and u1: side 0 the front (v from the ridge down to -over), 1 the back; `hole`: the rows across its middle are gone
+            void Slope(double u0, double u1, int side, bool hole, int k)
+            {
+                double vr = D / 2, ve = side == 0 ? -over : D + over;
+                P3 up = P3.Cross(W(u1, ridge, vr) - W(u0, ridge, vr), W(u0, eave - drop, ve) - W(u0, ridge, vr)); if (up.Y < 0) up = -up; up = up.Unit;
+                int rows = Math.Max(2, (int)Math.Round((u1 - u0) / 0.34));
+                for (int i = 0; i < rows; i++)
+                {
+                    double a = u0 + (u1 - u0) * i / rows, b = u0 + (u1 - u0) * (i + 1) / rows;
+                    double t0 = 0, t1 = 1;
+                    if (hole) { double mid = Math.Abs((i + 0.5) / rows - 0.5); if (mid < 0.34) { t0 = 0.12 + 0.2 * H(seed, k * 40 + i, 171); t1 = 0.62 + 0.3 * H(seed, k * 40 + i, 172); } }
+                    P3 At(double u, double t, double lift = 0) => P3.Lerp(W(u, ridge, vr), W(u, eave - drop, ve), t) + up * lift;
+                    void Strip(double f0, double f1)
+                    {
+                        if (f1 - f0 < 0.02) return;
+                        l.M.Quad(st.Tile, At(a, f0), At(b, f0), At(b, f1), At(a, f1), up);
+                        l.M.Quad(st.Under, At(b, f0, -0.1), At(a, f0, -0.1), At(a, f1, -0.1), At(b, f1, -0.1), -up);
+                        // (the round tile's row down the slope, and the snow lying between the rows, thinner by the ridge and gone round a hole)
+                        P3 r0 = At((a + b) / 2, f0, 0.035), r1 = At((a + b) / 2, f1, 0.035);
+                        l.M.Pole(st.Tile, r0, r1, 0.05, 0.05, 4, false, 0.85);
+                        if (st.Snow > 0.2 && !hole && H(seed, k * 40 + i, 173) < 0.82) l.M.Quad(st.White, At(a + 0.02, f0 + 0.04, 0.05), At(b - 0.02, f0 + 0.04, 0.05), At(b - 0.02, f1 * (0.9 + 0.1 * H(seed, i, 174)), 0.05), At(a + 0.02, f1 * (0.86 + 0.14 * H(seed, i, 175)), 0.05), up);
+                    }
+                    if (t0 <= 0) Strip(0, 1); else { Strip(0, t0); Strip(t1, 1); l.M.Pole(Charred, At(a, t0 - 0.03, -0.06), At(a + 0.05, t1 + 0.03, -0.06), 0.05, 0.04, 5); }
+                }
+            }
+            void Stumps(double u0, double u1, int side, int k, double most)
+            {
+                double vr = D / 2, vp = side == 0 ? 1.3 : D - 0.1;
+                for (double u = u0 + 0.2; u < u1; u += 0.45)
+                {
+                    double f = most * Math.Pow(H(seed, (int)(u * 20) + side * 500, 181), 1.5);
+                    if (f < 0.12) continue;
+                    l.M.Pole(Charred, W(u, eave, vp), W(u + 0.1 * (H(seed, (int)(u * 20), 182) - 0.5), eave + (ridge - eave) * f, vp + (vr - vp) * f), 0.055, 0.012, 5, false);
+                }
+            }
+            int index = 0; double last = -1;
+            foreach (DataNode span in n["spans"].Items)
+            {
+                double u0 = Num(span, "from"), u1 = Num(span, "to"); string state = Text(span, "state") ?? "whole";
+                double e0 = u0 <= 0.001 ? u0 - over : u0, e1 = u1 >= L - 0.001 ? u1 + over : u1;
+                bool up = state == "whole" || state == "holed" || state == "slid";
+                if (up)
+                {
+                    Slope(e0, e1, 1, state == "holed", index);
+                    if (state != "slid") Slope(e0, e1, 0, state == "holed", index); else Stumps(u0, u1, 0, index, 0.85);
+                    P3 a = W(e0, ridge + 0.02, D / 2), b = W(e1, ridge + 0.02, D / 2);
+                    l.M.Pole(st.RidgeTile, a, b, 0.14, 0.14, 6, true);
+                    if (st.Snow > 0.2) l.M.Pole(st.White, a + P3.Up * 0.09, b + P3.Up * 0.09, 0.1, 0.1, 5, true);
+                    // the gable's clay where this share ends on the house's end or on a share that is down
+                    foreach ((double u, bool open) in new[] { (u0, u0 <= 0.001 || last != 1), (u1, true) })
+                        if (open) l.M.Tri(u <= 0.001 || u >= L - 0.001 ? st.Gable : Soot, W(u, eave, 1.2), W(u, eave, D), W(u, ridge - 0.05, D / 2), W(u + (u == u0 ? -1 : 1), 0, 0) - W(u, 0, 0));
+                    last = 1;
+                }
+                else if (state == "fallen") { Stumps(u0, u1, 0, index, 0.6); Stumps(u0, u1, 1, index, 0.75); last = 0; }
+                else last = 0;
+                index++;
+            }
+        }
+    }
+}
