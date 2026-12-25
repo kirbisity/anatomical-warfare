@@ -142,6 +142,8 @@ namespace Hacs.Player
             _ledSaid = _couldOrder = _ordered = _fireKnown = false;
             _refusedSeen = 0;
             _refusedMan = -1;
+            _theirSeen = 0;
+            _theirMan = -1;
             _refusedUntil = -100f;
             NewBoutFight();
         }
@@ -168,7 +170,7 @@ namespace Hacs.Player
             HudKit.Show(_army, army && !WheelOpen);
             if (_touch != null) _touch.Veiled = army && WheelOpen;
             if (army) DrawArmy(r);
-            if (!old) DrawRefused(r);
+            if (!old) { DrawRefused(r); Theirs(r, played && !over); }
             DrawWear(bout, r, played && !over && !PauseOpen ? man : -1);
             DrawWheel(watch, bout, r, army);
             DrawFight(watch, bout, r, over);
@@ -192,6 +194,25 @@ namespace Hacs.Player
             foreach (string id in new[] { "wheel", "guard", "stepOut" })
                 if (line.Contains("{" + id + "}")) line = line.Replace("{" + id + "}", Touch ? W(id == "wheel" ? "hud.orders" : "touch." + id) : KeyBook.Cap(Book.KeyOf(id), _lang));
             return line;
+        }
+
+        private double _theirSeen;
+        private int _theirMan = -1;
+
+        /// <summary>
+        /// The general across the field has given an order, as the player's own men see it ("Their foot advance in line."): among the news and in the log, once. Not that an arm was
+        /// given back to itself; nor, to a man just taken over, what was ordered before.
+        /// </summary>
+        private void Theirs(BattleReading r, bool played)
+        {
+            if (r == null || !r.Battle) return;
+            if (!played) { _theirMan = -1; return; }
+            bool taken = _theirMan < 0 && r.Time > 2;
+            _theirMan = r.Player;
+            if (r.TheirOrderNumber == _theirSeen) return;
+            bool told = r.TheirOrderNumber > _theirSeen && !taken;
+            _theirSeen = r.TheirOrderNumber;
+            if (told && r.TheirOrder != null && !r.TheirOrder.EndsWith(".free", System.StringComparison.Ordinal)) _desk.Add(r.Time, W(r.TheirOrder), 2);
         }
 
         private int _refusedSeen, _refusedMan = -1;
