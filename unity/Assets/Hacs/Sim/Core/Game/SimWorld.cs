@@ -36,6 +36,7 @@ namespace Hacs.Game
                 Rules = call.Rules,
                 Place = call.Place,
                 Climate = call.Climate,
+                TimeLimit = call.TimeLimit,
                 General = call.General == null ? null : new WorldGeneral { Corner = call.General.Corner, Index = call.General.Index },
                 Formation = formation,
                 TurnGround = SimSpace.True,
