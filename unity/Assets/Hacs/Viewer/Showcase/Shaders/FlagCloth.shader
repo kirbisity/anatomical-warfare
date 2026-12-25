@@ -44,9 +44,11 @@ Shader "Hacs/Showcase/FlagCloth"
             void HacsSurface(Varyings i, inout HacsSurf s)
             {
                 // (the cloth's own fractions in uv: x from the staff to the fly, y from the top down; the picture's first row is the cloth's top)
-                float3 picture = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, float2(i.uv.x, 1.0 - i.uv.y)).rgb * _Gain;
+                // (the picture lies over the cloth's own ground, its alpha how much of it: a hung flag's is the whole cloth, a standard's the charges alone,
+                // the ground between them the flag's own colour as the pieces and the crowd have it)
+                float4 picture = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, float2(i.uv.x, 1.0 - i.uv.y));
                 float3 side = UNITY_ACCESS_INSTANCED_PROP(Props, _Color).rgb;
-                s.albedo = picture * i.color.rgb * lerp(float3(1, 1, 1), side, i.color.a);
+                s.albedo = lerp(i.color.rgb * lerp(float3(1, 1, 1), side, i.color.a), picture.rgb * _Gain, picture.a);
                 s.metallic = 0;
                 s.smoothness = 0.05 * 0.93;
                 s.coat = 0;

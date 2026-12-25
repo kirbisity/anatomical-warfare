@@ -49,6 +49,29 @@ namespace Hacs.Viewer
         }
         private Material _pictureMaterial;
 
+        /// <summary>Where the armies' standards' pictures lie under StreamingAssets/Content, one a flag by its name (tables/armyflags.json; a standard without a flag: its kind's), written by Tools~/flags/make_standards.py.</summary>
+        public const string StandardPictures = "flags/standards/";
+        private static readonly Dictionary<string, Texture2D> Read = new Dictionary<string, Texture2D>();
+
+        /// <summary>The image at <paramref name="name"/> under StreamingAssets/Content, with mipmaps, read once and kept; null where there is none.</summary>
+        public static Texture2D PictureAt(string name)
+        {
+            if (Read.TryGetValue(name, out Texture2D made) && (made != null || !Application.isPlaying)) return made;
+            made = null;
+            try
+            {
+                string path = System.IO.Path.Combine(Application.streamingAssetsPath, "Content", name);
+                if (System.IO.File.Exists(path))
+                {
+                    made = new Texture2D(2, 2, TextureFormat.RGBA32, true) { name = name, hideFlags = HideFlags.HideAndDontSave, wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear, anisoLevel = 4 };
+                    if (!made.LoadImage(System.IO.File.ReadAllBytes(path), true)) { Object.DestroyImmediate(made); made = null; Debug.LogWarning("[flags] not an image: " + name); }
+                }
+            }
+            catch (System.Exception e) { Debug.LogWarning("[flags] a picture could not be read: " + name + ": " + e.Message); made = null; }
+            Read[name] = made;
+            return made;
+        }
+
         /// <summary>One kind of standard with one painting: its staff's mesh, where its cloth is held on it, and (once a flag of it is seen) what its cloth is.</summary>
         public sealed class Kind
         {
@@ -58,6 +81,8 @@ namespace Hacs.Viewer
             /// <summary>In the mesh's own space: the cloth's top corner at the staff, the unit way of its top edge from there.</summary>
             internal Vector3 Top, Out;
             internal FlagKind Pure;
+            /// <summary>The picture its cloth wears near the eye, or null: painted pieces at every distance.</summary>
+            internal Texture Picture;
             internal Mesh Staff;
             internal InstanceBatch Batch;
         }
@@ -72,6 +97,8 @@ namespace Hacs.Viewer
             public int Bearer = -1;
             public string Name;
             public bool Hung;
+            /// <summary>Its kind's coarse surface is painted in pieces (an army's standard: the crowd's), not under the picture.</summary>
+            public bool CoarsePieces;
         }
 
         private readonly FlagField _field = new FlagField();
@@ -183,14 +210,17 @@ namespace Hacs.Viewer
                 // (which face of the cloth the mesh's +x is: the painting reads the right way on each)
                 float face = Vector3.Dot(Vector3.Cross(away, down), matrix.MultiplyVector(Vector3.right)) >= 0 ? 1 : -1;
                 string k = kind.Entry.Key;
+                // (a picture, where there is one of this flag and the look draws it: the cloth's bare ground under it near the eye; far off, and as the fallback, the pieces)
+                kind.Picture = CanPicture ? PictureAt(StandardPictures + (kind.Flag ?? k) + ".png") : null;
+                string near = kind.Picture != null ? "plain" : kind.Flag;
                 kind.Pure = new FlagKind
                 {
                     Width = kind.Canvas.W * wide, Height = kind.Canvas.H * high,
                     Hold = k == "nobori" ? FlagHold.StaffAndBar : k == "vexillum" ? FlagHold.Bar : FlagHold.Staff,
                     Stuff = FlagStuff.Named(kind.Stuff),
                     Hem = k == "vexillum" ? FringedHem : 0, Slack = k == "nobori" ? LoopPlay : 0,
-                    Fine = StandardCloths.Soft(kind.Entry, kind.Flag, face, FlagField.AcrossAt[0], FlagField.DownAt[0]),
-                    Middle = StandardCloths.Soft(kind.Entry, kind.Flag, face, FlagField.AcrossAt[2], FlagField.DownAt[2]),
+                    Fine = StandardCloths.Soft(kind.Entry, near, face, FlagField.AcrossAt[0], FlagField.DownAt[0]),
+                    Middle = StandardCloths.Soft(kind.Entry, near, face, FlagField.AcrossAt[2], FlagField.DownAt[2]),
                     Coarse = StandardCloths.Soft(kind.Entry, kind.Flag, face, FlagField.AcrossAt[3], FlagField.DownAt[3]),
                 };
             }
@@ -208,6 +238,8 @@ namespace Hacs.Viewer
             if (drawn == null) flag.Drawn = drawn = new Drawn();
             drawn.Tint = tint;
             drawn.Bearer = frame != null ? bearer : -1;
+            drawn.Picture = kind.Picture;
+            drawn.CoarsePieces = true;
             drawn.Name ??= kind.Entry.Key + " '" + (kind.Flag ?? "the side's") + "' (" + kind.Stuff + ")";
             if (frame != null && bearer >= 0 && bearer < frame.FighterCount) Man(flag, frame, bearer);
             return true;
@@ -342,6 +374,7 @@ namespace Hacs.Viewer
             FlagSurface surface = flag.Surface;
             int count = surface.Count;
             bool anew = drawn.Surface != surface;
+            bool pictured = drawn.Picture != null && !(drawn.CoarsePieces && surface == flag.Kind.Coarse);
             if (anew)
             {
                 if (drawn.Mesh == null) { drawn.Mesh = new Mesh { name = "flag cloth" }; drawn.Mesh.MarkDynamic(); }
@@ -374,7 +407,7 @@ namespace Hacs.Viewer
                             uint c = surface.Colour[p];
                             paint.colours[p] = new Color32((byte)c, (byte)(c >> 8), (byte)(c >> 16), (byte)(c >> 24));
                             // (under a picture: where on the cloth the point is)
-                            paint.uv[p] = drawn.Picture != null ? new Vector2(surface.U[p], surface.V[p]) : cloth;
+                            paint.uv[p] = pictured ? new Vector2(surface.U[p], surface.V[p]) : cloth;
                         }
                         _paint[surface] = paint;
                     }
@@ -389,7 +422,7 @@ namespace Hacs.Viewer
             Color32 tint = drawn.Tint;
             _block.SetVector(ColourId, LookColor.ToLinear(new Vector4(tint.r / 255f, tint.g / 255f, tint.b / 255f, 1f)));
             Material material = _material;
-            if (drawn.Picture != null)
+            if (pictured)
             {
                 if (_pictureMaterial == null) _pictureMaterial = new Material(_pictureShader) { name = "flag picture", hideFlags = HideFlags.HideAndDontSave };
                 material = _pictureMaterial;
@@ -397,7 +430,7 @@ namespace Hacs.Viewer
             }
             DrawTap.Sink?.Rigid(drawn.Mesh, 0, Matrix4x4.identity, "kit:" + material.name);
             Graphics.DrawMesh(drawn.Mesh, Matrix4x4.identity, material, 0, null, 0, _block, _shadows ? ShadowCastingMode.On : ShadowCastingMode.Off, true);
-            if (drawn.Picture != null) _block.Clear();
+            if (pictured) _block.Clear();
         }
     }
 }

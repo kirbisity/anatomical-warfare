@@ -181,8 +181,16 @@ namespace Hacs.Viewer
             for (int n = 0; n < loose.Count; n++)
             {
                 if (loose[n].Shield > 0) { AddLying(loose[n]); continue; }
-                for (int k = 0; k < weapons.Count; k++)
-                    if (weapons[k].Kind == loose[n].Kind && (loose[n].Colour == null || weapons[k].Colour.a == 0 || ("#" + ColorUtility.ToHtmlStringRGB(weapons[k].Colour)).Equals(loose[n].Colour, System.StringComparison.OrdinalIgnoreCase))) { AddWeapon(k, loose[n].Arms, 0, false); break; }
+                // (a loose one of a colour no held weapon has, as a worn standard shed by a fallen leader: drawn as the first of its kind, not left out)
+                int first = -1, hit = -1;
+                for (int k = 0; k < weapons.Count && hit < 0; k++)
+                {
+                    if (weapons[k].Kind != loose[n].Kind) continue;
+                    if (first < 0) first = k;
+                    if (loose[n].Colour == null || weapons[k].Colour.a == 0 || ("#" + ColorUtility.ToHtmlStringRGB(weapons[k].Colour)).Equals(loose[n].Colour, System.StringComparison.OrdinalIgnoreCase)) hit = k;
+                }
+                if (hit < 0) hit = first;
+                if (hit >= 0) AddWeapon(hit, loose[n].Arms, 0, false);
             }
             AddArrows(source);
         }
