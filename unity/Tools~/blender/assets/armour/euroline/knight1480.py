@@ -2,7 +2,7 @@
 far inside their outline, so his doublet's sleeves and the hem of mail under the fauld are his own (k80/cloth.py)."""
 import numpy as np
 from core import Mesh
-from k80 import arms, bevor, cloth, hands, legs, sabatons, sallet, shoulders, tassets, trunk
+from k80 import armet, arms, bevor, cloth, hands, legs, sabatons, sallet, shoulders, tassets, trunk
 
 ORDER = [cloth, legs, sabatons, trunk, tassets, bevor, arms, shoulders, hands, sallet]
 # the pieces' own names -> the family's
@@ -18,14 +18,17 @@ def build(kit):
     # (a man all of bordered plates: his cords in longer turns, and only the thickest rolled edges four-sided, to keep within 40,000 triangles)
     kit.rope_pitch, kit.fine_roll = .0160, .0030
     whole = Mesh.join([m.build(kit) for m in ORDER])
+    head = armet.build(kit)               # (another man's helmet: worn in place of the sallet and the bevor)
     del kit.rope_pitch, kit.fine_roll
     whole.zone = np.where(whole.zone.astype(str) == 'steel', 'steel_white', whole.zone.astype(str)).astype(object)
-    return {mine: whole.of(old) for old, mine in NAMES.items() if (whole.part.astype(str) == old).any()}
+    for m in head.values():
+        m.zone = np.where(m.zone.astype(str) == 'steel', 'steel_white', m.zone.astype(str)).astype(object)
+    return {**{mine: whole.of(old) for old, mine in NAMES.items() if (whole.part.astype(str) == old).any()}, **head}
 
 
 # What each closed piece hides of the man, 20 mm inside its rims (shares of a bone, degrees round it: 0 the front, positive to his left). His own hose stay behind the thighs, in the fork and behind the knees.
 _ = (-180, 180, 'all')
-COVERS = {'k80.breast': [('pelvis', .42, 1.02, *_), ('spine', 0, 1, *_), ('chest', 0, 1.02, *_)], 'k80.bevor': [('neck', -.4, 1.1, *_)]}
+COVERS = {'k80.breast': [('pelvis', .42, 1.02, *_), ('spine', 0, 1, *_), ('chest', 0, 1.02, *_)], 'k80.bevor': [('neck', -.4, 1.1, *_)], 'k80.gorget': [('neck', -.4, 1.1, *_)]}
 COVERS['k80.fauld'] = [('pelvis', .24, .45, *_), ('lThigh', -.4, -.08, *_), ('rThigh', -.4, -.08, *_)]      # (his hips under the hoops, as KitShelf has it for the first model)
 for t, out in (('l', 1), ('r', -1)):
     arc = lambda a, b: (a, b, 'all') if out > 0 else (-b, -a, 'all')
