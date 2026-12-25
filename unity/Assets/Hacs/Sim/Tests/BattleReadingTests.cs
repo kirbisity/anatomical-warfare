@@ -17,14 +17,14 @@ namespace Hacs.Sim.Tests
         private static readonly Lazy<LiveHostData> HostData = new Lazy<LiveHostData>(() =>
             new LiveHostData(name => SimFiles.Read("Data", name), path => File.ReadAllText(Path.Combine(Repo, "assets", path))));
 
-        private static LiveHost Start(string entry, int playAs, out string error)
+        private static LiveHost Start(string entry, int playAs, out string error, int seed = 5)
         {
             string failed = null;
             var host = new LiveHost(HostData.Value, () => 0, (kind, payload, length) =>
             {
                 if (kind == LivePackets.Error) failed = Encoding.UTF8.GetString(payload, 0, length).Split('\n')[0];
             });
-            byte[] start = Encoding.UTF8.GetBytes("{\"entry\":" + entry + ",\"seed\":5,\"playAs\":" + playAs + "}");
+            byte[] start = Encoding.UTF8.GetBytes("{\"entry\":" + entry + ",\"seed\":" + seed + ",\"playAs\":" + playAs + "}");
             host.Receive(LivePackets.Start, start, start.Length);
             error = failed;
             return host;
@@ -82,6 +82,24 @@ namespace Hacs.Sim.Tests
             Assert.That(r.HorseOf(rider.Id).Harm, Is.EqualTo(0).Within(1e-9), "sound as the battle opens");
             Assert.That(r.HorseOf(walker.Id).There, Is.False);
             Assert.That(r.HorseOf(-1).There, Is.False);
+        }
+
+        /// <summary>The battle a newcomer is offered (Prefs' NewcomerPath): his side carries it though he stands and gives no order. By hand: it fights six battles out.</summary>
+        [Test, Explicit, Timeout(3600000)]
+        public void TheFirstBattle_IsWonThoughItsGeneralDoesNothing()
+        {
+            int won = 0, over = 0;
+            for (int seed = 1; seed <= 6; seed++)
+            {
+                LiveHost host = Start("{\"mode\":\"battle\",\"key\":\"qiJiguang\"}", 1, out string error, seed);
+                Assert.That(error, Is.Null);
+                for (int i = 0; i < 90 && !HostData.Value.Battle.Over; i++) Tick(host, 60);
+                BattleReading r = HostData.Value.Battle;
+                TestContext.WriteLine("seed " + seed + ": " + (r.Winner ?? "undecided") + " (" + r.How + ") at " + r.Time.ToString("F0") + " s, Qi's " + r.Mine.Fit + " of " + r.Mine.Start + ", the raiders' " + r.Theirs.Fit + " of " + r.Theirs.Start + "; the general " + (r.PlayerOut ? "out" : "stands"));
+                if (r.Over) over++;
+                if (r.Winner == "blue") won++;
+            }
+            Assert.That(won, Is.GreaterThanOrEqualTo(5), over + " decided");
         }
 
         [Test, Timeout(600000)]

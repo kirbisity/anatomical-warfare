@@ -1,6 +1,7 @@
 using Hacs.Game.Host;
 using Hacs.Menu;
 using Hacs.Menu.UI;
+using Hacs.Prefs;
 using Hacs.Viewer;
 using Hacs.Viewer.Showcase;
 using UnityEngine;
@@ -12,6 +13,7 @@ namespace Hacs.Player
     public sealed partial class BattleHud
     {
         private VisualElement _pause, _end, _result, _tally;
+        private Button _lesson;
         private Label _endFate, _endTip, _pausedAt, _pauseTitle, _endWhen, _endTitle, _endWhy, _endBest;
         private Button _setup, _justWatch, _pauseConclude, _pauseSkip, _pauseResult;
         private CourseChart _chart;
@@ -86,6 +88,8 @@ namespace Hacs.Player
             _battleFoot = HudKit.Box(foot, "row");
             HudKit.Press(_battleFoot, "battle-watch", W("hud.watchOn"), () => ResultClosed = true).Pad(PadMarks.Back);
             HudKit.Press(_battleFoot, "battle-menu", W("menu"), Menu);
+            _lesson = HudKit.Press(_battleFoot, "battle-lesson", W("nextArms"), () => { if (LiveGameFlow.Running != null) LiveGameFlow.Running.Replace(GameRequest.Tutorial(NewcomerPath.Arms)); });
+            HudKit.Show(_lesson, false);
             HudKit.Press(_battleFoot, "battle-again", W("hud.fightAgain"), Again, "primary");
             _duelFoot = HudKit.Box(foot, "row");
             HudKit.Press(_duelFoot, "hud-banner-menu", W("menu"), Menu).Pad(PadMarks.Back);
@@ -178,6 +182,12 @@ namespace Hacs.Player
             HudKit.Show(_tally, battle);
             if (battle) DrawBattleEnd(watch, r); else DrawDuelEnd(bout, r);
             Fate(watch, r, battle);
+            // (his first battle fought: the second lesson is offered once, here; after that it is in the menu)
+            string mode = GameSession.Current.Request?.Mode;
+            NewcomerPath path = MenuRouter.Newcomer;
+            bool first = battle && watch.Played && (mode == GameModeKeys.Battle || mode == GameModeKeys.Custom) && !path.Fought;
+            if (first) path.Fought = true;
+            HudKit.Show(_lesson, first && !path.Done(NewcomerPath.Arms));
         }
 
         /// <summary>To a man who fought: won or lost, in a word; and to one who lost, the one thing that would have helped, while he has not learnt it.</summary>

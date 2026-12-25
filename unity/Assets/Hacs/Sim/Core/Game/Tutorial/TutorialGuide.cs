@@ -54,9 +54,11 @@ namespace Hacs.Game.Tutorial
     /// <summary>One part's run, fed from its bout each tick.</summary>
     public sealed class TutorialGuide
     {
-        public const string Yard = "yard", Battle = "battle";
+        public const string Yard = "yard", Basics = "basics", Arms = "arms", Battle = "battle";
 
         private readonly string _part;
+        private readonly string _lesson;
+        private readonly System.Collections.Generic.IReadOnlyList<TutorialStep> _steps;
         private readonly TutorialRun _yard;
         private readonly YardStage _stage;
         private readonly BattleRun _battle;
@@ -81,11 +83,14 @@ namespace Hacs.Game.Tutorial
         /// The yard's guide: the run over `world`'s trainee and partner, `orders` the player's (the lock is read from them). The yard is laid out as
         /// placeYard lays it, the first step staged; `resumeAt` (a step's key; null: the first) a yard begun again after a death.
         /// </summary>
-        public TutorialGuide(Tables t, World world, ControlOrders orders, string resumeAt = null)
+        /// <param name="lesson">"basics" or "arms": the yard's half taught; else the whole of it.</param>
+        public TutorialGuide(Tables t, World world, ControlOrders orders, string resumeAt = null, string lesson = Yard)
         {
             _part = Yard;
+            _lesson = lesson == Basics || lesson == Arms ? lesson : Yard;
+            _steps = TutorialSteps.Of(_lesson);
             _world = world;
-            _yard = new TutorialRun();
+            _yard = new TutorialRun(_steps);
             _stage = new YardStage(t, world, orders, _yard);
             if (resumeAt != null) _yard.RestartAt(resumeAt);
             _stage.Place();
@@ -101,7 +106,7 @@ namespace Hacs.Game.Tutorial
         /// </summary>
         public TutorialGuide(AiData ai, World world, int generalId, string resumeAt = null)
         {
-            _part = Battle;
+            _part = _lesson = Battle;
             _world = world;
             _generalId = generalId;
             _ai = ai;
@@ -249,12 +254,13 @@ namespace Hacs.Game.Tutorial
             _lastPunch = punch;
         }
 
-        public string Part => _part;
+        /// <summary>The part taught, as its entry names it: "yard", "basics", "arms" or "battle".</summary>
+        public string Part => _lesson;
 
         /// <summary>The card as it is now.</summary>
         public TutorialView View => _view;
 
-        private int Count => _part == Yard ? TutorialSteps.All.Count : BattleSteps.All.Count;
+        private int Count => _part == Yard ? _steps.Count : BattleSteps.All.Count;
 
         /// <summary>The bout moved on by `dt` s: what the world shows is read, a done step shown its tick, then the next.</summary>
         public void Update(double dt)
@@ -350,7 +356,7 @@ namespace Hacs.Game.Tutorial
 
         private void Refresh()
         {
-            var view = new TutorialView { Part = _part, Count = Count };
+            var view = new TutorialView { Part = _lesson, Count = Count };
             if (_part == Yard)
             {
                 view.Index = _yard.Finished ? Count : _yard.Index;

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text;
 using Hacs.Game.Frames;
 using Hacs.Game.Host;
@@ -90,6 +91,28 @@ namespace Hacs.Sim.Tests
         }
 
         [Test]
+        public void TheTwoLessons_AreTheYardCutInTwo_AndTheSecondStagesItsOwn()
+        {
+            var basics = TutorialSteps.Of(TutorialGuide.Basics).Select(s => s.Key).ToArray();
+            var arms = TutorialSteps.Of(TutorialGuide.Arms).Select(s => s.Key).ToArray();
+            Assert.That(basics, Is.EqualTo(new[] { "look", "move", "lock", "strike", "combo", "shove", "guard", "evade" }));
+            Assert.That(basics.Concat(arms), Is.EqualTo(TutorialSteps.All.Select(s => s.Key)));
+            var run = new Run(TutorialGuide.Arms);
+            Assert.That(Link.Current.Part, Is.EqualTo("arms"));
+            Assert.That(Link.Current.Count, Is.EqualTo(arms.Length));
+            Assert.That(Link.Current.Key, Is.EqualTo("pickUp"));
+            for (int i = 0; i < 5; i++) run.Tick();
+            Assert.That(run.Host.World.Fighters.Find(f => f.Corner == "red").Weapon?.Held, Is.Not.True, "his sword is knocked from his hands");
+            SkipTo(run, "bow");
+            run.Tick();
+            Assert.That(run.Host.World.Debris.Exists(d => d.Offered == true), Is.True, "the bow is laid out");
+            SkipTo(run, "deflect");
+            run.Tick();
+            Assert.That(run.Errors, Is.Empty);
+            Assert.That(YardStage.IsArmoured(run.Host.World.Fighters.Find(f => f.Corner == "red")), Is.True, "he meets the knight in armour");
+        }
+
+        [Test]
         public void TheYardsCard_CarriesTheStepsWordsInBothLanguagesAndHands()
         {
             var run = new Run("yard");
@@ -114,6 +137,8 @@ namespace Hacs.Sim.Tests
         }
 
         [TestCase("yard")]
+        [TestCase("basics")]
+        [TestCase("arms")]
         [TestCase("battle")]
         public void Skip_PassesEachStepInTurn_ToTheFinish(string part)
         {
