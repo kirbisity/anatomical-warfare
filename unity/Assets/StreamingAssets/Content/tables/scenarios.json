@@ -456,13 +456,13 @@
       "shield": 9,
       "crossbow": 10,
       "interval": 1.9,
-      "lancer": 8,
+      "lancer": 10,
       "horse": {
-        "dao": 3,
-        "steppeBow": 4
+        "dao": 4,
+        "steppeBow": 5
       },
       "xiongnu": {
-        "steppeBow": 32,
+        "steppeBow": 28,
         "spear": 3
       },
       "arena": {
@@ -567,12 +567,12 @@
           "kilijShield": 1
         },
         "janissary": {
-          "yatagan": 7,
-          "matchlock": 5
+          "yatagan": 8,
+          "matchlock": 4
         },
         "azap": {
-          "spear": 21,
-          "steppeBow": 13
+          "spear": 28,
+          "steppeBow": 6
         }
       },
       "breach": {
@@ -1817,7 +1817,7 @@
         "horse": {
           "lance": 3
         },
-        "crossbow": 4,
+        "crossbow": 0,
         "harness": {
           "foot": {
             "newer": 0.2,
@@ -1889,9 +1889,9 @@
         "rodelero": 8
       },
       "french": {
-        "gendarme": 8,
-        "swiss": 22,
-        "crossbow": 5
+        "gendarme": 6,
+        "swiss": 19,
+        "crossbow": 10
       },
       "front": {
         "spanish": 7.2,
@@ -1937,8 +1937,8 @@
       "title": "Agincourt",
       "place": "Agincourt, Artois · 25 October 1415",
       "blurb": {
-        "en": "King Henry's archers stand behind their stakes at the narrow end of a ploughed field, soaked by a night's rain, between two woods. The French men-at-arms come on across it on foot in plate, sinking to the knee, crowded together as the woods close in; their horse rides first at the archers. Thirty archers and five men-at-arms against twenty-eight men-at-arms, three lances and four crossbows.",
-        "zh": "亨利王的弓手守在田地窄头的木桩后面：地刚犁过，夹在两片树林中间，昨夜一场雨浇了个透。法国重甲兵披着板甲徒步过来，一脚泥陷到膝盖，林子越往前越收，人越挤越紧；他们的骑兵先朝弓手冲。弓手三十、重甲兵五，对重甲兵二十八、骑枪三、弩手四。"
+        "en": "King Henry's archers stand behind their stakes at the narrow end of a ploughed field, soaked by a night's rain, between two woods. The French men-at-arms come on across it on foot in plate, sinking to the knee, crowded together as the woods close in; their horse rides first at the archers. Thirty archers and five men-at-arms against twenty-eight men-at-arms and three lances. The French crossbowmen stand somewhere behind, with nobody to shoot at but French backs.",
+        "zh": "亨利王的弓手守在田地窄头的木桩后面：地刚犁过，夹在两片树林中间，昨夜一场雨浇了个透。法国重甲兵披着板甲徒步过来，一脚泥陷到膝盖，林子越往前越收，人越挤越紧；他们的骑兵先朝弓手冲。弓手三十、重甲兵五，对重甲兵二十八、骑枪三。法军的弩手远远留在后面，眼前只有自己人的后背。"
       },
       "scene": "agincourt",
       "arena": {
@@ -2016,8 +2016,8 @@
         "maxDistance": 46
       },
       "roster": {
-        "en": "Thirty-two French on foot and three on horse · thirty English archers and five men-at-arms",
-        "zh": "法军步行三十二人、骑马三人 · 英格兰弓手三十人、重甲兵五人"
+        "en": "Twenty-eight French on foot and three on horse · thirty English archers and five men-at-arms",
+        "zh": "法军步行二十八人、骑马三人 · 英格兰弓手三十人、重甲兵五人"
       },
       "formation": {
         "red": {
@@ -2091,8 +2091,8 @@
       "title": "Cerignola",
       "place": "Cerignola, Apulia · 28 April 1503",
       "blurb": {
-        "en": "Gonzalo de Córdoba's men stand behind a fresh ditch and its bank on a vineyard slope: a rank of German pikes along the bank, his arquebusiers three deep close behind them firing between the pikemen's files, the rest of the pikes and the sword-and-buckler men behind. At dusk the French gendarmes in plate on barded horses charge it, and the Swiss columns follow them in: the ditch stops the horse, the pikes hold the bank, and the volleys come rank after rank. Thirty-five of Spain against eight gendarmes, twenty-two Swiss and five crossbowmen.",
-        "zh": "贡萨洛·德·科尔多瓦的人守在葡萄园坡上，前面一道新挖的壕沟、一道土堤：堤上一排德意志长枪，火绳枪手三排紧贴在后，从枪兵行间开火；其余长枪和圆盾剑士押在后头。黄昏，法兰西重骑披板甲、骑披甲马冲上来，瑞士方阵跟着压上：沟挡住了马，枪守住了堤，排枪一排接一排。西班牙三十五人，对法兰西重骑八名、瑞士枪兵二十二名、弩手五名。"
+        "en": "Gonzalo de Córdoba's men stand behind a fresh ditch and its bank on a vineyard slope: two ranks of German pikes along the bank in the middle, his arquebusiers two deep on either side of them, the sword-and-buckler men behind the guns. At dusk the French gendarmes in plate on barded horses charge it, and the Swiss columns follow them in: the ditch stops the horse, the pikes hold the bank, and the guns on both sides shoot into the crowd before it. Thirty-five of Spain against six gendarmes, nineteen Swiss and ten crossbowmen.",
+        "zh": "贡萨洛·德·科尔多瓦的人守在葡萄园坡上，前面一道新挖的壕沟、一道土堤：堤上正中是两排德意志长枪，火绳枪手分列两旁，各两排；圆盾剑士押在枪手后头。黄昏，法兰西重骑披板甲、骑披甲马冲上来，瑞士方阵跟着压上：沟挡住了马，枪守住了堤，两旁的火绳枪朝沟前挤成一团的人开火。西班牙三十五人，对法兰西重骑六名、瑞士枪兵十九名、弩手十名。"
       },
       "scene": "cerignola",
       "arena": {
@@ -2123,8 +2123,8 @@
         "maxDistance": 30
       },
       "roster": {
-        "en": "Eight gendarmes, twenty-two Swiss pikes and five crossbowmen · twelve arquebusiers, fifteen pikes and eight sword-and-buckler men",
-        "zh": "法兰西重骑八人、瑞士长枪二十二人、弩手五人 · 火绳枪手十二人、长枪十五人、圆盾剑士八人"
+        "en": "Six gendarmes, nineteen Swiss pikes and ten crossbowmen · twelve arquebusiers, fifteen pikes and eight sword-and-buckler men",
+        "zh": "法兰西重骑六人、瑞士长枪十九人、弩手十人 · 火绳枪手十二人、长枪十五人、圆盾剑士八人"
       },
       "formation": {
         "red": {
@@ -2933,8 +2933,8 @@
       "title": "Sanyuanli",
       "place": "Sanyuanli, north of Canton · 30 May 1841",
       "blurb": {
-        "en": "The British on the heights have dug into the villagers' family graves and plundered their villages. The gong has gone round a hundred and three of them, and the men have come out under the temple's banner with spears, hoes, swords and carrying poles. A storm breaks over the paddies. Fourteen sepoys of the 37th Madras Native Infantry and two of the line are cut off in it, and close up together. Their powder is wet: most of their muskets will not fire. He Yucheng, of the local gentry, brings forty-three villagers on through the rain.\nIn 1841 two companies of marines with percussion muskets came and brought the sepoys out. Not here.",
-        "zh": "高地上的英军掘了乡民的祖坟，又抢了村子。铜锣传遍一百零三乡，各乡男丁聚到古庙的旗下，拿着长矛、锄头、刀和扁担出来。水田上空下起暴雨。马德拉斯第三十七土著步兵团的土兵十四人、英军两人被困在雨里，挤成一团。他们的火药湿了：多半的枪打不响。乡绅何玉成领着四十三个乡民冒雨围了上来。\n一八四一年，两连带着火帽枪的英国海军陆战队赶来，把这队土兵接了出去。这里没有。"
+        "en": "The British on the heights have dug into the villagers' family graves and plundered their villages. The gong has gone round a hundred and three of them, and the men have come out under the temple's banner with spears, hoes, swords and carrying poles. A storm breaks over the paddies. Fourteen sepoys of the 37th Madras Native Infantry and two of the line are cut off in it, and close up in a square. Their powder is wet: most of their muskets will not fire. He Yucheng, of the local gentry, brings forty-three villagers on through the rain.\nIn 1841 two companies of marines with percussion muskets came and brought the sepoys out. Not here.",
+        "zh": "高地上的英军掘了乡民的祖坟，又抢了村子。铜锣传遍一百零三乡，各乡男丁聚到古庙的旗下，拿着长矛、锄头、刀和扁担出来。水田上空下起暴雨。马德拉斯第三十七土著步兵团的土兵十四人、英军两人被困在雨里，结成一个方阵。他们的火药湿了：多半的枪打不响。乡绅何玉成领着四十三个乡民冒雨围了上来。\n一八四一年，两连带着火帽枪的英国海军陆战队赶来，把这队土兵接了出去。这里没有。"
       },
       "scene": "pearlRiver",
       "weather": {
@@ -3295,10 +3295,10 @@
           "lance": 5
         },
         "swiss": {
-          "pike": 14
+          "pike": 10
         },
         "blackBand": {
-          "pike": 10
+          "pike": 9
         }
       },
       "imperial": {
@@ -3346,8 +3346,8 @@
       "title": "Pavia",
       "place": "The park of Mirabello, Pavia · 24 February 1525",
       "blurb": {
-        "en": "The Emperor's army has broken through the wall of the king's hunting park in the night, and comes on through the trees in the morning fog. Francis I leads his gendarmes in plate on barded horses at it, and the Imperial horse goes down before them; behind him come fourteen Swiss pikes and ten Landsknechts of the Black Band. Before them Frundsberg's Landsknechts stand in a block, four Doppelsöldner with the two-hand sword in its front rank, and on both its flanks fourteen of Pescara's Spanish arquebusiers wait in open order among the hedges. The king's charge has carried him in front of his own guns.\nBy noon the flower of the French nobility lay dead in the park, and the king was a prisoner. 'All is lost save honour.'",
-        "zh": "皇帝的军队连夜在国王狩猎园的围墙上打开缺口，趁着晨雾穿林而来。弗朗索瓦一世亲率披板甲、骑披甲马的重骑冲上去，帝国骑兵在他们面前纷纷落马；他身后跟着十四名瑞士长枪兵和十名黑团雇佣兵。对面是弗伦茨贝格的雇佣步兵，结成一个方阵，前排四名双饷大剑兵；方阵两侧，佩斯卡拉的十四名西班牙火绳枪手散开在树篱之间等着。国王这一冲，把自己挡在了自家炮口前面。\n到中午，法兰西贵族的精华横尸园中，国王成了俘虏。“一切尽失，唯余荣誉。”"
+        "en": "The Emperor's army has broken through the wall of the king's hunting park in the night, and comes on through the trees in the morning fog. Francis I leads his gendarmes in plate on barded horses at it, and the Imperial horse goes down before them; behind him come ten Swiss pikes and nine Landsknechts of the Black Band. Before them Frundsberg's Landsknechts stand in a block, four Doppelsöldner with the two-hand sword in its front rank, and on both its flanks fourteen of Pescara's Spanish arquebusiers wait in open order among the hedges. The king's charge has carried him in front of his own guns.\nBy noon the flower of the French nobility lay dead in the park, and the king was a prisoner. 'All is lost save honour.'",
+        "zh": "皇帝的军队连夜在国王狩猎园的围墙上打开缺口，趁着晨雾穿林而来。弗朗索瓦一世亲率披板甲、骑披甲马的重骑冲上去，帝国骑兵在他们面前纷纷落马；他身后跟着十名瑞士长枪兵和九名黑团雇佣兵。对面是弗伦茨贝格的雇佣步兵，结成一个方阵，前排四名双饷大剑兵；方阵两侧，佩斯卡拉的十四名西班牙火绳枪手散开在树篱之间等着。国王这一冲，把自己挡在了自家炮口前面。\n到中午，法兰西贵族的精华横尸园中，国王成了俘虏。“一切尽失，唯余荣誉。”"
       },
       "scene": "field",
       "weather": {
@@ -3391,8 +3391,8 @@
         "maxDistance": 36
       },
       "roster": {
-        "en": "Francis I and five gendarmes, fourteen Swiss pikes and ten of the Black Band · Lannoy and four horse, sixteen Landsknecht pikes, four Doppelsöldner and fourteen Spanish arquebusiers",
-        "zh": "弗朗索瓦一世及重骑五人、瑞士长枪十四人、黑团十人 · 拉努瓦及骑兵四人、德意志雇佣长枪十六人、双饷大剑兵四人、西班牙火绳枪手十四人"
+        "en": "Francis I and five gendarmes, ten Swiss pikes and nine of the Black Band · Lannoy and four horse, sixteen Landsknecht pikes, four Doppelsöldner and fourteen Spanish arquebusiers",
+        "zh": "弗朗索瓦一世及重骑五人、瑞士长枪十人、黑团九人 · 拉努瓦及骑兵四人、德意志雇佣长枪十六人、双饷大剑兵四人、西班牙火绳枪手十四人"
       },
       "formation": {
         "red": {
@@ -3931,8 +3931,8 @@
         "title": "Mobei",
         "place": "North of the Gobi · 119 BC",
         "blurb": {
-          "en": "Wei Qing has crossed the desert to the chanyu's own ground. His foot stand at the edge of the plain, nine dao-and-shield men in iron lamellar before ten crossbowmen who shoot through the gaps between the shields; on both flanks his horse, armoured lancers with the long spear in front, sabre and bow behind; against them come thirty-five Xiongnu, every man a horse archer in felt and leather, riding in to shoot and wheeling away.",
-          "zh": "卫青穿过大漠，打到了单于的家门口。他的步兵列在平原边上：九名身披铁札甲的刀盾手在前，十名弩手在后，从盾牌之间的空隙放弩；两翼是他的骑兵，持长矛的甲骑在前，刀骑、弓骑在后；迎面来的是三十五个匈奴人，个个是穿毡裹皮的骑射手，冲上来放一轮箭，拨马就走。"
+          "en": "Wei Qing has crossed the desert to the chanyu's own ground. His foot stand at the edge of the plain, nine dao-and-shield men in iron lamellar before ten crossbowmen who shoot through the gaps between the shields; on both flanks his horse, armoured lancers with the long spear in front, sabre and bow behind; against them come thirty-one Xiongnu, every man a horse archer in felt and leather, riding in to shoot and wheeling away.",
+          "zh": "卫青穿过大漠，打到了单于的家门口。他的步兵列在平原边上：九名身披铁札甲的刀盾手在前，十名弩手在后，从盾牌之间的空隙放弩；两翼是他的骑兵，持长矛的甲骑在前，刀骑、弓骑在后；迎面来的是三十一个匈奴人，个个是穿毡裹皮的骑射手，冲上来放一轮箭，拨马就走。"
         },
         "scene": "mobei",
         "arena": {
@@ -3947,8 +3947,8 @@
           "maxDistance": 60
         },
         "roster": {
-          "en": "Nine Han shield bearers, ten crossbowmen and fifteen horse · thirty-five Xiongnu horsemen",
-          "zh": "汉军刀盾手九人、弩手十人、骑兵十五人 · 匈奴骑兵三十五人"
+          "en": "Nine Han shield bearers, ten crossbowmen and nineteen horse · thirty-one Xiongnu horsemen",
+          "zh": "汉军刀盾手九人、弩手十人、骑兵十九人 · 匈奴骑兵三十一人"
         },
         "formation": {
           "red": {
@@ -4401,8 +4401,8 @@
         "title": "Agincourt",
         "place": "Agincourt, Artois · 25 October 1415",
         "blurb": {
-          "en": "King Henry's archers stand behind their stakes at the narrow end of a ploughed field, soaked by a night's rain, between two woods. The French men-at-arms come on across it on foot in plate, sinking to the knee, crowded together as the woods close in; their horse rides first at the archers. Thirty archers and five men-at-arms against twenty-eight men-at-arms, three lances and four crossbows.",
-          "zh": "亨利王的弓手守在田地窄头的木桩后面：地刚犁过，夹在两片树林中间，昨夜一场雨浇了个透。法国重甲兵披着板甲徒步过来，一脚泥陷到膝盖，林子越往前越收，人越挤越紧；他们的骑兵先朝弓手冲。弓手三十、重甲兵五，对重甲兵二十八、骑枪三、弩手四。"
+          "en": "King Henry's archers stand behind their stakes at the narrow end of a ploughed field, soaked by a night's rain, between two woods. The French men-at-arms come on across it on foot in plate, sinking to the knee, crowded together as the woods close in; their horse rides first at the archers. Thirty archers and five men-at-arms against twenty-eight men-at-arms and three lances. The French crossbowmen stand somewhere behind, with nobody to shoot at but French backs.",
+          "zh": "亨利王的弓手守在田地窄头的木桩后面：地刚犁过，夹在两片树林中间，昨夜一场雨浇了个透。法国重甲兵披着板甲徒步过来，一脚泥陷到膝盖，林子越往前越收，人越挤越紧；他们的骑兵先朝弓手冲。弓手三十、重甲兵五，对重甲兵二十八、骑枪三。法军的弩手远远留在后面，眼前只有自己人的后背。"
         },
         "scene": "agincourt",
         "arena": {
@@ -4480,8 +4480,8 @@
           "maxDistance": 46
         },
         "roster": {
-          "en": "Thirty-two French on foot and three on horse · thirty English archers and five men-at-arms",
-          "zh": "法军步行三十二人、骑马三人 · 英格兰弓手三十人、重甲兵五人"
+          "en": "Twenty-eight French on foot and three on horse · thirty English archers and five men-at-arms",
+          "zh": "法军步行二十八人、骑马三人 · 英格兰弓手三十人、重甲兵五人"
         },
         "formation": {
           "red": {
@@ -4555,8 +4555,8 @@
         "title": "Cerignola",
         "place": "Cerignola, Apulia · 28 April 1503",
         "blurb": {
-          "en": "Gonzalo de Córdoba's men stand behind a fresh ditch and its bank on a vineyard slope: a rank of German pikes along the bank, his arquebusiers three deep close behind them firing between the pikemen's files, the rest of the pikes and the sword-and-buckler men behind. At dusk the French gendarmes in plate on barded horses charge it, and the Swiss columns follow them in: the ditch stops the horse, the pikes hold the bank, and the volleys come rank after rank. Thirty-five of Spain against eight gendarmes, twenty-two Swiss and five crossbowmen.",
-          "zh": "贡萨洛·德·科尔多瓦的人守在葡萄园坡上，前面一道新挖的壕沟、一道土堤：堤上一排德意志长枪，火绳枪手三排紧贴在后，从枪兵行间开火；其余长枪和圆盾剑士押在后头。黄昏，法兰西重骑披板甲、骑披甲马冲上来，瑞士方阵跟着压上：沟挡住了马，枪守住了堤，排枪一排接一排。西班牙三十五人，对法兰西重骑八名、瑞士枪兵二十二名、弩手五名。"
+          "en": "Gonzalo de Córdoba's men stand behind a fresh ditch and its bank on a vineyard slope: two ranks of German pikes along the bank in the middle, his arquebusiers two deep on either side of them, the sword-and-buckler men behind the guns. At dusk the French gendarmes in plate on barded horses charge it, and the Swiss columns follow them in: the ditch stops the horse, the pikes hold the bank, and the guns on both sides shoot into the crowd before it. Thirty-five of Spain against six gendarmes, nineteen Swiss and ten crossbowmen.",
+          "zh": "贡萨洛·德·科尔多瓦的人守在葡萄园坡上，前面一道新挖的壕沟、一道土堤：堤上正中是两排德意志长枪，火绳枪手分列两旁，各两排；圆盾剑士押在枪手后头。黄昏，法兰西重骑披板甲、骑披甲马冲上来，瑞士方阵跟着压上：沟挡住了马，枪守住了堤，两旁的火绳枪朝沟前挤成一团的人开火。西班牙三十五人，对法兰西重骑六名、瑞士枪兵十九名、弩手十名。"
         },
         "scene": "cerignola",
         "arena": {
@@ -4587,19 +4587,20 @@
           "maxDistance": 30
         },
         "roster": {
-          "en": "Eight gendarmes, twenty-two Swiss pikes and five crossbowmen · twelve arquebusiers, fifteen pikes and eight sword-and-buckler men",
-          "zh": "法兰西重骑八人、瑞士长枪二十二人、弩手五人 · 火绳枪手十二人、长枪十五人、圆盾剑士八人"
+          "en": "Six gendarmes, nineteen Swiss pikes and ten crossbowmen · twelve arquebusiers, fifteen pikes and eight sword-and-buckler men",
+          "zh": "法兰西重骑六人、瑞士长枪十九人、弩手十人 · 火绳枪手十二人、长枪十五人、圆盾剑士八人"
         },
         "formation": {
           "red": {
-            "front": 24,
+            "front": 27.5,
             "spacing": 0.95,
             "rowSpacing": 1,
             "perRow": 8,
             "loose": 0.2,
             "wings": {
               "by": 3,
-              "release": 40
+              "release": 40,
+              "back": 0
             }
           },
           "blue": {
@@ -4613,37 +4614,38 @@
               [0, 1.5],
               [0, 2.5],
               [0, 3.5],
-              [4.3, -3.5],
-              [4.3, -2.5],
-              [4.3, -1.5],
-              [4.3, -0.5],
-              [4.3, 0.5],
-              [4.3, 1.5],
-              [4.3, 2.5],
-              [4.3, 3.5],
-              [5.3, -3.5],
-              [5.3, -2.5],
-              [5.3, -1.5],
-              [5.3, -0.5],
-              [5.3, 0.5],
-              [5.3, 1.5],
-              [5.3, 2.5],
-              [1, -3],
-              [1, -1],
-              [1, 1],
-              [1, 3],
-              [1.9, -3],
-              [1.9, -1],
-              [1.9, 1],
-              [1.9, 3],
-              [2.8, -3],
-              [2.8, -1],
-              [2.8, 1],
-              [2.8, 3]
+              [1.2, -3],
+              [1.2, -2],
+              [1.2, -1],
+              [1.2, 0],
+              [1.2, 1],
+              [1.2, 2],
+              [1.2, 3],
+              [2.6, 4.6],
+              [2.6, 5.7],
+              [2.6, 6.8],
+              [2.6, 7.9],
+              [2.6, -4.6],
+              [2.6, -5.7],
+              [2.6, -6.8],
+              [2.6, -7.9],
+              [0, 4.9],
+              [0, 6],
+              [0, 7.1],
+              [0, -4.9],
+              [0, -6],
+              [0, -7.1],
+              [1.1, 4.9],
+              [1.1, 6],
+              [1.1, 7.1],
+              [1.1, -4.9],
+              [1.1, -6],
+              [1.1, -7.1]
             ],
             "drill": {
               "advance": false,
-              "holdFire": true
+              "holdFire": true,
+              "atWill": true
             }
           }
         },
@@ -4657,8 +4659,8 @@
         "title": "Pavia",
         "place": "The park of Mirabello, Pavia · 24 February 1525",
         "blurb": {
-          "en": "The Emperor's army has broken through the wall of the king's hunting park in the night, and comes on through the trees in the morning fog. Francis I leads his gendarmes in plate on barded horses at it, and the Imperial horse goes down before them; behind him come fourteen Swiss pikes and ten Landsknechts of the Black Band. Before them Frundsberg's Landsknechts stand in a block, four Doppelsöldner with the two-hand sword in its front rank, and on both its flanks fourteen of Pescara's Spanish arquebusiers wait in open order among the hedges. The king's charge has carried him in front of his own guns.\nBy noon the flower of the French nobility lay dead in the park, and the king was a prisoner. 'All is lost save honour.'",
-          "zh": "皇帝的军队连夜在国王狩猎园的围墙上打开缺口，趁着晨雾穿林而来。弗朗索瓦一世亲率披板甲、骑披甲马的重骑冲上去，帝国骑兵在他们面前纷纷落马；他身后跟着十四名瑞士长枪兵和十名黑团雇佣兵。对面是弗伦茨贝格的雇佣步兵，结成一个方阵，前排四名双饷大剑兵；方阵两侧，佩斯卡拉的十四名西班牙火绳枪手散开在树篱之间等着。国王这一冲，把自己挡在了自家炮口前面。\n到中午，法兰西贵族的精华横尸园中，国王成了俘虏。“一切尽失，唯余荣誉。”"
+          "en": "The Emperor's army has broken through the wall of the king's hunting park in the night, and comes on through the trees in the morning fog. Francis I leads his gendarmes in plate on barded horses at it, and the Imperial horse goes down before them; behind him come ten Swiss pikes and nine Landsknechts of the Black Band. Before them Frundsberg's Landsknechts stand in a block, four Doppelsöldner with the two-hand sword in its front rank, and on both its flanks fourteen of Pescara's Spanish arquebusiers wait in open order among the hedges. The king's charge has carried him in front of his own guns.\nBy noon the flower of the French nobility lay dead in the park, and the king was a prisoner. 'All is lost save honour.'",
+          "zh": "皇帝的军队连夜在国王狩猎园的围墙上打开缺口，趁着晨雾穿林而来。弗朗索瓦一世亲率披板甲、骑披甲马的重骑冲上去，帝国骑兵在他们面前纷纷落马；他身后跟着十名瑞士长枪兵和九名黑团雇佣兵。对面是弗伦茨贝格的雇佣步兵，结成一个方阵，前排四名双饷大剑兵；方阵两侧，佩斯卡拉的十四名西班牙火绳枪手散开在树篱之间等着。国王这一冲，把自己挡在了自家炮口前面。\n到中午，法兰西贵族的精华横尸园中，国王成了俘虏。“一切尽失，唯余荣誉。”"
         },
         "scene": "field",
         "weather": {
@@ -4702,19 +4704,20 @@
           "maxDistance": 36
         },
         "roster": {
-          "en": "Francis I and five gendarmes, fourteen Swiss pikes and ten of the Black Band · Lannoy and four horse, sixteen Landsknecht pikes, four Doppelsöldner and fourteen Spanish arquebusiers",
-          "zh": "弗朗索瓦一世及重骑五人、瑞士长枪十四人、黑团十人 · 拉努瓦及骑兵四人、德意志雇佣长枪十六人、双饷大剑兵四人、西班牙火绳枪手十四人"
+          "en": "Francis I and five gendarmes, ten Swiss pikes and nine of the Black Band · Lannoy and four horse, sixteen Landsknecht pikes, four Doppelsöldner and fourteen Spanish arquebusiers",
+          "zh": "弗朗索瓦一世及重骑五人、瑞士长枪十人、黑团九人 · 拉努瓦及骑兵四人、德意志雇佣长枪十六人、双饷大剑兵四人、西班牙火绳枪手十四人"
         },
         "formation": {
           "red": {
-            "front": 18,
+            "front": 25,
             "spacing": 0.95,
             "rowSpacing": 1,
             "perRow": 7,
             "loose": 0.15,
             "wings": {
               "by": 3,
-              "release": 40
+              "release": 40,
+              "back": 0
             }
           },
           "blue": {
@@ -4758,7 +4761,8 @@
             "loose": 0.2,
             "drill": {
               "advance": false,
-              "holdFire": true
+              "holdFire": true,
+              "atWill": true
             },
             "wings": {
               "back": 4
@@ -4885,8 +4889,8 @@
         "title": "Sanyuanli",
         "place": "Sanyuanli, north of Canton · 30 May 1841",
         "blurb": {
-          "en": "The British on the heights have dug into the villagers' family graves and plundered their villages. The gong has gone round a hundred and three of them, and the men have come out under the temple's banner with spears, hoes, swords and carrying poles. A storm breaks over the paddies. Fourteen sepoys of the 37th Madras Native Infantry and two of the line are cut off in it, and close up together. Their powder is wet: most of their muskets will not fire. He Yucheng, of the local gentry, brings forty-three villagers on through the rain.\nIn 1841 two companies of marines with percussion muskets came and brought the sepoys out. Not here.",
-          "zh": "高地上的英军掘了乡民的祖坟，又抢了村子。铜锣传遍一百零三乡，各乡男丁聚到古庙的旗下，拿着长矛、锄头、刀和扁担出来。水田上空下起暴雨。马德拉斯第三十七土著步兵团的土兵十四人、英军两人被困在雨里，挤成一团。他们的火药湿了：多半的枪打不响。乡绅何玉成领着四十三个乡民冒雨围了上来。\n一八四一年，两连带着火帽枪的英国海军陆战队赶来，把这队土兵接了出去。这里没有。"
+          "en": "The British on the heights have dug into the villagers' family graves and plundered their villages. The gong has gone round a hundred and three of them, and the men have come out under the temple's banner with spears, hoes, swords and carrying poles. A storm breaks over the paddies. Fourteen sepoys of the 37th Madras Native Infantry and two of the line are cut off in it, and close up in a square. Their powder is wet: most of their muskets will not fire. He Yucheng, of the local gentry, brings forty-three villagers on through the rain.\nIn 1841 two companies of marines with percussion muskets came and brought the sepoys out. Not here.",
+          "zh": "高地上的英军掘了乡民的祖坟，又抢了村子。铜锣传遍一百零三乡，各乡男丁聚到古庙的旗下，拿着长矛、锄头、刀和扁担出来。水田上空下起暴雨。马德拉斯第三十七土著步兵团的土兵十四人、英军两人被困在雨里，结成一个方阵。他们的火药湿了：多半的枪打不响。乡绅何玉成领着四十三个乡民冒雨围了上来。\n一八四一年，两连带着火帽枪的英国海军陆战队赶来，把这队土兵接了出去。这里没有。"
         },
         "scene": "pearlRiver",
         "weather": {
@@ -4923,8 +4927,27 @@
             "rowSpacing": 0.9,
             "perRow": 4,
             "loose": 0.05,
+            "layout": [
+              [0, -1.8],
+              [0, -0.9],
+              [0, 0],
+              [0, 0.9],
+              [0, 1.8],
+              [0.9, 1.8],
+              [1.8, 1.8],
+              [2.7, 1.8],
+              [3.6, 1.8],
+              [3.6, 0.9],
+              [3.6, 0],
+              [3.6, -0.9],
+              [3.6, -1.8],
+              [2.7, -1.8],
+              [1.8, -1.8],
+              [0.9, -1.8]
+            ],
             "drill": {
-              "advance": false
+              "advance": false,
+              "square": true
             }
           },
           "blue": {
