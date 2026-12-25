@@ -40,6 +40,20 @@ namespace Hacs.Viewer
             /// <summary>A point ([x, z], the camera's own axes) he looks toward from where he is stood until he first moves, if he lies or is within <see cref="FirstWithin"/> m of it; null: the way he faces.</summary>
             public double[] First;
             public double FirstWithin = 6;
+            /// <summary>The first picture's own eye and what it looks at ([x, y, z], the camera's axes), until he first moves; then it goes over into his own camera in <see cref="FirstSeconds"/>. Null: his own from the start.</summary>
+            public double[] FirstEye, FirstAim;
+            public double FirstSeconds = 1.6;
+            /// <summary>Who keeps the eye in the room he is in (a story's, by its own solids), in place of the arm that feels its way round what is drawn; null: the arm.</summary>
+            public IRoomEye Room;
+        }
+
+        /// <summary>Keeps the eye where nothing solid lies between it and him. Points are [x, y, z] in the camera's axes.</summary>
+        public interface IRoomEye
+        {
+            /// <summary>The eye for a man at <paramref name="him"/>, wanted at <paramref name="wanted"/>; <paramref name="cut"/>: he was put somewhere new. Null: nothing known, the wanted.</summary>
+            double[] Stand(double[] him, double[] wanted, bool cut, double dt);
+            /// <summary>The last free point on the way from him to <paramref name="eye"/>.</summary>
+            double[] Held(double[] him, double[] eye);
         }
 
         /// <summary>A battle's: the page's own.</summary>
@@ -277,6 +291,9 @@ namespace Hacs.Viewer
 
         private bool _first;
 
+        /// <summary>He has not moved yet since he was stood here, and the first picture is composed for him (Stand.First).</summary>
+        public bool AtFirst => _first;
+
         /// <summary>One frame (followcam.js update): <paramref name="now"/> real seconds, <paramref name="dt"/> s.</summary>
         public Orbit Update(Input input, double now, double dt)
         {
@@ -416,6 +433,8 @@ namespace Hacs.Viewer
         public void Look(double dyaw, double dpitch, double now, bool locked = false)
         {
             if (!_ready) return;
+            // (who looks about has done with the first picture)
+            if (dyaw != 0 || dpitch != 0) _first = false;
             _yaw += _ahead;
             _ahead = 0;
             _aheadV = 0;

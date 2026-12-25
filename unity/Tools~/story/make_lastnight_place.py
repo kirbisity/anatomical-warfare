@@ -345,15 +345,15 @@ pair("e", "river", 0, ["l1b", "l2b", "l3b"])
 pair("f", "river", 30, ["r1", "r2", "r3"], 2)
 
 # He who comes late: from the blind end of the lane beside the family's yard he hears the scream, and runs to it the short way, through the breach and across the family's yard: his torch goes past their door and their lattice as
-# the black lifts. In the street there is nobody any more. He looks about, says so, and walks back down the lane; at the breach he stands and holds his torch into the yard. All of it one round, begun as
-# the scream begins; afterwards he goes away east to the street's post and stays there.
+# the black lifts. In the street there is nobody any more. He looks about, and goes back the way he came, briskly and without a stop: in at the gate, along the front of their house, so that the
+# lattice's shadow wanders once over the room, out by the breach and up the lane. All of it one round, begun as the scream begins; afterwards he goes away east to the street's post and stays there.
 def late():
     row, at = [], [33, 31.6]
-    for to, do, seconds, facing, run in [([30, 27.65], "pass", 0, None, True), ([27.4, 24.3], "pass", 0, None, True), ([24.45, 12.0], "pass", 0, None, True), ([27.6, 5.6], "look", 5, [40, 4], True),
-                                         ([33, 7.4], "talk", 3, [40, 4], False), ([33.2, 27.6], "look", 5, [28, 26.4], False), ([33, 7.4], "pass", 0, None, False), ([79.4, 5.6], "look", 6, [60, 5], False)]:
+    for to, do, seconds, facing, run in [([30, 27.65], "pass", 0, None, True), ([27.4, 24.3], "pass", 0, None, True), ([24.45, 12.0], "pass", 0, None, True), ([27.6, 5.6], "look", 4, [40, 4], True),
+                                         ([24.45, 12.0], "pass", 0, None, 1.0), ([20.4, 22.9], "pass", 0, None, 1.0), ([27.2, 23.3], "pass", 0, None, 1.0), ([33, 27.6], "pass", 0, None, 1.0), ([33, 7.4], "pass", 0, None, False), ([79.4, 5.6], "look", 6, [60, 5], False)]:
         way = land.way(at, to, near=0.6, round=40)
         if way is None: raise SystemExit("late: no way from %s to %s" % (at, to))
-        fast = dict(run=True) if run else {}
+        fast = dict(run=True) if run is True else dict(pace=run) if run else {}
         row += [dict({"do": "pass", "at": q[:2]}, **fast) for q in way[1:-1]]
         row.append(dict({"do": do, "at": way[-1][:2]}, **(dict(seconds=seconds, to=facing) if do != "pass" else {}), **fast))
         at = way[-1][:2]
@@ -377,7 +377,7 @@ man("wall1", "river", "yari", (3.3, 104), 0, y=4.2, patrol=[[3.3, 104], [3.3, 12
 man("wall2", "river", "yari", (3.4, 134), 0, y=4.2, patrol=[[3.4, 134], [3.4, 149]], **FOOT)
 # He who follows by the snow: he warms himself at the burnt-down fire at the end of the family's lane, his back to the lane; after the first five minutes and a half he goes down the lane, through the breach
 # into the family's yard and back, without a light, and on by the west lane to the back alley, until he comes on prints. From then on he is wherever the player has gone over snow (StoryTracks), and leaves his own beside them.
-round_of("tracker", "burnt", "yari", [[33.3, 4.4], [33, 27.6], [27.5, 24.4], [33, 27.6], [33, 42], [33, 66], [33, 99]], facing=-PI / 2, tracks=330, **FOOT)
+round_of("tracker", "burnt", "yari", [[33.3, 4.4], [33, 27.6], [27.5, 24.4], [33, 27.6], [33, 42], [33, 66], [33, 99]], facing=-PI / 2, tracks=330, coughs=[35, 80], **FOOT)
 man("ice1", "bank", "samurai", (30, 190), PI, y=-1.6, **SAMURAI)
 man("ice2", "bank", "yari", (33, 191), PI, y=-1.6, **FOOT)
 man("ice3", "bank", "yari", (50, 190), PI, y=-1.6, patrol=[[50, 190], [22, 190]], **FOOT)
@@ -397,10 +397,18 @@ warm = [{"at": l["at"], "size": [5, 5], "y": [-1.5, 4], "air": 8} for l in groun
 warm += [{"at": l["at"], "size": [3, 3], "y": [-1.5, 2.5], "air": 25} for l in ground["lights"] if l.get("show") == "ember" and l.get("lit", 0) >= 0.4]
 warm += [{"at": [21.85, 28.4], "size": [3.4, 3.8], "y": [0, 3], "air": 6}, {"at": [48, 48], "size": [3.2, 3.2], "y": [-1.5, 1.2], "air": 12}]
 
+# How far a sound carries (m): from its loudness at a metre (dB) down to a still winter night's own (25 dB), 6 dB each time the way doubles. (Snow on the ground and wind would take some of it, and are
+# left out.) What stands between takes its own share: walls_by_stuff, StoryEar.
+# At most 15 dB in all: these houses are burnt open or have windows of paper on a lattice, and about 15 is what is left out by a room with a window ajar (the World Health Organization's figure
+# for noise from outside).
+# Words are 55 to 65 dB at a metre, a cough 65 to 75, a scream some 95 and more: the middle of each.
+def carries(db): return round(10 ** ((db - 25) / 20))
+
+
 place = {
     "version": 1, "kind": "story-place", "id": "lastnight", "source": "Tools~/story/make_lastnight_place.py", "frame": "the town's own numbers: x east, z south, streets at y 0",
     "climate": "pyongyangNight", "ground_chill": True, "start": {"at": [20.75, 0.85, 28.7], "facing": -0.9, "low": True},
-    "opening": {"path": [[40, 4], [50, 4], [70, 3], [86, 2], [110, 2], [134, 2]], "speed": 4, "from": 4, "breath": 0.8, "calls": 18, "heard": 170, "black": [7, 6]},
+    "opening": {"path": [[40, 4], [50, 4], [70, 3], [86, 2], [110, 2], [134, 2]], "speed": 4, "from": 4, "breath": 0.8, "calls": 18, "heard": carries(95), "black": [7, 6]},
     "areas": {
         "house": {"at": [22.2, 27.8], "size": [9.8, 5.0]}, "hide1": {"at": [48, 48], "size": [3.4, 3.4], "y": [-1.5, 0.7]}, "hide2": {"at": [42.7, 113.2], "size": [11.6, 11.0], "y": [-1.5, 0.9]},
         "burnt": {"at": [52, 18], "size": [90, 48.2]}, "market": {"at": [52, 71], "size": [90, 57.6]},
@@ -420,7 +428,7 @@ level = {
                  "players": [{"id": "father", "preset": "pyFather", "flag": "is_father", "voice": "female", "scream": 2.0}, {"id": "daughter", "preset": "pyDaughter", "flag": "is_daughter", "voice": "male", "scream": 2.0}],
                  "men_most": 40, "context": ["rest", "act", "take", "open"]},
     "tides": ["none"],
-    "minds": {"stance": {"run": 14, "walk": 10, "still": 5, "crawl": 2}, "chase": True, "lamp_walls": True, "breath": True, "screams": True, "talk": 36, "plates": 31, "near": 1.2, "range": 18, "cone": 120, "glare": 0.5, "earshot": 22, "lose": 3, "search": 18,
+    "minds": {"stance": {"run": 14, "walk": 10, "still": 5, "crawl": 2}, "chase": True, "lamp_walls": True, "breath": True, "screams": True, "talk": carries(60), "cough": carries(70), "walls_by_stuff": True, "walls_most": 15, "plates": 31, "weighs_kit": True, "near": 1.2, "range": 18, "cone": 120, "glare": 0.5, "earshot": 22, "lose": 3, "search": 18,
               "patrol_pace": 0.7, "home_pace": 1},
     "areas": [area("house", fire=True), area("burnt"), area("market"), area("hide1", fire=True), area("river"), area("hide2", fire=True), area("bank"), area("ice"), area("far")],
     "links": [{"a": a, "b": b} for a, b in (("house", "burnt"), ("burnt", "market"), ("market", "hide1"), ("market", "river"), ("river", "hide2"), ("river", "bank"), ("bank", "ice"), ("ice", "far"))],
@@ -432,7 +440,8 @@ level = {
 WAYS = {
     "quick": [[20.75, 28.7], [30.7, 28.1], [33, 20], [33, 7], [57, 7], [57, 33], [61, 41], [55, 47], [55, 66], [55, 99], [33, 99], [31.6, 122.3], [12, 122.6]],
     "slow": [[20.75, 28.7], [18.65, 31.7], [24, 34.4], [24, 41.6], [24.2, 45], [27.3, 63.7], [21.6, 70], [27.4, 84.6], [24.4, 96.7], [24.2, 103], [19.8, 120.7], [12, 122.6]],
-    "silent": [[20.75, 28.7], [30.7, 28.1], [35.3, 27.7], [48.85, 26.0], [48.85, 31.7], [57, 33.6], [61, 41], [39, 45], [44, 52], [46.7, 63.7], [40.6, 70], [44.7, 82.5], [41, 96.7], [40.4, 103], [35.3, 116.7], [31.6, 122.3], [12, 122.6]],
+    # (not under L2b's floor: a hide for whoever is warm; the daughter, who comes there with cold hands, creeps out and cannot rise)
+    "silent": [[20.75, 28.7], [30.7, 28.1], [35.3, 27.7], [48.85, 26.0], [48.85, 31.7], [57, 33.6], [61, 41], [39, 45], [44, 52], [46.7, 63.7], [40.6, 70], [41, 96.7], [40.4, 103], [35.3, 116.7], [31.6, 122.3], [12, 122.6]],
 }
 proof = {}
 for name, points in WAYS.items():

@@ -39,6 +39,8 @@ namespace Hacs.Game
         public uint Seed = 1;
         public bool Awareness = true;
         public ILevelPresets Presets;
+        /// <summary>WorldOptions.HelmetHigh, for the men who go under something low; null: bare heads.</summary>
+        public System.Func<BodyInputs, double[]> HelmetHigh;
     }
 
     public static partial class StageFns
@@ -347,7 +349,7 @@ namespace Hacs.Game
             var arena = new Arena { HalfX = Far, HalfZ = Far, Open = true };
             arena.JsKeysFrom("halfX", "halfZ", "open", "terrain");
             // (Its air, `climate`: a key of WORLD.heat.climates; temperate where it names none.)
-            World world = Sim.Engine.Sim.CreateWorld(t, entries, new WorldOptions { Seed = options.Seed, Arena = arena, Rules = new Rules { NoStandards = true }, Climate = stage.Climate });
+            World world = Sim.Engine.Sim.CreateWorld(t, entries, new WorldOptions { Seed = options.Seed, Arena = arena, Rules = new Rules { NoStandards = true }, Climate = stage.Climate, HelmetHigh = options.HelmetHigh });
             // (Its ground chills a man crawling or lying on it, `groundChill`: a stage that asks.)
             world.GroundChill = stage.GroundChill == true;
             for (int index = 0; index < world.Fighters.Count; index++)

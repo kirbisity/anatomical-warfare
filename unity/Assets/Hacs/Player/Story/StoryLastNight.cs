@@ -1,6 +1,7 @@
 // The Last Night on the screen: its row among the stories (StoryHost.Settings). The town is the viewer's own, burnt (GiwaNight: the story's yards left out of its drawing, no window lit).
 using Hacs.Menu;
 using Hacs.Sim.Foundation;
+using Hacs.Story;
 using Hacs.Viewer;
 using Hacs.Viewer.Showcase.Fx;
 using Hacs.Viewer.Showcase.Places;
@@ -16,9 +17,37 @@ namespace Hacs.Player
         /// The eye of one who hides: at his own height beside his shoulder and close behind, looking level along the way, so that he sees who comes; with him on the floor when he creeps or lies. In a
         /// room it comes nearer and does not climb over him (12-25; the battle's stands 4.2 m off and looks 15 degrees down, and half the picture was his back). A static object: the live tuner's knobs reach it.
         /// </summary>
-        public static readonly FollowCam.Stand Eye = new FollowCam.Stand { Distance = 1.6, Pitch = 0.04, AboveHips = 0.5, LowAboveHips = 0.18, Shoulder = 0.45, Fov = 50, OnlyNearer = true,
+        public static readonly FollowCam.Stand Eye = new FollowCam.Stand { Distance = StoryEye.Distance, Pitch = StoryEye.Pitch, AboveHips = StoryEye.AboveHips, LowAboveHips = StoryEye.LowAboveHips, Shoulder = StoryEye.Shoulder, Fov = 50, OnlyNearer = true, Room = new InHisRoom(),
+            // (his own back lies in the picture from anywhere behind him, and his head at the wall: the first is taken from the room's back corner, seen by lane A in the editor, to the door)
+            FirstEye = new[] { 21.4 - 60, 1.45, 29.9 }, FirstAim = new[] { 21.85 - 60, 1.35, 26.7 },
             // (the first picture: from his pillow to the door and the sky in it, plan 21.85, 26.7; he turns from it as he first moves. First = null: along his own facing)
             First = new[] { 21.85 - 60, 26.7 } };
+
+        // The eye kept in the room he is in, by the story's own solids (Hacs.Story StoryEye); the camera's z is the simulation's turned over.
+        private sealed class InHisRoom : FollowCam.IRoomEye
+        {
+            private StoryPlace _place;
+            private StoryEye _eye;
+
+            private StoryEye Eye()
+            {
+                StoryPlace place = (CSharpSim.Data.Stage as StoryGame)?.Run?.Stage?.Place;
+                if (place != _place) { _place = place; _eye = place == null ? null : new StoryEye(place); }
+                return _eye;
+            }
+
+            private static double[] Turned(double[] p) => p == null ? null : new[] { p[0], p[1], Hacs.Sim.SimSpace.Plan(p[2]) };
+
+            public double[] Stand(double[] him, double[] wanted, bool cut, double dt)
+            {
+                StoryEye eye = Eye();
+                if (eye == null) return null;
+                if (cut) eye.Reset();
+                return Turned(eye.Stand(Turned(him), Turned(wanted), dt));
+            }
+
+            public double[] Held(double[] him, double[] eye) => Eye() == null ? eye : Turned(_eye.Held(Turned(him), Turned(eye)));
+        }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterAssembliesLoaded)]
         private static void Row()

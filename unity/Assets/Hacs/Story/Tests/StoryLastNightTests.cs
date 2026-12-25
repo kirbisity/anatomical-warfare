@@ -51,9 +51,9 @@ namespace Hacs.Story.Tests
             World world = stage.World;
             Fighter me = world.Fighters[0];
             var tale = new List<string>();
-            var told = new HashSet<int>();
-            int logged = 0, minded = 0;
-            double facing = me.Yaw, nearest = 99, chilled = 0, next = 0, lit = 0, reach = 0;
+            var hears = new NightTale(stage, run.Level, tale);
+            int minded = 0;
+            double facing = me.Yaw, nearest = 99, chilled = 0, lit = 0, reach = 0;
             string by = null, armed = null;
             tale.Add("begins at " + At(me) + (me.Crawling == true ? " lying" : " STANDING") + ", scream of the other " + CryVoice.FlightScreamSeconds(me).ToString("0.00") + " s if it were he");
             Hacs.Sim.Engine.Sim.Advance(world, 300, (w, dt) =>
@@ -63,9 +63,7 @@ namespace Hacs.Story.Tests
                 me.GoTo = new[] { me.X[P.Pelvis * 3] + Math.Cos(facing) * 3, 0, me.X[P.Pelvis * 3 + 2] - Math.Sin(facing) * 3 };
                 think(w, dt);
                 if (w.Time > 60 && armed == null) { armed = string.Join("; ", new[] { "a1", "a2", "black1" }.Select(id => { Fighter f = stage.Man(id); return id + " " + (f.Weapon == null ? "no weapon" : f.Weapon.Kind + (f.Weapon.Held ? " held" : " not held")) + (f.OffWeapon == null ? "" : " + " + f.OffWeapon.Kind + (f.OffWeapon.Held ? " held" : " not held")); })); tale.Add("in their hands: " + armed); }
-                foreach (StorySound s in stage.Minds.Heard(w, 0.1)) if (told.Add(s.Id) && (s.Kind != "talk" || w.Time > next)) { if (s.Kind == "talk") next = w.Time + 6; tale.Add(w.Time.ToString("0") + " s hears " + s.Kind + " " + s.Near.ToString("0.00") + " at " + Plan(s.X, s.Z)); }
-                List<string> log = stage.Minds.Searches[0].Log;
-                for (; logged < log.Count; logged++) tale.Add("   " + log[logged]);
+                hears.Look(w);
                 for (; minded < stage.Minds.Log.Count; minded++) if (stage.Minds.Log[minded].Contains(" a1 ") || stage.Minds.Log[minded].Contains(" a2 ") || stage.Minds.Log[minded].Contains("alert") || stage.Minds.Log[minded].Contains("black1")) tale.Add("   . " + stage.Minds.Log[minded]);
                 if (w.Time >= chilled) { chilled += 30; tale.Add(w.Time.ToString("0") + " s: air " + (w.Climate?.Air ?? 0).ToString("0") + ", on " + me.Cold?.Ground + ", chill " + (stage.Minds.Breath?.Chill ?? 0).ToString("0.00") + ", breath to " + (stage.Minds.Breath?.Reach ?? 0).ToString("0.0") + " m, at " + At(me) + ", root " + Plan(me.Root[0], me.Root[1]) + " going " + me.RootVelocity[0].ToString("0.000") + "," + me.RootVelocity[1].ToString("0.000") + " yaw " + me.Yaw.ToString("0.00") + " strafe " + me.Strafe + " flat " + Hacs.Sim.Physics.Roots.LowOver(w, me)); }
                 lit = Math.Max(lit, stage.Minds.LitOn(w, run.Level, me));
@@ -81,7 +79,7 @@ namespace Hacs.Story.Tests
             Assert.That(me.State, Is.EqualTo("up"));
             Assert.That(stage.Minds.Log.Exists(l => l.Contains(">alert")), Is.False, "nobody has seen him");
             Assert.That(nearest, Is.LessThan(4), "one has stood before the door");
-            Assert.That(told.Count, Is.GreaterThan(5));
+            Assert.That(hears.Told, Is.GreaterThan(5));
         }
 
         // The second black samurai goes through the house of the jar terrace: under the lintels bent, his horns scraping on them, over whoever lies flat beneath its hall.
@@ -103,7 +101,7 @@ namespace Hacs.Story.Tests
             Fighters.PlaceOnFloor(me, mouth[0], mouth[1], 0, Math.Atan2(-(under[1] - mouth[1]), under[0] - mouth[0]));
             me.CrawlChosen = true;
             IntentFns.StartCrawl(world, me, "goes down", keep: true);
-            double facing = me.Yaw, nearest = 99, bent = 0, entered = double.NaN, off = double.NaN, stuck = 0;
+            double facing = me.Yaw, nearest = 99, bent = 0, bowed = -9, entered = double.NaN, off = double.NaN, stuck = 0;
             int logged = 0;
             var tale = new List<string>();
             var told = new HashSet<int>();
@@ -141,6 +139,12 @@ namespace Hacs.Story.Tests
                 foreach (string line in stage.Minds.Searches[0].Log.Skip(logged)) { tale.Add("   " + line + ", he at " + At(he)); if (line.Contains("stuck")) stuck++; }
                 logged = stage.Minds.Searches[0].Log.Count;
                 bent = Math.Max(bent, he.Stoops);
+                {
+                    int head = P.Head * 3;
+                    double over = Terrain.UndersideAt(w.Arena.Terrain, he.X[head], he.X[head + 2], he.Lift ?? 0, 1.2, 0.45), top = he.X[head + 1] + he.Radius[P.Head];
+                    if (over < 4 && w.Time - bowed > 0.5 && he.Lift > 0.5 && over - (he.Lift ?? 0) < 2.1) { bowed = w.Time; tale.Add(w.Time.ToString("0.00") + " s under " + (over - he.Lift.Value).ToString("0.00") + ": his head " + (top - he.Lift.Value).ToString("0.00") + ", helmet " + he.HelmetHigh.ToString("0.00")
+                        + ", crest " + he.CrestHigh.ToString("0.00") + ", low over " + he.LowOver.ToString("0.00") + ", going " + Math.Sqrt(he.RootVelocity[0] * he.RootVelocity[0] + he.RootVelocity[1] * he.RootVelocity[1]).ToString("0.0")); }
+                }
                 if (inside && double.IsNaN(entered)) entered = w.Time;
                 if (!inside && !double.IsNaN(entered) && double.IsNaN(off)) off = w.Time;
                 if (inside) nearest = Math.Min(nearest, StoryMinds.Flat(he, new[] { me.X[P.Pelvis * 3], me.X[P.Pelvis * 3 + 2] }));
@@ -257,10 +261,10 @@ namespace Hacs.Story.Tests
             double Heard(string id, double speed)
             {
                 Fighter man = id == null ? stage.World.Fighters[0] : stage.Man(id);
-                return stage.Minds.Step(speed, speed >= stage.Minds.Config.RunSpeed, Math.Min(1, man.Body.Gear.ExtraMass / stage.Minds.Config.HarnessFull), man);
+                return stage.Minds.Step(speed, speed >= stage.Minds.Config.RunSpeed, stage.Minds.Harness(man), man);
             }
-            TestContext.Out.WriteLine("heard: at 0.9 m/s black2 (" + stage.Man("black2").Body.Gear.ExtraMass.ToString("0.0") + " kg) " + Heard("black2", 0.9).ToString("0.0") + " m, a1 (" + stage.Man("a1").Body.Gear.ExtraMass.ToString("0.0") + " kg) "
-                + Heard("a1", 0.9).ToString("0.0") + " m, the father (" + stage.World.Fighters[0].Body.Gear.ExtraMass.ToString("0.0") + " kg) " + Heard(null, 0.9).ToString("0.0") + " m; running " + Heard("black2", 3).ToString("0.0") + ", " + Heard("a1", 3).ToString("0.0")
+            TestContext.Out.WriteLine("heard: at 0.9 m/s black2 (" + StoryMinds.Kit(stage.Man("black2")).ToString("0.0") + " kg) " + Heard("black2", 0.9).ToString("0.0") + " m, a1 (" + StoryMinds.Kit(stage.Man("a1")).ToString("0.0") + " kg) "
+                + Heard("a1", 0.9).ToString("0.0") + " m, the father (" + StoryMinds.Kit(stage.World.Fighters[0]).ToString("0.0") + " kg) " + Heard(null, 0.9).ToString("0.0") + " m; running " + Heard("black2", 3).ToString("0.0") + ", " + Heard("a1", 3).ToString("0.0")
                 + ", " + Heard(null, 3).ToString("0.0"));
             Assert.That(Heard("black2", 0.9), Is.GreaterThan(18));
             Assert.That(Heard("black2", 0.9), Is.GreaterThan(Heard("a1", 0.9) + 3));

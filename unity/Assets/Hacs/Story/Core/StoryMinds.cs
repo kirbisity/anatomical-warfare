@@ -73,6 +73,8 @@ namespace Hacs.Story
         public double Flash, Thunder;
         /// <summary>A harness of `HarnessFull` kg and more is heard `1 + HarnessGain` times as far.</summary>
         public double HarnessGain = 0.6, HarnessFull = 25;
+        /// <summary>His harness taken in kg against HarnessFull. False, for a place tuned without it: the bare share of his weight (about 0.3), as it was first written, so that no harness is heard.</summary>
+        public bool WeighsKit;
         /// <summary>
         /// How far the plates of a man in `HarnessFull` kg are heard at a brisk walk (1.4 m/s) in the open of this night (m; `plates`), beside his feet; 0: his harness makes his step carry further
         /// and no more (HarnessGain). They clatter however softly he treads: the sound goes with the root of their weight and with his speed, and twice as loud is twice as far. An estimate: laced plates
@@ -124,6 +126,12 @@ namespace Hacs.Story
         public bool LampWalls = true;
         /// <summary>How far the talk of a search is heard (m), and its rummaging.</summary>
         public double Talk = 18, Rummage = 12;
+        /// <summary>How far a man's cough carries (m); 0: as his talk.</summary>
+        public double Cough;
+        /// <summary>Sound through a wall by what the wall is of and how thick (StoryEar), for the player's ears and the watch's; false: the one share (ThroughWall) for every wall.</summary>
+        public bool WallsByStuff;
+        /// <summary>The most any walls take of a sound (dB, with WallsByStuff): it comes in by whatever stands open. 30: a house of stone, shut; about 15: one with a window ajar.</summary>
+        public double WallsMost = 30;
         /// <summary>How many times as far a man hears who stands and listens (minds.listens).</summary>
         public double Listens = 1.7;
         /// <summary>The player's breath is heard, and he can hold it (minds.breath; StoryBreath).</summary>
@@ -152,6 +160,9 @@ namespace Hacs.Story
                     case "breath": c.Breath = row.Value.Bool(); break;
                     case "screams": c.Screams = row.Value.Bool(); break;
                     case "talk": c.Talk = row.Value.Number(); break;
+                    case "cough": c.Cough = row.Value.Number(); break;
+                    case "walls_most": c.WallsMost = row.Value.Number(); break;
+                    case "walls_by_stuff": c.WallsByStuff = row.Value.Bool(); break;
                     case "rummage": c.Rummage = row.Value.Number(); break;
                     case "sleep_hears": c.SleepHears = row.Value.Number(); break;
                     case "wake_lies": c.WakeLies = row.Value.Number(); break;
@@ -174,6 +185,7 @@ namespace Hacs.Story
                     case "still": c.Still = row.Value.Number(); break;
                     case "harness_gain": c.HarnessGain = row.Value.Number(); break;
                     case "plates": c.Plates = row.Value.Number(); break;
+                    case "weighs_kit": c.WeighsKit = row.Value.Bool(); break;
                     case "harness_full": c.HarnessFull = row.Value.Number(); break;
                     case "through_wall": c.ThroughWall = row.Value.Number(); break;
                     case "earshot": c.Earshot = row.Value.Number(); break;
@@ -344,7 +356,9 @@ namespace Hacs.Story
                 if (world.Time - sound.Time > within) continue;
                 double dx = sound.X - X(me), dy = sound.Y - Eye(me), dz = sound.Z - Z(me), apart = Math.Sqrt(dx * dx + dy * dy + dz * dz), reach = sound.Reach * Hush(me);
                 if (apart > reach) continue;
-                if (Terrain.RayBlocked(world.Arena.Terrain, new[] { X(me), Z(me) }, new[] { sound.X, sound.Z }, Eye(me), sound.Y + 0.6)) reach *= Config.ThroughWall;
+                // (boards that give are themselves what sounds, below as above: for who lies under them they are not in the way)
+                double from = sound.Kind == "creak" && Eye(me) < sound.Y ? sound.Y - 0.3 : sound.Y + 0.6;
+                reach *= Through(world, X(me), Eye(me), Z(me), sound.X, from, sound.Z);
                 if (apart > reach) continue;
                 sound.Near = 1 - apart / reach;
                 heard.Add(sound);
@@ -352,6 +366,31 @@ namespace Hacs.Story
             heard.Sort((a, b) => b.Near.CompareTo(a.Near));
             return heard;
         }
+
+        /// <summary>How long a man must have been silent for his next word to begin with his throat (s).</summary>
+        public const double Silence = 4;
+
+        /// <summary>A man says something: his voice, or after a silence first his throat, which is louder (no cough of a masked man's: he is breath).</summary>
+        internal void Speak(World world, Fighter man)
+        {
+            bool silent = true;
+            foreach (StorySound sound in Sounds.Last) if (sound.Kind == "talk" && sound.Fighter == man.Id && world.Time - sound.Time <= Silence) silent = false;
+            bool masked = Place != null && man.Id > 0 && man.Id <= Place.Men.Count && Place.Men[man.Id - 1].Work?.Set == "breath-mask";
+            Sounds.Make(world, "talk", man, silent && !masked && Config.Cough > 0 ? Config.Cough : Config.Talk);
+        }
+
+        // What is left of a sound's reach past what stands between (1: nothing does): each wall by what it is of and how thick, 20 dB a tenfold of the way; or one share for every wall.
+        private double Through(World world, double ax, double ay, double az, double bx, double by, double bz)
+        {
+            if (!Terrain.RayBlocked(world.Arena.Terrain, new[] { ax, az }, new[] { bx, bz }, ay, by)) return 1;
+            if (!Config.WallsByStuff || Place == null) return Config.ThroughWall;
+            if (_ear == null) _ear = new StoryEar(Place) { Posts = 1, Most = Config.WallsMost };
+            return Math.Pow(10, -_ear.Between(new[] { ax, ay, az }, new[] { bx, by, bz }, null).Loss / 20);
+        }
+
+        private double Through(World world, Fighter a, Fighter b) => Through(world, X(a), Eye(a), Z(a), X(b), Eye(b), Z(b));
+
+        private StoryEar _ear;
 
         /// <summary>The place whose ground sounds under a foot, and whether it rains on it (rain covers a share of every step).</summary>
         public StoryPlace Place;
@@ -407,7 +446,7 @@ namespace Hacs.Story
                 BareHead = facts.Marks.Contains("bare_head") || (gear != null && (gear.Helmet == null || !(gear.Helmet.Mass >= StoryMindsConfig.Iron))),
                 Coat = facts.Held.Contains(Config.CoatItem),
                 Bowl = facts.Held.Contains(Config.BowlItem),
-                Harness = gear == null ? 0 : Math.Min(1, gear.ExtraMass / Config.HarnessFull),
+                Harness = Harness(me),
             };
         }
 
@@ -617,7 +656,7 @@ namespace Hacs.Story
                 if (man.Dormant == true || man.State == "out" || Slit(man, mind)) continue;
                 double apart = Math.Sqrt((X(man) - x) * (X(man) - x) + (Z(man) - z) * (Z(man) - z));
                 if (apart > reach * (mind.State == "sleep" ? Config.SleepHears : 1)) continue;
-                if (apart > reach * Config.ThroughWall && Terrain.RayBlocked(world.Arena.Terrain, new[] { X(man), Z(man) }, new[] { x, z }, Eye(man), feet + 1.5)) continue;
+                if (apart > reach * Through(world, X(man), Eye(man), Z(man), x, feet + 1.5, z)) continue;
                 mind.Last = new[] { x, z };
                 if (mind.State == "search") mind.Since = world.Time; else Set(world, mind, man, "search", why);
             }
@@ -674,6 +713,12 @@ namespace Hacs.Story
             double plates = Config.Plates * Math.Sqrt(harness) * Math.Min(2, speed / 1.4);
             return Math.Sqrt(feet * feet + plates * plates);
         }
+
+        /// <summary>What he wears, as a share of a full harness (HarnessFull kg). (ExtraMass is a share of his own weight, not kg.)</summary>
+        public double Harness(Fighter man) => man.Body?.Gear == null ? 0 : Math.Min(1, (Config.WeighsKit ? Kit(man) : man.Body.Gear.ExtraMass) / Config.HarnessFull);
+
+        /// <summary>The weight of what he wears (kg).</summary>
+        public static double Kit(Fighter man) => man.Body.Gear.ExtraMass * (man.Body.MassKg ?? 0);
 
         /// <summary>How far a step is heard (m): by its pace and the harness on the man (0 to 1), times the ground it falls on, less what the rain covers.</summary>
         public double Step(double speed, bool running, double harness, Fighter on)
@@ -739,12 +784,11 @@ namespace Hacs.Story
                 Fighter man = world.Fighters[mind.Fighter];
                 if (man.V == null || man.State == "out") continue;
                 double vx = man.V[P.Pelvis * 3], vz = man.V[P.Pelvis * 3 + 2], speed = Math.Sqrt(vx * vx + vz * vz);
-                GearTraits gear = man.Body?.Gear;
-                double reach = Step(speed, speed >= Config.RunSpeed, gear == null ? 0 : Math.Min(1, gear.ExtraMass / Config.HarnessFull), man);
+                double reach = Step(speed, speed >= Config.RunSpeed, Harness(man), man);
                 if (reach <= 0) continue;
                 double apart = Apart(me, man);
                 if (apart > reach) continue;
-                if (!Line(world, man, me)) reach *= Config.ThroughWall;
+                reach *= Through(world, man, me);
                 if (apart > reach) continue;
                 steps.Add(new StoryStep { Id = mind.Id, Fighter = man.Id, X = X(man), Y = Feet(man), Z = Z(man), Near = 1 - apart / reach, Reach = reach, Ground = GroundOf(man) });
             }
@@ -840,7 +884,7 @@ namespace Hacs.Story
             if (noise <= 0) return false;
             double apart = Apart(me, fighter);
             if (apart > noise) return false;
-            return apart <= noise * Config.ThroughWall || Line(world, fighter, me);
+            return apart <= noise * Through(world, fighter, me);
         }
 
         // ---- The step ------------------------------------------------------------------------------------------------------------------
@@ -852,6 +896,7 @@ namespace Hacs.Story
             Trail(world);
             Fighter me = world.Fighters[0];
             bool meUp = me.State != "out";
+            Sounds.CoughReach = Config.Cough;
             Sounds.Step(world, place);
             if (Tracked) Prints.Step(world);
             if (Config.Screams) (Scream ??= new StoryScream()).Step(world, this, world.Fighters[0].Body?.Inputs?.Sex);
@@ -930,7 +975,7 @@ namespace Hacs.Story
                         else if (world.Time - mind.Since > Config.Search) {
                             Set(world, mind, fighter, "return", "calmed down");
                             // (he says so to whoever went with him: a voice in the dark, and it is over)
-                            if (Config.Screams && mind.Kind == "guard") Sounds.Make(world, "talk", fighter, Config.Talk);
+                            if (Config.Screams && mind.Kind == "guard") Speak(world, fighter);
                         }
                         else if (Flat(fighter, mind.Last) > 1.5) Go(fighter, mind.Last, Config.SearchPace, true);
                         else Stand(fighter, mind.Watch != null ? mind.Watch.Value + Math.Sin((world.Time - mind.Since) * 1.3) * 0.5 : mind.Facing + Math.Sin((world.Time - mind.Since) * 1.3) * 1.6);
@@ -1085,7 +1130,7 @@ namespace Hacs.Story
                 Fighter man = world.Fighters[other.Fighter];
                 if (man.Dormant == true || man.State == "out" || other.Kind != "guard" || Slit(man, other)) continue;
                 double apart = Apart(man, fighter);
-                if (apart > Config.Earshot || (apart > Config.Earshot * Config.ThroughWall && !Line(world, fighter, man))) continue;
+                if (apart > Config.Earshot || apart > Config.Earshot * Through(world, fighter, man)) continue;
                 other.Last = new[] { mind.Last[0], mind.Last[1] };
                 Set(world, other, man, "search", "told by " + mind.Id);
             }

@@ -153,6 +153,7 @@ namespace Hacs.Story.Tests
             Assert.That(again.Link.Current.Who, Is.EqualTo("daughter"));
             Assert.That(again.Link.Current.Choose, Is.Null, "nobody is asked twice");
             // Left in the middle of the night, by the pause: taken up again as her. (Asked on the card or in the black, nothing is kept.)
+            Tick(again, 150);
             again.Link.RequestLeft();
             Tick(again, 2);
             string left = again.Link.Current.Left;

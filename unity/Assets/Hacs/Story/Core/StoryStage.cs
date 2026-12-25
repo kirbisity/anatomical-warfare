@@ -181,7 +181,7 @@ namespace Hacs.Story
             Place.Bell(StoryClock.BellOfDay(Level, facts));
             Def def = Place.ToDef();
             if (at != null) def.Start.At = at;
-            World = StageFns.CreateStageWorld(Tables, def, BodyInputsClone.Of(Player), new StageWorldOptions { Seed = unchecked(Seed + (uint)turn), Awareness = false, Presets = new StoryCast(Tables, Place) });
+            World = StageFns.CreateStageWorld(Tables, def, BodyInputsClone.Of(Player), new StageWorldOptions { Seed = unchecked(Seed + (uint)turn), Awareness = false, Presets = new StoryCast(Tables, Place), HelmetHigh = Hacs.Content.HelmetHeights.Load().Of });
             StageHooks.BindHooks(World, this);
             // (the night's weather is the world's rule, as in a battle: in rain a match goes out and a pan is wet, by the simulation's own chances)
             if (World.Rules != null) World.Rules.Rain = Level.Settings.Rain;
