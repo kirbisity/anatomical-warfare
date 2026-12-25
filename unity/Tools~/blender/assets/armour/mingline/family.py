@@ -19,6 +19,7 @@ import facing
 import hat
 import helmets
 import jacket
+import lamellar
 import lattice
 import limbs
 import long_coat
@@ -84,6 +85,9 @@ def made(kit):
         scarf.laid_over(kit, out['scarf'], [out[x + y] for y in ('padded', 'plain', 'boxed') for x in ('coat.', 'lSleeve.', 'rSleeve.')])
     for k, m in long_coat.panels(kit).items():
         out['long.' + k] = m
+    put('coat.lamellar', lamellar.coat(kit))
+    for k, m in lamellar.panels(kit).items():
+        out['lamellar.' + k] = m
     # the robe and the limbs
     put('robe', jacket.robe(kit))
     put('robe.sleeves', [m for t in 'lr' for m in limbs.arm(kit, t)])
@@ -114,7 +118,7 @@ THIGHS = [dict(zip(('bone', 'from', 'to', 'arcFrom', 'arcTo', 'hide'), c)) for c
 
 
 def covers():
-    out = {c: TRUNK for c in ('coat', 'coat.padded', 'coat.plain', 'coat.boxed', 'coat.dense', 'coat.vest')}
+    out = {c: TRUNK for c in ('coat', 'coat.padded', 'coat.plain', 'coat.boxed', 'coat.dense', 'coat.vest', 'coat.lamellar')}
     out.update({'sleeves': ARMS, 'robe.sleeves': ARMS, 'robe': [dict(zip(('bone', 'from', 'to', 'arcFrom', 'arcTo', 'hide'), c)) for c in (('lThigh', -.2, .80, -45, 140, 'all'), ('rThigh', -.2, .80, -140, 45, 'all'),
         # (and his knees before: loose trousers, which came through it as he walked)
         ('lThigh', .80, 1.10, -125, 145, 'all'), ('rThigh', .80, 1.10, -145, 125, 'all'), ('lShin', -.12, .26, -125, 145, 'all'), ('rShin', -.12, .26, -145, 125, 'all'))], 'skirt.lining': THIGHS})
@@ -273,6 +277,7 @@ OUTFITS = {
     'mid': MID('plain') + GEAR,
     'mid.boxed': MID('boxed') + GEAR,
     'musketeer': ['helmet.lacquer', 'helmet.cloth', 'coat', 'long.lFront', 'long.rFront', 'long.lBack', 'long.rBack', 'skirt.lining', 'lGuard', 'rGuard', 'robe.sleeves', 'strap', 'girdle', 'gear.pouch'] + LEGS + SCARF,
+    'lamellar': ['helmet.kettle', 'helmet.cloth', 'coat.lamellar', 'lamellar.lFront', 'lamellar.rFront', 'lamellar.lBack', 'lamellar.rBack', 'skirt.lining', 'robe.sleeves', 'strap', 'girdle', 'gear.bag'] + WRAPS + LEGS + SCARF,
     'high': ['helmet.kettle', 'helmet.cloth', 'coat.dense', 'lSleeve.dense', 'rSleeve.dense', 'waistband', 'robe.sleeves'] + CURTAIN + SKIRTS + WRAPS + LEGS,
     'top': ELITE,
     'mid.yong': ['helmet.yong'] + MID('boxed')[1:] + GEAR,
