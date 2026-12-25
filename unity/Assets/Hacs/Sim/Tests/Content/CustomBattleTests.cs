@@ -261,7 +261,9 @@ namespace Hacs.Sim.Tests
                     parked.Add(maps[i] + " (" + e.Message + ")");
                     continue;
                 }
-                Assert.That(level.SideCap >= C.C["least"]["side"].Number() && level.TotalCap >= C.C["least"]["total"].Number() && level.TotalCap <= 500, maps[i] + ": " + Deep(level.Level.Data["caps"]));
+                // (but where they cannot stand a body's width apart: the subway's platform)
+                double stand = Math.Min(Muster.Standing(K.Muster.ZoneOf(level.Level, "red")), Muster.Standing(K.Muster.ZoneOf(level.Level, "blue")));
+                Assert.That(level.SideCap >= Math.Min(stand, C.C["least"]["side"].Number()) && level.TotalCap >= Math.Min(2 * stand, C.C["least"]["total"].Number()) && level.TotalCap <= 500, maps[i] + ": " + Deep(level.Level.Data["caps"]));
             }
             // (An old battle's `plate`, the knight's own unit, is England's look of him now: factions.js.)
             Assert.That(Every(big["sides"]["red"]["men"], man => man["unit"].Text() == "plate@england"), "no unit the faction has not");
