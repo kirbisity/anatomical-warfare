@@ -34,7 +34,7 @@ def steps(name, x0, z0, x1, z1, y0, y1, width, rise=0.18, hang=None):
 slab("hill", -210, -110, -40, 40, 48)
 # (Its landward edges: the leaguer's own line. A pressed man does not walk back through the camp. The editor makes these the camp's bank and ditch.)
 wall("leaguer-west", -211, -210, -41, 41, 40, 51); wall("leaguer-north", -211, -110, 40, 41, 40, 51); wall("leaguer-south", -211, -110, -41, -40, 40, 51)
-G.append(O(kind="ramp", at=[-67, 0], size=[86, 6], yaw=0, to=18, bottom=0, id="road", **{"from": 48}))
+G.append(O(kind="ramp", at=[-67, 0], size=[86, 12], yaw=0, to=18, bottom=0, id="road", **{"from": 48}))
 # ---- The Fiddle Head (+18): the neck, the sea on both sides -------------------------------------------------------------------------
 slab("fiddle", -24, 10, -7, 7, 18)
 # ---- The Gate (+26) in its cleft: the stair up, the gate wall with the portcullis, the court behind it ----------------------------------
@@ -103,7 +103,7 @@ wall("pend-2-west", 76, 79, 5, 29, 20, 47); wall("pend-2-east", 83, 86, 5, 29, 2
 wall("head-north", 74, 88, 37, 37.6, 30, 47); wall("head-west", 73.4, 74, 29, 37.6, 30, 47); wall("head-south-w", 74, 79, 28.4, 29, 30, 47)
 wall("court-north-w", 28, 30, 5, 5.6, 20, 35); wall("court-east-n", 46, 46.6, 2, 5, 20, 33)
 
-place = O(version=1, kind="story-place", id="dunnottar", slice=1, sea=1.0, start=O(at=[-150, 48, 3], facing=0))
+place = O(version=1, kind="story-place", id="dunnottar", slice=1, sea=1.0, start=O(at=[-146, 48, 0], facing=0))
 def box(x0, x1, z0, z1, y0=None, y1=None):
     b = O(at=[(x0 + x1) / 2, (z0 + z1) / 2], size=[x1 - x0, z1 - z0])
     if y0 is not None: b["y"] = [y0, y1]
@@ -118,14 +118,18 @@ place["areas"] = O([
 place["ground"] = G
 place["doors"] = [O(link="fiddle-gate", at=[29, 0], size=[1.2, 2.6], bottom=26, top=29.4)]
 place["spots"] = [O(kind="rest", id="moor", at=[-152, 0]), O(kind="act", id="windlass", at=[84, -3]), O(kind="open", id="fiddle-gate", area="fiddle", at=[27.2, 0])]
+# What is only seen (no ground of the simulation's, nobody walks it in this slice): the palace range on the rock's top, a dark mass, and the
+# King's Chamber's one lit window in its west gable, which a man on the Black Hill looks straight at. The screen draws them; the sim never reads them.
+place["seen"] = O(blocks=[O(id="palace-west", at=[96, 28], size=[12, 16], bottom=40, top=53)],
+                  windows=[O(id="kings-chamber", at=[89.9, 30], y=[49, 50.4], width=0.9, facing=math.pi)])
 place["lights"] = [O(at=[-152, 0], reach=10, lit=0.7), O(at=[24, 0], reach=16, lit=0.8), O(at=[36, 0], reach=10, lit=0.9), O(at=[80, 0], reach=8, lit=0.7), O(at=[60, 0], reach=6, lit=0.6)]
 W = math.pi
 place["men"] = [
     O(id="gate-corporal", area="gate", preset="dunnottarGuard", post=[38, 26, 0], facing=W),
-    O(id="gate-1", area="gate", preset="dunnottarMatchlock", post=[33, 26, -3], facing=W), O(id="gate-2", area="gate", preset="dunnottarMatchlock", post=[33, 26, 3], facing=W),
-    O(id="gate-3", area="gate", preset="dunnottarMatchlock", post=[42, 26, -3.5], facing=W), O(id="gate-4", area="gate", preset="dunnottarMatchlock", post=[44, 26, 1], facing=W),
-    O(id="gunner-1", area="benholm", preset="dunnottarMatchlock", post=[32.2, floors[0], 9.5], facing=W), O(id="gunner-2", area="benholm", preset="dunnottarMatchlock", post=[32.2, floors[1], 9.5], facing=W),
-    O(id="gunner-3", area="benholm", preset="dunnottarMatchlock", post=[32.2, floors[2], 9.5], facing=W),
+    O(id="gate-1", area="gate", preset="dunnottarSoldier", post=[33, 26, -3], facing=W), O(id="gate-2", area="gate", preset="dunnottarSoldier", post=[33, 26, 3], facing=W),
+    O(id="gate-3", area="gate", preset="dunnottarSoldier", post=[42, 26, -3.5], facing=W), O(id="gate-4", area="gate", preset="dunnottarSoldier", post=[44, 26, 1], facing=W),
+    O(id="gunner-1", area="benholm", preset="dunnottarSoldier", post=[32.2, floors[0], 9.5], facing=W), O(id="gunner-2", area="benholm", preset="dunnottarSoldier", post=[32.2, floors[1], 9.5], facing=W),
+    O(id="gunner-3", area="benholm", preset="dunnottarSoldier", post=[32.2, floors[2], 9.5], facing=W),
     O(id="pend-1", area="pends", preset="dunnottarSoldier", post=[80, 36, -3], facing=W), O(id="pend-2", area="pends", preset="dunnottarSoldier", post=[83, 36, 2], facing=W),
     O(id="pend-3", area="pends", preset="dunnottarGuard", post=[78, 36, 2.5], facing=W), O(id="pend-4", area="pends", preset="dunnottarSoldier", post=[81, 44, 33], facing=W / 2, patrol=[[81, 33], [76, 33]])]
 # What the places tests read: each way between two areas as points to walk ([x, z]), the flights, the loops and what they must and must not see.

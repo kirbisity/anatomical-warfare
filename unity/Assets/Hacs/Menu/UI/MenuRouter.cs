@@ -269,7 +269,8 @@ namespace Hacs.Menu.UI
                 case HomeAction.Tutorial: return GameRequest.Tutorial("yard");
                 case HomeAction.BattleTutorial: return GameRequest.Tutorial("battle");
                 // ON HOLD (D53, D55): stubbed entry points, refused by GameSession.Begin with their reason
-                case HomeAction.Story: return new GameRequest { Mode = GameModeKeys.Story, Title = "Story" };
+                // (12-25: the story's first night, in the making, where the game's story host has set its door; else refused as before)
+                case HomeAction.Story: return GameModeKeys.StoryDoor?.Invoke() ?? new GameRequest { Mode = GameModeKeys.Story, Title = "Story" };
                 case HomeAction.Gate: return new GameRequest { Mode = GameModeKeys.LastGate, Title = "Last Stand Squad" };
                 default: return null;
             }

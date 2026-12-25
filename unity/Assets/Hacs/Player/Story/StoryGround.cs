@@ -1,0 +1,213 @@
+// A story's ground as the screen draws it: the place's own solids (Content stories/<id>/place.json: the same slabs, walls and ramps the
+// simulation stands the men on, so nothing is walked that is not seen), in the coastal fort's rock and rubble (PlaceKit's surfaces), on a
+// coast of its own (CoastGround: the shared sea, the Terrain under and round the rock), with the place's lights where its data has them:
+// the light that shows a man to the watch is the light the player sees. The place's file is in the simulation's space; the picture's is
+// Unity's, z turned over, and At() below is the one place that says so.
+using System;
+using System.Collections.Generic;
+using Hacs.Sim.Engine;
+using Hacs.Sim.Foundation;
+using Hacs.Story;
+using Hacs.Viewer.Showcase.Places;
+using UnityEngine;
+using Light = UnityEngine.Light;
+
+namespace Hacs.Player
+{
+    public sealed class StoryGround : MonoBehaviour
+    {
+        public string Story;
+
+        /// <summary>The sea's level under the story's rock (m; the mainland's neck is 0, the Fiddle Head 18 over it).</summary>
+        public const double Sea = -7;
+        /// <summary>How far down a solid that stands on the world's floor is drawn: under the sea's bed, so nothing floats.</summary>
+        public const float Deep = -16f;
+
+        private PlaceKit _kit;
+        private readonly Dictionary<string, PlaceKit.Piece> _doors = new Dictionary<string, PlaceKit.Piece>();
+        private readonly List<Light> _flames = new List<Light>();
+        private readonly List<float> _bright = new List<float>();
+        private StoryPlace _place;
+
+        /// <summary>The simulation's point in the picture.</summary>
+        public static Vector3 At(double x, double y, double z) => new Vector3((float)x, (float)y, (float)-z);
+
+        private static double[] V(double x, double z) => new[] { x, -z };
+
+        /// <summary>
+        /// The coast Dunnottar's first night stands on (the simulation's plan, east and north, given through V): the mainland to the west with
+        /// the Black Hill a plateau on it, the low neck, the castle's rock in the sea. Every land lies under the story's own ground (the
+        /// hill 48, the Fiddle Head 18, the court 26), which is drawn over it.
+        /// </summary>
+        public static CoastGround Coast() =>
+            new CoastGround(CoastGround.Kind.Cliff, Sea)
+                // (rings go round with the water on their right in Unity's frame)
+                .Add(new[] { V(-40, -3000), V(-6000, -3000), V(-6000, 3000), V(-40, 3000), V(-60, 400), V(-34, 120), V(-26, 40), V(-22, 0), V(-28, -46), V(-40, -130), V(-70, -420) }, 0, 0, 0.3, 61)
+                .Add(new[] { V(-96, -300), V(-700, -420), V(-700, 420), V(-96, 300), V(-92, 60), V(-92, -60) }, 46, 55, 0.2, 67)
+                .Add(new[] { V(100, -34), V(40, -36), V(8, -26), V(2, 0), V(8, 30), V(50, 52), V(110, 50), V(128, 10), V(120, -24) }, 15, 8, 0.3, 71);
+
+        private void Start()
+        {
+            DataFolder content = DataFolder.Content();
+            _place = StoryPlace.Load(content, Story);
+            _kit = new PlaceKit();
+            _kit.Begin("story ground");
+            foreach (SectionTerrain solid in _place.Ground) Solid(solid);
+            DataNode file = content.Parse("stories/" + Story + "/place.json");
+            if (file.Has("seen")) Seen(file["seen"]);
+            foreach (StoryDoor door in _place.Doors)
+            {
+                // (a door of planks in its opening, drawn while its way is shut)
+                _doors[door.Link] = _kit.Begin("story door " + door.Link);
+                float thick = (float)Math.Min(door.Size[0], door.Size[1]) > 0.4f ? 0.22f : (float)Math.Min(door.Size[0], door.Size[1]);
+                bool alongZ = door.Size[1] >= door.Size[0];
+                _kit.Box("darkwood", At(door.At[0], door.Bottom, door.At[1]), new Vector3(alongZ ? thick : (float)door.Size[0], (float)(door.Top - door.Bottom), alongZ ? (float)door.Size[1] : thick), 0f);
+            }
+            _kit.Begin("story lights");
+            for (int i = 0; i < _place.Lights.Count; i++) Lamp(_place.Lights[i], i);
+            _kit.Build(transform);
+            Debug.Log("[story] " + Story + ": ground drawn, " + _place.Ground.Count + " solids, " + _kit.Triangles + " triangles, " + _place.Lights.Count + " lights");
+        }
+
+        // One solid of the simulation's, drawn as it stands: a slab or a wall a box from its bottom to its top, a ramp a wedge.
+        private void Solid(SectionTerrain solid)
+        {
+            if (solid.At == null || solid.Size == null) return;
+            if (Math.Abs(solid.Yaw) > 1e-9) throw new NotSupportedException("story ground: " + solid.Id + " is turned; the drawing has only square-on solids yet");
+            double low = solid.Bottom ?? 0;
+            float bottom = low <= 0.01 ? Deep : (float)low;
+            float sx = (float)solid.Size[0], sz = (float)solid.Size[1];
+            if (solid.Kind == "ramp")
+            {
+                double from = solid.From ?? 0, to = solid.To ?? 0;
+                double x0 = solid.At[0] - solid.Size[0] / 2, x1 = solid.At[0] + solid.Size[0] / 2, z0 = solid.At[1] - solid.Size[1] / 2, z1 = solid.At[1] + solid.Size[1] / 2;
+                Vector3 a = At(x0, from, z0), b = At(x1, to, z0), c = At(x1, to, z1), d = At(x0, from, z1);
+                Vector3 al = At(x0, bottom, z0), bl = At(x1, bottom, z0), cl = At(x1, bottom, z1), dl = At(x0, bottom, z1);
+                _kit.Face("earth", a, b, c, d, Vector3.up);
+                _kit.Face("cliff", al, bl, b, a, At(0, 0, -1));
+                _kit.Face("cliff", dl, cl, c, d, At(0, 0, 1));
+                _kit.Face("cliff", al, dl, d, a, Vector3.left);
+                _kit.Face("cliff", bl, cl, c, b, Vector3.right);
+                return;
+            }
+            if (solid.Top == null) return;
+            float top = (float)solid.Top.Value;
+            if (top - bottom < 0.01f) return;
+            bool wall = solid.Kind == "wall";
+            // (the living rock: what stands on the world's floor and is broad; the built: walls, steps, floors)
+            bool rock = !wall && low <= 0.01 && sx >= 8f && sz >= 8f;
+            string surface = wall ? "dun-rubble" : rock ? "cliff" : "dunstone";
+            Vector3 foot = At(solid.At[0], bottom, solid.At[1]);
+            if (solid.Id == "hill")
+            {
+                // (the moor's turf over its rock)
+                _kit.Box("cliff", foot, new Vector3(sx, top - 0.06f - bottom, sz), 0f);
+                _kit.Box("turf", At(solid.At[0], top - 0.06, solid.At[1]), new Vector3(sx, 0.06f, sz), 0f);
+                return;
+            }
+            _kit.Box(surface, foot, new Vector3(sx, top - bottom, sz), 0f);
+        }
+
+        // What is only seen: the dark masses beyond the walked ground, and the lit windows in them.
+        private void Seen(DataNode seen)
+        {
+            if (seen.Has("blocks"))
+                foreach (DataNode block in seen["blocks"].Items)
+                {
+                    double[] at = StoryPlace.Numbers(block["at"]), size = StoryPlace.Numbers(block["size"]);
+                    double bottom = block["bottom"].Number(), top = block["top"].Number();
+                    _kit.Box("dun-rubble", At(at[0], bottom, at[1]), new Vector3((float)size[0], (float)(top - bottom), (float)size[1]), 0f);
+                }
+            if (!seen.Has("windows")) return;
+            foreach (DataNode window in seen["windows"].Items)
+            {
+                double[] at = StoryPlace.Numbers(window["at"]), y = StoryPlace.Numbers(window["y"]);
+                double wide = window["width"].Number(), facing = window["facing"].Number();
+                // (a pane just proud of its wall, glowing as a lamp behind glass does: the one light everybody looks at)
+                bool alongZ = Math.Abs(Math.Cos(facing)) > 0.5;
+                _kit.Box("shoji", At(at[0], y[0], at[1]), new Vector3(alongZ ? 0.12f : (float)wide, (float)(y[1] - y[0]), alongZ ? (float)wide : 0.12f), 0f);
+                var glow = new GameObject("story window light") { hideFlags = HideFlags.DontSave };
+                glow.transform.SetParent(transform, false);
+                glow.transform.localPosition = At(at[0] + 1.2 * Math.Cos(facing), (y[0] + y[1]) / 2, at[1] + 1.2 * Math.Sin(facing));
+                Light light = glow.AddComponent<Light>();
+                light.type = LightType.Point;
+                light.color = new Color(1f, 0.62f, 0.3f);
+                light.range = 9f;
+                light.intensity = 3f;
+                light.shadows = LightShadows.None;
+            }
+        }
+
+        // The ground's height under a point, as the solids have it (the highest top there).
+        private double FloorAt(double x, double z)
+        {
+            double high = 0;
+            foreach (SectionTerrain solid in _place.Ground)
+            {
+                if (solid.At == null || solid.Size == null || solid.Kind == "wall") continue;
+                if (Math.Abs(x - solid.At[0]) > solid.Size[0] / 2 || Math.Abs(z - solid.At[1]) > solid.Size[1] / 2) continue;
+                double top = solid.Kind == "ramp"
+                    ? (solid.From ?? 0) + ((solid.To ?? 0) - (solid.From ?? 0)) * (x - (solid.At[0] - solid.Size[0] / 2)) / solid.Size[0]
+                    : solid.Top ?? 0;
+                // (a room's upper floors are not the ground a lamp of the yard stands on)
+                if ((solid.Bottom ?? 0) > 0.01 && top > high + 2.6 && high > 0) continue;
+                high = Math.Max(high, top);
+            }
+            return high;
+        }
+
+        // A light of the place: a lantern on its post where men stand, a fire where one is rested at; the light itself where the data has it.
+        private void Lamp(StoryLight lamp, int index)
+        {
+            double floor = FloorAt(lamp.At[0], lamp.At[1] + 0.0);
+            bool fire = _place.Spots.Exists(s => s.Kind == "rest" && Math.Abs(s.At[0] - lamp.At[0]) < 0.5 && Math.Abs(s.At[1] - lamp.At[1]) < 0.5);
+            float high = fire ? 0.5f : 2.3f;
+            // (the lantern's post a little aside of the way, so nobody walks through it; the light itself where the data has it)
+            double x = lamp.At[0], z = lamp.At[1] + (fire ? 0 : 1.8);
+            if (fire)
+            {
+                _kit.Box("charred", At(x, floor, z), new Vector3(0.9f, 0.16f, 0.22f), 30f);
+                _kit.Box("charred", At(x, floor, z), new Vector3(0.9f, 0.16f, 0.22f), -40f);
+                _kit.Box("shoji", At(x, floor + 0.14, z), new Vector3(0.34f, 0.22f, 0.34f), 15f);
+            }
+            else
+            {
+                _kit.Box("darkwood", At(x, floor, z), new Vector3(0.09f, high - 0.1f, 0.09f), 0f);
+                _kit.Box("shoji", At(x, floor + high - 0.12, z), new Vector3(0.2f, 0.26f, 0.2f), 0f);
+            }
+            var go = new GameObject("story light " + index) { hideFlags = HideFlags.DontSave };
+            go.transform.SetParent(transform, false);
+            go.transform.localPosition = At(lamp.At[0], floor + high + 0.25, lamp.At[1] + (fire ? 0 : 1.2));
+            Light light = go.AddComponent<Light>();
+            light.type = LightType.Point;
+            light.color = fire ? new Color(1f, 0.52f, 0.2f) : new Color(1f, 0.66f, 0.36f);
+            // (as far as the watch's eyes have it lit, and a little past: the edge of the light is the edge of being seen)
+            light.range = (float)lamp.Reach * 1.25f;
+            light.intensity = 9f * (float)lamp.Lit;
+            light.shadows = index < 2 ? LightShadows.Soft : LightShadows.None;
+            _flames.Add(light);
+            _bright.Add(light.intensity);
+        }
+
+        private void Update()
+        {
+            // the doors as the story has them: drawn where shut
+            StoryView view = StoryHost.Wire.Current;
+            if (view != null && view.Story == Story && view.Open != null)
+                foreach (KeyValuePair<string, PlaceKit.Piece> door in _doors)
+                {
+                    bool shut = Array.IndexOf(view.Open, door.Key) < 0;
+                    foreach (Renderer renderer in door.Value.Renderers) if (renderer != null && renderer.enabled != shut) renderer.enabled = shut;
+                }
+            // flames are never still
+            float t = Time.time;
+            for (int i = 0; i < _flames.Count; i++)
+                if (_flames[i] != null) _flames[i].intensity = _bright[i] * (0.86f + 0.1f * Mathf.PerlinNoise(t * 3.1f, i * 7.3f) + 0.06f * Mathf.PerlinNoise(t * 11f, i * 3.7f));
+        }
+
+        private void OnDestroy()
+        {
+            _kit?.Dispose();
+        }
+    }
+}

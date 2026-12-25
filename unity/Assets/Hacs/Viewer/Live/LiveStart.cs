@@ -14,6 +14,9 @@ namespace Hacs.Viewer
         public static string Json(string fightOrEntry, int seed, int playAs)
         {
             string s = seed.ToString(CultureInfo.InvariantCulture), p = playAs.ToString(CultureInfo.InvariantCulture);
+            // (a stage's own game, the story's: `{"stage":{...}}` as the request has it, the seed put in; the man it names is played)
+            if (fightOrEntry != null && fightOrEntry.StartsWith("{\"stage\":", StringComparison.Ordinal) && fightOrEntry.EndsWith("}", StringComparison.Ordinal))
+                return fightOrEntry.Substring(0, fightOrEntry.Length - 1) + ",\"seed\":" + s + "}";
             if (fightOrEntry != null && fightOrEntry.StartsWith("{", StringComparison.Ordinal)) return "{\"entry\":" + fightOrEntry + ",\"seed\":" + s + ",\"playAs\":" + p + "}";
             return playAs >= 0 ? "{\"fight\":" + Quote(fightOrEntry) + ",\"seed\":" + s + ",\"command\":{\"player\":" + p + "}}" : "{\"fight\":" + Quote(fightOrEntry) + ",\"seed\":" + s + "}";
         }

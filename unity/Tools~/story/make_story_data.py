@@ -65,6 +65,8 @@ level["settings"] = collections.OrderedDict([
     ("rest_relocks", D["meta"]["rest"]["relocks_doors"]),  # doors with a key lock again; a door opened from its own side stays open
     ("death_returns_to", "last_fire"),  # or "start"
     ("rest_moves", ["bell", "tide"]),   # what sitting at a fire moves on
+    ("player", "forgerTobin"),          # Ewan's body: the cast's plain man with a short sword, until the kit of 1651 is made
+    ("place", "dunnottar"),             # the place the viewer dresses round the story's own ground
     ("start_say", "say.begin"),         # the one line of the opening scene
     ("start", D["meta"]["start"]), ("start_tide", D["meta"]["start_tide"]),
     ("bells", 8), ("start_bell", 6), ("rest_bells", 1), ("tide_every", 1),

@@ -173,6 +173,10 @@ namespace Hacs.Story
         public string Start;
         /// <summary>The line said as the story begins (a key of the words); null for none.</summary>
         public string StartSay;
+        /// <summary>The player's body: a preset of the cast (Content LevelPresets).</summary>
+        public string Player = "forger";
+        /// <summary>The place the viewer dresses round the story's own ground (its key); null for the story's id.</summary>
+        public string Place;
         public string StartTide;
         public int Bells = 8;
         public int StartBell;
@@ -187,6 +191,8 @@ namespace Hacs.Story
     public sealed class StoryLevel
     {
         public string Id;
+        /// <summary>The story's title as a recording names it (the screen's is its words').</summary>
+        public string Title;
         public readonly StorySettings Settings = new StorySettings();
         public readonly List<string> Tides = new List<string>();
         public readonly List<StoryArea> Areas = new List<StoryArea>();
@@ -228,7 +234,7 @@ namespace Hacs.Story
         public static StoryLevel Of(DataNode root)
         {
             if (root["kind"].Text() != "story-level") throw new FormatException(root.Path + ": kind is " + root["kind"].Text() + ", expected story-level");
-            var level = new StoryLevel { Id = root["id"].Text() };
+            var level = new StoryLevel { Id = root["id"].Text(), Title = root.Has("title") ? root["title"].Text() : null };
             DataNode s = root["settings"];
             StorySettings set = level.Settings;
             if (s.Has("world")) set.World = s["world"].Text();
@@ -242,6 +248,8 @@ namespace Hacs.Story
             set.Start = s["start"].Text();
             set.StartTide = s["start_tide"].Text();
             if (s.Has("start_say")) set.StartSay = s["start_say"].Text();
+            if (s.Has("player")) set.Player = s["player"].Text();
+            if (s.Has("place")) set.Place = s["place"].Text();
             if (s.Has("bells")) set.Bells = s["bells"].Int();
             if (s.Has("start_bell")) set.StartBell = s["start_bell"].Int();
             if (s.Has("rest_bells")) set.RestBells = s["rest_bells"].Int();

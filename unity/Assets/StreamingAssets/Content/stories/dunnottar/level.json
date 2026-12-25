@@ -26,6 +26,8 @@
       "bell",
       "tide"
     ],
+    "player": "forgerTobin",
+    "place": "dunnottar",
     "start_say": "say.begin",
     "start": "moor",
     "start_tide": "high",

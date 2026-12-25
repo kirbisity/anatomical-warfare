@@ -26,15 +26,30 @@ namespace Hacs.Viewer.Showcase.Places
         public static CoastPlace For(string key, string card)
         {
             if (!Has(key)) return null;
+            // (12-25: a story played at Dunnottar brings its own coast, the rock its ground stands on, and none of the battle's ruins)
+            if (key == "dunnottar" && StoryCoast != null)
+            {
+                if (_own == null || _own.Coast != StoryCoast) _own = new CoastPlace(key, Plan.Dunnottar, StoryCoast);
+                return _own;
+            }
             Plan plan = key == "coastFort" ? Plan.Zeelandia : key == "coastVillage" ? Plan.Village : key == "dunnottar" ? Plan.Dunnottar : card == "rhodes" ? Plan.Rhodes : Plan.Malta;
             if (!Made.TryGetValue(plan, out CoastPlace made)) Made[plan] = made = new CoastPlace(key, plan);
             return made;
         }
 
-        public CoastPlace(string key, Plan plan) : base(key)
+        /// <summary>
+        /// A story's own coast at Dunnottar (Unity's frame), set by the story's host while its night is played and null otherwise: the land
+        /// its ground stands on in place of the battle's clifftop, with nothing of the battle's built on it (the story draws its own castle).
+        /// </summary>
+        public static CoastGround StoryCoast;
+        private static CoastPlace _own;
+        private readonly bool _bare;
+
+        public CoastPlace(string key, Plan plan, CoastGround own = null) : base(key)
         {
             What = plan;
-            Coast = Shape(plan);
+            _bare = own != null;
+            Coast = own ?? Shape(plan);
             if (plan == Plan.Malta || plan == Plan.Rhodes) _ditch = new double[] { Face - 0.2, Face + 11, 14, 2.4 };
             FocusX = 0;
             FocusHalfX = plan == Plan.Dunnottar ? 40 : 15;
@@ -186,7 +201,7 @@ namespace Hacs.Viewer.Showcase.Places
             else if (What == Plan.Rhodes) Rhodes();
             else if (What == Plan.Zeelandia) Zeelandia();
             else if (What == Plan.Village) Village();
-            else Dunnottar();
+            else if (!_bare) Dunnottar();
             List<Block> made = _merge.Blocks();
             _merge = null;
             return made;

@@ -167,7 +167,7 @@ namespace Hacs.Menu.UI
                 string title = name == "gate" ? _strings.Name(_catalog.LastGateTitle) : _strings.T(key + ".title");
                 if (!OnFront(Plates[i].Action)) { later += (later.Length > 0 ? _strings.Lang == Lang.Zh ? "、" : ", " : "") + title; continue; }
                 Button plate = Root.Q<Button>(name);
-                plate.Q<Label>(className: "kicker").userData = _strings.T(Parked(Plates[i].Action) ? "menu.home.parked" : key + ".kicker").ToUpperInvariant();
+                plate.Q<Label>(className: "kicker").userData = _strings.T(Parked(Plates[i].Action) ? "menu.home.parked" : Plates[i].Action == HomeAction.Story ? "menu.home.making" : key + ".kicker").ToUpperInvariant();
                 // The last gate's plate is named by the game's own title for it (tname(LAST_GATE.title)), the others by their string.
                 plate.Q<Label>(className: "name").text = title;
                 string note = _strings.T(key + ".text");
@@ -224,7 +224,7 @@ namespace Hacs.Menu.UI
 
         /// <summary>A plate whose mode is on hold (the story, Last Stand Squad): shown parked.</summary>
         public static bool Parked(HomeAction action) =>
-            action == HomeAction.Story ? GameModeKeys.OnHold(GameModeKeys.Story) : action == HomeAction.Gate && GameModeKeys.OnHold(GameModeKeys.LastGate);
+            action == HomeAction.Story ? GameModeKeys.OnHold(GameModeKeys.Story) && GameModeKeys.StoryDoor == null : action == HomeAction.Gate && GameModeKeys.OnHold(GameModeKeys.LastGate);
 
         private void Wire(string name, HomeAction action) => Root.Q<Button>(name).clicked += () => Chosen?.Invoke(action);
 

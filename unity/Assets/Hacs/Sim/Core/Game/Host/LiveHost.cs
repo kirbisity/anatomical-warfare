@@ -47,6 +47,9 @@ namespace Hacs.Game.Host
         /// <summary>(slice S10) The tutorial's card, published by the bout's host each tick and read by the player's screen (a thread to another).</summary>
         public readonly Hacs.Game.Tutorial.TutorialLink Tutorial = new Hacs.Game.Tutorial.TutorialLink();
 
+        /// <summary>A stage's own game (Host/StageGame.cs: the story module's), set by whoever puts the game together; null: a start that names a stage is refused.</summary>
+        public volatile IStageGame Stage;
+
         /// <summary><paramref name="readData"/>: a file of the sim's Data by its name (Tables.Load's reader); <paramref name="readPack"/>: a file of the game's pack by its path (faces/manifest.json).</summary>
         public LiveHostData(Func<string, string> readData, Func<string, string> readPack)
         {

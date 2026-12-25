@@ -1,0 +1,225 @@
+// The story played by the game's own host (Game/Host/LiveHost.cs), as the screen will have it: a start that names the stage, ticks with the
+// battle's own controls, the card published through the link, the context press, a rest and a death each beginning the bout again, a
+// save loaded by a start. No Unity: the host is the simulation's.
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Text;
+using Hacs.Game;
+using Hacs.Game.Frames;
+using Hacs.Game.Host;
+using Hacs.Sim;
+using Hacs.Sim.Engine;
+using Hacs.Sim.Foundation;
+using Hacs.Sim.Physics;
+using NUnit.Framework;
+
+namespace Hacs.Story.Tests
+{
+    public class StoryHostTests
+    {
+        private sealed class Played
+        {
+            public LiveHost Host;
+            public StoryGame Game;
+            public StoryWire Link = new StoryWire();
+            public readonly List<string> Errors = new List<string>();
+            public int Readies, Frames;
+            public double Now;
+        }
+
+        private static readonly Lazy<LiveHostData> HostData = new Lazy<LiveHostData>(() =>
+            new LiveHostData(name => File.ReadAllText(Path.Combine(StoryFiles.SimRoot, "Data", name)),
+                path => File.ReadAllText(Path.Combine(StoryFiles.Assets, "..", "..", "assets", path))));
+
+        private static string Quote(string text) => StoryFacts.Quote(text);
+
+        private static Played Start(string story, string save = null)
+        {
+            var played = new Played();
+            LiveHostData data = HostData.Value;
+            played.Game = new StoryGame(data.T, StoryFiles.Content, played.Link);
+            data.Stage = played.Game;
+            played.Host = new LiveHost(data, () => 0, (kind, payload, length) =>
+            {
+                if (kind == LivePackets.Error) played.Errors.Add(Encoding.UTF8.GetString(payload, 0, length).Split('\n')[0]);
+                if (kind == LivePackets.Ready) played.Readies += 1;
+                if (kind == LivePackets.Frame) played.Frames += 1;
+            });
+            byte[] start = Encoding.UTF8.GetBytes("{\"stage\":{\"story\":" + Quote(story) + ",\"save\":" + (save == null ? "null" : Quote(save)) + "},\"seed\":3}");
+            played.Host.Receive(LivePackets.Start, start, start.Length);
+            return played;
+        }
+
+        private static void Tick(Played played, int ticks, string keys = null)
+        {
+            var o = new HrplWriter(256);
+            double dt = HostSpec.MostSteps * SimStep.Step;
+            for (int i = 0; i < ticks; i++)
+            {
+                byte[] json = Encoding.UTF8.GetBytes("{\"view\":{\"eye\":[-30,0],\"at\":[-26,0],\"half\":0.6}" + (i == 0 && keys != null ? "," + keys : "") + "}");
+                o.Reset();
+                o.F64(dt); o.F64(1); o.F64(played.Now); o.U8(0); o.Bytes(json);
+                played.Now += dt;
+                byte[] payload = o.Done();
+                played.Host.Receive(LivePackets.Tick, payload, payload.Length);
+            }
+        }
+
+        private static void Put(Played played, double x, double z) => Fighters.PlaceOnFloor(played.Game.Run.Stage.World.Fighters[0], x, z, 0, 0);
+
+        [Test]
+        public void TheHostStartsAStageItsGameMakesAndStepsItWithThePlayerPlayed()
+        {
+            Played played = Start("yard");
+            Assert.That(played.Errors, Is.Empty);
+            Assert.That(played.Readies, Is.EqualTo(1));
+            StoryView view = played.Link.Current;
+            Assert.That(view.Story, Is.EqualTo("yard"));
+            Assert.That(view.Area, Is.EqualTo("lane"));
+            Assert.That(view.Bouts, Is.EqualTo(1));
+            Assert.That(view.Save, Is.Not.Null, "a run begins with a save");
+            World world = played.Game.Run.Stage.World;
+            double before = world.Time;
+            Tick(played, 10);
+            Assert.That(played.Errors, Is.Empty);
+            Assert.That(world.Time, Is.EqualTo(before + 1.0).Within(1e-6), "sixty steps");
+            Assert.That(played.Frames, Is.GreaterThanOrEqualTo(60));
+            Assert.That(world.Fighters[0].Player, Is.True, "the man the stage names is the player's");
+            Assert.That(world.Fighters[0].State, Is.EqualTo("up"));
+            Assert.That(world.Verdict, Is.Null, "nobody judges a stage as a battle");
+            for (int i = 1; i < world.Fighters.Count; i++) Assert.That(world.Fighters[i].State, Is.EqualTo("up"), "man " + i);
+            Assert.That(played.Game.Run.Stage.Minds.Minds.TrueForAll(m => m.State == "post" || m.State == "patrol"), Is.True, "the watch keeps its posts while he stands in the dark lane");
+        }
+
+        [Test]
+        public void AStartThatNamesAStageIsRefusedWithoutAGameAndBattlesNeverSeeOne()
+        {
+            LiveHostData data = HostData.Value;
+            data.Stage = null;
+            var errors = new List<string>();
+            var host = new LiveHost(data, () => 0, (kind, payload, length) => { if (kind == LivePackets.Error) errors.Add(Encoding.UTF8.GetString(payload, 0, length).Split('\n')[0]); });
+            byte[] start = Encoding.UTF8.GetBytes("{\"stage\":{\"story\":\"yard\"},\"seed\":3}");
+            host.Receive(LivePackets.Start, start, start.Length);
+            Assert.That(errors, Has.Count.EqualTo(1));
+            Assert.That(errors[0], Does.Contain("no stage game"));
+        }
+
+        [Test]
+        public void TheContextPressDoesTheOneThingAtHandAndTheCardSaysIt()
+        {
+            Played played = Start("yard");
+            Tick(played, 1);
+            Assert.That(played.Link.Current.Prompt, Is.Null, "nothing within reach at the start");
+            StorySpot coat = played.Game.Run.Stage.Place.Spots.Find(s => s.Kind == "take" && s.Id == "coat");
+            Put(played, coat.At[0] + 0.5, coat.At[1]);
+            Tick(played, 1);
+            Assert.That(played.Link.Current.Prompt, Is.EqualTo(new[] { "act.take", "item.coat" }));
+            played.Link.RequestAct();
+            Tick(played, 1);
+            Assert.That(played.Errors, Is.Empty);
+            Assert.That(played.Game.Run.Facts.Held, Does.Contain("coat"));
+            Assert.That(played.Link.Current.Prompt, Is.Not.EqualTo(new[] { "act.take", "item.coat" }));
+        }
+
+        [Test]
+        public void ARestBeginsTheBoutAgainRoundTheFireAndSaves()
+        {
+            Played played = Start("yard");
+            StorySpot fire = played.Game.Run.Stage.Place.Spots.Find(s => s.Kind == "rest" && s.Id == "lane");
+            Put(played, fire.At[0] + 0.8, fire.At[1]);
+            Tick(played, 1);
+            // (The coat lies by the lane's fire too: the order of the level's context decides; press until the rest is done.)
+            int saves = played.Link.Current.Saves;
+            World before = played.Game.Run.Stage.World;
+            for (int i = 0; i < 4 && played.Readies == 1; i++)
+            {
+                played.Link.RequestAct();
+                Tick(played, 1);
+            }
+            Assert.That(played.Errors, Is.Empty);
+            Assert.That(played.Readies, Is.EqualTo(2), "the bout begun again");
+            Assert.That(played.Game.Run.Stage.World, Is.Not.SameAs(before));
+            StoryView view = played.Link.Current;
+            Assert.That(view.Bouts, Is.EqualTo(2));
+            Assert.That(view.Saves, Is.GreaterThan(saves));
+            Assert.That(view.Bell, Is.EqualTo(1), "a bell on");
+            Assert.That(played.Game.Run.Facts.Fire, Is.EqualTo("lane"));
+            Tick(played, 5);
+            Assert.That(played.Errors, Is.Empty, "and it goes on");
+            Assert.That(played.Game.Run.Stage.World.Time, Is.GreaterThan(0.4));
+        }
+
+        [Test]
+        public void ADeathWakesAtTheLastFireAfterAWhile()
+        {
+            Played played = Start("yard");
+            Tick(played, 2);
+            played.Game.WakeAfter = 0.5;
+            World before = played.Game.Run.Stage.World;
+            before.Fighters[0].State = "out";
+            Tick(played, 2);
+            Assert.That(played.Link.Current.Down, Is.True);
+            Assert.That(played.Readies, Is.EqualTo(1), "he lies a while");
+            Tick(played, 6);
+            Assert.That(played.Errors, Is.Empty);
+            Assert.That(played.Readies, Is.EqualTo(2));
+            StoryView view = played.Link.Current;
+            Assert.That(view.Down, Is.False);
+            Assert.That(view.Deaths, Is.EqualTo(1));
+            Assert.That(played.Game.Run.Stage.World.Fighters[0].State, Is.EqualTo("up"));
+            Assert.That(Array.Exists(view.Told, t => t.Type == "death"), Is.True);
+        }
+
+        [Test]
+        public void ASaveStartsWhereItWasMade()
+        {
+            Played first = Start("yard");
+            StorySpot coat = first.Game.Run.Stage.Place.Spots.Find(s => s.Kind == "take" && s.Id == "coat");
+            Put(first, coat.At[0] + 0.5, coat.At[1]);
+            Tick(first, 1);
+            first.Link.RequestAct();
+            Tick(first, 3);
+            string save = first.Game.Run.Save();
+            double[] at = (double[])first.Game.Run.Stage.World.Fighters[0].X.Clone();
+            Played second = Start("yard", save);
+            Assert.That(second.Errors, Is.Empty);
+            Assert.That(second.Game.Run.Facts.Same(first.Game.Run.Facts), Is.True);
+            Assert.That(second.Game.Run.Facts.Held, Does.Contain("coat"));
+            Assert.That(second.Game.Run.Stage.World.Fighters[0].X, Is.EqualTo(at));
+            Tick(second, 5);
+            Assert.That(second.Errors, Is.Empty, "a loaded world is stepped by the host as a made one");
+        }
+
+        [Test]
+        public void DunnottarsFirstNightStartsOnTheBlackHillAndIsStepped()
+        {
+            Played played = Start("dunnottar");
+            Assert.That(played.Errors, Is.Empty);
+            StoryView view = played.Link.Current;
+            Assert.That(view.Area, Is.EqualTo("moor"));
+            Assert.That(view.Told[0].Word, Is.EqualTo("say.begin"));
+            Assert.That(view.Open, Is.Empty, "the gate is shut");
+            Tick(played, 10);
+            Assert.That(played.Errors, Is.Empty);
+            World world = played.Game.Run.Stage.World;
+            Assert.That(world.Fighters.Count, Is.EqualTo(13));
+            Assert.That(world.Fighters[0].X[P.Pelvis * 3 + 1], Is.EqualTo(48 + 0.95).Within(0.35), "he stands on the hill");
+            for (int i = 1; i < world.Fighters.Count; i++) Assert.That(world.Fighters[i].State, Is.EqualTo("up"), "man " + i);
+        }
+
+        [Test]
+        public void TheKeysWalkHim()
+        {
+            Played played = Start("yard");
+            Tick(played, 2);
+            Fighter me = played.Game.Run.Stage.World.Fighters[0];
+            double x = me.X[P.Pelvis * 3];
+            // (the page's keys: "w" held, the camera looking east)
+            Tick(played, 20, "\"keys\":[{\"key\":\"w\",\"down\":true,\"t\":0}]");
+            Assert.That(played.Errors, Is.Empty);
+            Assert.That(me.Walking, Is.True, "a stage begins in walk mode");
+            Assert.That(me.X[P.Pelvis * 3] - x, Is.GreaterThan(1.0), "two seconds of W took him east");
+        }
+    }
+}

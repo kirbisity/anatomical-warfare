@@ -28,6 +28,8 @@ namespace Hacs.Game.Host
             /// <summary>A start's own setup as the recording writes it (JSON), or null (a NAMED duel's: `{ fight, seed }`).</summary>
             public string SetupJson;
             public World World;
+            /// <summary>A stage's own game's bout (Host/StageGame.cs); null in every battle.</summary>
+            public StageBout Stage;
             public SimHost Host;
             public LiveEncoder Encoder;
             public LiveWounds Wounds;
@@ -221,7 +223,20 @@ namespace Hacs.Game.Host
             GameEntry entry = null;
             string weatherKey = null;
             Hacs.Content.LevelPlain sides = null;
-            if (NodeOr(request, "entry") != null)
+            StageBout stage = null;
+            if (NodeOr(request, "stage") != null)
+            {
+                // (the story module's: a stage's own game makes the world, Host/StageGame.cs; the man it names is played, walking)
+                IStageGame game = _data.Stage ?? throw new ArgumentException("livesim: a start names a stage and the host was handed no stage game");
+                stage = game.Start(request["stage"], seed ?? 1);
+                world = stage.World;
+                title = TextOr(request, "title", stage.Title);
+                key = TextOr(request, "key", stage.Key);
+                place = stage.Place;
+                mode = null;
+                if (command == null) command = Data.ParseJson("{\"player\":" + stage.Player + "}", "command");
+            }
+            else if (NodeOr(request, "entry") != null)
             {
                 // (lane B4c) a game's entry: one of the menu's modes, made by the one path (GameEntries), its man played the side `playAs` asks for
                 // (0 red, 1 blue; a battle's general), unless the start's own command names him
@@ -280,7 +295,7 @@ namespace Hacs.Game.Host
             var bout = new Bout
             {
                 Number = _bouts, Fight = fight, Seed = seed, SetupJson = setupJson, World = world, Host = host, Entry = entry, WeatherKey = weatherKey,
-                Encoder = new LiveEncoder(_data.T, world, new HrplSpec { Title = title, Key = key, Place = place, Stride = 1 }, _data.Faces, _wireVersion, _wireVersion >= HrplEra.Version ? _data.Era : null),
+                Encoder = new LiveEncoder(_data.T, world, new HrplSpec { Title = title, Key = key, Place = place, Stride = 1, HalfX = stage?.HalfX, HalfZ = stage?.HalfZ }, _data.Faces, _wireVersion, _wireVersion >= HrplEra.Version ? _data.Era : null),
                 Wounds = new LiveWounds(_data.T, world),
                 Lost = new double[world.Fighters.Count],
             };
@@ -309,6 +324,12 @@ namespace Hacs.Game.Host
                 host.Judged = false;
                 // (a man made over where he stands: the stream says so from the next frame, in HRPL 14)
                 guide.Rebuilt = bout.Encoder.MarkRebuilt;
+            }
+            if (stage != null)
+            {
+                bout.Stage = stage;
+                host.Hooks = new SimHooks { Stage = stage.Think };
+                host.Judged = false;
             }
             host.OnStepped = EmitFrame;
             host.OnError = text => TextPacket(LivePackets.Error, text);
@@ -372,6 +393,8 @@ namespace Hacs.Game.Host
                 _resumeAt = again;
                 Start(_bout.Request);
             }
+            // (a stage's own game: its tick, and the bout begun again when it asks: a rest, a death)
+            else if (_bout.Stage?.Tick != null && _bout.Stage.Tick(dt * speed)) Start(_bout.Request);
         }
 
         /// <summary>(slice S10) The tutorial's card moved on by the tick: the player's presses taken, the run read, the card published.</summary>

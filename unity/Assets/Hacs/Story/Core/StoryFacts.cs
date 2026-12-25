@@ -115,7 +115,7 @@ namespace Hacs.Story
             text.Append(']');
         }
 
-        internal static string Quote(string value)
+        public static string Quote(string value)
         {
             var text = new StringBuilder(value.Length + 2).Append('"');
             for (int i = 0; i < value.Length; i++)

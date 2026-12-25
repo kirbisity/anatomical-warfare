@@ -6,9 +6,9 @@
  "sea": 1.0,
  "start": {
   "at": [
-   -150,
+   -146,
    48,
-   3
+   0
   ],
   "facing": 0
  },
@@ -193,7 +193,7 @@
    ],
    "size": [
     86,
-    6
+    12
    ],
    "yaw": 0,
    "to": 18,
@@ -5314,6 +5314,38 @@
    ]
   }
  ],
+ "seen": {
+  "blocks": [
+   {
+    "id": "palace-west",
+    "at": [
+     96,
+     28
+    ],
+    "size": [
+     12,
+     16
+    ],
+    "bottom": 40,
+    "top": 53
+   }
+  ],
+  "windows": [
+   {
+    "id": "kings-chamber",
+    "at": [
+     89.9,
+     30
+    ],
+    "y": [
+     49,
+     50.4
+    ],
+    "width": 0.9,
+    "facing": 3.141592653589793
+   }
+  ]
+ },
  "lights": [
   {
    "at": [
@@ -5371,7 +5403,7 @@
   {
    "id": "gate-1",
    "area": "gate",
-   "preset": "dunnottarMatchlock",
+   "preset": "dunnottarSoldier",
    "post": [
     33,
     26,
@@ -5382,7 +5414,7 @@
   {
    "id": "gate-2",
    "area": "gate",
-   "preset": "dunnottarMatchlock",
+   "preset": "dunnottarSoldier",
    "post": [
     33,
     26,
@@ -5393,7 +5425,7 @@
   {
    "id": "gate-3",
    "area": "gate",
-   "preset": "dunnottarMatchlock",
+   "preset": "dunnottarSoldier",
    "post": [
     42,
     26,
@@ -5404,7 +5436,7 @@
   {
    "id": "gate-4",
    "area": "gate",
-   "preset": "dunnottarMatchlock",
+   "preset": "dunnottarSoldier",
    "post": [
     44,
     26,
@@ -5415,7 +5447,7 @@
   {
    "id": "gunner-1",
    "area": "benholm",
-   "preset": "dunnottarMatchlock",
+   "preset": "dunnottarSoldier",
    "post": [
     32.2,
     26,
@@ -5426,7 +5458,7 @@
   {
    "id": "gunner-2",
    "area": "benholm",
-   "preset": "dunnottarMatchlock",
+   "preset": "dunnottarSoldier",
    "post": [
     32.2,
     29,
@@ -5437,7 +5469,7 @@
   {
    "id": "gunner-3",
    "area": "benholm",
-   "preset": "dunnottarMatchlock",
+   "preset": "dunnottarSoldier",
    "post": [
     32.2,
     32,
