@@ -57,6 +57,11 @@ namespace Hacs.Player
         /// <summary>A sentence with its buttons named as the pad in hand has them.</summary>
         public static string Say(string text, Lang lang) => PadGlyphs.Fill(text, Book, Family, lang);
 
+#if ENABLE_INPUT_SYSTEM
+        private static Gamepad _named;
+        private static PadFamily _namedFamily;
+#endif
+
         /// <summary>The device read, once a frame whoever asks first.</summary>
         public static void Poll()
         {
@@ -73,7 +78,9 @@ namespace Hacs.Player
                 if (was && pad == null && Using) { Set(false); Lost?.Invoke(); }
                 return;
             }
-            PadFamily family = PadGlyphs.FamilyOf(pad.layout + " " + pad.description.manufacturer + " " + pad.description.product);
+            // (asked of a pad once: its name does not change while it is in)
+            if (!ReferenceEquals(pad, _named)) { _named = pad; _namedFamily = PadGlyphs.FamilyOf(pad.layout + " " + pad.description.manufacturer + " " + pad.description.product); }
+            PadFamily family = _namedFamily;
             bool other = family != Family;
             Family = family;
             Reader.Step(Read(pad), Time.unscaledTimeAsDouble);

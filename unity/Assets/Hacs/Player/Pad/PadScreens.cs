@@ -4,6 +4,7 @@ using System.Text.RegularExpressions;
 using Hacs.Menu;
 using Hacs.Menu.UI;
 using Hacs.Player.Tutorial;
+using Hacs.Viewer;
 using Hacs.Viewer.Showcase;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -85,6 +86,13 @@ namespace Hacs.Player
         // ---- each frame ------------------------------------------------------------------------------------------------------------------------
 
         private void Update()
+        {
+            FrameBytes.Mark("between the parts");
+            Work();
+            FrameBytes.Mark("pad screens");
+        }
+
+        private void Work()
         {
             PadDevice.Poll();
             VisualElement scope = Scope();

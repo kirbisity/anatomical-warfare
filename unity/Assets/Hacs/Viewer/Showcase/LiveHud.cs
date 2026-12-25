@@ -80,7 +80,17 @@ namespace Hacs.Viewer.Showcase
             public Label Name, Kd, You, Meta, General;
             public GradientFill Health;
             public VisualElement Due, Stamina, HealthBar, StaminaBar, Debt, Brain, BloodBar, Blood, NauseaBar, Nausea, ChillBar, Chill;
+            // (what its words were last made of: made again only when that changes. A change of language makes the cards anew.)
+            public string NameOf, NameSaid, MetaSaid;
+            public float NameRating;
+            public bool NameRated, MetaSandbox;
+            public int MetaSpeed = int.MinValue, MetaFear, MetaAdrenaline;
+            public readonly KdSaid Kd1 = new KdSaid();
         }
+
+        /// <summary>"2 knockdowns", kept until the count or the language changes.</summary>
+        private sealed class KdSaid { public int Count = -1; public string Of, Text; }
+        private readonly KdSaid _statusKd = new KdSaid();
 
         /// <summary>The page's screen effects (slice V1): the flash, the icons, the dark edges, the art's glare and name.</summary>
         public LiveScreenFx Fx => _fx;
@@ -414,7 +424,7 @@ namespace Hacs.Viewer.Showcase
                     // (the camera's pixels to the panel's units: the screen's, or the clip's texture's)
                     _lock.style.left = screen.x / cam.pixelWidth * panel.width;
                     _lock.style.top = (cam.pixelHeight - screen.y) / cam.pixelHeight * panel.height;
-                    _lock.text = bout.Fighter(status.Lock).Name.ToUpperInvariant();
+                    _lock.text = HudCase.Upper(bout.Fighter(status.Lock).Name);
                 }
             }
             Show(_lock, locked);
@@ -432,13 +442,23 @@ namespace Hacs.Viewer.Showcase
             FrameBytes.Mark("live hud");
         }
 
+        private string _followingOf, _followingName, _followingSaid;
+
+        private string Following(string words, string name)
+        {
+            if (_followingOf == words && _followingName == name) return _followingSaid;
+            _followingOf = words;
+            _followingName = name;
+            return _followingSaid = words.Replace("{name}", name);
+        }
+
         /// <summary>The camera bar's note (main.js showCameraBar: fight.autoCamera, fight.zoomed, fight.following) and Frame all while the camera is not the shots'.</summary>
         private void PaintCamera(LiveJsFrames bout)
         {
             int mode = CameraMode != null ? CameraMode() : 0;
             int man = CameraFollowed != null ? CameraFollowed() : -1;
             string note = mode == 2 && man >= 0 && man < bout.FighterCount
-                ? W("camera.following").Replace("{name}", LiveTouch.FirstName(bout.Fighter(man).Name))
+                ? Following(W("camera.following"), LiveTouch.FirstName(bout.Fighter(man).Name))
                 : mode != 0 ? W("camera.zoomed") : W("camera.auto");
             if (_cameraNote.text != note) _cameraNote.text = note;
             Show(_frameAll, mode != 0);
@@ -489,8 +509,8 @@ namespace Hacs.Viewer.Showcase
             Show(_status, on);
             if (!on) return;
             LiveMan man = status.Men[mine];
-            _statusName.text = bout.Fighter(mine).Name.ToUpperInvariant();
-            _statusTag.text = KdWord(man, bout.FighterCount > 2);
+            _statusName.text = HudCase.Upper(bout.Fighter(mine).Name);
+            _statusTag.text = KdWord(man, bout.FighterCount > 2, _statusKd);
             float now = Mathf.Clamp01(man.Health);
             _statusHealth.style.width = Length.Percent(Mathf.Round(now * 100));
             _statusHealth.Share = now;
@@ -510,14 +530,21 @@ namespace Hacs.Viewer.Showcase
         }
 
         /// <summary>A card's corner word (main.js updateHud, fight.kd.*): how the man stands, or his knockdowns.</summary>
-        private static string KdWord(LiveMan man, bool crowd)
+        private static string KdWord(LiveMan man, bool crowd, KdSaid kept)
         {
             if (man.State == 2) return W(crowd ? "kd.killed" : "kd.out");
             if (man.State == 1) return W("kd.down");
             if ((man.Flags & LiveMan.Panicked) != 0) return W("kd.panic");
             if ((man.Flags & LiveMan.Dazed) != 0) return W("kd.dazed");
             if ((man.Flags & LiveMan.Reeling) != 0) return W("kd.reeling");
-            return W("kd.count").Replace("{n}", man.Knockdowns.ToString(CultureInfo.InvariantCulture));
+            string of = W("kd.count");
+            if (kept.Count != man.Knockdowns || kept.Of != of)
+            {
+                kept.Count = man.Knockdowns;
+                kept.Of = of;
+                kept.Text = of.Replace("{n}", man.Knockdowns.ToString(CultureInfo.InvariantCulture));
+            }
+            return kept.Text;
         }
 
         /// <summary>(mac/phone-controls) The HUD is the touch screen's: LiveTouch's controls are drawn (a phone, -hacsTouch); a test may set it.</summary>
@@ -548,10 +575,19 @@ namespace Hacs.Viewer.Showcase
             LiveMan man = status.Men[i];
             // (the sandbox only: the lead's fighting rating after his name, main.js renderHud)
             bool sandbox = bout.Hud.Sandbox;
-            string rated = sandbox && bout.Hud.Rating(i, out float rating) ? " · " + rating.ToString("0.#", CultureInfo.InvariantCulture) : "";
-            card.Name.text = bout.Fighter(i).Name.ToUpperInvariant() + rated;
+            float rating = 0f;
+            bool hasRating = sandbox && bout.Hud.Rating(i, out rating);
+            string name = bout.Fighter(i).Name;
+            if (card.NameSaid == null || card.NameOf != name || card.NameRated != hasRating || card.NameRating != rating)
+            {
+                card.NameOf = name;
+                card.NameRated = hasRating;
+                card.NameRating = rating;
+                card.NameSaid = name.ToUpperInvariant() + (hasRating ? " · " + rating.ToString("0.#", CultureInfo.InvariantCulture) : "");
+            }
+            card.Name.text = card.NameSaid;
             // (main.js updateHud: the card's corner words, healthbar.js the bars)
-            card.Kd.text = KdWord(man, bout.FighterCount > 2);
+            card.Kd.text = KdWord(man, bout.FighterCount > 2, card.Kd1);
             // (the web's brain-strain bar, the blood-lost bar once he bleeds, and the hand's speed: boxer.css .bar.brain, .bar.blood, .meta)
             card.Brain.style.width = Length.Percent(Mathf.Clamp01(man.Brain) * 100);
             card.BloodBar.style.display = man.Blood > 0f ? DisplayStyle.Flex : DisplayStyle.None;
@@ -560,9 +596,19 @@ namespace Hacs.Viewer.Showcase
             Afflict(card.NauseaBar, card.Nausea, sick);
             Afflict(card.ChillBar, card.Chill, chill);
             card.General.style.display = bout.Hud.IsGeneral(i) ? DisplayStyle.Flex : DisplayStyle.None;
-            card.Meta.text = W("hand") + " " + man.HandSpeed.ToString("0.0", CultureInfo.InvariantCulture) + " m/s"
-                // (the sandbox reads out fear and adrenaline; everywhere else one health bar says enough: main.js renderHud)
-                + (sandbox ? " · " + W("fear") + " " + Mathf.Round(man.Fear * 100) + "% · " + W("adrenaline") + " " + Mathf.Round(man.Adrenaline * 100) + "%" : "");
+            // (made again when a figure it shows changes: the speed to a tenth, the two shares to a hundredth)
+            int speed = Mathf.RoundToInt(man.HandSpeed * 10f), fear = sandbox ? Mathf.RoundToInt(man.Fear * 100) : 0, adrenaline = sandbox ? Mathf.RoundToInt(man.Adrenaline * 100) : 0;
+            if (card.MetaSaid == null || card.MetaSpeed != speed || card.MetaFear != fear || card.MetaAdrenaline != adrenaline || card.MetaSandbox != sandbox)
+            {
+                card.MetaSpeed = speed;
+                card.MetaFear = fear;
+                card.MetaAdrenaline = adrenaline;
+                card.MetaSandbox = sandbox;
+                card.MetaSaid = W("hand") + " " + man.HandSpeed.ToString("0.0", CultureInfo.InvariantCulture) + " m/s"
+                    // (the sandbox reads out fear and adrenaline; everywhere else one health bar says enough: main.js renderHud)
+                    + (sandbox ? " · " + W("fear") + " " + fear + "% · " + W("adrenaline") + " " + adrenaline + "%" : "");
+            }
+            card.Meta.text = card.MetaSaid;
             float now = Mathf.Clamp01(man.Health);
             card.Health.style.width = Length.Percent(Mathf.Round(now * 100));
             card.Health.Share = now;

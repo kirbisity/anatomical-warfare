@@ -15,11 +15,12 @@ namespace Hacs.Sim.AI
     public static partial class RidingFns
     {
         /// <summary>threatsTo's `{ other, distance, unit }`.</summary>
-        public sealed class Threat
+        public struct Threat
         {
             public Fighter Other;
             public double Distance;
-            public double[] Unit;
+            /// <summary>`unit`'s x and z (its y is 0).</summary>
+            public double UnitX, UnitZ;
         }
 
         // ---- riding.js:788 standingAt, :798 threatsTo, :825 awayFrom -------------------------------------------------------------------------
@@ -28,33 +29,53 @@ namespace Hacs.Sim.AI
         public static double[] StandingAt(Fighter fighter) =>
             fighter.Mount != null ? new[] { fighter.Mount.At[0], 0, fighter.Mount.At[1] } : Fighters.Point(fighter.X, P.Pelvis);
 
+        /// <summary>StandingAt's x and z, no array made.</summary>
+        private static void Stands(Fighter fighter, out double x, out double z)
+        {
+            x = fighter.Mount != null ? fighter.Mount.At[0] : fighter.X[P.Pelvis * 3];
+            z = fighter.Mount != null ? fighter.Mount.At[1] : fighter.X[P.Pelvis * 3 + 2];
+        }
+
+        /// <summary>GroundVelocity's x and z.</summary>
+        private static void Goes(Fighter fighter, out double x, out double z)
+        {
+            if (fighter.Mount == null) { x = fighter.RootVelocity[0]; z = fighter.RootVelocity[1]; return; }
+            double[] velocity = fighter.Mount.Velocity;
+            x = velocity != null ? velocity[0] : 0;
+            z = velocity != null ? velocity[2] : 0;
+        }
+
         /// <summary>
         /// The enemies a horse archer will not let come to him: riders within `waryHorse` m closing on him faster than `closing` m/s (or near
         /// enough that they need not), men on foot within `waryFoot` m; nearest first (spec.wary and spec.closing, passed as numbers).
         /// </summary>
-        public static List<Threat> ThreatsTo(World world, Fighter fighter, double waryHorse, double waryFoot, double closing)
+        public static List<Threat> ThreatsTo(World world, Fighter fighter, double waryHorse, double waryFoot, double closing, bool wider = false)
         {
-            double[] me = StandingAt(fighter);
-            double[] mine = GroundVelocity(fighter);
-            var threats = new List<Threat>();
+            Stands(fighter, out double meX, out double meZ);
+            Goes(fighter, out double mineX, out double mineZ);
+            // (One of the world's two lists: `wider`, the look past the first's, which is still being read.)
+            AiScratch scratch = world.Engine.Ai.Scratch;
+            List<Threat> threats = wider ? scratch.ThreatsWider : scratch.Threats;
+            threats.Clear();
             for (int i = 0; i < world.Fighters.Count; i++)
             {
                 Fighter other = world.Fighters[i];
                 if (other.Corner == fighter.Corner || other.State != "up" || other.Fled == true || other.Panicked == true) continue;
-                double[] at = StandingAt(other);
-                double[] away = { me[0] - at[0], 0, me[2] - at[2] };
-                double distance = Js.Or(JsMath.Hypot(away[0], away[2]), 1e-6);
-                double[] unit = V3.Scale(away, 1 / distance);
+                Stands(other, out double atX, out double atZ);
+                double awayX = meX - atX, awayZ = meZ - atZ;
+                double distance = Js.Or(JsMath.Hypot(awayX, awayZ), 1e-6);
+                double unitX = awayX * (1 / distance), unitZ = awayZ * (1 / distance);
                 if (other.Mount != null)
                 {
                     if (other.Mount.State != "up" || distance > waryHorse) continue;
-                    double closes = V3.Dot(V3.Sub(GroundVelocity(other), mine), unit);
+                    Goes(other, out double goesX, out double goesZ);
+                    double closes = (goesX - mineX) * unitX + (goesZ - mineZ) * unitZ;
                     if (closes < closing && distance > waryHorse * 0.4) continue;
                 }
                 else if (distance > waryFoot) continue;
-                threats.Add(new Threat { Other = other, Distance = distance, Unit = unit });
+                threats.Add(new Threat { Other = other, Distance = distance, UnitX = unitX, UnitZ = unitZ });
             }
-            Js.StableSort(threats, (a, b) => a.Distance - b.Distance);
+            Js.StableSort(threats, (a, b) => a.Distance - b.Distance, ref scratch.ThreatsFrom, ref scratch.ThreatsTo);
             return threats;
         }
 
@@ -71,7 +92,7 @@ namespace Hacs.Sim.AI
             {
                 Threat threat = threats[i];
                 double weight = 1 / Js.Max(1, threat.Distance);
-                push = new[] { push[0] + threat.Unit[0] * weight, push[1] + threat.Unit[2] * weight };
+                push = new[] { push[0] + threat.UnitX * weight, push[1] + threat.UnitZ * weight };
             }
             double scale = Js.Or(JsMath.Hypot(push[0], push[1]), 1);
             push = new[] { push[0] / scale, push[1] / scale };
@@ -98,8 +119,8 @@ namespace Hacs.Sim.AI
         /// <summary>Off the horse's line (rad, + to his left, the bow side) the way to a point lies.</summary>
         public static double OffTheLine(Fighter fighter, double[] at)
         {
-            double[] from = StandingAt(fighter);
-            double off = HeadingOf(at[0] - from[0], at[2] - from[2]) - fighter.Mount.Yaw;
+            Stands(fighter, out double fromX, out double fromZ);
+            double off = HeadingOf(at[0] - fromX, at[2] - fromZ) - fighter.Mount.Yaw;
             off = JsMath.Atan2(JsMath.Sin(off), JsMath.Cos(off));
             return off;
         }
@@ -108,36 +129,36 @@ namespace Hacs.Sim.AI
         public static bool ClearShot(AiData d, World world, Fighter fighter, Fighter target)
         {
             var spec = d.Riding.Riding.Archer;
-            double[] from = Fighters.Point(fighter.X, P.Pelvis);
-            double[] to = Fighters.Point(target.X, P.Pelvis);
-            double[] line = { to[0] - from[0], 0, to[2] - from[2] };
-            double length = Js.Or(JsMath.Hypot(line[0], line[2]), 1e-6);
-            double[] unit = V3.Scale(line, 1 / length);
+            // (V3's Scale and Dot in numbers, term by term: asked of every man of his side for every mark he might shoot at.)
+            double fromX = fighter.X[P.Pelvis * 3], fromZ = fighter.X[P.Pelvis * 3 + 2];
+            double lineX = target.X[P.Pelvis * 3] - fromX, lineZ = target.X[P.Pelvis * 3 + 2] - fromZ;
+            double length = Js.Or(JsMath.Hypot(lineX, lineZ), 1e-6);
+            double unitX = lineX * (1 / length), unitZ = lineZ * (1 / length);
             // Where each of his own is now, and where he will be when the arrow goes (`ahead` s): clear of the line at both.
-            double[] mine = GroundVelocity(fighter);
-            double[] times = { 0, spec.Ahead };
+            Goes(fighter, out double mineX, out double mineZ);
             for (int i = 0; i < world.Fighters.Count; i++)
             {
                 Fighter mate = world.Fighters[i];
                 if (mate == fighter || mate.Corner != fighter.Corner || mate.State == "out") continue;
-                double[] now = StandingAt(mate);
-                double[] theirs = GroundVelocity(mate);
-                for (int k = 0; k < times.Length; k++)
+                Stands(mate, out double nowX, out double nowZ);
+                Goes(mate, out double theirsX, out double theirsZ);
+                for (int k = 0; k < 2; k++)
                 {
-                    double t = times[k];
-                    double[] offset = { now[0] + (theirs[0] - mine[0]) * t - from[0], 0, now[2] + (theirs[2] - mine[2]) * t - from[2] };
-                    double along = V3.Dot(offset, unit);
+                    double t = k == 0 ? 0 : spec.Ahead;
+                    double offsetX = nowX + (theirsX - mineX) * t - fromX, offsetZ = nowZ + (theirsZ - mineZ) * t - fromZ;
+                    double along = offsetX * unitX + offsetZ * unitZ;
                     // (Short of the mark, or beyond it within `beyond` m: an arrow that misses flies on.)
-                    if (along > 0 && along < length + spec.Beyond && JsMath.Hypot(offset[0] - unit[0] * along, offset[2] - unit[2] * along) < spec.Friend) return false;
+                    if (along > 0 && along < length + spec.Beyond && JsMath.Hypot(offsetX - unitX * along, offsetZ - unitZ * along) < spec.Friend) return false;
                 }
             }
             return true;
         }
 
         /// <summary>bodyOf's `{ at, radius }`.</summary>
-        public sealed class BodyOfMen
+        public struct BodyOfMen
         {
-            public double[] At;
+            /// <summary>`at`'s x and z.</summary>
+            public double X, Z;
             public double Radius;
         }
 
@@ -148,21 +169,24 @@ namespace Hacs.Sim.AI
         public static BodyOfMen BodyOf(AiData d, World world, Fighter man)
         {
             var spec = d.Riding.Riding.Archer;
-            double[] at = StandingAt(man);
-            if (man.Mount != null) return new BodyOfMen { At = at, Radius = 0 };
+            Stands(man, out double atX, out double atZ);
+            if (man.Mount != null) return new BodyOfMen { X = atX, Z = atZ, Radius = 0 };
             var near = new List<Fighter>();
             for (int i = 0; i < world.Fighters.Count; i++)
             {
                 Fighter other = world.Fighters[i];
                 if (other.Corner == man.Corner && other.Mount == null && other.State != "out" && other.Fled != true
-                    && JsMath.Hypot(other.X[P.Pelvis * 3] - at[0], other.X[P.Pelvis * 3 + 2] - at[2]) < spec.Body) near.Add(other);
+                    && JsMath.Hypot(other.X[P.Pelvis * 3] - atX, other.X[P.Pelvis * 3 + 2] - atZ) < spec.Body) near.Add(other);
             }
-            double[] middle = { 0, 0, 0 };
+            double middleX = 0, middleZ = 0;
             for (int i = 0; i < near.Count; i++)
-                middle = new[] { middle[0] + near[i].X[P.Pelvis * 3] / near.Count, 0, middle[2] + near[i].X[P.Pelvis * 3 + 2] / near.Count };
+            {
+                middleX = middleX + near[i].X[P.Pelvis * 3] / near.Count;
+                middleZ = middleZ + near[i].X[P.Pelvis * 3 + 2] / near.Count;
+            }
             double radius = 0;
-            for (int i = 0; i < near.Count; i++) radius = Js.Max(radius, JsMath.Hypot(near[i].X[P.Pelvis * 3] - middle[0], near[i].X[P.Pelvis * 3 + 2] - middle[2]));
-            return new BodyOfMen { At = middle, Radius = radius };
+            for (int i = 0; i < near.Count; i++) radius = Js.Max(radius, JsMath.Hypot(near[i].X[P.Pelvis * 3] - middleX, near[i].X[P.Pelvis * 3 + 2] - middleZ));
+            return new BodyOfMen { X = middleX, Z = middleZ, Radius = radius };
         }
 
         // ---- riding.js:903 skirmish -----------------------------------------------------------------------------------------------------
@@ -186,7 +210,7 @@ namespace Hacs.Sim.AI
                 ride.Away = true;
                 ride.AwayUntil = world.Time + spec.Away;
             }
-            else if (ride.Away == true && world.Time >= N(ride.AwayUntil) && ThreatsTo(world, fighter, spec.Wary.Horse + spec.Clear, spec.Wary.Foot + spec.Clear, spec.Closing).Count == 0)
+            else if (ride.Away == true && world.Time >= N(ride.AwayUntil) && ThreatsTo(world, fighter, spec.Wary.Horse + spec.Clear, spec.Wary.Foot + spec.Clear, spec.Closing, true).Count == 0)
             {
                 ride.Away = false;
             }
@@ -204,9 +228,9 @@ namespace Hacs.Sim.AI
                 // His ring round the body of men his man stands in, `standoff` m off its edge, the body on his left.
                 BodyOfMen body = BodyOf(d, world, opponent);
                 double radius = (body.Radius + spec.Standoff) * (1 + ride.Plan.Aim * spec.Spread);
-                double[] to = { body.At[0] - horse.At[0], body.At[2] - horse.At[1] };
-                double apart = Js.Or(JsMath.Hypot(to[0], to[1]), 1e-6);
-                double toward = HeadingOf(to[0], to[1]);
+                double toX = body.X - horse.At[0], toZ = body.Z - horse.At[1];
+                double apart = Js.Or(JsMath.Hypot(toX, toZ), 1e-6);
+                double toward = HeadingOf(toX, toZ);
                 setGoal(RingHeading(d, toward, apart, radius, null, spec.Inward, spec.Approach), horse.Paces.Canter, double.PositiveInfinity);
             }
             // The shot: any man in range within the sweep of his bow arm; his own man first, else whoever is nearest of those he can.
@@ -216,10 +240,13 @@ namespace Hacs.Sim.AI
             bool Reachable(Fighter other)
             {
                 if (other.Corner == fighter.Corner || other.State != "up" || other.Fled == true) return false;
-                double[] mark = Arms.AimPoint(world.Tables, world.Memo, other, "body");
-                double[] from = Fighters.Point(fighter.X, P.Pelvis);
-                if (JsMath.Hypot(mark[0] - from[0], mark[2] - from[2]) > spec.Range) return false;
-                double off = OffTheLine(fighter, mark);
+                V3Pool v = world.Engine.Physics.Vec;
+                int slots = v.Mark();
+                double[] mark = Arms.AimPoint(world.Tables, world.Memo, other, "body", null, v);
+                bool far = JsMath.Hypot(mark[0] - fighter.X[P.Pelvis * 3], mark[2] - fighter.X[P.Pelvis * 3 + 2]) > spec.Range;
+                double off = far ? 0 : OffTheLine(fighter, mark);
+                v.Release(slots);
+                if (far) return false;
                 return off <= mount.Twist + spec.Arc.Left && off >= -spec.Arc.Right && ClearShot(d, world, fighter, other);
             }
             Fighter target = Reachable(opponent) ? opponent : null;

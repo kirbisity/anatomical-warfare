@@ -815,6 +815,13 @@ namespace Hacs.Viewer.Showcase
         private void LateUpdate()
         {
             using var hacsMarker = HacsUpdateMarker.Auto();   // (round 36 probe: RenderProbe reads it in a development player)
+            FrameBytes.Mark("between the parts");
+            Refresh();
+            FrameBytes.Mark("touch hud");
+        }
+
+        private void Refresh()
+        {
             if (_root == null || Watch == null) return;
             if (_feel != Watch.Feel) { if (_feel != null) _feel.Heard -= Heard; _feel = Watch.Feel; if (_feel != null) _feel.Heard += Heard; }
             // (the language changed on the pause: the stick's, the jump's and the rest's words are set as they are built)
@@ -828,6 +835,10 @@ namespace Hacs.Viewer.Showcase
             Handle(_gestures.Tick(now));
             Paint(now);
         }
+
+        // (words put together, kept until what they say changes)
+        private string _actionOf, _actionSaid, _lockOf, _lockSaid;
+        private Lang _actionIn, _lockIn;
 
         private void Paint(float now)
         {
@@ -849,17 +860,18 @@ namespace Hacs.Viewer.Showcase
             if (me != null)
             {
                 bool deflects = me.Can(LivePlayer.Deflects);
-                _words[TouchPart.Guard].text = HudWords.Of(lang, deflects ? "touch.deflect" : "touch.guard").ToUpperInvariant();
+                _words[TouchPart.Guard].text = HudCase.Upper(HudWords.Of(lang, deflects ? "touch.deflect" : "touch.guard"));
                 SetOn(TouchPart.Guard, _held.Contains(FightAction.Guard) || me.Is(LivePlayer.Guard), new Color(120 / 255f, 190 / 255f, 1f, 0.4f));
                 _parts[TouchPart.Guard].style.opacity = me.Is(LivePlayer.Running) ? 0.45f : 1f;
                 bool crawling = me.Is(LivePlayer.Crawling);
-                _words[TouchPart.Crawl].text = HudWords.Of(lang, crawling ? "touch.stand" : "touch.crawl").ToUpperInvariant();
+                _words[TouchPart.Crawl].text = HudCase.Upper(HudWords.Of(lang, crawling ? "touch.stand" : "touch.crawl"));
                 SetOn(TouchPart.Crawl, crawling, new Color(127 / 255f, 224 / 255f, 192 / 255f, 0.42f));
                 _parts[TouchPart.Crawl].style.opacity = status != null && status.Lock >= 0 && !crawling ? 0.4f : 1f;
                 _parts[TouchPart.Jump].style.opacity = me.Can(LivePlayer.Jump) ? 1f : 0.4f;
                 _parts[TouchPart.StepOut].style.opacity = me.Can(LivePlayer.StepOut) ? 1f : 0.45f;
                 bool action = !string.IsNullOrEmpty(me.Action);
-                _words[TouchPart.Action].text = (action ? ActionWords(me.Action, lang) : HudWords.Of(lang, "touch.action")).ToUpperInvariant();
+                if (action && (me.Action != _actionOf || lang != _actionIn)) { _actionOf = me.Action; _actionIn = lang; _actionSaid = ActionWords(me.Action, lang).ToUpperInvariant(); }
+                _words[TouchPart.Action].text = action ? _actionSaid : HudCase.Upper(HudWords.Of(lang, "touch.action"));
                 _parts[TouchPart.Action].style.opacity = action ? 1f : 0.3f;
                 Border(_parts[TouchPart.Action], 2f, action ? Gold : new Color(1f, 1f, 1f, 0.35f));
                 Show(TouchPart.Art, me.Can(LivePlayer.Art));
@@ -869,7 +881,14 @@ namespace Hacs.Viewer.Showcase
                 Show(TouchPart.Horse, mounted || me.Action == "mount");
             }
             bool locked = status != null && status.Lock >= 0 && status.Lock < bout.FighterCount;
-            _words[TouchPart.Lock].text = (HudWords.Of(lang, locked ? "touch.locked" : "touch.lock") + (locked ? "\n" + FirstName(bout.Fighter(status.Lock).Name) : "")).ToUpperInvariant();
+            string lockedOn = locked ? bout.Fighter(status.Lock).Name : null;
+            if (_lockSaid == null || lockedOn != _lockOf || lang != _lockIn)
+            {
+                _lockOf = lockedOn;
+                _lockIn = lang;
+                _lockSaid = (HudWords.Of(lang, locked ? "touch.locked" : "touch.lock") + (locked ? "\n" + FirstName(lockedOn) : "")).ToUpperInvariant();
+            }
+            _words[TouchPart.Lock].text = _lockSaid;
             SetOn(TouchPart.Lock, locked, Lock);
             _words[TouchPart.Lock].style.color = locked ? Ink : Hex(0xffd3dc);
 
@@ -877,7 +896,7 @@ namespace Hacs.Viewer.Showcase
             if (status != null && mine >= 0 && mine < status.Men.Length && mine < bout.FighterCount)
             {
                 LiveMan man = status.Men[mine];
-                _statusName.text = FirstName(bout.Fighter(mine).Name).ToUpperInvariant();
+                _statusName.text = HudCase.Upper(FirstName(bout.Fighter(mine).Name));
                 string tag = man.State != 0 ? "touch.tag.down" : (man.Flags & LiveMan.Dazed) != 0 ? "touch.tag.dazed" : (man.Flags & LiveMan.Reeling) != 0 ? "touch.tag.reeling" : (man.Flags & LiveMan.BleedingFast) != 0 ? "touch.tag.bleeding" : null;
                 _statusTag.text = tag != null ? HudWords.Of(lang, tag) : "";
                 Fill(_statusHealth, man.Health, true);
@@ -920,7 +939,7 @@ namespace Hacs.Viewer.Showcase
                     var at = new Vector2(s.x / cam.pixelWidth * panel.width, (cam.pixelHeight - s.y) / cam.pixelHeight * panel.height);
                     _marker.style.left = at.x - 46f;
                     _marker.style.top = at.y - 44f;
-                    _markerName.text = FirstName(bout.Fighter(foe).Name).ToUpperInvariant();
+                    _markerName.text = HudCase.Upper(FirstName(bout.Fighter(foe).Name));
                     _markerName.style.color = locked && status.Lock == foe ? Lock : Ink;
                     if (status != null && foe < status.Men.Length) Fill(_markerHealth, status.Men[foe].Health, true);
                     bool fresh = _awake.TryGetValue(foe, out float woke) && now - woke < MarkerAwake;
@@ -938,7 +957,7 @@ namespace Hacs.Viewer.Showcase
             _toast.style.display = toast ? DisplayStyle.Flex : DisplayStyle.None;
             if (toast) _toast.style.opacity = Mathf.Clamp01((_toastUntil - now) / 0.3f);
             // (a PC: the marker, the toast and the rings are the mouse's own, LiveMouse's, not drawn here)
-            if (Pc) foreach (VisualElement e in new VisualElement[] { _marker, _toast, _reticle, _zoneMark, _tapMark }) e.style.display = DisplayStyle.None;
+            if (Pc) _marker.style.display = _toast.style.display = _reticle.style.display = _zoneMark.style.display = _tapMark.style.display = DisplayStyle.None;
             if (Pc && Quiet) foreach (KeyValuePair<TouchPart, VisualElement> part in _parts) if (part.Key < TouchPart.Strike0) part.Value.style.display = DisplayStyle.None;
         }
 
@@ -1004,6 +1023,16 @@ namespace Hacs.Viewer.Showcase
         public static string FirstName(string full)
         {
             if (string.IsNullOrEmpty(full)) return "";
+            if (FirstNames.TryGetValue(full, out string kept)) return kept;
+            if (FirstNames.Count >= 2048) FirstNames.Clear();
+            return FirstNames[full] = MakeFirstName(full);
+        }
+
+        // (each made once: the HUDs ask for the same few names every frame)
+        private static readonly Dictionary<string, string> FirstNames = new Dictionary<string, string>();
+
+        private static string MakeFirstName(string full)
+        {
             string[] words = full.Split(' ');
             if (words[0] == "The" && words.Length > 1) return "The " + words[1];
             return (words[0].EndsWith(".") || words[0] == "Sir" || words[0] == "Officer") && words.Length > 1 ? words[1] : words[0];

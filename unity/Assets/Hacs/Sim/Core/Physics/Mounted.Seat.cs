@@ -113,18 +113,19 @@ namespace Hacs.Sim.Physics
         public static bool IsSeatedParticle(int index) =>
             index == P.Pelvis || index == P.LHip || index == P.RHip || index == P.LKnee || index == P.RKnee || index == P.LFoot || index == P.RFoot;
 
-        /// <summary>:820 seatPoints: where the saddle and stirrups hold the rider's hips, knees and feet now (by particle index; the others null).</summary>
-        private static double[][] SeatPoints(World world, Fighter fighter, Horse horse)
+        /// <summary>:820 seatPoints: where the saddle and stirrups hold the rider's hips, knees and feet now (by particle index; the others are not to be read), in the world's one row and slots of <paramref name="v"/>.</summary>
+        private static double[][] SeatPoints(World world, V3Pool v, Fighter fighter, Horse horse)
         {
             double W = horse.Withers;
             Lengths L = fighter.Body.Lengths;
-            double[] seat = SeatOf(world, horse);
-            double[] f = ForwardOf(horse.Yaw);
-            double[] l = LeftOf(horse.Yaw);
-            var points = new double[P.Count][];
+            double[] seat = SeatOf(world, v, horse);
+            Ways(horse.Yaw, out double f0, out double f2, out double l0, out double l2);
+            double[] f = v.Of(f0, 0, f2);
+            double[] l = v.Of(l0, 0, l2);
+            double[][] points = world.Engine.Physics.SeatPoints;
             // His hips and thighs are at the saddle; his pelvis is carried at the height his lower back lets it (absorbMotion).
             // (Bolted on, a robot's load is carried exactly with its back, through a jump too.)
-            points[P.Pelvis] = fighter.Seated != null && !fighter.Body.Gear.Bolted ? new[] { seat[0], fighter.Seated.Y, seat[2] } : seat;
+            points[P.Pelvis] = fighter.Seated != null && !fighter.Body.Gear.Bolted ? v.Of(seat[0], fighter.Seated.Y, seat[2]) : seat;
             RiderSeat sits = SeatFor(world, fighter);
             if (sits != null)
             {
@@ -137,10 +138,10 @@ namespace Hacs.Sim.Physics
                 for (int s = 0; s < 2; s++)
                 {
                     double sign = s == 0 ? 1 : -1;
-                    double[] hip = V3.Add(seat, V3.Scale(l, sign * L.HipSpan / 2));
+                    double[] hip = v.Add(seat, v.Scale(l, sign * L.HipSpan / 2));
                     double[] foot = { still[0] + f[0] * before + l[0] * sign * (L.HipSpan / 2 + aside), still[1] - below, still[2] + f[2] * before + l[2] * sign * (L.HipSpan / 2 + aside) };
                     points[s == 0 ? P.LHip : P.RHip] = hip;
-                    points[s == 0 ? P.LKnee : P.RKnee] = Pose.TwoBoneIK(hip, foot, L.Thigh, L.Shank, new[] { f[0] + l[0] * sign * KneeOut, 0, f[2] + l[2] * sign * KneeOut });
+                    points[s == 0 ? P.LKnee : P.RKnee] = Pose.TwoBoneIK(v, hip, foot, L.Thigh, L.Shank, v.Of(f[0] + l[0] * sign * KneeOut, 0, f[2] + l[2] * sign * KneeOut));
                     points[s == 0 ? P.LFoot : P.RFoot] = foot;
                 }
                 return points;
@@ -148,14 +149,14 @@ namespace Hacs.Sim.Physics
             for (int s = 0; s < 2; s++)
             {
                 double sign = s == 0 ? 1 : -1;
-                double[] hip = V3.Add(seat, V3.Scale(l, sign * L.HipSpan / 2));
+                double[] hip = v.Add(seat, v.Scale(l, sign * L.HipSpan / 2));
                 double out_ = 0.62 * Js.Min(1.2, W / 1.5);
-                double[] thigh = V3.Normalize(new[] { f[0] * 0.32 + l[0] * sign * out_, -0.72, f[2] * 0.32 + l[2] * sign * out_ });
-                double[] knee = V3.Add(hip, V3.Scale(thigh, L.Thigh));
-                double[] shank = V3.Normalize(new[] { -f[0] * 0.1 + l[0] * sign * 0.1, -0.98, -f[2] * 0.1 + l[2] * sign * 0.1 });
+                double[] thigh = v.Normalize(v.Of(f[0] * 0.32 + l[0] * sign * out_, -0.72, f[2] * 0.32 + l[2] * sign * out_));
+                double[] knee = v.Add(hip, v.Scale(thigh, L.Thigh));
+                double[] shank = v.Normalize(v.Of(-f[0] * 0.1 + l[0] * sign * 0.1, -0.98, -f[2] * 0.1 + l[2] * sign * 0.1));
                 points[s == 0 ? P.LHip : P.RHip] = hip;
                 points[s == 0 ? P.LKnee : P.RKnee] = knee;
-                points[s == 0 ? P.LFoot : P.RFoot] = V3.Add(knee, V3.Scale(shank, L.Shank));
+                points[s == 0 ? P.LFoot : P.RFoot] = v.Add(knee, v.Scale(shank, L.Shank));
             }
             return points;
         }
@@ -182,12 +183,22 @@ namespace Hacs.Sim.Physics
             sits.Rise <= 0 || horse.State != "up" ? 0 : sits.Rise * Js.Max(0, Js.Min(1, (Math.Abs(horse.Speed) - horse.Paces.Trot) / Js.Max(0.1, horse.Paces.Gallop - horse.Paces.Trot)));
 
         /// <summary>:844 seatOf: where the saddle's seat is now (m), with the horse's body rising, pitching and rocking under it.</summary>
-        private static double[] SeatOf(World world, Horse horse)
+        private static double[] SeatOf(World world, V3Pool v, Horse horse)
         {
             double W = horse.Withers;
             double[] seat = (horse.Shape ?? world.Tables.HorseShape).Seat;
             RiderSeat sits = SpecRobot(horse) || horse.Rider == null ? null : SeatFor(world, FighterAt(world, horse.Rider.Value));
-            return V3.Add(HorsePoint(horse, new[] { seat[0] * W, seat[1] * W, 0 }), new[] { 0, (SpecRobot(horse) ? 0 : Cfg(world).Mount.SeatHeight) + (sits != null ? RisesNow(sits, horse) : 0), 0 });
+            return v.Add(HorseFrame.Of(horse).Point(seat[0] * W, seat[1] * W, 0, v.Take()), v.Of(0, (SpecRobot(horse) ? 0 : Cfg(world).Mount.SeatHeight) + (sits != null ? RisesNow(sits, horse) : 0), 0));
+        }
+
+        /// <summary>`seatOf(horse)[1]`: how high (m).</summary>
+        private static double SeatUp(World world, Horse horse)
+        {
+            V3Pool v = world.Engine.Physics.Vec;
+            int mark = v.Mark();
+            double up = SeatOf(world, v, horse)[1];
+            v.Release(mark);
+            return up;
         }
 
         /// <summary>A new `fighter.seated`: `{ y, v: 0, lean: 0, leanV: 0 }` (its `turn` and `reach` come later).</summary>
@@ -205,7 +216,7 @@ namespace Hacs.Sim.Physics
         private static void AbsorbMotion(World world, Fighter fighter, Horse horse, double h)
         {
             CfgWorldMountMotionSeatSpring spec = Cfg(world).Mount.Motion.SeatSpring;
-            double seat = SeatOf(world, horse)[1];
+            double seat = SeatUp(world, horse);
             Seated carry = fighter.Seated ?? NewSeatedOn(fighter, seat);
             double omega = Math.PI * 2 * spec.Hz;
             carry.V += (omega * omega * (seat - carry.Y) - 2 * spec.Damping * omega * carry.V) * h;
@@ -220,10 +231,11 @@ namespace Hacs.Sim.Physics
             Tables t = world.Tables;
             Horse horse = fighter.Mount;
             CfgWorldMountMotionLean spec = Cfg(world).Mount.Motion.Lean;
-            Seated carry = fighter.Seated ?? NewSeatedOn(fighter, SeatOf(world, horse)[1]);
+            Seated carry = fighter.Seated ?? NewSeatedOn(fighter, SeatUp(world, horse));
             double speed = Math.Abs(horse.Speed);
             double gait = 0;
-            double[] weights = GaitWeights(t, speed);
+            Span<double> weights = stackalloc double[t.Gaits.Length];
+            GaitWeights(t, speed, weights);
             for (int i = 0; i < weights.Length; i++) gait += weights[i] * (spec.Num(t.Gaits[i].Name) ?? 0);
             // (Making a blow, he holds his trunk to the gait's lean: the rocking does not carry his weapon off its mark.)
             double rock = fighter.Punch != null ? 0 : 1;
@@ -290,7 +302,7 @@ namespace Hacs.Sim.Physics
         public static SeatedReach SaddleReach(World world, Fighter fighter, double dt)
         {
             CfgWorldMountReach spec = Cfg(world).Mount.Reach;
-            Seated carry = fighter.Seated ?? NewSeatedOn(fighter, SeatOf(world, fighter.Mount)[1]);
+            Seated carry = fighter.Seated ?? NewSeatedOn(fighter, SeatUp(world, fighter.Mount));
             SeatedReach reach = carry.Reach ?? (carry.Reach = new SeatedReach { Tilt = 0, V = 0, Toward = new double[] { 1, 0, 0 }, Shift = new double[] { 0, 0, 0 }, Side = "r" });
             double? wanted = ReachWanted(world, fighter, reach);
             double target = wanted ?? 0;
@@ -377,8 +389,11 @@ namespace Hacs.Sim.Physics
         public static void SeatRider(World world, Fighter fighter, double h, bool settle = false)
         {
             Horse horse = fighter.Mount;
-            double[][] points = SeatPoints(world, fighter, horse);
-            double[] velocity = HorseVelocityAt(horse, points[P.Pelvis]);
+            V3Pool v = world.Engine.Physics.Vec;
+            int mark = v.Mark();
+            double[][] points = SeatPoints(world, v, fighter, horse);
+            // (What carries him, his root and its speed: arrays of his own, one of two in turn.)
+            double[] velocity = V3Pool.Copy(HorseVelocityAt(v, horse, points[P.Pelvis]), fighter.NextCarrier());
             for (int k = 0; k < SeatedCount; k++)
             {
                 int index = SeatedAt(k);
@@ -391,12 +406,13 @@ namespace Hacs.Sim.Physics
                 }
             }
             fighter.Carrier = velocity;
-            fighter.RootVelocity = new[] { velocity[0], velocity[2] };
+            fighter.RootVelocity = fighter.NextSeatedVelocity(velocity[0], velocity[2]);
             // His stance stands where his hips sit: the root under the pelvis as his pose has it, lifted to the saddle.
             double[] pelvis = fighter.Desired[P.Pelvis];
-            double[] offset = Yaw.Rotate(pelvis, fighter.Yaw);
-            fighter.Root = new[] { points[P.Pelvis][0] - offset[0], points[P.Pelvis][2] - offset[2] };
+            double[] offset = v.YawRotate(pelvis, fighter.Yaw);
+            fighter.Root = fighter.NextSeatedRoot(points[P.Pelvis][0] - offset[0], points[P.Pelvis][2] - offset[2]);
             fighter.Lift = points[P.Pelvis][1] - pelvis[1];
+            v.Release(mark);
             if (settle)
             {
                 // Placed in the saddle at the start: everything else carried up with him.

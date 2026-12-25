@@ -166,6 +166,12 @@ namespace Hacs.Sim.Engine
         internal Physics.Closest PushClosest { get; } = new Physics.Closest { OnFirst = new double[3], OnSecond = new double[3] };
         /// <summary>StepOver.CrossingsAhead's runs, given out until the next man's.</summary>
         internal List<Crossing> CrossingRuns { get; } = new List<Crossing>();
+        /// <summary>Mounted's: where a saddle holds its rider, by particle; and the men near a horse in its three looks (ridden down, trodden, engaged).</summary>
+        internal double[][] SeatPoints { get; } = new double[P.Count][];
+        internal List<Physics.ICrowdFighter> HorseCrowd { get; } = new List<Physics.ICrowdFighter>();
+        internal List<Fighter> RiddenNear { get; } = new List<Fighter>();
+        internal List<Fighter> TroddenNear { get; } = new List<Fighter>();
+        internal List<Fighter> EngagedNear { get; } = new List<Fighter>();
         /// <summary>The keys of a step's sound (SoundLog.SoundStep), one log for each of the four ways they come, shared by the events.</summary>
         internal JsKeyLog[] StepKeys { get; } = new JsKeyLog[4];
         /// <summary>overHeads' men in the way: refilled a look.</summary>
@@ -245,6 +251,12 @@ namespace Hacs.Sim.Engine
         /// <summary>AiFns.StrengthNow as a delegate (standingFearNear's exposureOf), and the tables it was made for.</summary>
         public System.Func<Fighter, double> Strength;
         public AI.AiData StrengthFor;
+        /// <summary>RidingFns.ThreatsTo's two lists (the look, and the wider one after it) and its sort's arrays; AiFns.Decide's options for a rider, and the tables they were made for.</summary>
+        public readonly List<AI.RidingFns.Threat> Threats = new List<AI.RidingFns.Threat>(), ThreatsWider = new List<AI.RidingFns.Threat>();
+        public AI.RidingFns.Threat[] ThreatsFrom, ThreatsTo;
+        public AI.DoctrineRideOptions RideOptions;
+        public AI.RideOptions PlainRide;
+        public AI.AiData RideOptionsFor;
         /// <summary>FinisherFns.NearOrAll's men round a point: the crowd grid's, then as Fighters. Valid until the next NearOrAll.</summary>
         public readonly List<Physics.ICrowdFighter> NearCrowd = new List<Physics.ICrowdFighter>();
         public readonly List<Fighter> NearMen = new List<Fighter>();

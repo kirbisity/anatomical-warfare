@@ -360,7 +360,7 @@ namespace Hacs.Game.Host
                 // (slice P-SOUND) the men as typed numbers beside the packet, which then leaves them out
                 JsJson cues = _sound.Written(_hears, typed);
                 SoundSend(typed);
-                TextRented(HrplCues.Kind, cues);
+                if (cues != null) TextRented(HrplCues.Kind, cues); else _send(HrplCues.Kind, Array.Empty<byte>(), 0);
             }
             else TextPacket(HrplCues.Kind, _sound.Packet(_hears));
             if (world.Verdict != null && !_bout.Bannered) BannerPacket(world);
