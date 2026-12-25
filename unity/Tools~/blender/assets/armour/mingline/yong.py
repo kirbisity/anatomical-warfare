@@ -9,7 +9,8 @@ import hat
 
 TALL, BRIM = .178, .050
 MIDDLE, HIGH = .078, .100           # the character's middle over the head's, and its height
-ASIDE, BOLD = 62, 1.38              # its strokes are written about their own middle, and laid with a full brush
+ASIDE, WIDE = 62, 1.24              # its strokes are written about their own middle, and stand as broad as the photographs' do
+BOLD = 1.55, 2.05                   # a full brush: how much heavier a stroke lies across, and down
 
 # Its strokes as a brush lays them, the reader's right and up: (along, up, half the width) in 920ths of its height; each its own polyline, a corner where two meet.
 STROKES = [
@@ -67,7 +68,9 @@ def strokes(level):
     """The character as ribbons [(points n x 2, half widths n)], in shares of its height."""
     out = []
     for s in STROKES:
-        q = (np.array(s, float) + [ASIDE, 0, 0]) * [1, 1, BOLD] / 920
+        q = (np.array(s, float) + [ASIDE, 0, 0]) * [WIDE, 1, 1] / 920
+        way = np.abs(unit(np.gradient(q[:, :2], axis=0))[:, 1])
+        q[:, 2] *= BOLD[0] + (BOLD[1] - BOLD[0]) * smooth(.2, .8, way)
         t = np.linspace(0, 1, len(q))
         n = {'near': 4 * len(q) + 1, 'crowd': 4 if len(q) > 3 else 3}[level]
         at = np.linspace(0, 1, n)
@@ -77,7 +80,7 @@ def strokes(level):
 
 def character(kit, P, F):
     k = kit.body.head_r / .1025
-    lift = {'near': .0007, 'crowd': .0015, 'far': .003}[kit.level]
+    lift = {'near': .0007, 'crowd': .0032, 'far': .003}[kit.level]
     parts = []
     if kit.far:         # (a few pixels high: a bar with as much gold in it)
         ribbons = [(np.array([[0, .5], [0, .17], [0, -.17], [0, -.5]]), np.full(4, .16))]
