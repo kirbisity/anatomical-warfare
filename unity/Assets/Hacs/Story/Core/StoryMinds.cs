@@ -61,6 +61,12 @@ namespace Hacs.Story
         /// step, half a walk's pace (the held key, the stick pushed half way), is heard a third as far as a walk.
         /// </summary>
         public double Soft = 1.6;
+        /// <summary>
+        /// The storm in the watch's rules, both 0 (none) unless the level asks (minds.flash, minds.thunder). Flash: the light a stroke of lightning throws on a man under
+        /// the open sky at its brightest (1: as a lamp at his feet), for as long as it lasts and no longer. Thunder: the share of a step's and a deed's reach that the
+        /// storm at its loudest covers (0.7: three tenths are left), by how loud it is now. Nothing tells the player; who waits for the thunder is not heard.
+        /// </summary>
+        public double Flash, Thunder;
         /// <summary>A harness of `HarnessFull` kg and more is heard `1 + HarnessGain` times as far.</summary>
         public double HarnessGain = 0.6, HarnessFull = 25;
         /// <summary>The share of a step's reach that rain leaves (the level's one number, minds.rain_hush; 1: rain covers nothing).</summary>
@@ -121,6 +127,8 @@ namespace Hacs.Story
                     case "glare": c.Glare = row.Value.Number(); break;
                     case "slow_deed": c.SlowDeed = row.Value.Number(); break;
                     case "soft": c.Soft = row.Value.Number(); break;
+                    case "flash": c.Flash = row.Value.Number(); break;
+                    case "thunder": c.Thunder = row.Value.Number(); break;
                     case "search_cone": c.SearchCone = row.Value.Number(); break;
                     case "walk": c.Walk = row.Value.Number(); break;
                     case "run": c.Run = row.Value.Number(); break;
@@ -279,6 +287,7 @@ namespace Hacs.Story
             }
             _playerWas = new[] { x, z };
             _playerWasAt = world.Time;
+            _now = world.Time;
         }
 
         // ---- Seeing and hearing --------------------------------------------------------------------------------------------------------
@@ -317,7 +326,8 @@ namespace Hacs.Story
         /// <summary>The light at a point now: the place's (the area's own and its lights), lifted by every lantern a living man carries near it.</summary>
         public double LitAt(World world, StoryLevel level, double x, double z, double y)
         {
-            double lit = Place == null ? 1 : Place.LitAt(level, x, z, y);
+            _now = world.Time;
+            double lit = Math.Max(Place == null ? 1 : Place.LitAt(level, x, z, y), FlashAt(x, z, y));
             for (int i = 0; i < Minds.Count; i++)
             {
                 StoryMind mind = Minds[i];
@@ -467,7 +477,22 @@ namespace Hacs.Story
         public string GroundOf(Fighter on) => Wet(on) > 0.02 ? "water" : Place?.NoiseAt(X(on), Z(on), Feet(on) + 0.5)?.Name;
 
         /// <summary>The share of a step's reach that the night leaves where this man stands: what the rain covers (less under a roof) and what the surf covers (by his height over the sea).</summary>
-        public double Hush(Fighter on) => (!Rain ? 1 : Roofed(on) ? Config.RoofHush : Config.RainHush) * (1 - (1 - Config.SurfHush) * Surf(on));
+        public double Hush(Fighter on) => (!Rain ? 1 : Roofed(on) ? Config.RoofHush : Config.RainHush) * (1 - (1 - Config.SurfHush) * Surf(on)) * StormHush();
+
+        /// <summary>
+        /// The storm over the place, as whoever stands the story gives it (the shared weather's course: the same storm for the same seed): how light it is now from
+        /// lightning alone and how loud it is now, each 0 to 1, by the world's time (s). Null: no storm.
+        /// </summary>
+        public Func<double, double> StormLight, StormLoud;
+
+        private double _now;
+
+        /// <summary>The share of a sound's reach the storm leaves now (1 with no storm, or where the level does not ask).</summary>
+        public double StormHush() => Config.Thunder > 0 && StormLoud != null ? 1 - Config.Thunder * Math.Max(0, Math.Min(1, StormLoud(_now))) : 1;
+
+        /// <summary>The light a flash throws on a point now: under the open sky only.</summary>
+        public double FlashAt(double x, double z, double y) =>
+            Config.Flash > 0 && StormLight != null && (Place == null || !Place.CoveredAt(x, z, y)) ? Config.Flash * Math.Max(0, Math.Min(1, StormLight(_now))) : 0;
 
         /// <summary>Whether he stands under a roof (the place's covered boxes).</summary>
         public bool Roofed(Fighter on) => Place != null && Place.CoveredAt(X(on), Z(on), Feet(on) + 0.5);

@@ -69,6 +69,8 @@
   "minds": {
     "glare": 0.6,
     "slow_deed": 0.35,
+    "flash": 1,
+    "thunder": 0.7,
     "rain_hush": 0.7,
     "roof_hush": 0.9,
     "surf": {
