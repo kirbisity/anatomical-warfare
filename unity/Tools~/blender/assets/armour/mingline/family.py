@@ -15,6 +15,7 @@ for p in (os.path.join(HERE, '..', 'common'), os.path.join(HERE, '..', 'ming'), 
         sys.path.insert(0, p)
 
 import numpy as np
+import facing
 import hat
 import helmets
 import jacket
@@ -115,7 +116,7 @@ def covers():
     out = {c: TRUNK for c in ('coat', 'coat.padded', 'coat.plain', 'coat.boxed', 'coat.dense', 'coat.vest')}
     out.update({'sleeves': ARMS, 'robe.sleeves': ARMS, 'robe': [dict(zip(('bone', 'from', 'to', 'arcFrom', 'arcTo', 'hide'), c)) for c in (('lThigh', -.2, .80, -45, 140, 'all'), ('rThigh', -.2, .80, -140, 45, 'all'),
         # (and his knees before: loose trousers, which came through it as he walked)
-        ('lThigh', .80, 1.10, -80, 125, 'all'), ('rThigh', .80, 1.10, -125, 80, 'all'), ('lShin', -.12, .26, -95, 130, 'all'), ('rShin', -.12, .26, -130, 95, 'all'))], 'skirt.lining': THIGHS})
+        ('lThigh', .80, 1.10, -125, 145, 'all'), ('rThigh', .80, 1.10, -145, 125, 'all'), ('lShin', -.12, .26, -125, 145, 'all'), ('rShin', -.12, .26, -145, 125, 'all'))], 'skirt.lining': THIGHS})
     for t in 'lr':
         out[t + 'Sleeve.long'] = [c for c in ARMS if c['bone'][0] == t]
         out[t + 'Boot'] = R_((t + 'Shin', .34, 1.05), (t + 'Foot', -.4, 1.4))
@@ -143,7 +144,7 @@ def rim_of(a, plates):
 
 
 def arrays_of(mesh, name):
-    m = mesh.copy().named(name)
+    m = facing.mesh(mesh.copy().named(name))
     d = corners(m, parts=[name])
     W = d.pop('W')
     top = np.argsort(-W, axis=1)[:, :4]
@@ -179,7 +180,7 @@ def lifted(path, kit):
         elif name in CURTAIN + SKIRTS[:4]:      # (their bindings take the border's colour: on him the coat's own in shade, on a banner's man his banner's)
             q['zone'][(q['zone'] == ZONES.index('cloth_dark')) & (q['side'] == 0)] = ZONES.index('trim')
         q['index'] = inv.reshape(-1, 3).astype('u4')
-        out[name] = q
+        out[name] = facing.arrays(q)
     return out
 
 
@@ -223,6 +224,8 @@ def build(body, level, officer):
     out = lifted(os.path.join(officer, 'MingOfficer.%s.kit.bytes' % level), kit)
     if kit.near:
         officer_rivets.lattices(kit)
+        for side, t in ((1, 'l'), (-1, 'r')):
+            out[t + 'Shoulder'] = joined(out[t + 'Shoulder'], arrays_of(Mesh.join(officer_rivets.fan(kit, side, t)), t + 'Shoulder'))
         LAID.update(kit.rivets)
     out.update(new)
     for n in out:

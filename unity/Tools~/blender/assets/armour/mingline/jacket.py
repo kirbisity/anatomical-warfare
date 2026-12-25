@@ -4,7 +4,7 @@ no sleeves. The robe under it falls below the knee: one closed cloth on the offi
 cross."""
 import numpy as np
 import skirt
-import sleeves
+import limbs
 from bodyline import s_at, surface
 from coat import armhole, neckline
 from lattice import Sheet, Torso, flat
@@ -230,8 +230,7 @@ def crowned(kit, t, G, way, W, y, cap):
 
 def weigh_arm(kit, t, y, n):
     """The shoulder's turn shared as the robe's sleeve under it has it."""
-    y = np.asarray(y, float)
-    return sleeves.weigh(kit, t, y, n)
+    return limbs.weigh_sleeve(kit, t, np.asarray(y, float), n)
 
 
 # ---- the hung cloth: robe and hem

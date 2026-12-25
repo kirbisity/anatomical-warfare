@@ -13,7 +13,7 @@ def sleeve_r(kit, t, y, az):
     at = np.full(len(az), y)
     out = 1 if t == 'l' else -1
     e = y - U.length
-    full = .013 * smooth(.06, .20, y / k) * smooth(.108, .060, e / k) - .024 * smooth(.075, .025, y / k) - .006 * smooth(.10, .04, y / k) * np.clip(-np.sin(az) * out, 0, 1)
+    full = .013 * smooth(.06, .20, y / k) * smooth(.108, .060, e / k) - .024 * smooth(.075, .025, y / k) - .013 * smooth(.10, .04, y / k) * np.clip(-np.sin(az) * out, 0, 1)
     fold = (.0034 * np.sin(y * 62 + 2.2 * np.sin(az)) + .0020 * np.sin(y * 105 + az * 2)) * smooth(.10, .20, y) * smooth(.112, .075, e / k) if kit.near else 0
     # (one line through the elbow: the two bones' outlines run into each other over a hand's breadth)
     near = float(np.exp(-(e / (.045 * k)) ** 2)) * .5
@@ -21,6 +21,16 @@ def sleeve_r(kit, t, y, az):
         r = U.radius(at, az, wide=.01) * (1 - near) + np.mean(F.radius(np.full(len(az), .02), az, wide=.02)) * near + .034 * k * smooth(.06, -.03, y / k) * np.clip(np.sin(az) * out, 0, 1)
         return U, at, r + OUT + full + fold
     return F, at - U.length, F.radius(at - U.length, az, wide=.01) * (1 - near) + np.mean(U.radius(np.full(len(az), U.length - .02), az, wide=.02)) * near + OUT + full + fold
+
+
+def weigh_sleeve(kit, t, y, n):
+    """The shoulder's turn as sleeves.py shares it, the under side later: it is sewn into the coat, and goes with the arm only from a hand's breadth further down (else a reaching arm carries it
+    up through the breast). The coat's sleeve and the robe's in it alike."""
+    if kit.far:
+        return weigh(kit, t, y, n)
+    az = np.arange(n) * 2 * np.pi / n
+    under = smooth(-.25, .8, np.sin(az) * (1 if t == 'l' else -1))
+    return weigh(kit, t, (y[:, None] - .085 * kit.k * under[None] * smooth(.17 * kit.k, .10 * kit.k, y)[:, None]).ravel(), 1)
 
 
 def arm(kit, t):
@@ -33,7 +43,7 @@ def arm(kit, t):
         along = np.concatenate([np.linspace(-.045 * k, U.length - .012, kit.pick(0, 3, 2)), U.length + np.linspace(.012, .262 * k, kit.pick(0, 3, 2))])
     g = np.array([L.world(at, az, r) for L, at, r in (sleeve_r(kit, t, y, az) for y in along)])
     way = unit(g - g.mean(1, keepdims=True)).reshape(-1, 3)
-    parts = [face_out(sheet(g, len(along), cols, weigh(kit, t, along, cols), 'sleeve', wrap=True), way)]
+    parts = [face_out(sheet(g, len(along), cols, weigh_sleeve(kit, t, along, cols), 'sleeve', wrap=True), way)]
     if kit.near:
         parts.append(tube(g[-1], .0030, weights(cols, {t + 'Forearm': 1}, kit.bones), 'sleeve', 5, True, up=way[-cols:]))
     return parts
