@@ -36,7 +36,7 @@ namespace Hacs.Viewer
             Hat = { "helmet.kettle", "helmet.cloth" }, MingHat = { "helmet.kettle", "helmet.yong" }, LacquerHat = { "helmet.lacquer", "helmet.yong" }, HeadCloth = { "helmet.cloth" }, Robe = { "robe", "robe.sleeves" }, OchreCoat = { "coat.plain", "hem.plain", "lSleeve.plain", "rSleeve.plain" }, ShortCoat = { "coat.boxed", "hem.boxed", "lSleeve.boxed", "rSleeve.boxed" },
             DenseCoat = { "coat.dense", "lSleeve.dense", "rSleeve.dense" }, Belts = { "girdle", "strap" }, QingCut = { "collar", "coat.vest", "coat.border", "lBoard", "rBoard", "apron", "skirt.border" };
 
-        private static readonly string[] MingRoles = { "cloth", "top", "cloth2", "cloth*0.45" }, QingRoles = { "cloth", "top", "leather", "cloth2" };
+        private static readonly string[] MingRoles = { "cloth", "top", "cloth2", "cloth*0.45" }, LacedRoles = { "cloth", "top", "cloth2", "lace" }, QingRoles = { "cloth", "top", "leather", "cloth2" };
 
         /// <summary>By the kit's name (KitShelf.Wearers).</summary>
         public static readonly Dictionary<string, KitRecipe> All = new Dictionary<string, KitRecipe>
@@ -47,6 +47,8 @@ namespace Hacs.Viewer
             { "MingBrigandineOchre", Either(MingHat, HeadCloth, Neckcloth, OchreCoat, Belts, new[] { "patch", "gear.gourd", "gear.tally", "gear.bag" }, Wraps, Robe, LegCloths) },
             { "MingBrigandine", Either(MingHat, HeadCloth, Neckcloth, ShortCoat, Belts, new[] { "patch", "gear.gourd", "gear.tally", "gear.bag" }, Wraps, Robe, LegCloths) },
             { "MingMusketeer", Either(LacquerHat, HeadCloth, Neckcloth, new[] { "coat", "long.lFront", "long.rFront", "long.lBack", "long.rBack", "skirt.lining", "lGuard", "rGuard", "gear.pouch", "robe.sleeves" }, Belts, LegCloths) },
+            // (iron lamellar, without sleeves, to the knee; its cord and bindings in the lacing's colour)
+            { "MingLamellar", In(LacedRoles, Either(MingHat, HeadCloth, Neckcloth, new[] { "coat.lamellar", "lamellar.lFront", "lamellar.rFront", "lamellar.lBack", "lamellar.rBack", "skirt.lining", "robe.sleeves", "gear.bag" }, Belts, Wraps, LegCloths)) },
             { "MingEliteFoot", Either(MingHat, HeadCloth, Curtain, DenseCoat, new[] { "waistband", "robe.sleeves" }, Skirts, Wraps, LegCloths) },
             // (the coat's cloth in its palette range, the plain robe under it, the strap in madder; owner 12-23, 12-24)
             { "MingOfficer", new KitRecipe { File = Family, Cloth = true, Roles = new[] { "cloth", "top", "strap", "cloth*0.45" }, Parts = new[] { "helmet.bowl" }.Concat(Curtain).Concat(new[] { "helmet.plume", "helmet.pennant", "lShoulder", "rShoulder", "lArm", "rArm", "lHand", "rHand" })
@@ -61,6 +63,12 @@ namespace Hacs.Viewer
         {
             KitRecipe recipe = Of(MingRoles, parts.Prepend(hats).ToArray());
             recipe.Either = hats;
+            return recipe;
+        }
+
+        private static KitRecipe In(string[] roles, KitRecipe recipe)
+        {
+            recipe.Roles = roles;
             return recipe;
         }
 
