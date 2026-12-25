@@ -77,6 +77,17 @@ namespace Hacs.Sim.Tests
         }
 
         [Test]
+        public void TheHorseItsLevelPutOnAWingIsLeftToTheLevel()
+        {
+            // Agincourt: the French horse go first, by the level's own time. The wing lets them go within seconds; they are still not the general's to rein in.
+            World world = Started("agincourt", -1, out ControlPlay play, out SimHost sim);
+            Run(world, play, sim, 30);
+            Assert.That(world.FieldGenerals["red"].LevelHorse, Is.True, "he knows them for the level's");
+            Assert.That(CommandFns.StandingOrder(world, "red", "horse"), Is.EqualTo("free"), "no order to the horse");
+            Assert.That(CommandFns.StandingOrder(world, "red", "foot"), Is.Not.EqualTo("free"), "the foot are led");
+        }
+
+        [Test]
         public void WithItsCommanderFallenASideHasNoMoreOrders()
         {
             World world = Started("sekigahara", -1, out ControlPlay play, out SimHost sim);
