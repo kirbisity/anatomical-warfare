@@ -68,6 +68,18 @@ namespace Hacs.Viewer.Audio
         /// <summary>What it did (the proof's counts): packets heard, takes and thuds started, cues with no clip, cues that cut a source short, stings.</summary>
         public int Packets, TakesStarted, ThudsStarted, NoClip, Cut, Stings;
 
+        /// <summary>How many of its sources are playing now (the beds' and the sting's with them).</summary>
+        public int Playing
+        {
+            get
+            {
+                int n = _sting != null && _sting.Source.isPlaying ? 1 : 0;
+                foreach (HacsAudioVoice voice in _pool) if (voice.Source.isPlaying) n++;
+                foreach (Bed bed in _beds) if (bed != null) n += (bed.Left != null && bed.Left.Source.isPlaying ? 1 : 0) + (bed.Right != null && bed.Right.Source.isPlaying ? 1 : 0);
+                return n;
+            }
+        }
+
         private readonly List<SoundEvent> _events = new List<SoundEvent>();
         private readonly List<AudioFighter> _fighters = new List<AudioFighter>();
         private readonly Dictionary<int, AudioVoice> _voices = new Dictionary<int, AudioVoice>();
