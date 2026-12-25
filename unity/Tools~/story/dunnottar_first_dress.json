@@ -685,6 +685,132 @@
   "sea": -7
  },
  {
+  "kind": "rockface",
+  "id": "shelf-face-south",
+  "points": [
+   [
+    10,
+    2
+   ],
+   [
+    28,
+    2
+   ]
+  ],
+  "y": [
+   18,
+   24
+  ]
+ },
+ {
+  "kind": "rockface",
+  "id": "shelf-face-west",
+  "points": [
+   [
+    10,
+    7
+   ],
+   [
+    10,
+    2
+   ]
+  ],
+  "y": [
+   18,
+   24
+  ]
+ },
+ {
+  "kind": "rockface",
+  "id": "cheek-face-north",
+  "points": [
+   [
+    28,
+    -2
+   ],
+   [
+    10,
+    -2
+   ]
+  ],
+  "y": [
+   18,
+   27
+  ]
+ },
+ {
+  "kind": "rockface",
+  "id": "cheek-face-south",
+  "points": [
+   [
+    10,
+    -4
+   ],
+   [
+    28.4,
+    -4
+   ]
+  ],
+  "y": [
+   22,
+   27
+  ]
+ },
+ {
+  "kind": "rockface",
+  "id": "cheek-face-west",
+  "points": [
+   [
+    10,
+    -2
+   ],
+   [
+    10,
+    -4
+   ]
+  ],
+  "y": [
+   18,
+   27
+  ]
+ },
+ {
+  "kind": "rockface",
+  "id": "cleft-face-north",
+  "points": [
+   [
+    40,
+    -5
+   ],
+   [
+    30,
+    -5
+   ]
+  ],
+  "y": [
+   26,
+   33
+  ]
+ },
+ {
+  "kind": "rockface",
+  "id": "cleft-face-west",
+  "points": [
+   [
+    30,
+    -5.6
+   ],
+   [
+    30,
+    -14
+   ]
+  ],
+  "y": [
+   22,
+   33
+  ]
+ },
+ {
   "kind": "doorframe",
   "id": "gate-margin",
   "at": [
