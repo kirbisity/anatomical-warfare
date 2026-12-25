@@ -2231,6 +2231,26 @@
     "en": "Hold",
     "zh": "原地坚守"
   },
+  "order.refused.noRoom": {
+    "en": "No room behind them.",
+    "zh": "后面没有退路。"
+  },
+  "order.refused.lastCharge": {
+    "en": "The last charge is made: they hear no more orders.",
+    "zh": "已经全军冲锋，没人再听号令。"
+  },
+  "order.refused.horse": {
+    "en": "The horse are not marched: charge, hold or free.",
+    "zh": "骑兵不列队行进：只能冲锋、坚守或自由行动。"
+  },
+  "order.refused.noPlaces": {
+    "en": "No such formation is set.",
+    "zh": "还没有摆好这个阵形。"
+  },
+  "order.refused.nobody": {
+    "en": "Nobody can hear the order.",
+    "zh": "没有人能听到号令。"
+  },
   "order.free": {
     "en": "Free",
     "zh": "自由行动"

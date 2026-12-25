@@ -100,7 +100,12 @@ namespace Hacs.Sim.AI
             }
             double back = spec.FallBack * dressing * dt;
             if (back <= 0) return;
-            foreach (double[] place in places) if (ShutBehind(d, world, place, heading)) return; // js-for-of (some)
+            foreach (double[] place in places) // js-for-of (some)
+            {
+                if (!ShutBehind(d, world, place, heading)) continue;
+                if (command.By is double giver) Refuse(world, giver, command.Kind, "noRoom", command.Serial);
+                return;
+            }
             command.Offset = new[] { command.Offset[0] - heading[0] * back, command.Offset[1] - heading[1] * back };
         }
 
