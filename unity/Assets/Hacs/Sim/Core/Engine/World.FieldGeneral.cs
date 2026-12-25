@@ -11,6 +11,10 @@ namespace Hacs.Sim.Engine
         public int Unopposed;
         /// <summary>Whether he has given the plan he came with (his first look's orders).</summary>
         public bool Planned;
+        /// <summary>Whether his level put his horse on a wing with a time of its own (horse first at Agincourt, late at Sekigahara): then he gives the horse no orders.</summary>
+        public bool LevelHorse;
+        /// <summary>The enemy has been upon his shot: they are their own men from then on, he orders them no more.</summary>
+        public bool ShotLoose;
         /// <summary>The side's men at the start (under FieldGeneralFns.LeastMen it has no general's orders), and the enemy's he counted at his first look.</summary>
         public int Men, Theirs;
         /// <summary>The man he is (FieldGeneralFns.TemperOf): how bold and how quick, each 0 to 1; null until his first look.</summary>
