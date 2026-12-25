@@ -273,6 +273,7 @@ namespace Hacs.Player
                 Build();
             }
             if (!ReferenceEquals(bout, _bout)) NewBout(bout);
+            Away(watch);
             ReadKeys(watch);
             PadPanels(watch);
             HudKit.Show(_root, !_photo);
@@ -609,6 +610,25 @@ namespace Hacs.Player
         // ---- the screen's own keys ------------------------------------------------------------------------------------------------
 
         private int _photoFor;   // (frames: the button that chose photo mode does not end it)
+
+        /// <summary>
+        /// The window has lost the focus: what the screen itself held (the last charge, the wheel) is let go, so that nothing goes off by itself, and a player's fight is paused
+        /// as by Esc, until he goes on with it. An automated run goes on behind other windows (PlayersRun).
+        /// </summary>
+        private void Away(LiveWatch watch)
+        {
+            bool focused = LiveKeyboard.Focused();
+            if (_wasFocused && !focused) { _finalKey = _padFinal = false; _finalSince = double.NaN; WheelCancel(); }
+            _wasFocused = focused;
+            if (Application.isMobilePlatform || !global::Hacs.Prefs.PlayersRun.PausesAway(focused, global::Hacs.Prefs.PlayersRun.Now, !Ended(watch), PauseOpen)) return;
+            if (_photo) watch.Viewer.Playback.Playing = false;
+            else PauseOpen = true;
+        }
+
+        private bool _wasFocused = true;
+
+        /// <summary>A fight stands on the screen, and Esc and the pad's Menu are this screen's (before that they are LiveGameFlow's).</summary>
+        public bool Standing => _root != null && (_photo || _root.style.display != DisplayStyle.None);
 
         private void ReadKeys(LiveWatch watch)
         {

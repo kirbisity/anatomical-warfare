@@ -1,7 +1,15 @@
+using System;
 using Hacs.Menu;
+using Hacs.Menu.UI;
+using Hacs.Prefs;
 using Hacs.Viewer;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+#if ENABLE_INPUT_SYSTEM
+using UnityEngine.InputSystem;
+#endif
+
+using PadKey = Hacs.Menu.PadKey;
 
 namespace Hacs.Player
 {
@@ -51,6 +59,8 @@ namespace Hacs.Player
         private void Awake()
         {
             Running = this;
+            _begun = Time.realtimeSinceStartup;
+            Application.logMessageReceived += Logged;
             ClothSwitch.Read();
             KitsOf(GameSession.Current.Request);
         }
@@ -67,6 +77,7 @@ namespace Hacs.Player
         private void OnDestroy()
         {
             if (Running == this) Running = null;
+            Application.logMessageReceived -= Logged;
             if (_shade != null) Destroy(_shade);
         }
 
@@ -76,7 +87,20 @@ namespace Hacs.Player
         {
             using var hacsMarker = HacsUpdateMarker.Auto();   // (round 36 probe: RenderProbe reads it in a development player)
             GameSession session = GameSession.Current;
+            if (_leaving) return;
+            // (Esc and the pad's Menu are the battle screen's once a fight stands on it; before that, and when none ever will, they lead back to the menu)
+            if ((BattleHud.Running == null || !BattleHud.Running.Standing) && LeaveAsked()) { Debug.Log("[game] left before the fight stood"); BackToMenu(); return; }
             if (_watch == null) _watch = FindAnyObjectByType<LiveWatch>();
+            string wrong = _watch != null ? _watch.Failure : null;
+            if (wrong == null && session.Phase == GamePhase.Loading) wrong = Stuck();
+            if (wrong != null && PlayersRun.Now && session.Phase != GamePhase.Ended)
+            {
+                // (whatever failed: back to the menu with one plain line, the reason in the log)
+                Debug.LogError("[game] the run failed: " + wrong);
+                MenuRouter.Notice = (session.Request?.Title, _watch != null && _watch.Shown != null ? "fail.stopped" : "fail.start");
+                BackToMenu();
+                return;
+            }
             if (_watch == null) return;
             if (_watch.Failure != null && session.Phase != GamePhase.Ended)
             {
@@ -112,6 +136,39 @@ namespace Hacs.Player
             }
         }
 
+        private bool _leaving;
+        private float _begun, _thrownAt = -1f;
+        private string _thrown;
+
+        /// <summary>Seconds a fight still loading is given after an error in the log, and seconds the live scene may stand without a watch, before the start counts as failed.</summary>
+        public const float ThrownFor = 10f, NoWatchFor = 20f;
+
+        // (what the scene's own making throws reaches no watch: the first such error while the fight loads is kept)
+        private void Logged(string text, string trace, LogType type)
+        {
+            if (type != LogType.Exception || _thrown != null || GameSession.Current.Phase != GamePhase.Loading) return;
+            _thrown = text;
+            _thrownAt = Time.realtimeSinceStartup;
+        }
+
+        /// <summary>Why a fight that still loads will not come any more, or null while it may.</summary>
+        private string Stuck()
+        {
+            float now = Time.realtimeSinceStartup;
+            if (_thrown != null && now - _thrownAt > ThrownFor) return "still loading " + ThrownFor + " s after: " + _thrown;
+            return _watch == null && now - _begun > NoWatchFor ? "the live scene has no watch" : null;
+        }
+
+        private static bool LeaveAsked()
+        {
+#if ENABLE_INPUT_SYSTEM
+            if (!LiveKeyboard.Focused()) return false;
+            if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) return true;
+#endif
+            PadDevice.Poll();
+            return PadDevice.Present && PadDevice.Reader.Pressed(PadKey.Menu);
+        }
+
         /// <summary>The fight is decided: a duel's banner with its words, or a battle's (whose words are its summary's, so none on the banner).</summary>
         public static bool Decided(LiveBanner banner) => banner != null && (banner.battle || !string.IsNullOrEmpty(banner.text));
 
@@ -125,7 +182,9 @@ namespace Hacs.Player
         /// <summary>The way back: the live watch stopped (its producer closed), then the menu's scene loaded (where the session is at the menu again).</summary>
         public void BackToMenu()
         {
-            if (_watch != null) _watch.Stop();
+            _leaving = true;
+            // (a watch that failed may fail again in stopping: the way back stays open all the same)
+            try { if (_watch != null) _watch.Stop(); } catch (Exception e) { Debug.LogException(e); }
             _endedAt = -1f;
             SceneManager.LoadScene(LiveLaunch.MenuScene);
         }
@@ -152,6 +211,9 @@ namespace Hacs.Player
 
         /// <summary>The card's "Loading" in the language in force (ui strings `load.loading`); English where no menu handed its words over.</summary>
         private static string LoadingWord() => LiveLaunch.Words?.T("load.loading") ?? "Loading";
+
+        private string LeaveWord() => _leaveWord ??= PadDevice.Using ? PadDevice.Say(HudWords.Of(Chinese() ? Lang.Zh : Lang.En, "load.leavePad"), Chinese() ? Lang.Zh : Lang.En) : HudWords.Of(Chinese() ? Lang.Zh : Lang.En, "load.leave");
+        private string _leaveWord;
 
         private void OnGUI()
         {
@@ -187,6 +249,8 @@ namespace Hacs.Player
                 GUI.Label(new Rect((Screen.width - width) / 2f, below, width, 90 * scale), request.Line, _blurb);
                 below += 96 * scale;
             }
+            // (a long load says the way out)
+            if (Time.realtimeSinceStartup - _begun > 15f) GUI.Label(new Rect(0, Screen.height - 60 * scale, Screen.width, 30 * scale), LeaveWord(), _line);
             GUI.Label(new Rect(0, below, Screen.width, 30 * scale), LoadingWord() + new string('.', 1 + (int)(Time.realtimeSinceStartup * 2) % 3), _line);
         }
     }

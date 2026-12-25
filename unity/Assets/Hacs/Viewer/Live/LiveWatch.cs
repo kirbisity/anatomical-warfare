@@ -64,7 +64,7 @@ namespace Hacs.Viewer
         public event Action<LiveWatch> Opening;
         /// <summary>The last frame's cost (ms): the packets applied and the tick sent (and waited for, in lockstep).</summary>
         public double LiveMs;
-        public string Failure => Sim?.Failure ?? _startFailure;
+        public string Failure => _startFailure ?? Sim?.Failure;
         /// <summary>The moment of the fight shown (s) while it is watched again (photo mode's replay, where Shown.Whole); null: the fight as it goes on.</summary>
         public Func<double> Replay;
         private bool _replayed;
@@ -81,6 +81,8 @@ namespace Hacs.Viewer
         private readonly Stopwatch _watch = Stopwatch.StartNew();
         private bool _midStep;
         private string _startFailure;
+        // (-hacsFailStart: the first start of the run throws, for the walk that proves the way back to the menu)
+        private static bool _failedOnce;
         private double _clock, _opened, _keyAt = double.NaN;
         private int _awaitStatuses;
         private GUIStyle _style;
@@ -200,6 +202,7 @@ namespace Hacs.Viewer
                 }
                 if (Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-hacsNoSmooth") >= 0) Smooth = false;
                 Sim = LiveProducers.Make(Producer, log, ClockFree);
+                if (!_failedOnce && Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-hacsFailStart") >= 0) { _failedOnce = true; throw new InvalidOperationException("asked to fail (-hacsFailStart)"); }
                 StartBout(Seed);
                 _midStep = FixedDt > 0;
                 if (Viewer != null) Viewer.LiveRestart = _ => NewBout(Seed + 1);

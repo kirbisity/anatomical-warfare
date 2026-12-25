@@ -167,6 +167,7 @@ namespace Hacs.Game.Host
         /// <summary>What each action that threw said (livesim's error packets), in order.</summary>
         public readonly List<string> Errors = new List<string>();
         public double Accumulator;
+        private double _speedAsked = 1;
         /// <summary>The steps the bout has taken.</summary>
         public int Steps;
         /// <summary>simworker.js host.throttle: the phone bench's slower processor, a factor on the budget's time (1: none).</summary>
@@ -343,7 +344,11 @@ namespace Hacs.Game.Host
             if (FaceOff > 0 && Command.Player != null)
                 for (int i = 0; i < tick.Keys.Count; i++) if (tick.Keys[i].Down) FaceOff = 0;
             double asked = Js.Min(HostSpec.MostOwed, Js.Max(0, tick.Dt * tick.Speed));
-            Accumulator += asked;
+            // (this port's: at four times the speed a tick may owe more steps than it may take, and the rest piled up, so that a pause or slow motion was heard only once the pile
+            // was worked off. Another speed asked drops it, and it never grows past what one tick may owe.)
+            if (tick.Speed != _speedAsked) Accumulator = Js.Min(Accumulator, SimStep.Step * 0.999);
+            _speedAsked = tick.Speed;
+            Accumulator = Js.Min(Accumulator + asked, HostSpec.MostOwed);
             int due = (int)Js.Min(HostSpec.MostSteps, Math.Floor(Accumulator / SimStep.Step));
             int steps = 0;
             bool cut = false;

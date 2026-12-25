@@ -199,6 +199,8 @@ namespace Hacs.Menu.UI
             _home.QuitAsked += AskQuit;
             _stack.Clear();
             Push(_home.Root, HomeScreen.PosterGroup, null, ownGround: true);
+            if (Notice is (string failed, string word)) ShowRefusal(failed ?? "", HudWords.Of(_strings.Lang, word));
+            Notice = null;
         }
 
         // Frees what the router baked: the screens' textures, the backdrop's, and the screens' subscriptions to the language.
@@ -314,6 +316,9 @@ namespace Hacs.Menu.UI
             string about = (string.IsNullOrEmpty(kicker) ? "" : kicker + "\n") + (string.IsNullOrEmpty(line) ? "" : line + "\n");
             Overlay(title, about + _strings.T("load.loading") + "…", false);
         }
+
+        /// <summary>What the menu says as it opens again: a fight that could not go on, its title and the word's key (fail.start, fail.stopped); null: nothing.</summary>
+        public static (string Title, string Word)? Notice;
 
         private void ShowRefusal(string title, string why) => Overlay(title, why, true);
 

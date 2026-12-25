@@ -117,6 +117,30 @@ namespace Hacs.Sim.Tests
             Assert.That(won, Is.GreaterThanOrEqualTo(5), over + " decided");
         }
 
+        /// <summary>After four times the speed on a machine that keeps up with less, a pause holds the fight at once and slow motion is slow at once (SimHost's backlog).</summary>
+        [Test, Timeout(600000)]
+        public void AfterFourTimesTheSpeed_APauseHolds_AndSlowIsSlow_AtOnce()
+        {
+            foreach (double after in new[] { 0, 0.25 })
+            {
+                LiveHost host = Start("{\"mode\":\"versus\",\"red\":[\"plate\"],\"blue\":[\"tosei\"]}", -1, out string error);
+                Assert.That(error, Is.Null);
+                double clock = 0;
+                void Go(double dt, double speed)
+                {
+                    var o = new HrplWriter(128);
+                    o.F64(dt); o.F64(speed); o.F64(clock += dt); o.U8(0); o.Bytes(Encoding.UTF8.GetBytes("{}"));
+                    byte[] payload = o.Done();
+                    host.Receive(LivePackets.Tick, payload, payload.Length);
+                }
+                for (int i = 0; i < 60; i++) Go(0.05, 4);
+                double was = host.World.Time;
+                Assert.That(was, Is.GreaterThan(3), "it ran faster than the clock");
+                for (int i = 0; i < 40; i++) Go(0.025, after);
+                Assert.That(host.World.Time - was, Is.LessThanOrEqualTo(after + 1.5 * SimStep.Step), "a second at " + after + " times the speed");
+            }
+        }
+
         [Test, Timeout(600000)]
         public void ADuelIsNotABattle()
         {
