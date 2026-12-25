@@ -197,8 +197,18 @@ namespace Hacs.Player
             _bright.Add(light.intensity);
         }
 
+        private const float CountEvery = 30f;
+        private float _counted;
+
         private void Update()
         {
+            _counted += Time.unscaledDeltaTime;
+            if (_counted >= CountEvery)
+            {
+                _counted = 0f;
+                string steps = StoryHost.StepsLine();
+                if (steps != null) Debug.Log(steps);
+            }
             // the doors as the story has them: drawn where shut
             StoryView view = StoryHost.Wire.Current;
             if (view != null && view.Story == Story && view.Open != null)

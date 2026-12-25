@@ -109,6 +109,14 @@ namespace Hacs.Viewer.Audio
         public static double LevelHeard(AudioListenerState listener, double level, double distance, double reach, bool mapWide) =>
             level + 20 * JsMath.Log10(HeardGain(distance, listener.Makeup, !(mapWide && reach > Radius)));
 
+        /// <summary>
+        /// The level at the ear (dB) of a step that carries <paramref name="reach"/> m (<see cref="StepRule"/>): <see cref="StepEdge"/> at that distance, 6 dB more each time it is half as far,
+        /// to 1 m. The edge is set so that a walk on plain ground, which carries 5 m, is at 1 m what the game's own step on stone is (72 dB).
+        /// </summary>
+        public static double StepAtEar(double reach, double distance) => StepEdge + Math.Max(0, 20 * JsMath.Log10(reach / Math.Max(1, distance)));
+
+        public const double StepEdge = 58;
+
         public static bool ThinningKeeps(double atEar, double distance, bool mapWide)
         {
             if (mapWide) return true;
@@ -140,7 +148,7 @@ namespace Hacs.Viewer.Audio
                 {
                     var near = new List<SoundCandidate>();
                     var far = new List<SoundCandidate>();
-                    foreach (SoundCandidate c in list) (c.Reach <= Full ? near : far).Add(c);
+                    foreach (SoundCandidate c in list) (c.Reach <= Full || c.Ruled ? near : far).Add(c);
                     if (far.Count > 1)
                     {
                         SoundCandidate loudest = far[0];

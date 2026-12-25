@@ -10,6 +10,7 @@ using Hacs.Menu;
 using Hacs.Sim.Foundation;
 using Hacs.Story;
 using Hacs.Viewer;
+using Hacs.Viewer.Audio;
 using Hacs.Viewer.Showcase.Places;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -108,6 +109,7 @@ namespace Hacs.Player
                 PlaceHours.Hour = "night";
                 PlaceHours.Weather = "rain";
                 CoastPlace.StoryCoast = StoryGround.Coast();
+                HacsAudio.Steps = StepCarries;
                 CSharpSim.Data.Stage = new StoryGame(CSharpSim.Data.T, DataFolder.Content(), Wire);
             }
             else if (phase == GamePhase.Menu && _armed)
@@ -117,7 +119,47 @@ namespace Hacs.Player
                 PlaceHours.Hour = _hour;
                 PlaceHours.Weather = _weather;
                 CoastPlace.StoryCoast = null;
+                HacsAudio.Steps = null;
             }
+        }
+
+        /// <summary>
+        /// How far a man's step carries to the player now, as the watch's ears and his own have it (StoryMinds.Step: pace, harness, ground, rain, half through a wall): the player's by
+        /// what he gives away, a guard's while it reaches him, none otherwise.
+        /// </summary>
+        private static double StepCarries(int who, out string surface, out string ground)
+        {
+            surface = ground = null;
+            StoryView view = Wire.Current;
+            if (view == null) return 0;
+            StoryStep step = view.Own != null && view.Own.Fighter == who ? view.Own : view.Steps == null ? null : Array.Find(view.Steps, s => s.Fighter == who);
+            if (step == null) return 0;
+            ground = step.Ground;
+            surface = SurfaceOf(ground);
+            return step.Reach;
+        }
+
+        // The footsteps there are for a named ground: bones the driest and sharpest of them. (null: what the simulation has under his foot)
+        private static string SurfaceOf(string ground)
+        {
+            if (ground == null) return null;
+            bool Named(string word) => ground.IndexOf(word, StringComparison.OrdinalIgnoreCase) >= 0;
+            return Named("bone") ? "tile" : Named("gravel") || Named("shingle") ? "stone" : Named("turf") || Named("grass") ? "grass" : Named("earth") || Named("soft") ? "earth" : null;
+        }
+
+        /// <summary>The steps so far, by whose and on what ground: how many came, how many were heard, how many sounded and how loud at the ear in the mean; null before any.</summary>
+        public static string StepsLine()
+        {
+            HacsAudioDirector director = HacsAudio.Current != null ? HacsAudio.Current.Director : null;
+            if (director == null || director.StepCounts.Count == 0) return null;
+            var o = new StringBuilder("[story] steps");
+            foreach (System.Collections.Generic.KeyValuePair<string, HacsAudioDirector.StepCount> row in director.StepCounts)
+            {
+                HacsAudioDirector.StepCount n = row.Value;
+                o.Append("; ").Append(row.Key).Append(": ").Append(n.Came).Append(" came, ").Append(n.Heard).Append(" heard, ").Append(n.Sounded).Append(" sounded");
+                if (n.Sounded > 0) o.Append(" at ").Append((n.Levels / n.Sounded).ToString("F0", System.Globalization.CultureInfo.InvariantCulture)).Append(" dB");
+            }
+            return o.ToString();
         }
 
         private static void Loaded(Scene scene, LoadSceneMode mode)
