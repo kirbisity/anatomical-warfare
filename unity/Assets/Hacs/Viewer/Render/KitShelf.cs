@@ -100,7 +100,7 @@ namespace Hacs.Viewer
             { "bayara/0", "Bayara" }, { "bayara/1", "Bayara" }, { "bayara/2", "Bayara" }, { "bayara/3", "Bayara" },
             // (the European foot, the same way: KitRecipes.Euro. The Order's men, footman 5 and archer 4, are the owner's own and stay as they are)
             { "footman/0", "FootBrigandine" }, { "footman/1", "FootBrigandineSallet" }, { "footman/2", "FootMail" }, { "footman/3", "FootBreastplate" }, { "footman/4", "FootBrigandine" },
-            { "footman/6", "Foot1200" }, { "footman/7", "Foot1200" }, { "footman/8", "Foot1200" },
+            { "footman/6", "Foot1200" }, { "footman/7", "Foot1200" }, { "footman/8", "Foot1200" }, { "footman/9", "JackPuffed" },
             { "archer/0", "Jack" }, { "archer/1", "JackBare" }, { "archer/2", "Jack" }, { "archer/3", "JackSallet" }, { "levy/0", "Jack" }, { "levy/1", "JackCape" },
             { "knight/0@plate", "KnightGothic" },
             { "knight/*@plate", "KnightGothic" },

@@ -4,6 +4,9 @@ those files as shipped (`lifted`).
 
   python family.py <bodies.json> <folder of the shipped kits> <out folder> [near,crowd,far]
 
+The bodies are the mended ones (branch body-shape: tools/mended_dump.py; the same bones, rounder shoulders, a fuller waist and thigh). BODY is what the file says it was made on: the game
+keeps the old skin under a kit made on 'standard' and draws the mended man under one made on 'standard-mended', which it knows only with that branch.
+
 A module of parts (MODULES) has
   build(kit) -> {part name: Mesh}     for kit.near / kit.crowd / kit.far; a part a coarse level leaves out is simply not in the dict
   COVERS = {part name: [(bone, from, to, arc from, arc to, 'all' | 'skin')]}     what of the man it hides, 20 mm inside its rims
@@ -32,6 +35,7 @@ from kit import Kit
 from kitfile import ZONES, corners, read
 
 NAME = 'EuroFamily'
+BODY = 'standard'
 MODULES = ['padding', 'hose', 'brigandine', 'mail', 'jack', 'breast', 'hats', 'gear', 'knight1480', 'whiteharness']      # (the last two: euro-knight's; skipped while they are not there)
 REPLACES = ['armor', 'top', 'feet', 'head']
 ALL = (-180, 180)
@@ -155,7 +159,7 @@ def write(path, parts, kit, covers):
         blob += np.ascontiguousarray(a).tobytes()
     assert kit.bones <= 255
     record = lambda c: dict(zip(('bone', 'from', 'to', 'arcFrom', 'arcTo', 'hide'), c))
-    head = {'kit': NAME, 'level': kit.level, 'body': kit.body.name, 'heightM': 1.742, 'bones': BONES + [b.record() for b in kit.own], 'parts': names, 'zones': ZONES, 'replaces': REPLACES,
+    head = {'kit': NAME, 'level': kit.level, 'body': BODY, 'heightM': 1.742, 'bones': BONES + [b.record() for b in kit.own], 'parts': names, 'zones': ZONES, 'replaces': REPLACES,
             'covers': [], 'partCovers': {n: [record(c) for c in cs] for n, cs in covers.items() if n in names}, 'vertices': int(at[-1]), 'triangles': len(arrays['index']), 'arrays': where}
     text = json.dumps(head, separators=(',', ':')).encode()
     text += b' ' * (-(12 + len(text)) % 4)

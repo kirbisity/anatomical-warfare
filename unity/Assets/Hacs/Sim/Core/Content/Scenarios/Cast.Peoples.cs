@@ -154,6 +154,8 @@ namespace Hacs.Content
         public BodyInputs FrenchFoot(Rng random, string style = "crossbow")
         {
             BodyInputs b = FootSoldier(random, style);
+            // (a third of them in the quilted jack with puffed sleeves their like are pictured in, footman design 9, and not in iron: the owner's side, 12-25)
+            if (random.Next() < 1 / 3.0) b = With(b, ("outfit", Outfit(("kind", "footman"), ("design", 9.0))));
             string name = PickOne(new[] { "Arnaud", "Bernard", "Guilhem", "Peyre", "Ramon", "Bertrand", "Sans", "Joan" }, random) + " "
                 + PickOne(new[] { "de Lescun", "Barrère", "Lafitte", "Cazaux", "Labat", "Pujol", "Darrigrand", "Lacoste" }, random);
             return BuiltLike(With(b, ("name", name)), PeriodBuild("french", "foot"), random);

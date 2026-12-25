@@ -2916,6 +2916,36 @@
               "kind": "turnshoe",
               "color": "#3a2a1c"
             }
+          },
+          {
+            "label": "Quilted jack, puffed sleeves",
+            "chosen": true,
+            "top": {
+              "kind": "longsleeve",
+              "color": "#cfc6b0"
+            },
+            "bottom": {
+              "kind": "tights",
+              "color": "#5a2a22"
+            },
+            "armor": {
+              "kind": "jackArcher",
+              "color": "#cbbfa4",
+              "cloth": "#cbbfa4",
+              "cloth2": "#cfc6b0",
+              "gold": "#c9a85a"
+            },
+            "head": {
+              "kind": "kettleHat",
+              "color": "#9aa0a8",
+              "design": "c",
+              "brim": 1.8,
+              "tall": true
+            },
+            "feet": {
+              "kind": "turnshoe",
+              "color": "#3a2a1c"
+            }
           }
         ]
       },

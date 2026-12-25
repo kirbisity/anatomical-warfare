@@ -509,6 +509,45 @@
           }
         },
         {
+          "key": "jackPuffed",
+          "designs": [9],
+          "name": "Quilted jack and open sallet",
+          "blurb": {
+            "en": "A linen jack quilted in upright channels, its sleeve heads stuffed out round as loaves, and an open helmet. The crossbowman of the wars in Italy.\nGascons shot for the king of France because he paid, and because at home there was nothing to shoot at that paid.\nAt Cerignola, 1503, they went forward with the pikes against a ditch they had not been told about.\nLinen stops a tired arrow. On the far bank stood arquebuses.",
+            "zh": "亚麻棉甲，绗成一道道竖棱，袖头填得滚圆如面包，头戴敞面盔。意大利战争中的弩手。\n加斯科涅人为法王放箭，因为他付钱，也因为家乡没有值得放箭的营生。\n一五〇三年，切里尼奥拉。他们随长枪手向前，前面有一道壕沟，没有人告诉过他们。\n亚麻挡得住力竭的箭。对岸架着的，是火绳枪。"
+          },
+          "patch": {
+            "extraMass": 0.071,
+            "helmet": {
+              "mass": 2.1,
+              "padding": 0.4,
+              "curve": 0.75,
+              "hold": "half"
+            },
+            "protection": {
+              "blunt": 0.2,
+              "cut": 0.45,
+              "pierce": 0.3,
+              "bites": null,
+              "bullet": {
+                "head": 0.1,
+                "torso": 0.08,
+                "limb": 0
+              },
+              "regions": {
+                "head": {
+                  "blunt": 0.52,
+                  "cut": 0.9,
+                  "pierce": 0.66
+                }
+              }
+            },
+            "gaps": {
+              "opens": false
+            }
+          }
+        },
+        {
           "key": "breastplate",
           "designs": [3],
           "name": "Breastplate and sallet",
