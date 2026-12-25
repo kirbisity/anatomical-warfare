@@ -77,6 +77,6 @@ if __name__ == "__main__":
         spots.append(s)
     place = O(version=1, kind="story-place", id="dunnottar", slice=5, areas=O(), ground=[], spots=spots,
               # (a candle end by the reader's book and one by the order: enough to read by, and enough to be seen by)
-              lights=[O(at=[171.0, -2.9], reach=3, lit=0.45, y=47, show="candle"), O(at=[179.9, 1.4], reach=2.6, lit=0.4, y=50, show="candle")])
+              lights=[O(at=[171.26, -3.0], reach=3, lit=0.45, y=47, show="candle"), O(at=[179.53, 1.74], reach=2.6, lit=0.4, y=50, show="candle")])
     with open(sys.argv[1] + "/place-looks.json", "w", encoding="utf-8", newline="\n") as f: json.dump(place, f, ensure_ascii=False, indent=1); f.write("\n")
     print("dunnottar looks:", len(LOOKS), "things to look at,", len(spots), "with a place")

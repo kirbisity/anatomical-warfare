@@ -10,6 +10,8 @@ namespace Hacs.Story
     public struct StoryCue
     {
         public string Set, Tone;
+        /// <summary>A recorded set that is better than either where the game has it (SampleBank): the screen takes it first; null: none is looked for.</summary>
+        public string Better;
         /// <summary>Where, in the simulation's space [x, y, z].</summary>
         public double[] At;
         /// <summary>How loud a metre from it (dB), after how long (s), at what speed (1: as made), dulled above what pitch (Hz; NaN: not).</summary>
@@ -91,7 +93,7 @@ namespace Hacs.Story
             {
                 if (_bouts >= 0 && now.Why == "rest" && _bell != null)
                     for (int i = 0; i < Strokes(now.Bell); i++)
-                        into.Add(new StoryCue { Tone = "bell", Cause = "bell", At = _bell, Level = BellLevel, After = 0.8 + i * Between, Speed = 1, Dull = now.Roofed ? 1400 : double.NaN, Far = true });
+                        into.Add(new StoryCue { Tone = "bell", Better = "churchbell", Cause = "bell", At = _bell, Level = BellLevel, After = 0.8 + i * Between, Speed = 1, Dull = now.Roofed ? 1400 : double.NaN, Far = true });
                 _bouts = now.Bouts;
                 _breath.Clear();
             }
@@ -126,6 +128,7 @@ namespace Hacs.Story
                 else if (door.Stone == "flags" || door.Stone == "brick")
                 {
                     sound.Tone = "slab";
+                    sound.Better = "slab";
                     sound.Level = SlabLevel;
                     into.Add(sound);
                 }
@@ -163,7 +166,7 @@ namespace Hacs.Story
                 next -= dt;
                 if (next <= 0)
                 {
-                    into.Add(new StoryCue { Tone = "snore-" + id % 4, Cause = "man " + id, At = new[] { man[0], man[1], man[2] }, Level = SnoreLevel - 3 * (id % 3), Speed = 0.94 + 0.03 * (id % 5), Dull = double.NaN });
+                    into.Add(new StoryCue { Tone = "snore-" + id % 4, Better = "snore", Cause = "man " + id, At = new[] { man[0], man[1], man[2] }, Level = SnoreLevel - 3 * (id % 3), Speed = 0.94 + 0.03 * (id % 5), Dull = double.NaN });
                     next = 4.3 + 0.35 * (id % 4) + 0.5 * Unit();
                 }
                 _breath[id] = next;
@@ -246,22 +249,22 @@ namespace Hacs.Story
         /// What a sound of the world's own kinds is played as (the Last Night's sheet: "talk", "mats", "kneel", "spear", "breath", "gasp", "beam", "shutter", "snowfall", "embers", "dog"):
         /// by its kind, how far it carries (m) and its number. At the edge of its reach it is just heard. False: a kind there is nothing for.
         /// </summary>
-        public static bool Of(string kind, double[] at, double reach, int number, out StoryCue cue)
+        public static bool Of(string kind, double[] at, double reach, int number, out StoryCue cue, string tongue = "ja")
         {
             cue = new StoryCue { At = at, Speed = 0.94 + 0.03 * (number % 5), Dull = double.NaN, Cause = kind, Level = Edge + 20 * Math.Log10(Math.Max(1, reach)) };
             switch (kind)
             {
-                case "talk": cue.Tone = "talk-" + number % 4; return true;
-                case "mats": cue.Tone = "mats"; return true;
+                case "talk": cue.Tone = "talk-" + number % 4; cue.Better = "talk-" + tongue; cue.Speed = 1; return true;
+                case "mats": cue.Tone = "mats"; cue.Better = "mat"; return true;
                 case "kneel": cue.Set = "bodyfall"; cue.Speed *= 1.25; cue.Dull = 1200; return true;
-                case "spear": cue.Set = "stab"; return true;
+                case "spear": cue.Set = "stab"; cue.Better = "straw-stab"; return true;
                 case "breath": cue.Set = "breath-male-out"; return true;
-                case "gasp": cue.Set = "breath-male-in"; cue.Speed *= 1.1; return true;
-                case "beam": cue.Set = "break"; cue.Speed *= 0.62; return true;
-                case "shutter": cue.Set = "door-slam"; cue.Speed *= 1.35; return true;
-                case "snowfall": cue.Tone = "snowfall"; return true;
-                case "embers": cue.Tone = "embers"; return true;
-                case "dog": cue.Tone = "dog"; cue.Dull = 900; return true;
+                case "gasp": cue.Set = "breath-male-in"; cue.Better = "gasp-male"; cue.Speed *= 1.1; return true;
+                case "beam": cue.Set = "break"; cue.Better = "beam"; cue.Speed *= 0.62; return true;
+                case "shutter": cue.Set = "door-slam"; cue.Better = "shutter"; cue.Speed *= 1.35; return true;
+                case "snowfall": cue.Tone = "snowfall"; cue.Better = "snowfall"; return true;
+                case "embers": cue.Tone = "embers"; cue.Better = "embers"; return true;
+                case "dog": cue.Tone = "dog"; cue.Better = "dog"; cue.Dull = 900; return true;
                 default: return false;
             }
         }

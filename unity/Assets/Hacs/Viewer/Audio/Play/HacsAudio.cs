@@ -36,6 +36,14 @@ namespace Hacs.Viewer.Audio
         /// <summary>The air at the ear where the game says (the story sets it while it is played), or null: the place's own beds.</summary>
         public static AirRule Air;
 
+        /// <summary>Whether the game has a recording of that set.</summary>
+        public bool HasSet(string set)
+        {
+            if (set == null || Takes == null || !SampleBank.Sets.TryGetValue(set, out string[] files)) return false;
+            foreach (string file in files) if (Takes.Has(file)) return true;
+            return false;
+        }
+
         /// <summary>A tone the game made itself, to be asked for by its name (<see cref="Own"/>).</summary>
         public void Make(string name, float[] samples, int rate)
         {

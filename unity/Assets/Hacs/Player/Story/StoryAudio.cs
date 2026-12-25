@@ -65,10 +65,12 @@ namespace Hacs.Player
             _sounds.Plan(view, Time.deltaTime, _now);
             foreach (StoryCue s in _now)
             {
-                string name = s.Tone ?? s.Set;
+                // (a recording made for it first; then what there is; a tone of the game's own where nothing is. A recording is played at its own speed.)
+                bool better = s.Better != null && sound.HasSet(s.Better);
+                string name = better ? s.Better : s.Tone ?? s.Set;
                 Asked.TryGetValue(name, out int before);
                 Asked[name] = before + 1;
-                sound.Own(new OwnSound { Set = s.Set, Take = s.Tone != null ? "story-" + s.Tone : null, X = s.At[0], Y = s.At[1], Z = s.At[2], Level = s.Level, After = s.After, Rate = s.Speed, Lowpass = s.Dull, MapWide = s.Far });
+                sound.Own(new OwnSound { Set = better ? s.Better : s.Set, Take = !better && s.Tone != null ? "story-" + s.Tone : null, X = s.At[0], Y = s.At[1], Z = s.At[2], Level = s.Level, After = s.After, Rate = better ? 1 : s.Speed, Lowpass = s.Dull, MapWide = s.Far });
             }
         }
 
