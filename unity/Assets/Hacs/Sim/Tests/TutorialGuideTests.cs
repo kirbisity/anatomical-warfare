@@ -299,13 +299,14 @@ namespace Hacs.Sim.Tests
         }
 
         /// <summary>
-        /// The sword at his feet is taken up at one press, whenever he presses: locked on Edric, his feet carried him off to Edric while he reached, and with some timings he never got it.
+        /// The sword knocked from his hands is taken up at one press, whenever he presses once it lies still: locked on Edric, he walked off to his fists' range, and it lay too far behind him to be
+        /// offered.
         /// </summary>
         [Test]
         public void TheSword_IsTakenUpAtOnePress_WheneverHePresses()
         {
             var missed = new List<string>();
-            for (int wait = 4; wait <= 60; wait += 4)
+            for (int wait = 28; wait <= 200; wait += 12)
             {
                 var run = new Run(TutorialGuide.Arms);
                 for (int i = 0; i < wait; i++) run.Tick(0.05);
