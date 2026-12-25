@@ -21,7 +21,7 @@ stays, hand-owned, with the same readers and the same API (`XTables.Load()`).
 | gen-setups | RandomArmyTables, MusterTables, CustomBattleTables, UnitEditTables | `randomarmy.json`, `muster.json`, `custombattle.json`, `unitedit.json` |
 | gen-matchups | MatchupsTables | `matchups.json` |
 
-**Places, hand-written data (P-WIRE, 2026-12-13; no generator):** `bakedfloors.json` (a level's baked floor: level, place, floor; read by BakedFloors) and `softground.json` (the soft-ground presets mud, ploughed-mud, ford, copied from their levels; read by SoftPresets).
+**Places, hand-written data (P-WIRE, 2026-12-13; no generator):** `bakedfloors.json` (a level's baked floor: level, place, floor; read by BakedFloors) and `softground.json` (the soft-ground presets mud, ploughed-mud, ford, copied from their levels; read by SoftPresets). Likewise `armyflags.json` (12-25: the armies' own flags, whose each is and its source; read by ArmyFlags).
 
 **Engine, hand-owned C# from now on (33 generators).** The `.g.cs` is renamed `.cs`, its body unchanged, its header "hand-owned
 since D57"; the generator retires. Physics and tuning: ballistics, bodyconsts, config, downup, fieldtables, fireguns,

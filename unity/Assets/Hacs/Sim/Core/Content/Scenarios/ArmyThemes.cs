@@ -22,11 +22,15 @@ namespace Hacs.Content
         /// <summary>ARMY_THEMES' crests and badges as the Tables hold them (HacsPack.ArmyThemesOf): a themed man wears the theme's own.</summary>
         private readonly OrderedMap<string, ArmyThemeObjects> _own;
 
+        /// <summary>The armies' flags (tables/armyflags.json).</summary>
+        public readonly ArmyFlags Flags;
+
         public ArmyThemes(Tables t, ArmyThemesTables tables)
         {
             _t = t;
             _d = tables.Tables;
             _own = HacsPack.ArmyThemesOf(t, tables);
+            Flags = ArmyFlags.Load();
         }
 
         private const string HexDigits = "0123456789abcdef";
@@ -399,14 +403,14 @@ namespace Hacs.Content
         }
 
         /// <summary>Each side's men under its army's flag (<see cref="ArmyFlags"/>: `standardColour`), but the men his battle names beside its general, who are not to be asked to bear it; a side with none as it was.</summary>
-        public CastSides Flagged(CastSides cast, ArmyFlags.Flag red, ArmyFlags.Flag blue)
+        public CastSides Flagged(CastSides cast, ArmyFlag red, ArmyFlag blue)
         {
             if (red == null && blue == null) return cast;
             var flagged = new CastSides();
             for (int s = 0; s < cast.Corners.Count; s++)
             {
                 string corner = cast.Corners[s];
-                ArmyFlags.Flag flag = corner == "red" ? red : corner == "blue" ? blue : null;
+                ArmyFlag flag = corner == "red" ? red : corner == "blue" ? blue : null;
                 List<BodyInputs> side = cast[corner];
                 if (flag == null) { flagged[corner] = side; continue; }
                 var men = new List<BodyInputs>(side.Count);

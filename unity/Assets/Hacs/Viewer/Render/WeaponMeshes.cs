@@ -19,7 +19,7 @@ namespace Hacs.Viewer
             long lap = LoadLap.Now;
             _file = file;
             // (after the file's own, a place for each army's flag: its kind's staff and cloth with its own painting)
-            int all = file.Entries.Length + Hacs.Sim.ArmyFlags.Flags.Count;
+            int all = file.Entries.Length + ArmyFlagCloths.Flags.Flags.Count;
             _meshes = new Mesh[all];
             _glass = new Mesh[all];
             _glassMade = new bool[all];
@@ -60,10 +60,10 @@ namespace Hacs.Viewer
         public Mesh Get(int index) => _meshes[index] ??= Make(Drawn(_file.Entries[index]));
 
         /// <summary>The place of the mesh of an army's flag on the kind at <paramref name="kind"/>, made on first use.</summary>
-        public int FlagAt(int kind, Hacs.Sim.ArmyFlags.Flag flag)
+        public int FlagAt(int kind, Hacs.Content.ArmyFlag flag)
         {
             int at = _file.Entries.Length;
-            while (Hacs.Sim.ArmyFlags.Flags[at - _file.Entries.Length] != flag) at++;
+            while (ArmyFlagCloths.Flags.Flags[at - _file.Entries.Length] != flag) at++;
             _meshes[at] ??= Make(StandardCloths.Paint(Butted(_file.Entries[kind]), flag.Name));
             return at;
         }

@@ -5,7 +5,7 @@ using UnityEngine;
 namespace Hacs.Viewer
 {
     /// <summary>
-    /// The pictures on the armies' own flags (Hacs.Sim.ArmyFlags has whose each is and what it rests on), drawn as <see cref="StandardCloths"/> draws the page's: flat convex pieces laid on
+    /// The pictures on the armies' own flags (the content pack's tables/armyflags.json has whose each is and what it rests on), drawn as <see cref="StandardCloths"/> draws the page's: flat convex pieces laid on
     /// the cloth, its ground left the flag's own colour. Simple shapes, to be read at a few metres: not heraldic drawing.
     /// Places are the cloth's fractions, x from the staff out to the fly, y down.
     /// </summary>
@@ -16,6 +16,14 @@ namespace Hacs.Viewer
             "stGeorge", "lilies", "ermine", "burgundy", "castile", "cortes", "union", "order", "baucent", "voc", "threeStars", "doubleCross", "hollyhock", "ishida", "takeda", "eiraku", "tomoe",
             "risingSun", "swiss", "tricolore", "plain",
         };
+
+        private static Hacs.Content.ArmyFlags _flags;
+
+        /// <summary>The armies' flags, read once.</summary>
+        public static Hacs.Content.ArmyFlags Flags => _flags ??= Hacs.Content.ArmyFlags.Load();
+
+        /// <summary>The flag whose cloth is this colour, or null.</summary>
+        public static Hacs.Content.ArmyFlag Of(Color32 cloth) => Flags.Of("#" + cloth.r.ToString("x2") + cloth.g.ToString("x2") + cloth.b.ToString("x2"));
 
         /// <summary>Whether a flag of this name has a picture here ("plain": the bare cloth).</summary>
         public static bool Paints(string flag) => Painted.Contains(flag);
