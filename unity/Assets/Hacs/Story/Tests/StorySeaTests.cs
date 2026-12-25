@@ -245,11 +245,15 @@ namespace Hacs.Story.Tests
             Assert.That(StageWade.Floats(me), Is.True);
             Assert.That(StageWade.Floats(wet), Is.True);
             Assert.That(StageWade.Floats(pike), Is.False);
-            Put(stage, me, -45, North(1.75));
+            Put(stage, me, -45, North(2.6));
             Put(stage, pike, -30, North(1.9));
             Put(stage, wet, -20, North(1.1));
             Advance(run, 5);
             Assert.That(stage.Wade.Swimming, Has.Member(me.Id));
+            double Over(int part) => me.X[part * 3 + 1] - stage.WaterLevel.Value;
+            TestContext.Out.WriteLine("the swimmer: head " + Over(P.Head).ToString("0.00") + ", neck " + Over(P.Neck).ToString("0.00") + ", hips " + Over(P.Pelvis).ToString("0.00") + " m over the water, over a bottom " + Depth("high", new[] { me.X[P.Pelvis * 3], Terrain.FloorAt(stage.World.Arena.Terrain, me.X[P.Pelvis * 3], me.X[P.Pelvis * 3 + 2]), me.X[P.Pelvis * 3 + 2] }).ToString("0.00") + " m down");
+            Assert.That(Over(P.Head), Is.InRange(0.02, 0.45), "his head is out of the water");
+            Assert.That(Over(P.Pelvis), Is.LessThan(-0.2), "and his hips are in it");
             Assert.That(stage.Wade.Swimming, Has.No.Member(pike.Id));
             Assert.That(me.Stamina, Is.LessThan(1));
             Assert.That(stage.Wade.Wet, Does.Contain(wet.Id), "to the chest: his powder is under");

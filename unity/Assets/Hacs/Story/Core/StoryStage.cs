@@ -95,6 +95,8 @@ namespace Hacs.Story
         {
             Wade = Place.Water == null ? null : new StageWade();
             WaterLevel = Place.Water == null ? (double?)null : Place.Water.Levels[StoryClock.Tide(Level, facts)];
+            if (Wade != null) Wade.Raft = Raft;
+            _raft = null;
             Minds.Water = WaterAt;
             _wadedAt = World.Time;
         }
@@ -108,7 +110,23 @@ namespace Hacs.Story
             double dt = Math.Max(0, Math.Min(0.1, World.Time - _wadedAt)), want = Place.Water.Levels[StoryClock.Tide(Level, facts)];
             _wadedAt = World.Time;
             WaterLevel += Math.Max(-Place.Water.Rise * dt, Math.Min(Place.Water.Rise * dt, want - WaterLevel.Value));
-            Wade.Step(World, WaterAt, dt);
+            Wade.Step(World, (x, y, z) => WaterAt(x, z), dt);
+        }
+
+        private TerrainData _raft;
+        private double _raftAt;
+
+        // The place's ground with the sea's floor for whoever swims (StageWade.Raft): made when somebody first does, and again when the sea has moved a hand's breadth.
+        private TerrainData Raft()
+        {
+            double sea = WaterLevel ?? 0;
+            if (_raft != null && Math.Abs(sea - _raftAt) < 0.1) return _raft;
+            Def def = Place.ToDef();
+            foreach (StoryBox box in Place.Water.Boxes) def.Sections[0].Terrain.Add(new SectionTerrain { Kind = "slab", Id = "raft", At = box.At, Size = box.Size, Yaw = 0, Top = sea - StageWadeSpec.Held, Bottom = sea - StageWadeSpec.Held - 0.2 });
+            var states = new OrderedMap<string, string>();
+            foreach (StoryDoor door in Place.Doors) states[door.Gate] = World.Stage.Mechanisms[door.Gate];
+            _raftAt = sea;
+            return _raft = StageFns.StageTerrain(Tables.Config, def, new List<string> { def.Sections[0].Id }, states);
         }
 
         public StoryStage(Tables tables, StoryLevel level, StoryPlace place, BodyInputs player, uint seed = 1)
