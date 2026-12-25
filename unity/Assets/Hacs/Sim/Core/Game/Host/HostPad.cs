@@ -767,7 +767,10 @@ namespace Hacs.Game.Host
         {
             _walkHeld.Clear();
             _fightKeys.Clear();
-            LetGo(null);
+            // (duel-feel) And what was asked for and not yet made is forgotten with them: a blow asked for (a key held counts as pressed, and the
+            // key is no longer his: the window lost the focus, the pad was pulled out) must not be made when he comes back, nor a guard owed.
+            _orders.Requests.Clear();
+            _orders.GuardOwed = null;
             _walkRunning = false;
             Fighter fighter = Me();
             if (fighter != null) Act("stop", fighter.Id);
