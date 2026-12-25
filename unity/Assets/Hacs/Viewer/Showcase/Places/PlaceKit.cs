@@ -50,7 +50,7 @@ namespace Hacs.Viewer.Showcase.Places
             /// <summary>(final) A hall's whole lit screen (PlaceKit.Screen): 0 none, else the variant + 1; the glow is Glow / ShojiGlow of the common screen's.</summary>
             public int Screen;
             public Surface(string map, Color tint, float tile, float rough = 1f, float normal = 1f, bool twoSided = false)
-            { Map = map; Tint = tint; Tile = tile; Rough = rough; Normal = normal; TwoSided = twoSided; Water = false; Glow = 0f; Through = 0f; Shaded = false; Age = 0f; AgeTint = default; MossTint = default; DampFrom = 0f; DampGain = 0f; AgeBroad = 0f; Stone = 0f; Contact = false; Screen = 0; }
+            { Map = map; Tint = tint; Tile = tile; Rough = rough; Normal = normal; TwoSided = twoSided; Water = false; Glow = 0f; Coal = 0; Through = 0f; Shaded = false; Age = 0f; AgeTint = default; MossTint = default; DampFrom = 0f; DampGain = 0f; AgeBroad = 0f; Stone = 0f; Contact = false; Screen = 0; }
         }
 
         /// <summary>The lit paper screens' saved material (Places/Resources), its amber and how many times over it glows (the emission is the colour times it).</summary>
