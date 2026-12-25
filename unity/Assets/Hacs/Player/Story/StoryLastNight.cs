@@ -42,6 +42,9 @@ namespace Hacs.Player
             // (the first picture: from his pillow to the door and the sky in it, plan 21.85, 26.7; he turns from it as he first moves. First = null: along his own facing)
             First = new[] { 21.85 - 60, 26.7 } };
 
+        // (her foot is 24 cm, his the tracks' own 26, both with the cloth: estimates)
+        private static bool Daughter() => (CSharpSim.Data.Stage as StoryGame)?.Run?.Facts?.Flags.Contains("is_daughter") == true;
+
         // The eye kept in the room he is in, by the story's own solids (Hacs.Story StoryEye); the camera's z is the simulation's turned over.
         private sealed class InHisRoom : FollowCam.IRoomEye
         {
@@ -74,7 +77,7 @@ namespace Hacs.Player
             StoryHost.Settings[Id] = new StorySetting
             {
                 Place = "pyongyangtown", Hour = "night", Weather = "snow", Solids = false, Cards = true,
-                On = () => { GiwaNight.On(DataFolder.Content().Parse("stories/" + Id + "/place-ground.json")); FireSoot.On(); Fires(true); FollowCam.Now = Eye; GroundTracks.Unshod = man => man == 0; }, Off = () => { GroundTracks.Unshod = null; FollowCam.Now = FollowCam.Battle; GiwaNight.Off(); FireSoot.Off(); Fires(false); },
+                On = () => { GiwaNight.On(DataFolder.Content().Parse("stories/" + Id + "/place-ground.json")); FireSoot.On(); Fires(true); FollowCam.Now = Eye; GroundTracks.Unshod = man => man == 0; GroundTracks.UnshodMetres = man => Daughter() ? 0.24f : 0f; }, Off = () => { GroundTracks.Unshod = null; GroundTracks.UnshodMetres = null; FollowCam.Now = FollowCam.Battle; GiwaNight.Off(); FireSoot.Off(); Fires(false); },
                 Name = new Localized("The Last Night", "\u6700\u540e\u4e00\u591c"), When = new Localized("February 1593 \u00b7 Pyongyang, Korea", "\u4e07\u5386\u4e8c\u5341\u4e00\u5e74\u6b63\u6708 \u00b7 \u671d\u9c9c\u5e73\u58e4"),
                 About = new Localized("The Ming army is a day's march off, and the garrison wants no one left alive behind it. At midnight there is a patrol at the door.",
                     "\u660e\u519b\u79bb\u57ce\u53ea\u5269\u4e00\u5929\u7684\u8def\uff0c\u5b88\u57ce\u7684\u4eba\u4e0d\u60f3\u8eab\u540e\u7559\u4e0b\u6d3b\u4eba\u3002\u534a\u591c\uff0c\u5de1\u903b\u7684\u4eba\u7ad9\u5728\u95e8\u5916\u3002"),
