@@ -225,7 +225,7 @@ namespace Hacs.Player
         /// dim, on the floor and what lies near the opening. No lamp: without it a room with a red window is black beside it, since the
         /// drawing has no light that comes in by openings (the first build, 12-25: the wake room was its window and nothing else).</summary>
         public static float SkyLight = 30f;
-        public static Color SkyTint = new Color(1f, 0.34f, 0.2f);
+        public static Color SkyTint = new Color(1f, 0.46f, 0.32f);
         /// <summary>The width of the squares a story's houses are laid by, metres (a house and its yard).</summary>
         public const double HouseCell = 9;
 

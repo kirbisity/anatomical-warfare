@@ -80,14 +80,18 @@ namespace Hacs.Viewer.Showcase.Places
         {
             PlaceWeatherLook night = PlaceWeatherLook.SiegeNight.Copy();
             night.Name = "burntnight";
-            night.Exposure = 1.25f;                 // (the siege's 1.9 shows a street by the moon; here a street is seen by its fires)
+            // (lead, 12-25, after the first build: the night is lifted by the exposure as a whole, a stop and a quarter (in force 0.05 to 1.30, ev -2.80 to
+            // -1.55), and every fire held back by as much (x0.42: Torches and Glow here, the story's own Ember, Torch and Sky in StoryLastNight, PlaceKit.EmberGain),
+            // so that a torch is the same shock on a picture one can read. Dark is what lies in shadow. NOT SEEN: set without the editor.)
+            night.Exposure = 2.5f;                 // (the siege's 1.9 shows a street by the moon; here a street is seen by its fires)
             night.SunGain = 0.35f;                 // (the moon behind smoke: enough to part a roof from the sky, no shadow worth the name)
             night.FillGain *= 0.78f;   // (0.6 with the coals and torches right read half a step under the first look's snow: lead, 12-25) night.FigureFill = 1f;
-            night.NightZenith = 0x070505; night.NightHorizon = 0x34130a;   // (the horizon a shade warm: a town still glowing under its smoke)
+            night.NightZenith = 0x070505; night.NightHorizon = 0x7a2a12;   // (the horizon a shade warm: a town still glowing under its smoke)
             night.NightHazeLight = 0.6f;
-            night.Saturation = -8f; night.Contrast += 8f;
-            night.Lamps = 0f; night.Glow = 1f;
-            night.Torches = 3.0f; night.TorchReach = 4.0f;
+            night.Saturation = -24f; night.Contrast += 8f;   // (-8 left the snow a pure blue: lead, 12-25)
+            night.Lift = 0f; night.FigureFill = 1.6f;   // (a trace of form in plaster and in a man's back; at 0.03 the lift is a grey veil)
+            night.Lamps = 0f; night.Glow = 0.42f;
+            night.Torches = 1.26f; night.TorchReach = 4.0f;
             night.Bloom = 0.7f; night.BloomThreshold = 0.9f; night.BloomScatter = 0.7f;
             night.HighlightsWarm = 1.0f; night.ShadowsCool = 0f;
             return night;
