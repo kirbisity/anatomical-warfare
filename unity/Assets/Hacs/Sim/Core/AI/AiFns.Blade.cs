@@ -168,6 +168,8 @@ namespace Hacs.Sim.AI
             double score(Fighter other)
             {
                 double dx = other.X[P.Pelvis * 3] - atX, dy = other.X[P.Pelvis * 3 + 1] - atY, dz = other.X[P.Pelvis * 3 + 2] - atZ;
+                // (Unity's own: a man he can strike from where he stands crowds nobody and takes him nowhere.)
+                if (InHisReach(d, world, fighter, other, JsMath.Hypot(dx, dz))) return JsMath.Sqrt(dx * dx + dy * dy + dz * dz);
                 return JsMath.Sqrt(dx * dx + dy * dy + dz * dz) + crowding(other) + ai.Cohesion.Focus * FromMyLeader(world, fighter, other)
                     - (Truthy(shooters) && other.Mount == null && StyleRanged(t, other.Style) ? shooters : 0);
             }
@@ -279,9 +281,19 @@ namespace Hacs.Sim.AI
                 if (other == current || !FoeOf(d, world, fighter, other) || other.State != "up" || PastFighting(other)) continue;
                 double distance = away(other);
                 if (distance < mine - spec.Margin && distance < mine * spec.Ratio) return true;
+                // (Unity's own: or one he can strike from where he stands, while the one he is on is out of his reach by a hand and more.)
+                if (distance < mine - 0.2 && InHisReach(d, world, fighter, other, distance) && !InHisReach(d, world, fighter, current, mine - 0.2)) return true;
             }
             return false;
         }
+
+        /// <summary>
+        /// (Unity's own.) Whether a man who fights hand to hand on foot can strike `other`, `distance` m off, from where he stands: within his weapon's reach and no comrade in the line. (In a press
+        /// men stood with an enemy at arm's length and their eyes on one further off, whom fewer of their comrades were at.)
+        /// </summary>
+        private static bool InHisReach(AiData d, World world, Fighter fighter, Fighter other, double distance) =>
+            fighter.Mount == null && other.Mount == null && distance < Wounding.ReachOf(fighter) + other.Body.Lengths.HeadRadius && !ShootsAt(world.Tables, fighter)
+            && !LineBlocked(d, world, fighter, other, d.Ai.Ai.LineOfFire);
 
         // ---- ai.js:2143 strikeFouled --------------------------------------------------------------------------------------------------------
 

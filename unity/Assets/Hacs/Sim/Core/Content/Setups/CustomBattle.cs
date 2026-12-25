@@ -282,7 +282,7 @@ namespace Hacs.Content
         }
 
         /// <summary>The page's grounds Unity gives a dry day and a rain (the canal town and Pyongyang have their own weathers).</summary>
-        public static readonly string[] DryOrRain = { "meadow", "agincourt", "coastFort", "pearlRiver" };
+        public string[] DryOrRain { get; } = { "meadow", "agincourt", "coastFort", "pearlRiver" };
         /// <summary>The weather whose battle is fought under the simulation's rain rule (`rules.rain`: a matchlock misfires at its rainy rate), on every ground that has it.</summary>
         public const string RainKey = "rain";
         private List<DataNode> _dryOrRain;
