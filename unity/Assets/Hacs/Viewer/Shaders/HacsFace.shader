@@ -331,19 +331,19 @@ Shader "Hacs/Face"
             // opening went as dark as the iris. The white is also where the opening is, clear of where irises are (their middles measured over 52 eyes: 0.1 of
             // the half width inward of the opening's, never further than 0.4 from there); it is brought up to the ball's own tone, a little under the cheek's,
             // and the iris to a tenth of it. The lid, the brow and the brim still shade it: that is the light's work, below.
-            float whiteAt = sstep(0.3, 0.7, faceEyeOpen) * sstep(0.42, 0.7, abs(eyeAt.x + 0.1)) * (1.0 - sstep(0.3, 0.55, texSat));
+            // (round 3: the white's place starts further out, and near, a texel well darker than what lies round it is the iris's dark rim or a lash and stays)
+            float3 round_ = texel.rgb;
+            if (faceNear > 0.0) round_ = lerp(texel.rgb, tex2Dlod(_MainTex, float4(uv, 0, 3)).rgb, faceNear);
+            float overRound = lum(texel.rgb) / max(1e-3, lum(round_));
+            float whiteAt = sstep(0.3, 0.7, faceEyeOpen) * sstep(0.45, 0.75, abs(eyeAt.x + 0.1)) * (1.0 - sstep(0.3, 0.55, texSat)) * sstep(0.35, 0.6, overRound);
             float3 ballTone = lum(cheekTone) * float3(0.95, 0.93, 0.9);
             texel.rgb = lerp(texel.rgb, max(texel.rgb, ballTone), whiteAt);
-            texel.rgb = max(texel.rgb, 0.1 * lum(cheekTone) * sstep(0.5, 0.9, faceEyeOpen));
             white = max(white, whiteAt);
+            // (round 3: no floor under the iris: it was above a tenth of the cheek already on the faces measured, and the floor lifted only the pupil, which is black)
             // (one catchlight: the photograph's own, baked in the iris, is taken out near, where the light's own is drawn (HacsUrpForward, the cornea's lobe):
             // a texel well brighter than its surroundings in the iris's place goes to them)
-            if (faceNear > 0.0)
-            {
-                float3 round_ = tex2Dlod(_MainTex, float4(uv, 0, 3)).rgb;
-                float baked = sstep(1.35, 1.9, lum(texel.rgb) / max(1e-3, lum(round_))) * (1.0 - sstep(0.4, 0.6, abs(eyeAt.x + 0.1))) * sstep(0.5, 0.9, faceEyeOpen) * faceNear;
-                texel.rgb = lerp(texel.rgb, round_ * 0.85, baked);
-            }
+            float baked = sstep(1.35, 1.9, overRound) * (1.0 - sstep(0.4, 0.6, abs(eyeAt.x + 0.1))) * sstep(0.5, 0.9, faceEyeOpen) * faceNear;
+            texel.rgb = lerp(texel.rgb, round_ * 0.85, baked);
         #endif
             float caruncle = exp(-pow((du - (EyeU - 0.022)) / 0.008, 2.0) - pow((row - EyeRow - 0.002) / 0.008, 2.0));
             texel.rgb = lerp(texel.rgb, lum(texel.rgb) * float3(1.1, 0.95, 0.95), caruncle * 0.75);
@@ -606,7 +606,12 @@ Shader "Hacs/Face"
             }
             float3 skinTone = _Color.rgb;
             // (lane 2: the eye's white not taken all the way to the skin's tone, which greys it on a dark face)
+        #ifdef HACS_SHOWCASE
+            // (round 3: toward its corners the white keeps the skin's own cast, as the lid beside it: in a shadowed corner a neutral white read grey-blue against the warm lid)
+            skinTone = lerp(skinTone, lum(skinTone) * float3(1, 1, 1) + 0.15 * (1.0 - lum(skinTone)), sstep(0.3, 0.7, faceEyeOpen) * 0.6 * (1.0 - 0.35 * sstep(0.35, 1.15, abs(eyeAt.x))));
+        #else
             skinTone = lerp(skinTone, lum(skinTone) * float3(1, 1, 1) + 0.15 * (1.0 - lum(skinTone)), sstep(0.3, 0.7, faceEyeOpen) * 0.6);
+        #endif
             // (the sculpted ear's vertex colours: its shade, and its redness (HeadGeometries; the shell, its vertex alpha under 1) only as much as the skin is fair)
             float3 vertexPaint = lerp(IN.color.rrr, IN.color.rgb, lerp(1.0, fair, earShell));
             float3 albedo = skinTone * texel.rgb * vertexPaint;
@@ -701,7 +706,7 @@ Shader "Hacs/Face"
             // (faces near 2) The ball is round: its normal leans out from the opening's middle, to its corners and, by the cornea's tighter curve, up and down (a 12 mm ball in a 29 by
             // 7 mm opening), so the light shades it as a ball and its one catchlight sits where the light is, and is not there when the light is not.
             float eyeX = (uv.x - 0.5 - sign(uv.x - 0.5) * EyeU) / EyeHalf.x;
-            mapN = lerp(mapN, normalize(float3(clamp(eyeX, -0.75, 0.75) * 0.9, eyeAt.y * 0.55, 1.0)), faceEyeOpen * (1.0 - lidDown));
+            mapN = lerp(mapN, normalize(float3(clamp(eyeX, -0.75, 0.75) * 0.7, eyeAt.y * 0.55, 1.0)), faceEyeOpen * (1.0 - lidDown));
         #endif
             mapN.x += (faceNoise(float2(uv.x * 900.0, (1.0 - uv.y) * 45.0 + _HairSeed)) - 0.5) * 1.2 * scalp;
             o.Normal = normalize(mapN);

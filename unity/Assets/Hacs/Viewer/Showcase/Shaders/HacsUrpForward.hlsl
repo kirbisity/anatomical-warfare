@@ -488,11 +488,12 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
     if (s.eye > 0)
     {
         // (faces near 2) the cornea's catchlight: the main light's own small mirror image on the wet, round eye (the face's surface gives the ball's
-        // normal), in the light's colour, gone in a shadow: one, where the light is
+        // normal), in the light's colour, gone in a shadow: one, where the light is. (round 3: a point, not a patch: the sun is half a degree wide and a
+        // flame at arm's length a few; at 420 the lobe was a milky disc over iris and pupil, a cataract in soft light)
         half3 hEye = normalize(sun.direction + d.viewDirectionWS);
         // (a mirror image is as bright as its source, not as the light that source sheds: under a weak, veiled sun it is still a bright point)
         half glint = 0.45h + 0.5h / max(dot(sun.color, half3(0.2126, 0.7152, 0.0722)), 0.25h);
-        color.rgb += sun.color * lit * s.eye * (glint * pow(saturate(dot(d.normalWS, hEye)), 420.0) * saturate(nl * 4.0));
+        color.rgb += sun.color * lit * s.eye * (glint * pow(saturate(dot(d.normalWS, hEye)), 2600.0) * saturate(nl * 4.0));
     }
 #if defined(_ADDITIONAL_LIGHTS)
     if (s.skin > 0 && _HacsSss > 0)
@@ -512,7 +513,7 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
             half nhT = saturate(dot(d.normalWS, hT));
             half fresT = 0.028 + 0.972 * pow(1.0 - saturate(dot(hT, d.viewDirectionWS)), 5.0);
             color.rgb += fire.color * reachT * (oily * (120.0 + 8.0) / 25.13 * pow(nhT, 120.0) * saturate(nlT) * fresT);
-            color.rgb += fire.color * min(1.0, reachT * 8.0) * s.eye * ((0.45h + 0.5h / max(dot(fire.color, half3(0.2126, 0.7152, 0.0722)), 0.25h)) * pow(nhT, 420.0) * saturate(nlT * 4.0));
+            color.rgb += fire.color * min(1.0, reachT * 8.0) * s.eye * ((0.45h + 0.5h / max(dot(fire.color, half3(0.2126, 0.7152, 0.0722)), 0.25h)) * pow(nhT, 1400.0) * saturate(nlT * 4.0));
         }
     }
 #endif
