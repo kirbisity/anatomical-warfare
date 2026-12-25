@@ -188,7 +188,7 @@ namespace Hacs.Menu
             ["why.rest"] = ("{dead} were killed and {fled} left the field.", "{dead} 人阵亡，{fled} 人逃离战场。"),
             ["why.restDead"] = ("{dead} of {men} were killed.", "{men} 人中有 {dead} 人阵亡。"),
             ["why.restFled"] = ("{fled} of {men} left the field.", "{men} 人中有 {fled} 人逃离战场。"),
-            ["felled.title"] = ("What brought them down", "他们是怎么倒下的"),
+            ["felled.title"] = ("How the dead fell", "阵亡者的死因"),
             ["felled.shot"] = ("{n} by arrows and shot", "中箭或中弹 {n} 人"),
             ["felled.guns"] = ("{n} by cannon", "被火炮击中 {n} 人"),
             ["felled.horse"] = ("{n} by horsemen", "被骑兵击倒 {n} 人"),

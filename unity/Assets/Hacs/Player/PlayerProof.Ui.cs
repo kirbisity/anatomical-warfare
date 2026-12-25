@@ -80,6 +80,7 @@ namespace Hacs.Player
             yield return Step("photo mode", Do(() => { Hud.PauseOpen = false; Hud.Photo = true; }, 0.8f), "13-photo");
             yield return Step("fought to its end", ToEnd(), "14-end");
             yield return Step("the end in Chinese", Do(() => Speak(Lang.Zh), 1.2f), "15-end-zh");
+            yield return Step("no side's name left in English", Do(() => { Note(Hud.SidesNamed); Expect(!System.Text.RegularExpressions.Regex.IsMatch(Hud.SidesNamed, "[A-Za-z]"), "a side is named in English"); }, 0.1f), null);
             Speak(Lang.En);
             yield return Home();
         }

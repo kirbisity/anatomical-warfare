@@ -26,7 +26,8 @@ namespace Hacs.Player
             _doc = gameObject.AddComponent<UIDocument>();
             _doc.panelSettings = HudPanelScale.Load(gameObject);
             CjkFonts.Install(_doc.panelSettings);
-            _doc.sortingOrder = 100;
+            // (a panel of its own: it is the panel's order that puts it over the battle's screens, not the document's)
+            _doc.panelSettings.sortingOrder = 100;
             Build();
         }
 
