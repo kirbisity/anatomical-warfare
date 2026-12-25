@@ -30,6 +30,9 @@ namespace Hacs.Viewer.Audio
         public const int MaxSources = 64, LoadsPerFrame = 3;
         public const string TakesResource = "HacsAudioTakes";
         public const double EarRadius = 20;
+        /// <summary>How far each man's step carries, where the game says (the story sets it while it is played), or null; the log then keeps what falls within <see cref="StepRadius"/> of the ear.</summary>
+        public static StepRule Steps;
+        public const double StepRadius = 60;
 
         /// <summary>The one sound of the scene (made by <see cref="Attach"/>), or null.</summary>
         public static HacsAudio Current { get; private set; }
@@ -203,7 +206,7 @@ namespace Hacs.Viewer.Audio
             HacsAudio audio = Current;
             if (audio == null || audio.Director == null) return json;
             CultureInfo c = CultureInfo.InvariantCulture;
-            string ear = "\"ear\":{\"x\":" + audio._circleX.ToString("R", c) + ",\"y\":" + audio._circleY.ToString("R", c) + ",\"z\":" + audio._circleZ.ToString("R", c) + ",\"radius\":" + EarRadius.ToString("R", c) + "}";
+            string ear = "\"ear\":{\"x\":" + audio._circleX.ToString("R", c) + ",\"y\":" + audio._circleY.ToString("R", c) + ",\"z\":" + audio._circleZ.ToString("R", c) + ",\"radius\":" + (Steps != null ? StepRadius : EarRadius).ToString("R", c) + "}";
             return AudioJson.WithField(json, ear);
         }
 
@@ -431,6 +434,7 @@ namespace Hacs.Viewer.Audio
             double step = Director.Clock(dt);
             if (step > 0)
             {
+                Director.Steps = _replaying ? null : Steps;
                 if (_replaying) Again(step);
                 Director.Tick(now, step, _replaying ? _again : _events, _replaying ? _then : _fighters);
                 if (!_replaying) _events.Clear();

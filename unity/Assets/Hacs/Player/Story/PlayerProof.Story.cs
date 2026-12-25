@@ -70,6 +70,7 @@ namespace Hacs.Player
                 live.Pad.Keys.Release("w", ended);
                 live.Pad.Keys.Release("shift", ended);
             }
+            Line(StoryHost.StepsLine() ?? "[story] no step came to the ear");
             Line("ended in " + area + ", deaths " + StoryHost.Wire.Current.Deaths + ", bouts " + StoryHost.Wire.Current.Bouts);
         }
     }
