@@ -32,17 +32,20 @@ from kit import Kit
 from kitfile import ZONES, corners, read
 
 NAME = 'EuroFamily'
-MODULES = ['padding', 'brigandine', 'breast', 'hats', 'gear', 'knight1480', 'whiteharness']      # (the last two: euro-knight's; skipped while they are not there)
+MODULES = ['padding', 'hose', 'brigandine', 'mail', 'jack', 'breast', 'hats', 'gear', 'knight1480', 'whiteharness']      # (the last two: euro-knight's; skipped while they are not there)
 REPLACES = ['armor', 'top', 'feet', 'head']
 ALL = (-180, 180)
 
 # What is taken from a shipped kit: {file: {its part: the name here}}. The bones it rides come with it, under its file's letter where another here has the name.
-LIFT = {'KnightBascinet': {'collar': 'mail.collar', 'mail.skirt': 'mail.skirt', 'mail': 'mail.shirt', 'dagger': 'dagger'}}
+LIFT = {'KnightBascinet': {'collar': 'mail.collar', 'mail.skirt': 'mail.skirt'}}
 LETTER = {'KnightBascinet': 'b', 'KnightGothic': 'g'}
 
 COVERS = {n: [(bone, a, b, *ALL, 'all') for bone, a, b in rows] for n, rows in {
     'quilt.body': (('pelvis', .46, 1.02), ('spine', 0, 1), ('chest', 0, .86), ('lClavicle', .1, 1.4), ('rClavicle', .1, 1.4)),
+    'brigandine': (('pelvis', .46, 1.02), ('spine', 0, 1), ('chest', 0, .86), ('lClavicle', .1, 1.4), ('rClavicle', .1, 1.4)),
     'quilt.collar': (('chest', .80, 1.1),),
+    'jack': (('pelvis', .46, 1.02), ('spine', 0, 1), ('chest', 0, .86), ('lClavicle', .1, 1.4), ('rClavicle', .1, 1.4)),
+    'mail.coat': (('pelvis', .46, 1.02), ('spine', 0, 1), ('chest', 0, .86), ('lClavicle', .1, 1.4), ('rClavicle', .1, 1.4)),
     'lSleeve.quilt': (('lUpperArm', -.12, 1.02), ('lForearm', 0, .68)), 'rSleeve.quilt': (('rUpperArm', -.12, 1.02), ('rForearm', 0, .68)),
     'lShoe': (('lFoot', -.5, 1.6), ('lShin', .93, 1.1)), 'rShoe': (('rFoot', -.5, 1.6), ('rShin', .93, 1.1))}.items()}
 
@@ -106,7 +109,7 @@ def lifted(path, kit, want, letter):
 
 def arrays_of(mesh, name):
     m = facing.mesh(mesh.copy().named(name))
-    d = corners(m, parts=[name])
+    d = corners(m, parts=[name], cords=80.0)
     W = d.pop('W')
     top = np.argsort(-W, axis=1)[:, :4]
     w = np.take_along_axis(W, top, 1)
@@ -163,10 +166,18 @@ def write(path, parts, kit, covers):
 # ---- who wears what
 
 pair = lambda *names: [t + n for n in names for t in 'lr']
-QUILT = ['quilt.body', 'quilt.collar'] + pair('Sleeve.quilt', 'Shoe')
+LEGS = pair('Hose', 'Shoe')
+QUILT = ['quilt.body', 'quilt.collar'] + pair('Sleeve.quilt') + LEGS
+JACK = ['jack', 'quilt.body', 'quilt.collar', 'belt'] + pair('Sleeve.quilt') + LEGS
 OUTFITS = {
-    'brigandine': ['helmet.kettle', 'helmet.coif', 'brigandine', 'brigandine.straps', 'quilt.hem', 'belt', 'purse', 'dagger'] + QUILT,
-    'breastplate': ['helmet.sallet', 'helmet.coif', 'breast', 'back', 'fauld', 'breast.straps', 'quilt.skirt', 'belt.low'] + QUILT,
+    'jack.laced': ['helmet.kettle', 'helmet.coif', 'jack.laces', 'purse', 'knife'] + JACK,
+    'jack.mail': ['helmet.kettle', 'helmet.coif', 'brigandine.straps', 'mail.cape', 'purse'] + JACK,
+    'jack.cape': ['helmet.sallet', 'helmet.coif', 'quilt.cape', 'jack.laces', 'knife'] + JACK,
+    'jack.bare': ['helmet.linen', 'jack.laces', 'purse', 'knife'] + JACK,
+    'brigandine': ['helmet.kettle', 'helmet.coif', 'brigandine', 'brigandine.straps', 'quilt.hem', 'belt', 'purse', 'knife', 'quilt.yoke', 'quilt.collar'] + pair('Sleeve.quilt') + LEGS,
+    'mail': ['helmet.kettle', 'helmet.coif', 'mail.coat', 'lMail.sleeve', 'rMail.sleeve', 'belt', 'knife'] + QUILT,
+    'mail.1200': ['helmet.nasal', 'helmet.mail', 'mail.coat', 'lMail.sleeve', 'rMail.sleeve', 'surcoat', 'belt.over'] + QUILT,
+    'breastplate': ['helmet.sallet', 'helmet.coif', 'breast', 'back', 'fauld', 'breast.straps', 'quilt.laces', 'quilt.skirt', 'belt.low'] + QUILT,
 }
 
 if __name__ == '__main__':
