@@ -78,8 +78,10 @@ void HacsWet(float3 positionWS, float3 flat, float3 grain, float detail, float p
         float dark = lerp(_HacsWetLook.x > 0.0 ? _HacsWetLook.x : HACS_WET_CLOTH, _HacsWetLook.y > 0.0 ? _HacsWetLook.y : HACS_WET_HIDE, hide);
         half lum = dot(s.albedo, half3(0.2126, 0.7152, 0.0722));
         // (what is near black already has little left to lose: under 0.05 linear the darkening eases off to a third of itself, so sooted dark cloth by night is not nothing)
-        dark = lerp(1.0, dark, 0.35 + 0.65 * saturate(lum * 20.0));
-        s.albedo = half3(max(lerp(lum.xxx, s.albedo, 1.0 + 0.25 * soak), 0.0) * lerp(1.0, dark, soak));
+        // (by its brightest channel, not its luminance: a saturated blue or red is not near black, and darkens in full; the deeper colour never brightens a channel)
+        half most = max(s.albedo.r, max(s.albedo.g, s.albedo.b));
+        dark = lerp(1.0, dark, 0.35 + 0.65 * saturate(most * 20.0));
+        s.albedo = half3(min(max(lerp(lum.xxx, s.albedo, 1.0 + 0.25 * soak), 0.0), s.albedo) * lerp(1.0, dark, soak));
         s.albedo = half3(lerp(s.albedo, _HacsWetMud.rgb, _HacsWetMud.a * lain * (1.0 - hard)));
         s.smoothness = half(lerp(s.smoothness, max(s.smoothness, lerp(0.30, 0.80, hide)), soak));
         s.sheen *= half(1.0 - 0.7 * soak);
@@ -87,24 +89,38 @@ void HacsWet(float3 positionWS, float3 flat, float3 grain, float detail, float p
     float film = w * hard;
     if (film > 0.001)
     {
-        // (no even gloss: sheets of shine with nearly dry skin or plate between them, wet-clothing 19; the beads carry their own lights)
-        float water = detail > 0.5 ? lerp(0.15, 0.75, smoothstep(0.38, 0.62, blot)) : 0.35;
-        if (detail > 0.5 && pixel < 0.0015)
+        // (no even gloss, and nothing drawn round a drop: sheets of sharper shine with nearly dry plate or skin between them, wet-clothing 19, streaked along gravity
+        // where the water runs; the mesh's rest y is up)
+        float water = 0.35;
+        if (detail > 0.5)
         {
-            // beads of some 5 mm where the water gathers, and runs down the plate while it rains or he drips (the mesh's rest y is up)
-            float near = saturate(1.5 - pixel / 0.001);
-            float bead = smoothstep(0.70, 0.86, HACS_WET_NOISE(grain * 170.0 + 5.0));
-            float run = smoothstep(0.72, 0.88, HACS_WET_NOISE(float3(grain.x * 110.0, grain.y * 5.0 + _HacsWetAll.z * (0.25 + 0.5 * _HacsWetAll.y), grain.z * 110.0)));
-            float drops = saturate(bead + run * saturate(_HacsWetAll.y * 2.0 + f.z)) * near * (_HacsWetLook.w > 0.0 ? _HacsWetLook.w : 1.0);
-            // (a drop is a lens: its edge tilts the light; told by how the mask changes across the screen)
-            float3 across = ddx(positionWS), down = ddy(positionWS);
-            float3 tilt = ddx(drops) * across / max(dot(across, across), 1e-10) + ddy(drops) * down / max(dot(down, down), 1e-10);
-            s.normalWS = half3(normalize(s.normalWS - tilt * 0.0007 * film));
-            water = lerp(water, 1.0, drops * 0.6);
+            float streak = HACS_WET_NOISE(float3(grain.x * 90.0, grain.y * 4.0 + _HacsWetAll.z * (0.05 + 0.4 * _HacsWetAll.y), grain.z * 90.0));
+            water = lerp(0.15, 0.75, smoothstep(0.38, 0.62, blot));
+            water = lerp(water, 1.0, smoothstep(0.55, 0.80, streak) * saturate(0.4 + _HacsWetAll.y * 2.0 + f.z));
+            // beads within some 2 m, none past 3 m (a pixel's width at the game's lens): round, 3 to 5 mm, one cell in four; each a small dome, so it shows as a
+            // point of light, with a dark foot under it. Past that only the streaked shine is left
+            float near = saturate((0.0026 - pixel) / 0.0009) * (_HacsWetLook.w > 0.0 ? _HacsWetLook.w : 1.0);
+            if (near > 0.01)
+            {
+                float3 at = grain * 80.0;
+                float3 cell = floor(at);
+                float3 rnd = frac(sin(float3(dot(cell, float3(127.1, 311.7, 74.7)), dot(cell, float3(269.5, 183.3, 246.1)), dot(cell, float3(113.5, 271.9, 124.6)))) * 43758.5453);
+                float3 off = at - cell - (0.3 + 0.4 * rnd);
+                float size = 0.16 + 0.10 * rnd.x;
+                float dome = saturate(1.0 - dot(off, off) / (size * size)) * step(0.75, rnd.z);
+                if (dome > 0.0)
+                {
+                    // (its slope greatest half way out and none at the rim, so no ring is drawn; the rest pose stands for the world's here, near enough for a point of light)
+                    float3 side = off - s.normalWS * dot(off, s.normalWS);
+                    s.normalWS = half3(normalize(s.normalWS + side / size * 1.6 * dome * near * film));
+                    s.occlusion *= half(1.0 - 0.6 * dome * near * film * saturate(0.5 - off.y / size));
+                    water = lerp(water, 1.0, saturate(dome * 3.0) * near);
+                }
+            }
         }
         s.smoothness = half(lerp(s.smoothness, max(s.smoothness, _HacsWetLook.z > 0.0 ? _HacsWetLook.z : HACS_WET_FILM), film * water));
-        // (skin and paint a touch darker under water; bare metal's colour is its mirror's, left alone. Mud dries on plate as a thin dull skin)
-        s.albedo *= half(1.0 - 0.10 * film * (1.0 - s.metallic));
+        // (skin, paint and steel a touch darker under water. Mud dries on plate as a thin dull skin)
+        s.albedo *= half(1.0 - film * lerp(0.10, 0.12, s.metallic));
         s.albedo = half3(lerp(s.albedo, _HacsWetMud.rgb, 0.5 * _HacsWetMud.a * lain * hard));
         s.smoothness *= half(1.0 - 0.5 * _HacsWetMud.a * lain * hard);
     }

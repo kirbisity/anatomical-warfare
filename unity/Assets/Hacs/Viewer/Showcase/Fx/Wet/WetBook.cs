@@ -28,6 +28,7 @@ namespace Hacs.Viewer.Showcase.Fx
         public static float Soak { get; private set; }
         /// <summary>Forced for a proof (the live tuner's and -hacsKnob's Fx.WetBook.ForcedSoak=1): everybody's rain soak (under 0: the weather's), and water this deep over the ground wherever a man stands (m; under 0: none).</summary>
         public static float ForcedSoak = -1f, ForcedDepth = -1f;
+        private float _told;
         /// <summary>The look, live (0: the shader's own): how dark soaked cloth is (of dry), soaked hide, the gloss of a film of water on steel, lacquer and skin, the beads' and runs' share.</summary>
         public static float ClothDark = 0f, HideDark = 0f, FilmGloss = 0f, Drops = 0f;
         /// <summary>The wet ground that stays on a man who has lain in it (linear) and how much of it (0: clean water); none of it in snow.</summary>
@@ -173,7 +174,8 @@ namespace Hacs.Viewer.Showcase.Fx
                     }
                 float falls = rain > 0f && Roofed != null && Roofed(head) ? 0f : rain;
                 WetMan m = _men[i];
-                WetRules.Step(ref m, dt, falls, depth, speed, lying, Mathf.Max(groundWet, depth > 0f ? 1f : 0f), heat, wind);
+                // (a proof's forced water on a held, paused fight: the clock stands, so the men are stepped as if half a second passed each frame)
+                WetRules.Step(ref m, dt <= 0f && ForcedDepth > 0f ? 0.5f : dt, falls, depth, speed, lying, Mathf.Max(groundWet, depth > 0f ? 1f : 0f), heat, wind);
                 if (ForcedSoak >= 0f) m.Top = ForcedSoak;
                 _men[i] = m;
                 ClothSwing sway = bodies != null ? bodies.SwayOf(i) : null;
@@ -190,6 +192,12 @@ namespace Hacs.Viewer.Showcase.Fx
                 Drip(i, m, dt, pelvis, head, floor, surface, particles);
                 if (depth > 0.01f && !lying) { Wade(i, dt, depth, speed, moved, left, right, surface, particles); _stepsOut[i] = 0; _owedStep[i] = 0f; }
                 else if (!mounted && !lying && _stepsOut[i] < 24 && groundWet < 0.5f) Print(i, m, seconds, moved, left, right, floor);
+            }
+            // (a proof's trace, once a second: the forced values as they arrive in the men and the field)
+            if ((ForcedDepth > 0f || ForcedSoak >= 0f) && n > 0 && Time.unscaledTime - _told > 1f)
+            {
+                _told = Time.unscaledTime;
+                Debug.Log($"[wet] forced soak {ForcedSoak:0.##} depth {ForcedDepth:0.##}: {n} men, {wet} wet, dt {dt:0.###}; man 0 top {_men[0].Top:0.##} low {_men[0].Low:0.##} line {_men[0].Line:0.##} m; field texels {_touched.Count}");
             }
             Wet = wet;
             ShowField(corner, wet > 0 || Soak > 0.003f, rain, seconds, snow);
