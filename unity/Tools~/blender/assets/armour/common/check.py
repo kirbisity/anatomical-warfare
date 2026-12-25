@@ -245,7 +245,7 @@ def measure(meshes, pairs, mats, under, his=None, within=None):
             at = at[within[a, b](p, mats)]
             p = now[a].v[at]
         if how == 'solid':                      # (what is nowhere near cannot be inside)
-            lo, hi = now[b].v.min(0) - .03, now[b].v.max(0) + .03
+            lo, hi = now[b].v.min(0) - REACH, now[b].v.max(0) + REACH
             near = ((p > lo) & (p < hi)).all(1)
             at, p = at[near], p[near]
         if not len(p):
