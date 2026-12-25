@@ -1,5 +1,6 @@
-// Following by the snow: the player leaves prints where he goes over snow, and a man of the place who tracks (a man's `tracks`) goes from print to print, always to the freshest he can make
-// out from where he stands. He knows nothing but what lies in the snow: on boards, stone or ash there is none, and where he creeps through a hole the tracker is too big for, the way is
+// Following by the snow: the player leaves prints where he goes over snow, and a man of the place who tracks (a man's `tracks`) goes from print to print, along the line
+// they make: he finds a line by its freshest print, but by torchless night he cannot tell a print of a minute from one of three, so whoever goes back in his own steps sends him to the end of the
+// line and back again. He knows nothing but what lies in the snow: on boards, stone or ash there is none, and where he creeps through a hole the tracker is too big for, the way is
 // shut to him. Then he stands, listens, looks round about the last print for a while, and goes back to his round; if his round crosses the prints he takes them up again.
 using System;
 using System.Collections.Generic;
@@ -16,6 +17,8 @@ namespace Hacs.Story
         /// <summary>How many are kept (a kilometre and more of them); the oldest go first.</summary>
         public const int Most = 2000;
         public readonly List<double[]> Prints = new List<double[]>();
+        /// <summary>Where so many have gone that one man's foot shows nothing (place `trodden`).</summary>
+        public List<StoryBox> Trodden = new List<StoryBox>();
         private double[] _was;
 
         public void Step(World world)
@@ -27,6 +30,7 @@ namespace Hacs.Story
             _was = new[] { x, z };
             string ground = Surface.SurfaceAt(world, x, me.X[P.Pelvis * 3 + 1], z);
             if (ground == null || ground.IndexOf("snow", StringComparison.OrdinalIgnoreCase) < 0) return;
+            for (int i = 0; i < Trodden.Count; i++) if (Trodden[i].Holds(x, z, me.X[P.Pelvis * 3 + 1])) return;
             if (Prints.Count >= Most) Prints.RemoveAt(0);
             Prints.Add(new[] { x, z, world.Time });
         }
@@ -42,6 +46,21 @@ namespace Hacs.Story
             }
             return -1;
         }
+
+        /// <summary>Where the line goes on after the print made at `after`: the first later one he can make out from there (over a gap, a board, a stone), and on along the line as far as he sees it unbroken; -1: none.</summary>
+        public int Along(double x, double z, double far, double after)
+        {
+            int at = -1;
+            for (int i = 0; i < Prints.Count; i++)
+            {
+                double[] p = Prints[i];
+                if (p[2] <= after) continue;
+                bool sees = (p[0] - x) * (p[0] - x) + (p[1] - z) * (p[1] - z) <= far * far;
+                if (sees) at = i;
+                else if (at >= 0) break;
+            }
+            return at;
+        }
     }
 
     /// <summary>One man's tracking (kept on his mind).</summary>
@@ -54,6 +73,7 @@ namespace Hacs.Story
 
         private double _print = double.NegativeInfinity, _nearer, _left = double.NaN, _stands, _walked, _lost = double.NaN;
         private double[] _to, _at;
+        private bool _home;
         /// <summary>He is on the prints now.</summary>
         public bool On => _to != null;
         /// <summary>He stands and listens now (he hears further: minds.listens).</summary>
@@ -63,15 +83,22 @@ namespace Hacs.Story
         internal bool Move(World world, StoryMinds minds, StoryMind mind, Fighter fighter)
         {
             double now = world.Time, x = StoryMinds.X(fighter), z = StoryMinds.Z(fighter);
-            if (now < After) return false;
+            // (till then he keeps his post: at a fire, say; and afterwards goes his round until he comes on prints)
+            if (now < After)
+            {
+                var post = new[] { mind.Post[0], mind.Post[2] };
+                if (StoryMinds.Flat(fighter, post) > 0.7) StoryMinds.Go(fighter, post, minds.Config.PatrolPace, false);
+                else StoryMinds.Stand(fighter, mind.Facing);
+                return true;
+            }
             if (_at != null) _walked += Math.Sqrt((x - _at[0]) * (x - _at[0]) + (z - _at[1]) * (z - _at[1]));
             _at = new[] { x, z };
             if (now < _stands) { StoryMinds.Stand(fighter, fighter.Yaw); return true; }
             if (!double.IsNaN(_lost))
             {
-                int again = minds.Prints.Freshest(x, z, Sees, _print);
+                int again = minds.Prints.Along(x, z, Sees, _print);
                 if (again >= 0) { _lost = double.NaN; Take(minds, again, now); }
-                else if (now > _lost + Casts) { _lost = double.NaN; _to = null; minds.Tell(world, mind, "lost the prints"); return false; }
+                else if (now > _lost + Casts) { _lost = double.NaN; _to = null; _home = true; minds.Tell(world, mind, "lost the prints"); return true; }
                 else
                 {
                     // (a turn about the last print, looking down)
@@ -83,15 +110,18 @@ namespace Hacs.Story
             if (_to == null)
             {
                 int found = minds.Prints.Freshest(x, z, Sees, Math.Max(_print, now - Old));
-                if (found < 0) return false;
+                // (nothing: back by the way he came to where his round lay, and on with it)
+                if (found < 0) return _home && (_home = mind.Trail.Back(world, fighter, minds.Config.PatrolPace));
+                _home = false;
                 Take(minds, found, now);
                 minds.Tell(world, mind, "on the prints");
             }
+            mind.Trail.Keep(fighter);
             double left = StoryMinds.Flat(fighter, _to);
             if (!(left > _left - 0.2)) { _left = left; _nearer = now; }
             if (left < 0.9)
             {
-                int next = minds.Prints.Freshest(x, z, Sees, _print);
+                int next = minds.Prints.Along(x, z, Sees, _print);
                 if (next >= 0) Take(minds, next, now);
                 else { _lost = now; _stands = now + 4; return true; }
                 if (_walked > Stops) { _walked = 0; _stands = now + 3; }

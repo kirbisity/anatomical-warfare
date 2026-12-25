@@ -29,8 +29,26 @@ namespace Hacs.Viewer
         public const double FarFrom = 3, FarTo = 12, FarDistance = 4.4, FarPitch = 0.16, FarThird = 0.33, FarTilt = 0.1, FarMargin = 0.8, FarAngleMost = 0.55;
         public const double AheadTurn = 0.3, AheadIntent = 0.1, AheadIntentFrom = 1.4, AheadIntentTo = 2.2, AheadMost = 0.3, AheadHeadingSeconds = 0.25,
             AheadStill = 0.5, AheadBrisk = 2.2, AheadSeconds = 0.8, AheadRate = 0.4, AheadAccel = 1, AheadPause = 1, AheadReduced = 0.4;
+        /// <summary>
+        /// How the camera stands to the man it follows: how far behind, how far down it looks (rad), how high over his hips it looks and how high when he lies or creeps, how far beside his shoulder,
+        /// its vertical field of view (degrees), and whether it only comes nearer when a wall is behind it (else it goes round and up as well, CameraArm).
+        /// </summary>
+        public sealed class Stand
+        {
+            public double Distance = FollowCam.Distance, Pitch = FollowCam.Pitch, AboveHips = FollowCam.AboveHips, LowAboveHips = FollowCam.AboveHips, Shoulder = FollowCam.Shoulder, Fov = 40;
+            public bool OnlyNearer;
+            /// <summary>A point ([x, z], the camera's own axes) he looks toward from where he is stood until he first moves, if he lies or is within <see cref="FirstWithin"/> m of it; null: the way he faces.</summary>
+            public double[] First;
+            public double FirstWithin = 6;
+        }
+
+        /// <summary>A battle's: the page's own.</summary>
+        public static readonly Stand Battle = new Stand();
+        /// <summary>The one in force: a battle's, or a story's own while it is open (Player/Story/StorySetting.On, Off).</summary>
+        public static Stand Now = Battle;
+
         /// <summary>The camera's vertical field of view (degrees).</summary>
-        public const double Fov = 40;
+        public static double Fov => Now.Fov;
 
         /// <summary>The player's viewpoints (CAMERA_VIEWS, FOLLOW_CAM.views): side 1 over his right shoulder, −1 its mirror, 0 behind him raised.</summary>
         public static readonly string[] Views = { "left", "behind", "right" };
@@ -43,6 +61,8 @@ namespace Hacs.Viewer
             public double[] Me = new double[3];
             public double Facing;
             public bool Down;
+            /// <summary>He is on his hands and knees.</summary>
+            public bool Low;
             /// <summary>The pelvis of the man locked on, or null.</summary>
             public double[] Foe;
             public bool Running;
@@ -193,6 +213,7 @@ namespace Hacs.Viewer
         private int _view;
         private double _manualUntil, _lastLook, _zoom;
         private double[] _anchor, _last, _velocity, _foe, _target, _targetV;
+        private double _high = double.NaN;
         private double _lead, _ahead, _aheadV, _heading, _turning, _subjectY, _room;
         private bool _hasHeading;
         private double _facing, _goalYaw, _yaw, _yawV, _pitch, _pitchV, _distance, _distanceV;
@@ -243,19 +264,31 @@ namespace Hacs.Viewer
             _goalYaw = _facing;
             _yaw = _goalYaw;
             _yawV = 0;
-            _pitch = framed ? f.pitch : Pitch + Spec.Raise;
+            _high = input.Low || input.Down ? Now.LowAboveHips : Now.AboveHips;
+            _pitch = framed ? f.pitch : Now.Pitch + Spec.Raise;
             _pitchV = 0;
             _hasDistance = false;
             _distanceV = 0;
             _target = null;
             _targetV = new double[3];
+            _first = Now.First != null && Hypot(Now.First[0] - input.Me[0], Now.First[1] - input.Me[2]) < Now.FirstWithin;
             _ready = true;
         }
+
+        private bool _first;
 
         /// <summary>One frame (followcam.js update): <paramref name="now"/> real seconds, <paramref name="dt"/> s.</summary>
         public Orbit Update(Input input, double now, double dt)
         {
-            if (!_ready) Place(input);
+            if (!_ready)
+            {
+                // (the first picture: toward what it is composed on, before he has moved at all)
+                double[] first = Now.First;
+                if (first != null && Hypot(first[0] - input.Me[0], first[1] - input.Me[2]) < Now.FirstWithin) input.Facing = Math.Atan2(-(first[1] - input.Me[2]), first[0] - input.Me[0]);
+                Place(input);
+            }
+            if (_first && (input.Moving || Now.First == null)) _first = false;
+            if (_first) input.Facing = Math.Atan2(-(Now.First[1] - input.Me[2]), Now.First[0] - input.Me[0]);
             dt = Math.Max(0, Math.Min(0.1, dt));
             double[] me = input.Me;
             if (dt > 0)
@@ -348,14 +381,15 @@ namespace Hacs.Viewer
                 _ahead += _aheadV * dt;
             }
             double shown = _yaw + _ahead;
-            double goalPitch = manual ? _manualPitch : locked ? framed.pitch : Pitch + view.Raise;
+            double goalPitch = manual ? _manualPitch : locked ? framed.pitch : Now.Pitch + view.Raise;
             if (!manual) (_pitch, _pitchV) = Spring(_pitch, _pitchV, goalPitch, PitchRate, dt);
             double rightX = Math.Sin(shown), rightZ = -Math.Cos(shown);
             double across = input.Aspect * Math.Tan(Fov / 2 * Math.PI / 180);
-            double wanted = locked ? framed.distance : Math.Max(Distance, MinHalfWidth / across) * _zoom;
+            double wanted = locked ? framed.distance : Math.Max(Now.Distance, MinHalfWidth / across) * _zoom;
             if (!_hasDistance) { _distance = wanted; _hasDistance = true; }
-            double shoulder = Math.Min(Shoulder, _distance * across * ShoulderShare) * _room * view.Side;
-            double height = _anchor[1] + AboveHips;
+            _high = LowPass(_high, input.Low || input.Down ? Now.LowAboveHips : Now.AboveHips, DownSeconds, dt);
+            double shoulder = Math.Min(Now.Shoulder, _distance * across * ShoulderShare) * _room * view.Side;
+            double height = _anchor[1] + _high;
             double[] goalTarget = locked ? (double[])framed.target.Clone() : new[] { _anchor[0] + rightX * shoulder, height, _anchor[2] + rightZ * shoulder };
             double[] led = LeadOf(2 / TargetRate, speed);
             for (int axis = 0; axis < 3; axis++) goalTarget[axis] += led[axis];
@@ -368,7 +402,7 @@ namespace Hacs.Viewer
                 Yaw = shown,
                 Pitch = _pitch,
                 Distance = _distance,
-                Subject = new[] { me[0], _subjectY + AboveHips, me[2] },
+                Subject = new[] { me[0], _subjectY + _high, me[2] },
             };
         }
 

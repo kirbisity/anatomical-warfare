@@ -13071,8 +13071,8 @@
               "color": "#57534c"
             },
             "feet": {
-              "kind": "jipsin",
-              "color": "#77736a"
+              "kind": "footRags",
+              "color": "#6f675a"
             }
           },
           {
@@ -13092,8 +13092,8 @@
               "stuff": "cotton"
             },
             "feet": {
-              "kind": "jipsin",
-              "color": "#77736a"
+              "kind": "footRags",
+              "color": "#6f675a"
             }
           }
         ]

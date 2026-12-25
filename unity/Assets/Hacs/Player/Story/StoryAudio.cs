@@ -59,6 +59,7 @@ namespace Hacs.Player
                 sound.Make("story-embers", StoryTones.Embers(), StoryTones.Rate);
                 sound.Make("story-mats", StoryTones.Mats(), StoryTones.Rate);
                 sound.Make("story-snowfall", StoryTones.Snowfall(), StoryTones.Rate);
+                for (int i = 0; i < 4; i++) sound.Make("story-scrape-" + i, StoryTones.Scrape(i), StoryTones.Rate);
                 sound.Make("story-paper", StoryTones.Paper(), StoryTones.Rate);
                 sound.Make("story-dog", StoryTones.Dog(), StoryTones.Rate);
             }

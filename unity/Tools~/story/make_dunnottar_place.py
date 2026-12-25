@@ -173,7 +173,7 @@ DRESS = {"gate-corporal": ("scotsBuff", 0, "halberd"), "gate-1": ("scotsGarrison
 # Their names, shown once the player has a man in sight: plain men of the Mearns and the Earl Marischal's regiment, all invented.
 NAMES = {"gate-corporal": "Corporal Rait", "gate-1": "Sandy Burnett", "gate-2": "Tam Carnegie", 
          "gunner-1": "Hew Arbuthnott", "gunner-2": "Jock Durie", "gunner-3": "Pate Wishart", "pend-1": "Andro Lindsay", "pend-2": "Wat Middleton",
-         "pend-3": "Corporal Ogilvy", "pend-4": "Gib Stratoun"}
+         "pend-3": "Corporal Falconer", "pend-4": "Gib Stratoun"}
 for man in place["men"]:
     kind, design, style = DRESS[man["id"]]
     man["outfit"] = [kind, design]

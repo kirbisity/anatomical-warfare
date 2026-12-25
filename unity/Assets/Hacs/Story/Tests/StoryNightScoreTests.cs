@@ -39,6 +39,8 @@ namespace Hacs.Story.Tests
             StoryCue talk = heard.Single(s => s.Cause == "talk"), scream = heard.Single(s => s.Cause == "scream");
             // (nine metres off and four tenths near: it carries fifteen here, the wall's half counted already)
             Assert.That(talk.Level, Is.EqualTo(StoryScore.Edge + 20 * Math.Log10(9.3 / 0.6)).Within(0.6));
+            Assert.That(talk.Better == "talk-ja" && talk.Tone == null && talk.Set == null, Is.True, "his words are a recording or nothing");
+            Assert.That(heard.Count(s => s.Cause == "his armour"), Is.EqualTo(1), "what is real of him is heard");
             Assert.That(scream.Set, Is.EqualTo("voice-female-flee"));
             view.Sounds = new[] { view.Sounds[1], new StorySound { Kind = "beam", X = 41, Y = 1.5, Z = 19.2, Reach = 26, Near = 0.1, Id = 5 } };
             Assert.That(For(score, view, 0.5).Select(s => s.Cause).Where(c => c == "talk" || c == "scream" || c == "beam"), Is.EquivalentTo(new[] { "beam" }));
@@ -79,6 +81,8 @@ namespace Hacs.Story.Tests
             view = Night(Bed);
             view.Steps = new[] { new StoryStep { Fighter = 5, X = 26, Z = 28.7, Near = 0.3, Reach = 7.5, Ground = "floorboards" } };
             Assert.That(For(Score(), view, 20).Count(s => s.Set == "floor-creak"), Is.InRange(5, 12));
+            view.Lanterns = new[] { new[] { 26, 1.8, 28.7, 6.5, 1, 1 }, new[] { 60, 1.8, 28.7, 6.5, 1, 1 }, new[] { 22, 1.8, 28.7, 6.5, 1, 0.0 } };
+            Assert.That(For(Score(), view, 60).Where(s => s.Set == "torch-swing").Select(s => s.Cause).Distinct(), Is.EqualTo(new[] { "torch 0" }), "the torch near him, not the far one nor the lantern");
             view.Steps[0].Ground = null;
             Assert.That(For(Score(), view, 20).Any(s => s.Set == "floor-creak"), Is.False, "snow does not creak like a board");
             int paper = Place.Stones.IndexOf("paper");
@@ -107,6 +111,31 @@ namespace Hacs.Story.Tests
             Assert.That(Score().Air(view, 1.6).Wind, Is.EqualTo(open.Wind - 6).Within(1e-9));
             view.Roofed = true;
             Assert.That(Score().Air(view, 1.6).Wind, Is.LessThan(open.Wind - 10));
+        }
+
+        [Test]
+        public void HornsScrapeAlongTheBeamInFourTakesFromOverhead()
+        {
+            StoryView view = Night(Bed);
+            StoryScore score = Score();
+            var takes = new HashSet<string>();
+            for (int id = 1; id <= 4; id++)
+            {
+                view.Sounds = new[] { new StorySound { Kind = "horns", X = 24, Y = 1.85, Z = 28.7, Reach = 14, Near = 0.7, Id = id } };
+                StoryCue cue = For(score, view, 0.05).Single(s => s.Cause == "horns");
+                takes.Add(cue.Tone);
+                Assert.That(cue.At[1], Is.EqualTo(1.85));
+                Assert.That(cue.Better, Is.EqualTo("horn-scrape"), "a recording by that name is taken up when there is one");
+            }
+            Assert.That(takes.Count, Is.EqualTo(4));
+            for (int take = 0; take < 4; take++)
+            {
+                float[] y = StoryTones.Scrape(take);
+                Assert.That(y.All(s => !float.IsNaN(s) && Math.Abs(s) <= 0.901f) && y.Max(s => Math.Abs(s)) > 0.4, Is.True);
+                Assert.That((double)y.Length / StoryTones.Rate, Is.InRange(0.6, 1.05));
+                Assert.That(Math.Abs(y[0]) + Math.Abs(y[y.Length - 1]), Is.LessThan(0.01), "no click");
+                Assert.That(StoryTones.Scrape(take), Is.EqualTo(y));
+            }
         }
 
         [Test]

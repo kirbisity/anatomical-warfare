@@ -123,6 +123,28 @@ namespace Hacs.Story.Tests
             Assert.That(view.Dark, Is.EqualTo(0), "the black has lifted");
             Assert.That(view.Holding, Is.True, "she holds her breath");
             Assert.That(view.Air, Is.LessThan(0.9));
+            // Killed, she lies a while; then the night begins again from the floor of the room, as her, black, and nobody asks.
+            played.Game.WakeAfter = 0.5;
+            played.Link.Hold = false;
+            World night = played.Game.Run.Stage.World;
+            Hacs.Sim.Physics.Wounding.KnockOut(night, night.Fighters[0], new SimEvent { Time = night.Time, Kind = "cold", Attacker = -1, Effects = new List<string>() }, "froze to death", "killed");
+            Tick(played, 2);
+            Assert.That(played.Link.Current.Down, Is.True);
+            Assert.That(played.Link.Current.Cause, Is.EqualTo("cold"), "and the screen can say what it was");
+            Tick(played, 6);
+            view = played.Link.Current;
+            Assert.That(played.Errors, Is.Empty);
+            Assert.That(view.Down, Is.False);
+            Assert.That(view.Deaths, Is.EqualTo(1));
+            Assert.That(view.Who, Is.EqualTo("daughter"));
+            Assert.That(view.Choose, Is.Null);
+            Assert.That(view.Dark, Is.GreaterThan(0.9), "black again");
+            me = played.Game.Run.Stage.World.Fighters[0];
+            Assert.That(me.State, Is.EqualTo("up"));
+            Assert.That(me.Crawling, Is.True, "on the floor again");
+            Tick(played, 45);
+            Assert.That(played.Link.Current.Cry, Is.Not.Null, "and the other runs again");
+            view = played.Link.Current;
             // A save keeps who it is.
             string save = view.Save;
             Played again = Start("lastnight", save);

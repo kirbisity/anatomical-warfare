@@ -630,7 +630,7 @@ namespace Hacs.Sim.Physics
                 {
                     double belly = CrawlHeight(world, fighter, 1);
                     // (A finger's breadth to spare, or he would lie against it. What he needs to get in is more than what he needs to lie there: his back and his seat rise as a knee is
-                    // drawn up. Measured on the two starved bodies, 12-25: both go through at 0.70, belly height and 0.27; at 0.60 they were caught by the edge.)
+                    // drawn up. Measured on two thin bodies, 160 and 173 cm, 12-25: both go through at 0.70, belly height and 0.27; at 0.60 they were caught by the edge.)
                     if (clear >= belly + 0.24) wanted = Js.Max(0, Js.Min(1, (knees + 0.03 - clear) / (knees - belly)));
                     else
                     {

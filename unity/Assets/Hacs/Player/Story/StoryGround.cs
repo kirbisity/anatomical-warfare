@@ -68,6 +68,8 @@ namespace Hacs.Player
         {
             DataFolder content = DataFolder.Content();
             _place = StoryPlace.Load(content, Story);
+            // (no print on boards, ash, stone or trodden street: the picture shows what the tracker goes by, StoryTracks)
+            Hacs.Viewer.Showcase.Fx.ImpactFx.KeepsMarks = at => _place.KeepsPrint(at.x, Hacs.Sim.SimSpace.Z(at.z), at.y);
             _kit = new PlaceKit();
             _kit.Begin("story ground");
             // (the first file's solids as plain rock and rubble; each further part of the place in its own masonry, by its stones: ScotsPlace)
@@ -449,6 +451,7 @@ namespace Hacs.Player
 
         private void OnDestroy()
         {
+            Hacs.Viewer.Showcase.Fx.ImpactFx.KeepsMarks = null;
             _kit?.Dispose();
             foreach (ScotsMoor moor in _moors) moor.Dispose();
             _moors.Clear();

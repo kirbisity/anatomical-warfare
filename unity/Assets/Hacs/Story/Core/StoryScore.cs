@@ -284,6 +284,7 @@ namespace Hacs.Story
                 // (men's words: a recording by that name when there is one, SampleBank.FindVoices; nothing in its place)
                 case "talk": case "shout": cue.Better = kind + "-" + tongue; cue.Speed = 1; return true;
                 case "scream": cue.Set = "voice-" + voice + "-flee"; cue.Speed = 1; return true;
+                case "horns": cue.Tone = "scrape-" + number % 4; cue.Better = "horn-scrape"; cue.Speed = 0.96 + 0.02 * (number % 5); return true;
                 case "mats": cue.Tone = "mats"; cue.Better = "mat"; return true;
                 case "kneel": cue.Set = "bodyfall"; cue.Speed *= 1.25; cue.Dull = 1200; return true;
                 case "spear": cue.Set = "stab"; cue.Better = "straw-stab"; return true;
@@ -293,6 +294,8 @@ namespace Hacs.Story
                 case "shutter": cue.Set = "door-slam"; cue.Better = "shutter"; cue.Speed *= 1.35; return true;
                 case "snowfall": cue.Tone = "snowfall"; cue.Better = "snowfall"; return true;
                 case "embers": cue.Tone = "embers"; cue.Better = "embers"; return true;
+                // (a board under one who stands on it and shifts his weight)
+                case "creak": cue.Set = "floor-creak"; cue.Better = "floor-creak"; cue.Speed = 1; return true;
                 case "dog": cue.Tone = "dog"; cue.Better = "dog"; cue.Dull = 900; return true;
                 default: return false;
             }
