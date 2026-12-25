@@ -153,5 +153,40 @@ namespace Hacs.Sim.Tests
             Assert.That(hooves, Is.LessThan(2 * walkingHooves), told);
             Assert.That(knees, Is.LessThan(2 * walkingKnees), told);
         }
+
+        [Test]
+        public void AHoofOnTheGroundStaysWhereItIs_HoweverSlowTheWalk()
+        {
+            foreach (double pace in new[] { 0.45, 0.65, 0.85, 1.2 }) // js-for-of
+            {
+                World w = HorseBench.Mounted(null, -100, 0, "bare");
+                Horse horse = w.Horses[0];
+                HorseBench.Ride(w, 3, pace);
+                var was = new Dictionary<string, double>();
+                double slid = 0;
+                int down = 0, slides = 0;
+                HorseBench.Ride(w, 4, pace, x =>
+                {
+                    foreach (var each in horse.Legs) // js-for-of
+                    {
+                        bool on = each.Value.Hoof[1] <= 0.0301 * horse.Withers;
+                        if (on && was.TryGetValue(each.Key, out double before))
+                        {
+                            down++;
+                            double moved = Math.Abs(each.Value.Hoof[0] - before) * 60;
+                            slid += moved;
+                            if (moved > 0.1 * pace) slides++;
+                        }
+                        if (on) was[each.Key] = each.Value.Hoof[0]; else was.Remove(each.Key);
+                    }
+                });
+                string told = $"at {pace} m/s ({horse.Speed:F2}): {down} looks at a hoof on the ground, mean slide {slid / Math.Max(1, down):F3} m/s, {slides} over a tenth of the pace";
+                TestContext.Out.WriteLine(told);
+                Assert.That(horse.Speed, Is.EqualTo(pace).Within(0.1), "it goes at that pace");
+                Assert.That(down, Is.GreaterThan(300), told);
+                // (A hoof set down or taken up between two looks counts: two of them a stride and a foot.)
+                Assert.That(slid / down, Is.LessThan(0.1 * pace), told);
+            }
+        }
     }
 }
