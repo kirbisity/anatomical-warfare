@@ -1576,7 +1576,9 @@ namespace Hacs.Viewer.Showcase
         /// The light on level ground here as the director lights it (PlaceLookResolver.LevelLight): the look's sun on the level, through its cookie's mean (the wood's canopy),
         /// plus the ambient's light from above. What a place is exposed by against its family's root (PlaceLookApplier.KeyFor).
         /// </summary>
-        public float LevelLight => sun == null ? 0f : (float)Places.PlaceLookResolver.LevelLight(_sunIntensity * Luma(sun.color), Elevation(sun), _sunThrough, _ambientUpKey >= 0f ? _ambientUpKey : Luma(AmbientSeen.up));
+        /// <summary>The share of a night's moon that reaches the fought floor (PlaceDress.NightFloorMoon: a field between two woods lies in their shade), by day 1.</summary>
+        private float FloorMoon => Shown != null && (Places.PlaceLookApplier.Resolve(Shown)?.Data?.Night ?? false) ? Places.PlaceDress.For(Shown).NightFloorMoon : 1f;
+        public float LevelLight => sun == null ? 0f : (float)Places.PlaceLookResolver.LevelLight(_sunIntensity * Luma(sun.color), Elevation(sun), _sunThrough * FloorMoon, _ambientUpKey >= 0f ? _ambientUpKey : Luma(AmbientSeen.up));
 
         /// <summary>The frame's exposure and light as the director set them (the player proof's look line): the place, its family, the exposure's parts, the sun and the sky's fill.</summary>
         public string LookReport()
