@@ -179,6 +179,9 @@ namespace Hacs.Viewer
             if (!BodyForm.On || body.KitShape || rig.Crowd || rig.BuildCoords.Length == 0) return placed;
             var shaped = (float[])placed.Clone();
             BodyForm.Mend(shaped, rig, skinJoints, body.HeightM, body.SkinRadius(BodyRecord.LUpperArmSegment));
+            // (the neck to the man's own girth: on the points as drawn, below where the neck's top is run up into the head, which stays as placed)
+            if (BodyForm.Neck && !NeckSlim && body.Base != null)
+                SlimNeck(rig, shaped, FrameOf(skinJoints[AxisFrom[BaseRig.Neck]], skinJoints[AxisTo[BaseRig.Neck]], D3.UnitX), body.HeightM, body.Base.NeckGirth, rig.Female);
             return shaped;
         }
 

@@ -20,6 +20,7 @@ for (const [name, change] of Object.entries(VARIANTS)) {
   const body = buildBody(base);
   const record = bodyRecord(R, body);
   const own = baseRecord(B, body, false);
-  out[name] = { flags: record.flags, heightM: record.heightM, neckIndex: record.neckIndex, lengths: record.lengths, segments: record.segments.flat(), scalars: round(baseScalars(own)), rings: round(own.rings) };
+  const crowd = baseRecord(B, body, true);
+  out[name] = { flags: record.flags, heightM: record.heightM, neckIndex: record.neckIndex, lengths: record.lengths, segments: record.segments.flat(), scalars: round(baseScalars(own)), rings: round(own.rings), crowdScalars: round(baseScalars(crowd)), crowdRings: round(crowd.rings) };
 }
 writeFileSync(new URL('./records.json', import.meta.url), JSON.stringify(out));

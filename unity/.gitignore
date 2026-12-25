@@ -14,6 +14,7 @@
 !/dotnet-places/*.csproj
 !/dotnet-kits/*.csproj
 !/dotnet-body/*.csproj
+!/dotnet-body/loft/*.csproj
 !/bench/*.csproj
 .vs/
 ProjectSettings/SceneTemplateSettings.json

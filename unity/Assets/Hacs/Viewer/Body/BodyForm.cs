@@ -15,13 +15,17 @@ namespace Hacs.Viewer
     /// height, let out by <see cref="WaistMost"/> at most, the belly and the small of the back more than the flanks;</para>
     /// <para>the leg: the modelled thigh eased into the sim's thin ring above the knee (34 cm round there, a real 40), which read as a step: the lower thigh,
     /// the knee and the top of the calf are filled, so the leg runs as one line.</para>
-    /// The neck, the forearm from its middle down, the wrist and the hand's end are not touched (collars and cuffs of the modelled kits lie on them).
+    /// The neck is drawn in to the man's own girth (<see cref="Neck"/>), below where it runs up into the head; the forearm from its middle down, the wrist and
+    /// the hand's end are not touched.
     /// A man under a kit modelled on the unmended body keeps it (<see cref="BodyRecord.KitShape"/>).
     /// </summary>
     public static class BodyForm
     {
         /// <summary>The switch (off: the page's body, bit for bit). A run started with <c>-bodyFormOff</c> draws the old body (before-and-after sheets).</summary>
         public static bool On = Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-bodyFormOff") < 0;
+
+        /// <summary>The neck drawn in to the man's own neck girth, with the rest (BaseBody.SlimNeck; <c>-neckWide</c>: left as the builds blend it).</summary>
+        public static bool Neck = Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-neckWide") < 0;
 
         /// <summary>The shoulder joint's middle to the deltoid's side, less the upper arm's radius, over the reference height: the humeral head's half and the muscle's thickness over the arm's own.</summary>
         public const double DeltoidOverJoint = 0.022;

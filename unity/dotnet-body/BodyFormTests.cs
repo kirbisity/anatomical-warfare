@@ -46,7 +46,23 @@ namespace Hacs.Body.Tests
             Numbers("segments").CopyTo(body.Segments, 0);
             body.Base.SetScalars(Numbers("scalars"));
             Numbers("rings").CopyTo(body.Base.Rings, 0);
+            body.CrowdBase = new BaseRecord();
+            body.CrowdBase.SetScalars(Numbers("crowdScalars"));
+            Numbers("crowdRings").CopyTo(body.CrowdBase.Rings, 0);
             return Bodies[name] = body;
+        }
+
+        private static BaseRig _crowdRig;
+        private static BaseRig CrowdRig => _crowdRig ??= BaseRig.LoadCrowd(File.ReadAllBytes(Path.Combine(Here, "..", "Assets", "Hacs", "Viewer", "Resources", "hacs-basebody.bytes")))[0];
+
+        /// <summary>The crowd's skins: the crowd's base mesh (what a dressed man of a crowd stands on), and the plain low loft (a bare one).</summary>
+        private static LoftMesh CrowdSkin(string name, bool mended, bool plain)
+        {
+            BodyRecord body = Body(name);
+            bool was = BodyForm.On;
+            BodyForm.On = mended;
+            try { return plain ? LoftBody.Build(body, lowDetail: true) : BaseBody.BuildCrowd(body, CrowdRig, null, true); }
+            finally { BodyForm.On = was; }
         }
 
         private static LoftMesh Skin(string name, bool mended, bool kitShape = false)
@@ -174,7 +190,7 @@ namespace Hacs.Body.Tests
         }
 
         [Test]
-        public void TheNeckTheWristsAndTheFeetAreLeftAlone()
+        public void TheHeadTheWristsAndTheFeetAreLeftAlone()
         {
             foreach (string name in Builds)
             {
@@ -185,9 +201,11 @@ namespace Hacs.Body.Tests
                     double y = old.Positions[v * 3 + 1], z = Math.Abs(old.Positions[v * 3 + 2]);
                     double moved = Math.Sqrt(Math.Pow(m.Positions[v * 3] - old.Positions[v * 3], 2) + Math.Pow(m.Positions[v * 3 + 1] - y, 2) + Math.Pow(m.Positions[v * 3 + 2] - old.Positions[v * 3 + 2], 2));
                     most = Math.Max(most, moved);
-                    // the neck over the collar's line, the leg under the calf's top, and the arm from the elbow down (the forearm hangs outside 0.21 m under 1.06 m)
-                    bool kept = y > 1.46 || y < 0.39 || (y < 1.06 && z > 0.21 && y > 0.75);
+                    // the neck's top where it runs up into the head, the leg under the calf's top, and the arm from the elbow down (the forearm hangs outside 0.21 m under 1.06 m)
+                    bool kept = y > 1.60 || y < 0.39 || (y < 1.06 && z > 0.21 && y > 0.75);
                     if (kept) Assert.That(moved, Is.LessThan(1e-7), name + ": point " + v + " at height " + y);
+                    // the neck is drawn in, never out, and by no more than a quarter (BaseBody.SlimNeck's least)
+                    if (y > 1.50 && y <= 1.60 && z < 0.09) Assert.That(Math.Sqrt(Math.Pow(m.Positions[v * 3] - old.Positions[v * 3], 2) + Math.Pow(m.Positions[v * 3 + 2] - old.Positions[v * 3 + 2], 2)), Is.LessThan(0.025), name + ": neck point " + v);
                 }
                 Assert.That(most, Is.LessThan(0.05), name + ": no point moves 5 cm");
             }
@@ -208,9 +226,10 @@ namespace Hacs.Body.Tests
             if (string.IsNullOrEmpty(dir)) Assert.Ignore("HACS_BODY_OUT not set");
             Directory.CreateDirectory(dir);
             foreach (string name in Builds)
+                foreach (string kind in new[] { "", "-crowd", "-plain" })
                 foreach (bool mended in new[] { false, true })
                 {
-                    LoftMesh m = Skin(name, mended);
+                    LoftMesh m = kind == "" ? Skin(name, mended) : CrowdSkin(name, mended, kind == "-plain");
                     var sb = new StringBuilder("{\"positions\":[");
                     for (int i = 0; i < m.Vertices * 3; i++) sb.Append(i > 0 ? "," : "").Append(((double)m.Positions[i]).ToString("F6", CultureInfo.InvariantCulture));
                     sb.Append("],\"indices\":[").Append(string.Join(",", m.Indices));
@@ -227,7 +246,7 @@ namespace Hacs.Body.Tests
                         sb.Append("]");
                     }
                     sb.Append("]}");
-                    File.WriteAllText(Path.Combine(dir, name + (mended ? "-mended" : "-old") + ".json"), sb.ToString());
+                    File.WriteAllText(Path.Combine(dir, name + kind + (mended ? "-mended" : "-old") + ".json"), sb.ToString());
                 }
         }
     }
