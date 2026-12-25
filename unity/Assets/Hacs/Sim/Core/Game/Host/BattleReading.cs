@@ -95,6 +95,12 @@ namespace Hacs.Game.Host
         /// <summary>The last order of his that was not done: why (a key of the ui strings, "order.refused." and the reason) and its number, rising (0: none yet).</summary>
         public string Refused;
         public int RefusedNumber;
+        /// <summary>
+        /// The last order the other side's general gave, for the war's log (the player sees and hears it given, as his own are): a key of the ui strings, "their." and the arm
+        /// ("all", "foot", "shot", "horse") and the order ("their.foot.advance"), and its serial, rising (0: none yet).
+        /// </summary>
+        public string TheirOrder;
+        public double TheirOrderNumber;
         /// <summary>The serial of the order over the arm he addresses (0: none), and whether it is the last charge.</summary>
         public double OrderSerial;
         public bool FinalMade;
@@ -297,6 +303,7 @@ namespace Hacs.Game.Host
             reading.MineNames = corner == "red" ? Red : Blue;
             reading.TheirNames = corner == "red" ? Blue : Red;
             Generals(world, reading, corner);
+            TheirOrder(world, reading, corner == "red" ? "blue" : "red");
             Kills(world, reading, me);
             if (me != null)
             {
@@ -330,6 +337,27 @@ namespace Hacs.Game.Host
             }
             return reading;
         }
+
+        /// <summary>The newest order standing over the other side or one of its arms (the greatest serial), into the reading.</summary>
+        private void TheirOrder(World world, BattleReading reading, string foe)
+        {
+            Command newest = world.Commands != null && world.Commands.TryGetValue(foe, out Command all) ? all : null;
+            string arm = "all";
+            if (world.GroupCommands != null && world.GroupCommands.TryGetValue(foe, out GroupCommand arms) && arms != null)
+            {
+                if (arms.Foot != null && (newest == null || arms.Foot.Serial > newest.Serial)) { newest = arms.Foot; arm = "foot"; }
+                if (arms.Shot != null && (newest == null || arms.Shot.Serial > newest.Serial)) { newest = arms.Shot; arm = "shot"; }
+                if (arms.Horse != null && (newest == null || arms.Horse.Serial > newest.Serial)) { newest = arms.Horse; arm = "horse"; }
+            }
+            if (newest == null) return;
+            // (The key is made once an order, not once a reading: while the newest is the same order.)
+            if (!ReferenceEquals(_theirNewest, newest)) { _theirKey = "their." + arm + "." + newest.Kind; _theirNewest = newest; }
+            reading.TheirOrder = _theirKey;
+            reading.TheirOrderNumber = newest.Serial;
+        }
+
+        private string _theirKey;
+        private Command _theirNewest;
 
         // the generals: who led each side as the battle began, and when he was out of the fight
         private void Generals(World world, BattleReading reading, string corner)
