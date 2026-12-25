@@ -29,9 +29,11 @@ namespace Hacs.Story
         }
 
         /// <summary>A new run from the level's start; with a stage, its world is made.</summary>
-        public static StoryRun Begin(StoryLevel level, StoryStage stage = null)
+        public static StoryRun Begin(StoryLevel level, StoryStage stage = null, string who = null)
         {
             var run = new StoryRun(level, stage) { Facts = StoryRules.Begin(level) };
+            // (who is played, where the level gives a choice: a fact like any other, so that endings and the save have it)
+            if (level.Settings.Players.Count > 0) run.Facts.Flags.Add((level.Settings.Players.Find(p => p.Id == who) ?? level.Settings.Players[0]).Flag);
             stage?.Make(run.Facts, null, 0);
             if (level.Settings.StartSay != null) run.Told.Add(new StoryTold { Type = "say", Word = level.Settings.StartSay, Id = "start" });
             run.LastSave = run.Save();

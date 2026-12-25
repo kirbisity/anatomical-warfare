@@ -187,6 +187,12 @@ namespace Hacs.Story
             Minds = StoryMinds.Make(Level, Place, World);
             Minds.SetSearches(World, (int)(Seed % 1000) + facts.Deaths, at == null ? null : facts.Fire);
             Minds.Sounds.Begin(World, Place, unchecked(Seed + (uint)turn));
+            if (at == null) Place.Opening?.Begin(World, Level.Settings.Players.Find(p => facts.Flags.Contains(p.Flag)), facts.Deaths > 0); else Place.Opening?.Skip();
+            if (at == null && Place.StartLow)
+            {
+                World.Fighters[0].CrawlChosen = true;
+                Hacs.Sim.Physics.IntentFns.StartCrawl(World, World.Fighters[0], "lies on the floor", keep: true);
+            }
             Flood(facts);
             LayDead(facts);
             LaySleepers();
@@ -203,6 +209,7 @@ namespace Hacs.Story
             Minds = StoryMinds.Make(Level, Place, World);
             Minds.SetSearches(World, (int)(Seed % 1000) + facts.Deaths, null);
             Minds.Sounds.Begin(World, Place, Seed);
+            Place.Opening?.Skip();
             if (save.Minds != null) Minds.Read(save.Minds, World);
             Flood(facts);
             KeepDoors(facts);
@@ -330,6 +337,7 @@ namespace Hacs.Story
                 if (man.Kind == "servant") facts.Marks.Add("serves." + man.Id);
             }
             KeepDoors(facts);
+            Place.Opening?.Step(World, Minds);
             Minds.Update(World, Level, Place, facts);
         }
 

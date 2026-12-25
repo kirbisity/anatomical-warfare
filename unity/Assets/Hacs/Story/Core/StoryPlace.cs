@@ -122,6 +122,10 @@ namespace Hacs.Story
         public double? Sea;
         public double[] StartAt;
         public double StartFacing;
+        /// <summary>He lies at the start (the night finds him on the floor).</summary>
+        public bool StartLow;
+        /// <summary>How the night begins, where it begins with another's flight; null: it only begins.</summary>
+        public StoryOpening Opening;
         public readonly OrderedMap<string, List<StoryBox>> Regions = new OrderedMap<string, List<StoryBox>>();
         /// <summary>Where the rain does not reach: under a floor or a vault (a footprint and the heights it holds; a wall walk over it is open).</summary>
         public readonly List<StoryBox> Covered = new List<StoryBox>();
@@ -222,6 +226,8 @@ namespace Hacs.Story
             if (root.Has("searched")) for (int i = 0; i < root["searched"].Count; i++) place.Searched.Add(StoryHouse.Of(root["searched"][i]));
             if (root.Has("searches")) for (int i = 0; i < root["searches"].Count; i++) place.Searches.Add(StorySearchers.Of(root["searches"][i]));
             if (root.Has("sounds")) for (int i = 0; i < root["sounds"].Count; i++) place.Air.Add(StoryAir.Of(root["sounds"][i]));
+            if (root.Has("opening")) place.Opening = StoryOpening.Of(root["opening"]);
+            if (root.Has("start") && root["start"].Has("low")) place.StartLow = root["start"]["low"].Bool();
             if (root.Has("smoke")) for (int i = 0; i < root["smoke"].Count; i++) place.Smoke.Add(StorySmoke.Of(root["smoke"][i]));
             if (root.Has("men"))
                 for (int i = 0; i < root["men"].Count; i++)

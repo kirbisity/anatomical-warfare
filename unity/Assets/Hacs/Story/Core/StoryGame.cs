@@ -43,6 +43,12 @@ namespace Hacs.Story
         public double? Air;
         public bool Holding;
         public double BreathReach, Spent, Chill;
+        /// <summary>How black the screen is by the story's beginning (1 to 0), and the one who runs through the streets screaming, where there is one now (heard only).</summary>
+        public double Dark;
+        public StoryCry Cry;
+        /// <summary>Who can be played, where nobody has been chosen yet (their ids: a card asks, the bout stands still behind it); null: chosen, or no choice. And who is played.</summary>
+        public string[] Choose;
+        public string Who;
         /// <summary>His own step, by the same rule (null while he is still): how far it carries is what he gives away.</summary>
         public StoryStep Own;
         /// <summary>The surf at the player's ear (1 on the strand, 0 on the top of the rock), and whether he stands under a roof: what the screen's sea and rain should sound like, by the rule the watch's ears go by.</summary>
@@ -87,6 +93,11 @@ namespace Hacs.Story
         public volatile bool Quiet;
         /// <summary>The player holds his breath now.</summary>
         public volatile bool Hold;
+
+        /// <summary>Who is to be played (StoryView.Choose's): the night begins anew as him.</summary>
+        public void RequestWho(string id) => Volatile.Write(ref _who, id);
+        private string _who;
+        public string TakeWho() => Interlocked.Exchange(ref _who, null);
 
         private int _steel;
         /// <summary>The player asks to put his steel up, or to draw it (a press of the screen's; the walk key does the same in the fight's own way).</summary>
@@ -137,9 +148,14 @@ namespace Hacs.Story
                 string id = stage["story"].Text();
                 StoryLevel level = StoryLevel.Load(_content, id);
                 StoryPlace place = StoryPlace.Load(_content, id);
+                // (who is played: chosen on the card, or the save's own; else the first, till a card has asked)
+                StoryPerson person = Person(level, stage);
+                _chosen = level.Settings.Players.Count == 0 || person != null;
+                if (person != null) level.Settings.Player = person.Preset;
                 var world = new StoryStage(_tables, level, place, StoryCast.Player(_tables, level.Settings), (uint)Math.Max(1, Math.Min(seed, uint.MaxValue)));
                 string save = stage.Has("save") && !stage["save"].IsNull ? stage["save"].Text() : null;
-                _run = save != null ? StoryRun.Load(level, save, world) : StoryRun.Begin(level, world);
+                _run = save != null ? StoryRun.Load(level, save, world) : StoryRun.Begin(level, world, person?.Id);
+                _asked = null;
                 _link.TakeActs();
                 _saved = null;
             }
@@ -155,6 +171,21 @@ namespace Hacs.Story
                 Think = (world, dt) => { if (ReferenceEquals(world, run.Stage.World)) run.Stage.Step(run); },
                 Tick = Tick,
             };
+        }
+
+        private bool _chosen = true;
+        private string _asked;
+
+        private StoryPerson Person(StoryLevel level, DataNode stage)
+        {
+            if (level.Settings.Players.Count == 0) return null;
+            if (stage.Has("save") && !stage["save"].IsNull)
+            {
+                StoryFacts facts = StorySave.Of(stage["save"].Text()).Facts;
+                return level.Settings.Players.Find(p => facts.Flags.Contains(p.Flag));
+            }
+            string who = _asked ?? (stage.Has("who") && !stage["who"].IsNull ? stage["who"].Text() : null);
+            return level.Settings.Players.Find(p => p.Id == who);
         }
 
         // How far the place's ground reaches from the world's middle along x (0) or z (1): the floor the picture is drawn for.
@@ -182,6 +213,15 @@ namespace Hacs.Story
                 var man = run.Stage.World.Fighters[0];
                 if ((_link.TakeSteel() & 1) == 1 && run.Ended == null && !run.Down) Hacs.Game.SimStep.WalkMode(run.Stage.World, man, man.Walking != true);
                 if (man.Walking == true) run.Facts.Marks.Add("steel_up"); else run.Facts.Marks.Remove("steel_up");
+            }
+            // Nobody chosen yet: the card's answer makes the night anew as him.
+            string who = _link.TakeWho();
+            if (!_chosen)
+            {
+                if (who == null || run.Level.Settings.Players.Find(p => p.Id == who) == null) { Publish(); return false; }
+                _asked = who;
+                _run = null;
+                return _again = true;
             }
             int quiet = _link.TakeQuietActs();
             int acts = _link.TakeActs() + quiet;
@@ -245,6 +285,8 @@ namespace Hacs.Story
             StoryBreath breath = run.Stage.Minds.Breath;
             _link.Publish(new StoryView
             {
+                Dark = run.Stage.Place.Opening?.Dark(run.Stage.World) ?? 0, Cry = run.Stage.Place.Opening?.Cry, Who = run.Level.Settings.Players.Find(p => run.Facts.Flags.Contains(p.Flag))?.Id,
+                Choose = _chosen ? null : run.Level.Settings.Players.ConvertAll(p => p.Id).ToArray(),
                 Sounds = run.Stage.Minds.Heard(run.Stage.World).ToArray(), Air = breath?.Air, Holding = breath?.Held ?? false, BreathReach = breath?.Reach ?? 0, Spent = breath?.Spentness ?? 0, Chill = breath?.Chill ?? 0,
                 Lanterns = run.Stage.Minds.Lanterns(run.Stage.World), Steel = me.Walking != true, Held = new List<string>(run.Facts.Held).ToArray(), AskedAt = ask, Asked = asked,
                 Story = run.Level.Id, Area = run.Facts.Area, Prompt = prompt, Told = told, ToldFrom = from + 1,

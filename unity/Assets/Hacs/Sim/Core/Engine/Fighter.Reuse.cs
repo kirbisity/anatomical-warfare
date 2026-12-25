@@ -24,6 +24,10 @@ namespace Hacs.Sim.Engine
 
         // How far under his standing height his hips were last asked to be (m), and how far his trunk to lean over them (rad): IntentFns.HipsAtLegSpeed moves
         // both at his legs' speed. NaN: not yet asked.
+        // (How flat a man on hands and knees has gone under what hangs over him: 0 on his knees, 1 on his belly. Physics/Roots.cs CrawlUnder.)
+        internal double CrawlLow;
+        // (Creeping: how high the lowest thing over him or close before him hangs over his floor, m.)
+        internal double CrawlClear = double.PositiveInfinity;
         internal double HipsDrop = double.NaN, HipsLean = double.NaN;
 
         /// <summary>He has no footing and swims (a stage's water, Game/Level/StageWade.cs, sets it each step; nobody in a battle): his arms stroke (IntentFns.SwimPose).</summary>

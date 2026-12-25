@@ -13,7 +13,7 @@ namespace Hacs.Story
         /// <summary>How long a rested, warm man holds his breath (s), and how long he needs to have it all back.</summary>
         public double Longest = 24, Back = 14;
         /// <summary>How far his breath is heard (m): at rest; what being spent adds, and what the cold's shivering adds, each at its full.</summary>
-        public double Rest = 1.5, Spent = 5, Cold = 1.5;
+        public double Rest = 0.8, Spent = 5, Cold = 1;
         /// <summary>How far it is heard when it breaks out of him, and when he lets it go himself with little left.</summary>
         public double Gasp = 7, LongBreath = 3;
 

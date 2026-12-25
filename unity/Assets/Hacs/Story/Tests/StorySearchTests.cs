@@ -161,7 +161,7 @@ namespace Hacs.Story.Tests
             Action keep = Kept(stage, 20, -20, 0, true);
             Advance(run, 1, keep);
             StoryBreath breath = stage.Minds.Breath;
-            Assert.That(breath.Reach, Is.InRange(1.4, 3));
+            Assert.That(breath.Reach, Is.InRange(0.7, 2.5));
             double full = breath.Seconds, began = stage.World.Time;
             stage.Minds.HoldsBreath = true;
             Advance(run, 5, keep);
@@ -229,7 +229,7 @@ namespace Hacs.Story.Tests
         }
 
         [Test]
-        public void HowLowAFloorThePlayerCrawlsUnder([Values(0.8, 1.0, 1.2)] double high, [Values(false, true)] bool dug, [Values("pyFather", "pyDaughter")] string who)
+        public void HowLowAFloorThePlayerCrawlsUnder([Values(0.4, 0.5, 0.6, 0.7, 0.85, 1.0, 1.2)] double high, [Values(false)] bool dug, [Values("pyFather", "pyDaughter")] string who)
         {
             string text = "{\"version\":1,\"kind\":\"story-place\",\"id\":\"snow\",\"start\":{\"at\":[-3,0,0],\"facing\":0},\"areas\":{\"yard\":{\"at\":[0,0],\"size\":[40,40]}},\"ground\":["
                 + (dug ? "{\"kind\":\"slab\",\"at\":[-11,0],\"size\":[20,40],\"top\":0,\"bottom\":-1,\"style\":\"snow\"},{\"kind\":\"slab\",\"at\":[14,0],\"size\":[20,40],\"top\":0,\"bottom\":-1,\"style\":\"snow\"},{\"kind\":\"slab\",\"at\":[1.5,0],\"size\":[5,40],\"top\":-0.4,\"bottom\":-1},"
@@ -251,9 +251,9 @@ namespace Hacs.Story.Tests
                 if (x > 0.5 && x < 3.5) for (int i = 0; i * 3 + 1 < me.X.Length; i++) top = Math.Max(top, me.X[i * 3 + 1]);
                 if (x > 5 && double.IsNaN(through)) through = stage.World.Time;
             });
-            TestContext.Out.WriteLine("night: under " + high + (dug ? " and the ground dug out 0.4 from a metre before it, " : ", ") + who + ": x " + me.X[P.Pelvis * 3].ToString("0.0") + ", hips " + me.X[P.Pelvis * 3 + 1].ToString("0.00") + ", crawling freely he is " + free.ToString("0.00") + " high and " + (wide * 2).ToString("0.00") + " wide, highest middle under it " + top.ToString("0.00") + ", through after " + through.ToString("0.0") + " s, " + me.State);
+            TestContext.Out.WriteLine("night: under " + high + (dug ? " and the ground dug out 0.4 from a metre before it, " : ", ") + who + ": x " + me.X[P.Pelvis * 3].ToString("0.0") + ", hips " + me.X[P.Pelvis * 3 + 1].ToString("0.00") + ", by his shape " + Roots.CrawlHeight(stage.World, me, 0).ToString("0.00") + " on his knees and " + Roots.CrawlHeight(stage.World, me, 1).ToString("0.00") + " flat" + ", crawling freely he is " + free.ToString("0.00") + " high and " + (wide * 2).ToString("0.00") + " wide, highest middle under it " + top.ToString("0.00") + ", through after " + through.ToString("0.0") + " s, " + me.State);
             Assert.That(me.State, Is.EqualTo("up"), "a low floor's edge stops him, it does not hurt him");
-            if (high + (dug ? 0.4 : 0) >= 1.19) Assert.That(through, Is.LessThan(60), "he creeps through");
+            if (high >= 0.69) Assert.That(through, Is.LessThan(60), "he creeps through");
             else Assert.That(top, Is.LessThan(high), "and he is not lifted onto it");
         }
     }

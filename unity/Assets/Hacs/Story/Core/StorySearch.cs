@@ -165,7 +165,7 @@ namespace Hacs.Story
             if (double.IsNaN(Began))
             {
                 bool here = StoryMinds.Flat(man, Spot(lead == first ? 0 : 1)) < 0.75;
-                bool both = first == null || second == null || stop.Do == "pass" || StoryMinds.Flat(world.Fighters[second.Fighter], Spot(1)) < (stop.Do == "spear" ? 0.75 : 1.8) || world.Time - _legFrom > 25;
+                bool both = first == null || second == null || stop.Do == "pass" || StoryMinds.Flat(world.Fighters[second.Fighter], Spot(1)) < (stop.Do == "spear" || stop.By != null ? 0.75 : 1.8) || world.Time - _legFrom > 25;
                 if (here && both)
                 {
                     Began = world.Time;
