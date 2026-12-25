@@ -67,6 +67,36 @@ namespace Hacs.Sim.Physics
             return JsMath.Hypot(fighter.RootVelocity[0], fighter.RootVelocity[1]) > w.Gait.Walk.Slowest * w.RunCarry.WalkFrom;
         }
 
+        // ---- standing at ease (Unity's own) ------------------------------------------------------------------------------------------------------
+
+        /// <summary>
+        /// No foe nearer than the first (m), a man begins to stand easier than his guard, and at the second he stands as one who waits; how fast (1/s) he settles, and how fast he is
+        /// on his guard again; how split his feet are then, of his guard's.
+        /// </summary>
+        private const double RestFrom = 10, RestFull = 15, Settles = 1.5, Wakes = 4, RestStagger = 0.25;
+
+        /// <summary>
+        /// <see cref="Fighter.Rest"/> eased on by a step: he stands upright, his feet under him and his weapon at his side (WeaponIntentFns), while no foe is near and nothing is asked of him.
+        /// Told by what his guard goes by (RunCarry), so whatever keeps that up keeps this off.
+        /// </summary>
+        private static double EaseRest(World world, Fighter fighter, double dt)
+        {
+            double clear = fighter.ClearFor, want = clear > RestFrom ? Js.Min(1, (clear - RestFrom) / (RestFull - RestFrom)) : 0;
+            if (want > 0 && (fighter.RunPose > 0 || fighter.Move != 0 || JsValueRead.Truthy(fighter.Strafe) || fighter.Brace != null || fighter.Rally != null && fighter.Punch == null || fighter.Climbing != null || !string.IsNullOrEmpty(fighter.ShieldPose)
+                || JsMath.Hypot(fighter.RootVelocity[0], fighter.RootVelocity[1]) > 0.3)) want = 0;
+            double next = fighter.Rest + (want - fighter.Rest) * Js.Min(1, (want > fighter.Rest ? Settles : Wakes) * dt);
+            return fighter.Rest = next < 0.01 && want == 0 ? 0 : next;
+        }
+
+        /// <summary>The stance of a man at ease: a walk's, stood still.</summary>
+        private static Stance RestStance(PoseRoom room, CfgWorld w)
+        {
+            Stance rest = room.Copy(w.Walk.Stance);
+            rest.Stagger = RestStagger;
+            rest.JsSet("stagger");
+            return rest;
+        }
+
         // ---- stances as the intent holds them (the census' Stance) ---------------------------------------------------------------------------
 
         /// <summary>
@@ -142,6 +172,8 @@ namespace Hacs.Sim.Physics
             Intent intent = room.Intent;
             // (The style's stance as his body holds it, tired or fresh: stancefit.js.)
             intent.Stance = runPose > 0 ? BlendStance(world, walking ? w.Walk.Stance : style.Stance, RunStance(room, w, null), runPose, room) : walking ? w.Walk.Stance : FitStance(world, style.Stance, fighter);
+            double rest = EaseRest(world, fighter, dt);
+            if (rest > 0) intent.Stance = BlendStance(world, intent.Stance, RestStance(room, w), rest, room);
             intent.Twist = walking ? 0 : idle.Twist;
             intent.Lean = walking ? 0 : idle.Lean;
             intent.Dip = walking ? 0 : idle.Dip;

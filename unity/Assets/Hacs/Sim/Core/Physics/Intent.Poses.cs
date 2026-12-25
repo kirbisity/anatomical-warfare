@@ -488,6 +488,7 @@ namespace Hacs.Sim.Physics
             // nor while that man strikes. Only the hands nothing has asked for: one levelling a bow, loading, or held to a wound stays.
             bool atEase = want == 0 && !running && !busy && fighter.Mount == null && !fighter.AimAt.HasValue && fighter.Reloading != true && !(fighter.GuardHigh > 0)
                 && !Deflect.Deflecting(world, fighter, world.Time);
+            fighter.ClearFor = 0;
             if (atEase)
             {
                 Fighter foe = RiderReach.NearestFoe(world, fighter);
@@ -499,6 +500,7 @@ namespace Hacs.Sim.Physics
                     double closing = off > 1e-6 ? -((foe.V[P.Pelvis * 3] - fighter.V[P.Pelvis * 3]) * ex + (foe.V[P.Pelvis * 3 + 2] - fighter.V[P.Pelvis * 3 + 2]) * ez) / off : 0;
                     off = foe.Punch != null ? 0 : off - Js.Max(0, closing) / spec.Ease;
                 }
+                fighter.ClearFor = off;
                 want = off > spec.GuardFrom ? Js.Min(1, (off - spec.GuardFrom) / (spec.RelaxFrom - spec.GuardFrom)) : 0;
             }
             fighter.Carry = (fighter.Carry ?? 0) + (want - (fighter.Carry ?? 0)) * Js.Min(1, spec.Ease * dt);

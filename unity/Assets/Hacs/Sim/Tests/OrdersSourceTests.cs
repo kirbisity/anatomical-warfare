@@ -98,7 +98,8 @@ namespace Hacs.Sim.Tests
         public void ATwoHandedWeaponGoesUpInBothHandsHoldFireAndFreeRaiseItToo()
         {
             (World world, Fighter general) = Squad("swordSaint");
-            Assert.That(general.Weapon.TwoHanded, Is.True);
+            // (standing at ease he may have it in one hand)
+            Assert.That(general.Weapon.Spec.Hands, Is.EqualTo("two"));
             CommandFns.GiveFireOrder(Ai, world, general, true);
             Engine.Sim.Advance(world, 0.4);
             foreach (string side in new[] { "l", "r" }) Assert.That(OverHead(general, side) > 0, side + " hand over his head (" + OverHead(general, side) + " m)");
