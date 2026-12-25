@@ -401,6 +401,16 @@ namespace Hacs.Sim.Physics
             SectionLeft sectionLeft = severs || glanced || blocked || haft || wasOut || defender.Halves != null || (cut <= 0.5 && pierce <= 0.5) ? null
                 : capsule.Key == "trunk" ? TrunkResistance(t, defender, joint != null && joint.Along.HasValue ? joint : TrunkLevelAt(t, defender, contactPoint))
                 : limb ? (Has(defender.SeveredCapsules, capsule.Key) ? null : LimbResistance(t, defender, LimbSection(capsule, closest.T), capsule.Key)) : Lodge.SkullLeft(t, t.Body.Body.Toughness);
+            // The wound, told to the weapon that made it: the solver keeps the blade no deeper in him than this (Weapon.WoundDepth).
+            if (!haft)
+            {
+                LodgeDepthResult wentIn = sectionLeft != null ? Lodge.WentIn(t, defender, wspec, capsule, sectionLeft, cleaving, pierce, distance) : null;
+                weapon.WoundIn = defender.Id;
+                weapon.WoundPart = capsule.Contact ?? capsule.Key;
+                weapon.WoundDepth = severs ? double.PositiveInfinity : wentIn != null ? wentIn.Depth : 0;
+                weapon.WoundThrust = wentIn != null && wentIn.Thrust;
+                weapon.WoundDraw = wentIn != null ? Lodge.DrawSpeed(world, attacker, defender, weapon, capsule, closest.T, wentIn) : 0;
+            }
             if (!wasOut)
             {
                 // An edge in a limb that does not take it off: into the flesh, and the bone as far as it reaches (cutIntoLimb).

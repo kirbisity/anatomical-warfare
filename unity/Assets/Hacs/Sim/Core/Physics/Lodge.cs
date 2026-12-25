@@ -111,6 +111,41 @@ namespace Hacs.Sim.Physics
             return new LodgeDepthResult { Depth = (fleshWidth / 2) * 2 * radius + inBone, Bone = inBone, Thrust = false };
         }
 
+        /// <summary>
+        /// How deep this blow went into this part, as lodgeBlade reckons it (the part's own radius and bone; a point no further than the blade,
+        /// an edge no further than what of it is past the touch and the part's width).
+        /// </summary>
+        public static LodgeDepthResult WentIn(Tables tables, Fighter defender, WeaponSpec spec, CapsuleCacheList capsule, SectionLeft left, double cleaving, double pierce, double distance)
+        {
+            string key = capsule.Key;
+            double radius = capsule.Radius;
+            double boneRadius = key == "head" ? radius * 0.85 : defender.Body.Segments[key].BoneRadius;
+            double length = N(spec.Length);
+            double reach = Js.Max(0.05, length - distance + 0.05);
+            return LodgeDepth(tables, left, radius, boneRadius, cleaving, pierce, pierce > cleaving ? length : reach + radius * 2);
+        }
+
+        /// <summary>
+        /// How fast (m/s) the hands draw a blade that is in a man `went` deep and not held there: what he pulls with over what holds it
+        /// (lodgeBlade's own sum, LODGE.pullSpeed), and never slower than out within LODGE.atOnce, which is what not being held means.
+        /// </summary>
+        public static double DrawSpeed(World world, Fighter attacker, Fighter defender, Weapon weapon, CapsuleCacheList capsule, double t, LodgeDepthResult went)
+        {
+            Tables tables = world.Tables;
+            LodgeTable rule = tables.Lodge;
+            WeaponSpec spec = weapon.Spec;
+            string key = capsule.Key;
+            double radius = capsule.Radius;
+            bool pinched = went.Thrust && (key == "head" || (key == "trunk" && t > 0.45));
+            double engaged = went.Thrust
+                ? spec.PointWidth ?? Js.Max(0.025, N(spec.Radius) * 2)
+                : Js.Min(N(spec.Length), 2 * JsMath.Sqrt(Js.Max(0, went.Depth * (2 * radius - went.Depth))));
+            double hold = LodgeHold(tables, went.Depth, went.Bone, engaged, pinched, Barbed(spec), key == "head" ? rule.SkullWall : double.PositiveInfinity,
+                key == "trunk" ? tables.Weapons.Blades.TrunkCut.Cortical : 1);
+            double over = RecoveryPull(world, attacker, weapon) / Js.Max(1, hold) - rule.Stick;
+            return Js.Max(rule.PullSpeed * Js.Min(2, Js.Max(0, over)), went.Depth / rule.AtOnce);
+        }
+
         /// <summary>lodge.js:145 lodgeHold({ depth, bone }, engaged, pinched = false, barbed = false, wall = Infinity, firm = 1): N to draw a blade out.</summary>
         public static double LodgeHold(Tables t, double depth, double bone, double engaged, bool pinched = false, bool barbed = false, double wall = double.PositiveInfinity, double firm = 1)
         {

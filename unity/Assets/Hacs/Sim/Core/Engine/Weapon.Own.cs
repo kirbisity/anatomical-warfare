@@ -15,6 +15,17 @@ namespace Hacs.Sim.Engine
         /// <summary>The array to write a drawn bow's facing in, the same way.</summary>
         internal double[] NextFacing() => Other(ref _facingA, ref _facingB, Facing);
 
+        /// <summary>
+        /// The wound this weapon's last blow made, as the blow told it: in whom (his id; -1, none), in which part (the contact's key), how deep
+        /// (m; 0, turned or stopped on him; infinite, cut through), whether a point's (in along the blade) or an edge's, and how fast his
+        /// hands can draw it (m/s). The solver's contact reads it: a blade is in a man no deeper than its wound.
+        /// </summary>
+        public double WoundIn = -1;
+        public string WoundPart;
+        public double WoundDepth;
+        public bool WoundThrust;
+        public double WoundDraw;
+
         private static double[] Other(ref double[] a, ref double[] b, double[] now)
         {
             if (a == null) a = new double[3];
