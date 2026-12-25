@@ -103,6 +103,8 @@ namespace Hacs.Player
                 while (sheet.Men(corner).Count(man => man.Unit.StartsWith(army, StringComparison.Ordinal)) * 2 <= sheet.Count(corner) && rolls++ < 60) sheet.Roll(corner);
                 Expect(rolls <= 60, "no army " + sides[c]);
             }
+            // (the picture is of the two peoples' men: a people's general is one man for all its wars, so he is left out where the war is named by its army)
+            foreach (string corner in new[] { "red", "blue" }) sheet.RemoveAt(corner, sheet.General(corner));
             GameRequest request = sheet.Request(shot.Seed);
             request.PlayAs = -1;
             return request;
