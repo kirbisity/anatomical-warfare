@@ -170,6 +170,7 @@ namespace Hacs.Viewer
                 Pad.Aspect = Viewer.ViewCamera != null ? Viewer.ViewCamera.aspect : 16.0 / 9.0;
                 Pad.Step(me, now, speed > 0 ? dt : 0);
             }
+            if (Hacs.Viewer.Audio.HacsAudio.Current != null) Hacs.Viewer.Audio.HacsAudio.Current.Replay = Shown != null ? Replay : null;
             // (watched again: the playhead where the replay says, what lay loose with it; the fight itself stands)
             if (Shown != null && Replay != null && Shown.FrameCount > 0)
             {

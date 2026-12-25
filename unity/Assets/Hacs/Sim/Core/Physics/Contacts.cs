@@ -734,17 +734,16 @@ namespace Hacs.Sim.Physics
             // The stroke this striker is making (a blade's own, with two), if any.
             Punch stroke = striker.Weapon != null ? Arms.StrokeOf(attacker, striker.Weapon) : attacker.Punch != null && attacker.Punch.Spec.Limb == striker.Key ? attacker.Punch : null;
             bool striking = stroke != null;
-            // A haft not striking gives: the hands let the shaft slide and turn as a man comes onto it (a held
-            // polearm is not braced against every touch), so it neither shoves him nor is jammed back into its holder.
-            // So too once its blow is struck (or the stroke is spent): the weapon is drawn back, not leant on him.
-            if (striker.Haft && (!striking || stroke.Landed || stroke.Stopped == true || stroke.T > Wounding.StrikeLiveUntil(stroke.Spec)))
-            {
-                if (touching) ForgetBodyContacts(attacker, prefix);
-                return;
-            }
+            // A haft not striking strikes nobody: no blow of it is told, and none once its blow is struck (or the stroke is spent). But
+            // wood does not lie inside a man: it is a solid against him still (`solid`), and the two are parted as bodies are, the hands
+            // on the shaft giving by far the most (their mass against his trunk's), with no speed made of it for either: a held polearm
+            // is not braced against every touch, so it neither shoves him nor is jammed back into its holder.
+            bool solid = striker.Haft && (!striking || stroke.Landed || stroke.Stopped == true || stroke.T > Wounding.StrikeLiveUntil(stroke.Spec));
+            // (Its contacts forgotten, as they were: the next blow of it counts from its first touch.)
+            if (solid && touching) { ForgetBodyContacts(attacker, prefix); touching = false; }
             // A shield the strike has met: what lies behind its face is out of reach.
             ShieldDisc shadow = null;
-            if (defender.Shield != null && defender.State != "out")
+            if (defender.Shield != null && defender.State != "out" && !solid)
             {
                 ShieldDisc disc = WeaponPose.ShieldDisc(world.Tables, defender, world.Engine.Physics.Vec);
                 ShieldContactResult hit = Weapons.ShieldContact(sa, sb, disc, striker.Radius + 0.012);
@@ -890,7 +889,7 @@ namespace Hacs.Sim.Physics
                 double[] normal = world.Engine.Physics.NormalScratch;
                 if (distance > 1e-9) { normal[0] = nearX * (1 / distance); normal[1] = nearY * (1 / distance); normal[2] = nearZ * (1 / distance); }
                 else { normal[0] = 0; normal[1] = 1; normal[2] = 0; }
-                if (!attacker.Contacts.Contains(contactKey))
+                if (!solid && !attacker.Contacts.Contains(contactKey))
                 {
                     attacker.Contacts.Add(contactKey);
                     // (What a registered blow is given is its own: new arrays, as the closest points and the normal were made before.)
@@ -907,7 +906,7 @@ namespace Hacs.Sim.Physics
                     else RegisterImpact(world, attacker, defender, striker, closest, capsule, normal, time);
                 }
                 // A blade that went through is not held back by what it cut.
-                if (attacker.Contacts.Contains(contactKey + ":through")) continue;
+                if (!solid && attacker.Contacts.Contains(contactKey + ":through")) continue;
                 // A sumo push: while the palms are on his trunk, the legs keep driving.
                 bool pushing = attacker.Punch != null && Truthy(attacker.Punch.Spec.Shove) && striker.Weapon == null && striker.Key.EndsWith("Hand", System.StringComparison.Ordinal) && attacker.Punch.T <= N(attacker.Punch.Spec.ExtendUntil) + 0.1;
                 if (pushing && capsule.Key == "trunk") Grappling.Drive(world, attacker, defender, V3.Scale(normal, -1), N(attacker.Punch.Spec.Shove));
@@ -929,7 +928,7 @@ namespace Hacs.Sim.Physics
                 if (shareD > 0) total += defender.InvMass[(int)capsule.B] * shareD;
                 // (Only once the stroke has landed: its blow reckoned, the weapon carried on into him by the rest of the stroke. A
                 // weapon held against him with no stroke going, or a point laid on him before its drive, parts them as bodies do.)
-                bool struck = striker.Weapon != null && attacker.Punch != null && attacker.Punch.Landed;
+                bool struck = solid || (striker.Weapon != null && attacker.Punch != null && attacker.Punch.Landed);
                 if (shareA > 0) Separate(attacker, striker.A, shareA, 1, penetration, total, normal, striker.Weapon != null, struck, true);
                 if (shareB > 0) Separate(attacker, striker.B, shareB, 1, penetration, total, normal, striker.Weapon != null, struck, true);
                 if (shareC > 0) Separate(defender, (int)capsule.A, shareC, -1, penetration, total, normal, striker.Weapon != null, struck, false);
