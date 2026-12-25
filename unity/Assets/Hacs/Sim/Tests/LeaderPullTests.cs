@@ -61,7 +61,7 @@ namespace Hacs.Sim.Tests
             }
             Engine.Sim.Advance(world, 15, (current, dt) =>
             {
-                Think.ThinkAll(Ai, current, dt, stand);
+                Hacs.Sim.AI.Think.ThinkAll(Ai, current, dt, stand);
                 foreach (Fighter man in current.Fighters)
                     if (stand.Contains(man.Id)) { man.Move = 0; man.Strafe = 0; }
             });
