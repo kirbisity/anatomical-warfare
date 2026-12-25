@@ -45,15 +45,16 @@ namespace Hacs.Story
         /// <summary>A body of the cast in clothes of its own (an outfit's kind and design, the tables' outfits) and, where given, with a weapon of its own (a style).</summary>
         public static BodyInputs Dressed(BodyInputs body, string outfit, int design, string style, string name = null)
         {
-            body = BodyInputsClone.Of(body);
-            if (name != null) body.Name = name;
+            // (made with their keys, as a man's record is walked by them for the screen: a field set without its key is not seen there, and he is drawn in the default trunks)
+            var worn = new List<(string, object)>();
+            if (name != null) worn.Add(("name", name));
             if (outfit != null)
             {
-                body.Outfit = new Hacs.Sim.Body.BodyOutfit { Kind = outfit, Design = design };
-                body.Accessories = new string[0];
+                worn.Add(("outfit", BodyOutfit.JsLiteral(("kind", outfit), ("design", (double)design))));
+                worn.Add(("accessories", new string[0]));
             }
-            if (style != null) body.Style = style;
-            return body;
+            if (style != null) worn.Add(("style", style));
+            return BodyInputs.JsWith(BodyInputsClone.Of(body), worn.ToArray());
         }
     }
 
