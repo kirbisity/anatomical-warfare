@@ -24,6 +24,7 @@ namespace Hacs.Player
         private static void Hook()
         {
             SettingsScreen.KeysSection = strings => Build(strings.Lang, true);
+            if (!Application.isMobilePlatform) SettingsScreen.AutoNow = Hacs.Viewer.Showcase.Fx.ShowcaseQuality.AutoNow;
             Apply();
         }
 

@@ -47,6 +47,8 @@ namespace Hacs.Prefs
         public const string AudioPageMix = Prefix + "audioPageMix";
         // The picture and controls settings (Settings screen). Each a string; the values and defaults are Menu's DisplaySettings.
         public const string Quality = Prefix + "quality";
+        /// <summary>The step "auto" has come to on this PC ("high", "medium", "low": AutoQuality); absent: not measured down yet.</summary>
+        public const string QualityAuto = Prefix + "qualityAuto";
         public const string DynamicResolution = Prefix + "dynamicResolution";
         public const string MotionBlur = Prefix + "motionBlur";
         public const string CameraBreath = Prefix + "cameraBreath";

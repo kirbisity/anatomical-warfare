@@ -90,6 +90,8 @@
 .pause-menu .bh-button.apart { margin-top: 22px; }
 .result { width: 760px; max-width: 96%; padding: 24px 32px; background-color: rgba(12, 11, 9, 0.95); }
 .result .title { font-size: 40px; white-space: normal; }
+.felled { margin-top: 12px; font-size: 14px; }
+.felled .soft { white-space: normal; margin-top: 2px; }
 .fate { font-size: 17px; letter-spacing: 2px; }
 .result .tip { font-size: 15px; color: var(--gold); white-space: normal; margin-bottom: 12px; }
 .result .why { font-size: 15px; color: var(--soft); white-space: normal; }

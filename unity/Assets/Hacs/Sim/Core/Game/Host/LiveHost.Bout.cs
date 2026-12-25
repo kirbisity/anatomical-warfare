@@ -311,10 +311,12 @@ namespace Hacs.Game.Host
             {
                 // (the tutorial's card: the battle's part reads the played general, the yard's the trainee and his orders; a part begun again resumes at its step)
                 string resume = _resumeAt ?? (keepPart == entry.Key ? keep : null);
+                bool fell = _resumeAt != null;
                 _resumeAt = null;
                 bout.Guide = entry.Key == "battle"
                     ? new TutorialGuide(_data.Ai, world, command != null && command.Has("player") && command["player"].IsNumber ? command["player"].Int() : -1, resume)
                     : new TutorialGuide(_data.T, world, host.Orders.Orders, resume, entry.Key);
+                if (fell) bout.Guide.SayFell();
                 _data.Tutorial.Publish(bout.Guide.View);
                 // (the yard's partner and his swings are the steps' hooks; what the controls ask goes to the guide: the look, the blows, the shove)
                 TutorialGuide guide = bout.Guide;
