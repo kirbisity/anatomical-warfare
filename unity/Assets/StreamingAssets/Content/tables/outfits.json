@@ -13593,17 +13593,17 @@
             "label": "Ewan Mill, the fisher",
             "top": {
               "kind": "longsleeve",
-              "color": "#6d6a61"
+              "color": "#c6bca2"
             },
             "bottom": {
-              "kind": "tights",
-              "color": "#5b5a54"
+              "kind": "longShorts",
+              "color": "#8a6f4c"
             },
             "armor": {
               "kind": "scotsFisher",
               "color": "#6f7276",
-              "cloth": "#39424c",
-              "cloth2": "#8b8068",
+              "cloth": "#7c3f2a",
+              "cloth2": "#8a6f4c",
               "lace": "#3b2f25",
               "leather": "#4a3322",
               "gold": "#8f8468",
@@ -13611,14 +13611,10 @@
                 "color": "#5d5444"
               }
             },
-            "head": {
-              "kind": "blueBonnet",
-              "color": "#2b3c5a"
-            },
             "feet": {
-              "kind": "ridingBoot",
-              "color": "#2e241c"
-            }
+              "kind": "bare"
+            },
+            "hair": "sweptBack"
           },
           {
             "label": "Servant, hodden coat",

@@ -67,22 +67,24 @@ namespace Hacs.Viewer
 
         private const double R = Radius, Tile = 0.06;
 
-        /// <summary>Knitted in the round: the band close to the brow, the crown spread flat over it, wider than the head, and hanging to his right and back.</summary>
+        /// <summary>Knitted in the round and felted soft: a narrow band close to the brow, a low slack crown lying over it, his left side up and the fullness pulled down over his right ear and behind.</summary>
         private static void Bonnet(Made m)
         {
             // (radius, height, shade; from inside the band, out under the crown, over it to its middle)
             double[][] line =
             {
-                new[] { 1.0, 0.24, 0.55 }, new[] { 1.09, 0.2, 0.8 }, new[] { 1.13, 0.3, 0.86 }, new[] { 1.12, 0.46, 0.8 }, new[] { 1.22, 0.56, 0.62 }, new[] { 1.5, 0.66, 0.6 }, new[] { 1.7, 0.78, 0.8 },
-                new[] { 1.74, 0.88, 1.0 }, new[] { 1.66, 0.99, 1.0 }, new[] { 1.4, 1.1, 0.97 }, new[] { 1.05, 1.18, 0.94 }, new[] { 0.7, 1.24, 0.92 }, new[] { 0.35, 1.27, 0.9 }, new[] { 0.0, 1.27, 0.86 },
+                new[] { 1.0, 0.22, 0.55 }, new[] { 1.08, 0.17, 0.8 }, new[] { 1.12, 0.25, 0.86 }, new[] { 1.1, 0.36, 0.78 }, new[] { 1.2, 0.41, 0.62 }, new[] { 1.38, 0.46, 0.6 }, new[] { 1.5, 0.55, 0.78 },
+                new[] { 1.52, 0.65, 0.96 }, new[] { 1.43, 0.77, 1.0 }, new[] { 1.24, 0.88, 0.98 }, new[] { 0.98, 0.97, 0.96 }, new[] { 0.66, 1.05, 0.94 }, new[] { 0.33, 1.1, 0.92 }, new[] { 0.0, 1.12, 0.88 },
             };
             m.Lathe(line, 44, (th, radius, y) =>
             {
-                double out_ = Math.Max(0, (radius - 1.1) / 0.64), low = Math.Max(0, 1 - (y - 0.2) / 0.5);
-                // (the band lower behind; the crown's fullness down on his right and behind; a soft unevenness round its edge)
-                return y - 0.42 * low * (1 - Math.Cos(th)) / 2 - out_ * (0.3 * Math.Max(0, -Math.Sin(th)) + 0.14 * Math.Max(0, -Math.Cos(th))) + 0.03 * out_ * Math.Sin(5 * th + 0.7);
+                double out_ = Math.Max(0, (radius - 1.12) / 0.4), low = Math.Max(0, 1 - (y - 0.2) / 0.5), over = Math.Min(1, Math.Max(0, (y - 0.4) / 0.2));
+                double right = Math.Max(0, -Math.Sin(th)), left = Math.Max(0, Math.Sin(th)), back = Math.Max(0, -Math.Cos(th));
+                // (the band lower behind; the crown tipped to his right and hanging there and behind; the slack of old wet knitting in it)
+                return y - 0.42 * low * (1 - Math.Cos(th)) / 2
+                    + over * (0.13 * Math.Sin(th) * Math.Min(radius, 1.12) - out_ * (0.4 * Math.Pow(right, 1.5) + 0.2 * back - 0.06 * left) + Math.Min(1, radius) * (0.035 * Math.Sin(4 * th + 0.7) + 0.02 * Math.Sin(7 * th + 2)));
             }, 1.04, 0.95);
-            m.Ball(0, 1.32, 0, 0.13, 0.09, 0.13, 10, 6, 0.85);
+            m.Ball(0, 1.13, 0, 0.1, 0.06, 0.1, 10, 6, 0.85);
         }
 
         /// <summary>A felt hat of the wars: a round crown, a broad limp brim, turned up on his left, a darker band.</summary>
