@@ -90,6 +90,8 @@ namespace Hacs.Story
         public bool Sleeps;
         /// <summary>He follows the player's prints in the snow, from this many seconds after the night begins (StoryTracks); null: he does not.</summary>
         public double? Tracks;
+        /// <summary>How far what stands on his helmet rises over his head (`horns`, m): under a lintel he bends his head clear of it and forgets them, and they scrape (StorySounds); 0: nothing.</summary>
+        public double Horns;
         /// <summary>He lies there dead from the night's beginning (`lies`: "dead"): no mind, no deed of anybody's.</summary>
         public bool LiesDead;
         /// <summary>What he works at is heard (`work`: a smith's hammer); null: nothing is.</summary>
@@ -361,6 +363,7 @@ namespace Hacs.Story
                     if (m.Has("work")) man.Work = StoryWork.Of(m["work"]);
                     if (m.Has("sleeps")) man.Sleeps = m["sleeps"].Bool();
                     if (m.Has("tracks")) man.Tracks = m["tracks"].Number();
+                    if (m.Has("horns")) man.Horns = m["horns"].Number();
                     if (m.Has("name")) man.Name = m["name"].Text();
                     if (m.Has("freed")) { man.Freed = m["freed"]["outfit"][0].Text(); man.FreedDesign = (int)m["freed"]["outfit"][1].Number(); man.FreedName = m["freed"].Has("name") ? m["freed"]["name"].Text() : null; }
                     if (m.Has("hours"))

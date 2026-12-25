@@ -295,11 +295,13 @@ def round_of(id, area, preset, points, facing=0.0, **more):
 
 
 # (their breath in the mask, heard at 4 m and not at 10)
+# (what stands on their helmets, over the bowl: an estimate, a hand and a half)
+HORNS = 0.28
 MASK = dict(set="breath-mask", level=50, every=[0.9, 2.2], strokes=1, beat=2.6, always=True)
 # The black samurai: the broad street before the family's gate and the neighbours'; the lanes round L1 and L2; the back alley; the one before the family's gate.
-round_of("black1", "burnt", "demonOdachi", [[46, 7], [21, 7]], work=MASK)   # (whoever stands in the breach of the family's yard and looks up the lane sees him cross its end, 20 m off, black before the sky)
-round_of("black2", "market", "demonOdachi", [[33, 66], [33, 99], [60, 99], [33, 99]], work=MASK)
-round_of("black3", "river", "demonOdachi", [[33, 122.3], [33, 100], [13, 100], [13, 122.3]], work=MASK)
+round_of("black1", "burnt", "demonOdachi", [[46, 7], [21, 7]], work=MASK, horns=HORNS)   # (whoever stands in the breach of the family's yard and looks up the lane sees him cross its end, 20 m off, black before the sky)
+round_of("black2", "market", "demonOdachi", [[33, 66], [33, 99], [60, 99], [33, 99]], work=MASK, horns=HORNS)
+round_of("black3", "river", "demonOdachi", [[33, 122.3], [33, 100], [13, 100], [13, 122.3]], work=MASK, horns=HORNS)
 
 # The searchers: two pairs to a stretch.
 # (The first comes back to the family's house after the scream; then it takes the neighbours'; and theirs only after the first five minutes: who lies still till then lives.)
