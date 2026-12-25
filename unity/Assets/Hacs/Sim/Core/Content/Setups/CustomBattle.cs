@@ -628,13 +628,13 @@ namespace Hacs.Content
                 ("places", LevelPlain.Object(places.ToArray())), ("leaders", LevelPlain.Object(leaders.ToArray())), ("generated", LevelPlain.Object(generated.ToArray())),
                 ("edits", LevelPlain.Object(keptEdits.ToArray())));
             level.Themes = themes;
-            ArmyFlags.Flag FlagOf(string corner) => held[corner].Count > 0 ? ArmyFlags.OfFaction(_factions.PolityKey(held[corner][0])) : null;
+            ArmyFlag FlagOf(string corner) => held[corner].Count > 0 ? _themes.Flags.OfFaction(_factions.PolityKey(held[corner][0])) : null;
             level.Cast = _ =>
             {
                 var sides = new CastSides();
                 for (int c = 0; c < Corners.Length; c++) sides[Corners[c]] = MadeSide(Corners[c]);
                 // (Each under its faction's flag, ArmyFlags; two of one flag keep the sides' colours, to be told apart.)
-                ArmyFlags.Flag red = FlagOf("red"), blue = FlagOf("blue");
+                ArmyFlag red = FlagOf("red"), blue = FlagOf("blue");
                 return red != null && red == blue ? _themes.ThemedSides(sides, themes) : _themes.Flagged(_themes.ThemedSides(sides, themes), red, blue);
             };
             return new CustomLevel { Level = level, SideCap = side, TotalCap = total };
