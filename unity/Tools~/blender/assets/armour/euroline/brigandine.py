@@ -1,11 +1,10 @@
 """The brigandine (photograph 29, left): leather over small plates, no sleeves, to the hips, closed down the front by buckled straps. Its rivets are the plates' own: threes along
 the armholes and the neck, single rows down and across the breast, threes and ones in turn below the belt. Behind, where no photograph shows it, only what holds the plates."""
 import numpy as np
-from coat import armhole
 from core import Mesh, smooth, unit
 from plates import border, buckle, strap
 from shapes import clip, face_out, loops, resample, studs, tube
-from shells import COAT, cloth, quilt, sway, weigh
+from shells import COAT, cloth, hole, quilt, sway, weigh
 
 r_ = np.radians
 FOOT = .812
@@ -25,7 +24,7 @@ def out(kit, y, phi):
 
 def neck(phi):
     """Its neck hole: cut low and round before (the quilted coat shows in it), high behind."""
-    return .955 - .050 * np.clip(np.cos(phi), 0, 1) ** 1.6
+    return .974 - .052 * np.clip(np.cos(phi), 0, 1) ** 1.5
 
 
 def body(kit):
@@ -36,7 +35,7 @@ def body(kit):
     rows += [S.on(np.full(cols, y), phi, out(kit, y, phi)) for y in np.linspace(1.33, FOOT, kit.pick(30, 6, 4))]
     p, n = (np.array([r[i] for r in rows]) for i in (0, 1))
     whole, *inside = cloth(kit, p, n, phi, kit.pick('cloth', 'riveted_boxed', 'riveted_boxed'), wrap=True, lining='plates', deep=5, thick=.0055)
-    shell, cut_ = clip(whole, armhole(kit, whole.v) - .02)
+    shell, cut_ = clip(whole, hole(kit, whole.v))
     parts = [shell, *inside]
     if not kit.near:
         return parts
@@ -70,7 +69,7 @@ def azimuth(S, y, d):
     return a
 
 
-def trefoil(p, n, r=.0052):
+def trefoil(p, n, r=.0058):
     """Three heads close together about each place."""
     side = unit(np.cross([0, 1.0, 0], n))
     up = np.cross(n, side)
@@ -118,9 +117,9 @@ def rivets(kit):
         a = a[np.abs(a - OPEN) > r_(2)]
         add(*S.up(neck(a) - down, a, COAT + .0004), group)
     P, N = np.concatenate(P), np.concatenate(N)
-    ok = (armhole(kit, P) > .10) & (np.abs(P[:, 1] / kit.k - 1.035) > .016)
+    ok = (hole(kit, P) > .10) & (np.abs(P[:, 1] / kit.k - 1.035) > .016)
     P, N = P[ok], N[ok]
-    return [border(studs(P, N, .0036 * kit.k, weigh(kit, P), 'stud', 6, .42, sway=sway(kit, P)))]
+    return [border(studs(P, N, .0041 * kit.k, weigh(kit, P), 'stud', 7, .50, sway=sway(kit, P)))]
 
 
 def straps(kit):

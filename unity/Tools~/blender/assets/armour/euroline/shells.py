@@ -4,12 +4,13 @@ mid-thigh to the neck, so a garment is one sheet with no seam at the belt; above
 import numpy as np
 import skirt
 from around import cut
+from coat import armhole
 from core import smooth, weights
 from shapes import TrunkShell, face_out, sheet
 
 r_ = np.radians
 # (height, how far before the middle, behind it, to each side: m on the 1.742 m man)
-QUILT = [(.66, .160, .172, .194), (.72, .160, .172, .194), (.80, .158, .171, .190), (.88, .154, .166, .184), (.94, .149, .159, .176), (.99, .144, .150, .168), (1.03, .140, .141, .161), (1.066, .139, .134, .157),
+QUILT = [(.66, .160, .164, .192), (.72, .160, .164, .192), (.80, .158, .164, .188), (.88, .154, .161, .182), (.94, .149, .156, .175), (.99, .144, .150, .168), (1.03, .140, .141, .161), (1.066, .139, .134, .157),
          (1.10, .141, .131, .156), (1.14, .146, .132, .158), (1.18, .150, .135, .159), (1.22, .151, .139, .157), (1.26, .148, .142, .152), (1.30, .141, .143, .146), (1.34, .128, .139, .139), (1.38, .108, .129, .125),
          (1.42, .086, .114, .106), (1.45, .071, .101, .091)]
 COAT = .0085                      # the brigandine over the quilted coat: leather, its plates inside
@@ -23,6 +24,9 @@ class Shell:
         self._kit = kit
         self.trunk = TrunkShell(kit.body, low * kit.k, breast=1.2 * kit.k, hull=.9, boxy=0.0, rows=80)
         cut(self, line, square)
+        self.__init_heights__()
+
+    def __init_heights__(self):
         self.ss = np.linspace(0, 1, 200)
         g = self.trunk._raw(np.repeat(self.ss[:, None], 73, 1), np.tile(np.linspace(-np.pi, np.pi, 73), (200, 1)))[..., 1]
         self.yy = np.maximum.accumulate(g, 0) + np.arange(200)[:, None] * 1e-8
@@ -59,13 +63,51 @@ def quilt(kit):
     return shell(kit, 'quilt', QUILT)
 
 
+def evened(shell, least=.006, rows=7.0):
+    """Behind, the shell one smooth sheet from the waist to the neck, nowhere less than `least` over what it was: a plate does not follow the shoulder blades."""
+    from scipy.ndimage import gaussian_filter1d, maximum_filter1d
+    T = shell.trunk
+    if not getattr(T, 'even', False):
+        a = np.abs((T.phi + np.pi) % (2 * np.pi) - np.pi)
+        up = gaussian_filter1d(maximum_filter1d(T.r, 9, axis=0, mode='nearest'), rows, axis=0, mode='nearest') + least
+        T.r = T.r + np.maximum(up - T.r, 0) * smooth(r_(80), r_(105), a)[None] * smooth(.45, .55, T.s / T.split)[:, None]
+        T.even = True
+        shell.__init_heights__()
+    return shell
+
+
+def hole(kit, p):
+    """Above 0 outside the armholes: the coat's own, its strap run out to the point of the shoulder, over the sleeve's head."""
+    k = kit.k
+    q = np.array(p, float)
+    high = smooth(1.30, 1.40, q[:, 1] / k)
+    q[:, 2] = np.sign(q[:, 2]) * (np.abs(q[:, 2]) - .022 * k * high)
+    return armhole(kit, q) - .02
+
+
+def tucked(kit, p, out=.0015):
+    """Places drawn in under a coat wherever the coat lies over them (`out` over the quilting at most); free where its armhole is open."""
+    from scipy.spatial import cKDTree
+    S = quilt(kit)
+    if 'tuck' not in kit.limb:
+        s, a = np.meshgrid(np.linspace(.62, 1, 130), np.linspace(0, 2 * np.pi, 220, endpoint=False), indexing='ij')
+        q, n = S.up(s, a)
+        kit.limb['tuck'] = cKDTree(q.reshape(-1, 3)), q.reshape(-1, 3), n.reshape(-1, 3)
+    tree, q, n = kit.limb['tuck']
+    f = np.asarray(p, float).reshape(-1, 3)
+    i = tree.query(f)[1]
+    high = np.einsum('ij,ij->i', f - q[i], n[i]) - out * kit.k
+    under = smooth(-.22, .02, hole(kit, f))
+    return (f - n[i] * (np.maximum(high, 0) * under)[:, None]).reshape(np.shape(p))
+
+
 def weigh(kit, p, phi=None):
     """A garment's weights at places on it: the trunk's bend shared between hips and chest, and the hinges below the belt."""
     p = np.asarray(p, float).reshape(-1, 3)
     y = p[:, 1] / kit.k
     if phi is None:
         phi = np.arctan2(p[:, 2], p[:, 0] - quilt(kit).trunk.x0)
-    up = smooth(1.03, 1.15, y)
+    up = smooth(1.01, 1.09, y)          # (above the belt it goes with the ribs: plates, or a coat stiff with them, lie on it)
     if kit.far:
         s = smooth(1.0, .78, y) * .8
         l = smooth(-.05, .05, p[:, 2])
@@ -80,15 +122,18 @@ def sway(kit, p, most=.35):
 
 def cloth(kit, p, n, phi, zone, wrap=False, lining=None, deep=0, thick=.004):
     """A grid (rows from the top down) as a garment; `deep`: so many rows of its inside, from the hem."""
+    if wrap:                          # (its last column again at the first's place: the weave runs on across the seam)
+        p, n = (np.concatenate([g, g[:, :1]], 1) for g in (p, n))
+        phi = np.append(phi, phi[0] + 2 * np.pi)
     rows, cols = p.shape[:2]
     q, m3 = p.reshape(-1, 3), n.reshape(-1, 3)
     W = weigh(kit, q, np.broadcast_to(phi, p.shape[:2]))
-    m = face_out(sheet(q, rows, cols, W, zone, wrap=wrap, sway=sway(kit, q)), m3)
+    m = face_out(sheet(q, rows, cols, W, zone, sway=sway(kit, q)), m3)
     parts = [m]
     if kit.near and deep:
         back = m.copy(q - m3 * thick)
         back.f, back.side = m.f[:, ::-1], np.ones(len(m.f), int)
         back.zone = np.array([lining or zone] * len(m.f), dtype=object)
-        row = np.repeat(np.arange(rows - 1), (cols if wrap else cols - 1) * 2)
+        row = np.repeat(np.arange(rows - 1), (cols - 1) * 2)
         parts.append(back.keep(row >= rows - 1 - deep))
     return parts
