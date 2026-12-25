@@ -934,6 +934,11 @@ namespace Hacs.Viewer.Showcase
                     RenderSettings.fogDensity = (float)Places.PlaceLookResolver.WebFog(haze.Data.Visibility) * Mathf.Sqrt(hazeShare);
                 }
             }
+            // (12-25, Sarhu's and Canton's clear nights: the far hills a light-blue band with a hard top, the first thing on the horizon. The fog's colour by night was
+            // still the page's horizon ring times the dome's gain, while the dome drawn is the finish's own night sky (NightZenith to NightHorizon times NightSky): land
+            // far enough to be all fog stood in a colour the sky over it never has, brighter by the place's exposure key. The night's fog is the night sky's own horizon)
+            if (NightFogOfSky && OpenAir && NightNow && weatherLook != null && weatherLook.NightFog == 0 && weatherLook.NightSky > 0f && weatherLook.NightHorizon != 0)
+                RenderSettings.fogColor = (Places.PlaceGround.Hex(weatherLook.NightHorizon).linear * (weatherLook.NightSky * NightFogGain)).gamma;
             // (next20: the weather's haze in its own colour (the dust's warm air, the plain's blue-grey distance, the blue hour's), and its dome's: the warmth off the frame)
             if (weatherLook != null && OpenAir)
             {
@@ -1109,7 +1114,9 @@ namespace Hacs.Viewer.Showcase
         // (live1: the weather's finish's share of the sky's fill in the open air: the storm's break, its sunlit land against a dark shade)
         /// <summary>(to tune live) Knobs over a place's night: its floor's moon (PlaceDress.NightFloorMoon), its sky's fill (PlaceDress.NightFill), and the land's
         /// aerial light at a night whose finish is a day's (<see cref="NightAerial"/>: the far hills stood as a light-blue band at Sarhu and Canton).</summary>
-        public static float NightFloorKnob = 1f, NightFillKnob = 1f, NightAerial = 1f;
+        public static float NightFloorKnob = 1f, NightFillKnob = 1f, NightAerial = 1f, NightFogGain = 1f;
+        /// <summary>A night's fog in its own sky's horizon colour (off: the page's ring, as before 12-25). NOT SEEN YET; the Edo mansion's night to be checked with it.</summary>
+        public static bool NightFogOfSky = true;
         private bool NightNow => Shown != null && (Places.PlaceLookApplier.Resolve(Shown)?.Data?.Night ?? false);
         private float NightFill => NightNow ? Places.PlaceDress.For(Shown).NightFill * NightFillKnob : 1f;
         private float FinishFill => OpenAir && Places.PlaceLookApplier.WeatherLook(Shown) is Places.PlaceWeatherLook f ? f.FillGain * NightFill * (Places.PlaceLookApplier.Resolve(Shown)?.Data?.WeatherName == "mist" ? f.MistFill : 1f) : 1f;
