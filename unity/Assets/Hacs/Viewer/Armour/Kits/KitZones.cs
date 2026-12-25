@@ -36,12 +36,26 @@ namespace Hacs.Viewer
         /// </summary>
         public static KitZone Coarse(string kit, string part, string zone)
         {
-            if (kit == "SamuraiTosei" && (zone == "cloth" || zone == "lacquer"))
+            if ((kit == "SamuraiTosei" || kit == "NightPatrol") && (zone == "cloth" || zone == "lacquer"))
             {
                 if (part == "lThighGuard" || part == "rThighGuard") return Named("stitched");
                 if (part == "lShoulder" || part == "rShoulder") return Named("laced_wide");
                 if (part.StartsWith("skirt.", System.StringComparison.Ordinal)) return Named("laced");
             }
+            return Of(kit, zone);
+        }
+
+        /// <summary>The zone as a kit has it: the night patrol's fittings and helmet lining are blackened, where another's are gilt and pale.</summary>
+        public static KitZone Of(string kit, string zone)
+        {
+            if (kit == "NightPatrol")
+                switch (zone)
+                {
+                    case "gilt": return Of(-1, 0.011f, 0.011f, 0.015f, 0.9f, 0.35f, Metal);
+                    case "felt": return Of(-1, 0.020f, 0.020f, 0.021f, 0, 0.95f, Cloth);
+                    case "leather": return Of(-1, 0.020f, 0.012f, 0.008f, 0, 0.55f, Hide);
+                    case "sash": return Of(-1, 0.008f, 0.008f, 0.009f, 0, 0.75f, Cloth);
+                }
             return Named(zone);
         }
 
@@ -87,6 +101,8 @@ namespace Hacs.Viewer
                 case "gourd": return Of(-1, 0.50f, 0.235f, 0.050f, 0, 0.42f, Hide);
                 case "tuft_red": return Of(-1, 0.33f, 0.014f, 0.012f, 0, 0.8f, Tuft);
                 case "hair_black": return Of(-1, 0.010f, 0.009f, 0.009f, 0, 0.7f, Tuft);
+                case "horn": return Of(-1, 0.012f, 0.010f, 0.009f, 0, 0.28f, Hide);
+                case "teeth": return Of(-1, 0.22f, 0.17f, 0.10f, 0, 0.45f, Hide);
                 case "felt": return Of(-1, 0.6f, 0.57f, 0.5f, 0, 0.95f, Cloth);
                 default: return Of(0, 1, 1, 1, 0, 0.9f, Cloth);
             }
