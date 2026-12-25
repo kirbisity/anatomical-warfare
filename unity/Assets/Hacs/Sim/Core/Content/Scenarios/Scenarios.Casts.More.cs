@@ -88,6 +88,23 @@ namespace Hacs.Content
             Company(wave["janissary"], style => _cast.OttomanSoldier(random, style, "janissary")),
             Company(wave["azap"], style => _cast.OttomanSoldier(random, style, "azap")));
 
+        /// <summary>
+        /// One of `men` named as the commander who led that day (he `leads`: his side's general). His kit is his unit's. Where the day's commander is not known he has a plain title and no name.
+        /// </summary>
+        private void Led(List<BodyInputs> men, int index, string name, double? age = null)
+        {
+            BodyInputs man = _cast.With(men[index], ("name", name), ("leads", true));
+            men[index] = age == null ? man : _cast.With(man, ("age", age.Value));
+        }
+
+        /// <summary>Sekigahara's two armies under the men whose armies they were: each the first of his samurai.</summary>
+        private CastSides SekigaharaLed(List<BodyInputs> east, List<BodyInputs> west)
+        {
+            Led(east, 0, "Tokugawa Ieyasu", 57);
+            Led(west, 0, "Ishida Mitsunari", 40);
+            return CastSides.Of(east, west);
+        }
+
         private void CastsMore()
         {
             CastMakers c = _cast;
@@ -138,6 +155,9 @@ namespace Hacs.Content
                 for (int index = 0; index < archers.Count; index++)
                     if (index % english["maulEvery"].Number() < english["maul"].Number()) archers[index] = c.With(archers[index], ("arms", c.ArmsOf("maul")));
                 List<BodyInputs> blue = Join(archers, Company(english["men"], Dealt(english, "men", (style, harness, jupon) => c.EnglishManAtArms(random, style, harness, jupon))));
+                // (The constable of France, in the van on foot, killed there; the king among his men-at-arms.)
+                Led(red, 0, "Charles d'Albret", 46);
+                Led(blue, archers.Count, "Henry V", 29);
                 return CastSides.Of(red, blue);
             };
 
@@ -154,6 +174,9 @@ namespace Hacs.Content
                     CompanyOf("pike", spanish["pike"], style => c.Pikeman(random, "landsknecht", style)),
                     CompanyOf("rodelero", spanish["rodelero"], type => c.EuropeanSoldier(random, type)),
                     CompanyOf("arquebusier", spanish["arquebusier"], type => c.EuropeanSoldier(random, type)));
+                // (Nemours rode with the gendarmes and was shot before the ditch; the Great Captain with the men of Spain, behind the guns, not among the hired pikes on the bank.)
+                Led(red, red.FindIndex(man => man.Mounted == true), "Louis d'Armagnac, Duke of Nemours", 30);
+                Led(blue, (int)spanish["pike"].Number(), "Gonzalo Fernández de Córdoba", 49);
                 return CastSides.Of(red, blue);
             };
 
@@ -171,6 +194,7 @@ namespace Hacs.Content
                 List<BodyInputs> hillA = Body(byeokjegwan["flank"]);
                 List<BodyInputs> hillB = Body(byeokjegwan["flank"]);
                 van[0] = c.With(van[0], ("name", "Tachibana Muneshige"));
+                // (He stands behind his hillside's two ranks, as the commander of a body does: formation.blue.layout's nineteenth place.)
                 hillA[0] = c.With(hillA[0], ("name", "Kobayakawa Takakage"), ("age", 60.0), ("leads", true));
                 return CastSides.Of(red, Join(van, hillA, hillB));
             };
@@ -280,6 +304,7 @@ namespace Hacs.Content
                 List<BodyInputs> spanish = Company(malta["spanish"], type => c.EuropeanSoldier(random, type));
                 List<BodyInputs> red = ShootersBehind(Join(knights, Company(malta["order"]["sergeant"], style => c.Hospitaller(random, style, "sergeant")), spanish, Company(malta["maltese"], style => c.MalteseMan(random, style))));
                 List<BodyInputs> blue = ShootersBehind(OttomanWave(random, malta["ottomans"]));
+                Led(blue, 0, "Mustafa Pasha"); // (the army's commander, whose assault this was; the first of the heavy men)
                 return CastSides.Of(red, blue);
             };
 
@@ -291,6 +316,9 @@ namespace Hacs.Content
                     Company(rhodes["hospitallers"]["knight"], style => c.Hospitaller(random, style, "knight")),
                     Company(rhodes["hospitallers"]["sergeant"], style => c.Hospitaller(random, style, "sergeant"))));
                 List<BodyInputs> blue = ShootersBehind(OttomanWave(random, rhodes["ottomans"]));
+                // (The Grand Master, who fought at the breaches; the vizier who commanded the army until this assault failed.)
+                Led(red, 0, "Philippe Villiers de L'Isle-Adam", 58);
+                Led(blue, 0, "Çoban Mustafa Pasha");
                 return CastSides.Of(red, blue);
             };
 
@@ -325,7 +353,9 @@ namespace Hacs.Content
                     army.AddRange(Company(rank.Value, style => c.MingSoldier(random, style, rank.Key, "mingSouth")));
                 List<BodyInputs> red = ShootersBehind(army);
                 red[0] = c.With(c.MingCommander(red[0]), ("name", "Gan Hui"), ("leads", true));
-                return CastSides.Of(red, ShootersBehind(Company(nanjing["banners"], style => c.Bannerman(random, style))));
+                List<BodyInputs> banners = ShootersBehind(Company(nanjing["banners"], style => c.Bannerman(random, style)));
+                Led(banners, 0, "Kakamu"); // (the Manchu commander of the city's garrison)
+                return CastSides.Of(red, banners);
             };
             // :2633 nanjing.wings.cast
             _wingsCasts["nanjing"] = (random, sides) => CastSides.Of(sides["red"], Join(sides["blue"], Company(nanjing["bayara"], style => c.Bannerman(random, style, "bayara", null, true))));
@@ -346,6 +376,9 @@ namespace Hacs.Content
                 List<BodyInputs> garrison = Company(army["garrison"], style => c.MingSoldier(random, style, "garrison", "mingSouth"));
                 List<BodyInputs> red = ShootersBehind(Company(zeelandia["dutch"], type => c.EuropeanSoldier(random, type)));
                 List<BodyInputs> blue = ShootersBehind(Join(ironMen, regulars, lamellar, garrison, Company(army["ronin"], style => c.RoninWarrior(random, style))));
+                // (Baxemboy: Captain Pedel led the Company's men out and fell there; Chen Ze led Koxinga's men on that sand (as roster.js has it), Koxinga himself was not on it.)
+                Led(red, red.FindIndex(man => man.Style == "espada"), "Thomas Pedel");
+                Led(blue, 0, "Chen Ze");
                 return CastSides.Of(red, blue);
             };
 
@@ -354,9 +387,11 @@ namespace Hacs.Content
             _levelCasts["wokou"] = random =>
             {
                 List<BodyInputs> red = WokouRaiders(random, wokou["raid"]);
+                Led(red, red.FindIndex(man => man.Style == "katana"), "Wokou captain"); // (no leader of this raid is known: a title)
                 List<BodyInputs> blue = ShootersBehind(Join(
                     Company(wokou["garrison"]["brigandine"], style => c.MingSoldier(random, style, "brigandine", "mingCoast", wokou["design"]["brigandine"].Number())),
                     Company(wokou["garrison"]["garrison"], style => c.MingSoldier(random, style, "garrison", "mingCoast", wokou["design"]["garrison"].Number()))));
+                Led(blue, 0, "Garrison commander"); // (nor of the town's garrison; one of its two regulars in brigandine)
                 return CastSides.Of(red, blue);
             };
 
@@ -369,7 +404,10 @@ namespace Hacs.Content
             _levelCasts["qiJiguang"] = random =>
             {
                 List<BodyInputs> red = WokouRaiders(random, wokou["band"]);
-                return CastSides.Of(red, QiArmy(random, true));
+                Led(red, red.FindIndex(man => man.Style == "katana"), "Wokou captain");
+                List<BodyInputs> blue = QiArmy(random, true);
+                Led(blue, blue.FindIndex(man => man.Style == "dao"), "Qi Jiguang", 33); // (where a squad's leader stands, at its back, in his men's coat)
+                return CastSides.Of(red, blue);
             };
 
             // :2584 cajamarca.cast

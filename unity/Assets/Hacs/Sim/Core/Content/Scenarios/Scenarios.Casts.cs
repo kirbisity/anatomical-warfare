@@ -62,7 +62,7 @@ namespace Hacs.Content
             };
 
             // :2494 sekigahara.cast
-            _levelCasts["sekigahara"] = random => CastSides.Of(SekigaharaSide(random, "east", _d["SEKIGAHARA_EAST"]), SekigaharaSide(random, "west", _d["SEKIGAHARA_WEST"]));
+            _levelCasts["sekigahara"] = random => SekigaharaLed(SekigaharaSide(random, "east", _d["SEKIGAHARA_EAST"]), SekigaharaSide(random, "west", _d["SEKIGAHARA_WEST"]));
             // :2500 sekigahara.wings.cast
             _wingsCasts["sekigahara"] = (random, sides) =>
             {
@@ -168,7 +168,9 @@ namespace Hacs.Content
                 List<BodyInputs> red = GoughsMen(random, canton["british"]);
                 var qing = new List<BodyInputs>();
                 foreach (KeyValuePair<string, DataNode> rank in canton["qing"].Members) qing.AddRange(Company(rank.Value, style => c.QingMan(random, style, rank.Key))); // js-for-of (Object.entries(...).flatMap)
-                return CastSides.Of(red, WithGeneral(qing, c.QingGeneral(random)));
+                Led(red, 0, "Sir Hugh Gough", 61);
+                // (Which officer held the heights that day we could not find: a title.)
+                return CastSides.Of(red, WithGeneral(qing, c.With(c.QingGeneral(random), ("name", "Banner commander"))));
             };
 
             // :1636 sanyuanli.cast (SANYUANLI_LEVEL)
@@ -176,6 +178,7 @@ namespace Hacs.Content
             _levelCasts["sanyuanli"] = random =>
             {
                 List<BodyInputs> red = GoughsMen(random, sanyuanli["british"]);
+                Led(red, red.Count - 1, "Lieutenant Hadfield"); // (who commanded the company cut off in the rain; one of the two redcoats)
                 List<BodyInputs> villagers = Company(sanyuanli["villagers"], style => c.QingMan(random, style, "villager"));
                 // :1578 sanyuanliLeader(random)
                 BodyInputs leader = c.With(c.QingMan(random, "dao", "villager"), ("name", "He Yucheng"), ("age", 40.0), ("leads", true), ("charging", 2.5));
