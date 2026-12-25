@@ -120,6 +120,7 @@ namespace Hacs.Player
                 BattleHud.FoeShown = Shown;
                 PlaceDress.Over = key => key == Place ? Ground : null;
                 PlaceWeatherLook.Nights[Place] = Night;
+                Hacs.Viewer.Showcase.Fx.WeatherFx.RainNight = 0.22f;
                 HacsAudio.Steps = StepCarries;
                 CSharpSim.Data.Stage = new StoryGame(CSharpSim.Data.T, DataFolder.Content(), Wire);
             }
@@ -133,6 +134,7 @@ namespace Hacs.Player
                 BattleHud.FoeShown = null;
                 PlaceDress.Over = null;
                 PlaceWeatherLook.Nights.Remove(Place);
+                Hacs.Viewer.Showcase.Fx.WeatherFx.RainNight = 1f;
                 HacsAudio.Steps = null;
             }
         }
