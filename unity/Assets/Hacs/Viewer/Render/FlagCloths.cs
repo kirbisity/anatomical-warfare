@@ -70,6 +70,8 @@ namespace Hacs.Viewer
             public Color32 Tint;
             public Texture Picture;
             public int Bearer = -1;
+            public string Name;
+            public bool Hung;
         }
 
         private readonly FlagField _field = new FlagField();
@@ -81,8 +83,39 @@ namespace Hacs.Viewer
         private int _stepped = -1;
         private float _clock;
 
+        /// <summary>A flag that is cloth now, for whoever wants to look at it (KitCheck): where it is held, its size, its bearer (-1: none, it lies or hangs), what it is.</summary>
+        public struct Found
+        {
+            public Vector3 Top, Down, Out;
+            public float Width, Height;
+            public int Bearer, Level;
+            public bool Hung, Picture;
+            public string Name;
+        }
+
+        private static readonly List<System.WeakReference<FlagCloths>> Live = new List<System.WeakReference<FlagCloths>>();
+
+        /// <summary>Every flag that was cloth in the last frame drawn, the armies' and the places'.</summary>
+        public static List<Found> All()
+        {
+            var found = new List<Found>();
+            for (int k = Live.Count - 1; k >= 0; k--)
+            {
+                if (!Live[k].TryGetTarget(out FlagCloths cloths)) { Live.RemoveAt(k); continue; }
+                foreach (FlagField.Flag flag in cloths._field.Flags)
+                    if (flag.Drawn is Drawn d && flag.Kind != null)
+                        found.Add(new Found
+                        {
+                            Top = new Vector3(flag.Pose.X, flag.Pose.Y, flag.Pose.Z), Down = new Vector3(flag.Pose.DownX, flag.Pose.DownY, flag.Pose.DownZ), Out = new Vector3(flag.Pose.OutX, flag.Pose.OutY, flag.Pose.OutZ),
+                            Width = flag.Kind.Width, Height = flag.Kind.Height, Bearer = d.Bearer, Level = flag.Level, Hung = d.Hung, Picture = d.Picture != null, Name = d.Name ?? "?",
+                        });
+            }
+            return found;
+        }
+
         public FlagCloths(Material material, bool castShadows)
         {
+            Live.Add(new System.WeakReference<FlagCloths>(this));
             _material = material;
             _shadows = castShadows;
             _field.Gone = flag =>
@@ -175,12 +208,13 @@ namespace Hacs.Viewer
             if (drawn == null) flag.Drawn = drawn = new Drawn();
             drawn.Tint = tint;
             drawn.Bearer = frame != null ? bearer : -1;
+            drawn.Name ??= kind.Entry.Key + " '" + (kind.Flag ?? "the side's") + "' (" + kind.Stuff + ")";
             if (frame != null && bearer >= 0 && bearer < frame.FighterCount) Man(flag, frame, bearer);
             return true;
         }
 
         /// <summary>A flag of the place itself, hung at <paramref name="pose"/> this frame (an ensign, a banner on a wall): no bearer, no ground near.</summary>
-        public void Hang(int key, FlagKind kind, in FlagPose pose, Color32 tint, Texture picture = null)
+        public void Hang(int key, FlagKind kind, in FlagPose pose, Color32 tint, Texture picture = null, string name = null)
         {
             FlagField.Flag flag = _field.Put(key, kind, pose, pose.Y - 1000f);
             Drawn drawn = flag.Drawn as Drawn;
@@ -188,6 +222,8 @@ namespace Hacs.Viewer
             drawn.Tint = tint;
             // (a picture: the kind is a plain white cloth, FlagCloths.Plain without pieces, and no other flag shares its surfaces)
             drawn.Picture = picture != null && CanPicture ? picture : null;
+            drawn.Hung = true;
+            drawn.Name = name ?? "a place's flag";
         }
 
         /// <summary>A plain flag's kind: a field of one colour, with a cross of another (a bar across at mid height, one down at three eighths of its length: FortKit.Flag's) or none, and any painting on it as convex pieces (x y pairs in the cloth's fractions: x from the staff to the fly, y from the top down; a later piece over an earlier).</summary>

@@ -13,6 +13,7 @@ namespace Hacs.Viewer.Showcase.Places
         private readonly List<(Vector3 top, Vector3 away, FlagKind kind)> _flags = new List<(Vector3, Vector3, FlagKind)>();
         private readonly List<string> _ids = new List<string>();
         private readonly List<float> _down = new List<float>();
+        private readonly List<string> _names = new List<string>();
         private readonly List<Texture> _pictures = new List<Texture>();
         private readonly Dictionary<string, Texture2D> _read = new Dictionary<string, Texture2D>();
         private static readonly List<HungFlags> Live = new List<HungFlags>();
@@ -65,6 +66,7 @@ namespace Hacs.Viewer.Showcase.Places
                     kinds[key] = kind = FlagCloths.Plain((float)h.W, (float)h.H, (float)h.Taper, h.Bar, FlagStuff.Named(h.Stuff), picture != null ? new Color32(255, 255, 255, 255) : Colour(h.Field), h.Cross != null && picture == null ? Colour(h.Cross) : (Color32?)null, pieces, torn, picture == null ? h.Layers : null);
                 flags._ids.Add(h.Id);
                 flags._down.Add(0f);
+                flags._names.Add("a place's flag" + (h.Id != null ? " '" + h.Id + "'" : "") + ", " + h.W.ToString("F1", System.Globalization.CultureInfo.InvariantCulture) + " by " + h.H.ToString("F1", System.Globalization.CultureInfo.InvariantCulture) + " m" + (h.Taper > 0 ? ", tapered" : "") + (h.Bar ? ", on a bar" : "") + ", " + h.Field + (h.Cross != null ? " with " + h.Cross : "") + " (" + h.Stuff + ")" + (h.Picture != null ? ", picture " + h.Picture : "") + (h.Torn != null ? ", torn" : ""));
                 flags._pictures.Add(picture);
                 flags._flags.Add((new Vector3((float)h.Top.X, (float)h.Top.Y, (float)h.Top.Z), new Vector3((float)h.Out.X, (float)h.Out.Y, (float)h.Out.Z), kind));
             }
@@ -116,7 +118,7 @@ namespace Hacs.Viewer.Showcase.Places
                 if (away.sqrMagnitude < 1e-6f) continue;
                 away.Normalize();
                 top += down * _down[i];
-                _cloths.Hang(i, _flags[i].kind, new FlagPose { X = top.x, Y = top.y, Z = top.z, DownX = down.x, DownY = down.y, DownZ = down.z, OutX = away.x, OutY = away.y, OutZ = away.z }, new Color32(255, 255, 255, 255), _pictures[i]);
+                _cloths.Hang(i, _flags[i].kind, new FlagPose { X = top.x, Y = top.y, Z = top.z, DownX = down.x, DownY = down.y, DownZ = down.z, OutX = away.x, OutY = away.y, OutZ = away.z }, new Color32(255, 255, 255, 255), _pictures[i], _names[i]);
             }
             _cloths.End(null, eye);
         }
