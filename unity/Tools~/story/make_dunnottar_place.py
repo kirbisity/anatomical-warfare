@@ -124,10 +124,9 @@ for g in G:
 place["ground"] = G
 place["doors"] = [O(link="fiddle-gate", at=[29, 0], size=[1.2, 2.6], bottom=26, top=29.4)]
 place["spots"] = [O(kind="rest", id="moor", at=[-152, 0]), O(kind="act", id="windlass", at=[84, -3]), O(kind="open", id="fiddle-gate", area="fiddle", at=[27.2, 0])]
-# What is only seen (no ground of the simulation's, nobody walks it in this slice): the palace range on the rock's top, a dark mass, and the
-# King's Chamber's one lit window in its west gable, which a man on the Black Hill looks straight at. The screen draws them; the sim never reads them.
-place["seen"] = O(blocks=[O(id="palace", at=[198.5, 27.5], size=[45, 45], bottom=40, top=56)],
-                  windows=[O(id="kings-chamber", at=[175.9, 39], y=[50, 51.6], width=1.0, facing=math.pi)])
+# What is only seen: the King's Chamber's one lit window, in the west face of the wing that stands out over the north-east cliff, which a man on
+# the Black Hill and one in Old Hall Bay look straight at (the wing itself is make_dunnottar_palace.py's). The screen draws it; the sim never reads it.
+place["seen"] = O(blocks=[], windows=[O(id="kings-chamber", at=[210.9, 53.9], y=[50.7, 52.2], width=1.2, facing=math.pi)])
 # Under cover (the rain does not reach a man there, so his match stays lit): Benholm's three floors under its roof, the Pends' guardroom
 # under its vault. The court, the stair and the heads of the walls are open sky.
 # The ground as it sounds under a foot (a later box lies on an earlier): wet turf on the hill, the road's gravel and loose stone, the boards of

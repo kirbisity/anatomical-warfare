@@ -204,9 +204,9 @@ namespace Hacs.Story.Tests
             Tick(played, 10);
             Assert.That(played.Errors, Is.Empty);
             World world = played.Game.Run.Stage.World;
-            Assert.That(world.Fighters.Count, Is.EqualTo(19));
+            Assert.That(world.Fighters.Count, Is.EqualTo(56));
             Assert.That(world.Rules.Rain, Is.True, "the night's rain is the world's rule: wet powder by the simulation's own chances");
-            Assert.That(played.Game.Run.Stage.Place.Men.FindAll(m => m.Preset == "dunnottarMatchlock").Count, Is.EqualTo(10), "the gunners are back at the gate and the loops");
+            Assert.That(played.Game.Run.Stage.Place.Men.FindAll(m => m.Preset == "dunnottarMatchlock").Count, Is.EqualTo(21), "the gunners are back at the gate and the loops");
             Assert.That(world.Fighters[0].X[P.Pelvis * 3 + 1], Is.EqualTo(48 + 0.95).Within(0.35), "he stands on the hill");
             for (int i = 1; i < world.Fighters.Count; i++) Assert.That(world.Fighters[i].State, Is.EqualTo("up"), "man " + i);
         }

@@ -22,6 +22,8 @@ namespace Hacs.Game
         public const double Bears = 8;
         /// <summary>The stamina a second of keeping his head up costs a light man with nothing on him; as he nears what he can bear, up to three times it. ESTIMATE: under half a minute clothed in cold water.</summary>
         public const double Swim = 0.03;
+        /// <summary>How far under the surface a swimmer's soles are held (m, a man of 1.75): the water at his collar bones.</summary>
+        public const double Held = 1.38;
         /// <summary>How long a man under holds out (s), and how much faster he gets it back.</summary>
         public const double Breath = 30, Recover = 3;
         /// <summary>A mouth this far under is under (m).</summary>
@@ -31,8 +33,8 @@ namespace Hacs.Game
     /// <summary>The men of one stage's world in its water. Kept by the level beside the world; made anew with it.</summary>
     public sealed class StageWade
     {
-        /// <summary>The water's surface over a point of the ground (m); null for none.</summary>
-        public delegate double? Surface(double x, double z);
+        /// <summary>The water's surface where a man's hips are (m; y tells a cistern from a room under it); null for none.</summary>
+        public delegate double? Surface(double x, double y, double z);
 
         /// <summary>Who has had his pouch under: his powder is wet until the world is made anew.</summary>
         public readonly HashSet<int> Wet = new HashSet<int>();
@@ -41,14 +43,12 @@ namespace Hacs.Game
 
         // (who has spent his strength swimming: he has no more of it till he stands again)
         private readonly HashSet<int> _spent = new HashSet<int>();
-        // (where each man stood a step ago)
-        private readonly Dictionary<int, double[]> _stood = new Dictionary<int, double[]>();
 
         /// <summary>How deep the water stands over his soles (m, 0 for none).</summary>
         public static double DepthOver(Fighter fighter, Surface water)
         {
             double[] x = fighter.X;
-            double? level = water(x[P.Pelvis * 3], x[P.Pelvis * 3 + 2]);
+            double? level = water(x[P.Pelvis * 3], x[P.Pelvis * 3 + 1], x[P.Pelvis * 3 + 2]);
             if (level == null) return 0;
             double feet = Js.Min(x[P.LFoot * 3 + 1], x[P.RFoot * 3 + 1]);
             return Math.Max(0, level.Value - feet + StageWadeSpec.Sole * (fighter.Body.HeightM ?? 1.75));
@@ -67,8 +67,8 @@ namespace Hacs.Game
                 Fighter fighter = world.Fighters[i];
                 double depth = fighter.Dormant == true || fighter.Mount != null ? 0 : DepthOver(fighter, water);
                 Hold(fighter, depth, dt);
-                if (fighter.Dormant == true || fighter.State == FighterStates.Out) { Swimming.Remove(fighter.Id); continue; }
-                double level = depth > 0 ? water(fighter.X[P.Pelvis * 3], fighter.X[P.Pelvis * 3 + 2]).Value : double.NegativeInfinity;
+                if (fighter.Dormant == true || fighter.State == FighterStates.Out) { Swimming.Remove(fighter.Id); Float(world, fighter, false); continue; }
+                double level = depth > 0 ? water(fighter.X[P.Pelvis * 3], fighter.X[P.Pelvis * 3 + 1], fighter.X[P.Pelvis * 3 + 2]).Value : double.NegativeInfinity;
                 if (fighter.X[P.Pelvis * 3 + 1] < level) Wet.Add(fighter.Id);
                 Douse(world, fighter, water);
                 Breathe(world, fighter, depth, level, dt);
@@ -124,18 +124,43 @@ namespace Hacs.Game
                 Weapon torch = Flame.LitTorch(fighter, second == 1);
                 if (torch == null) continue;
                 TorchFirePoints fire = Flame.TorchFire(world.Tables, fighter, torch, new TorchFirePoints());
-                double? level = water(fire.Tip[0], fire.Tip[2]);
+                double? level = water(fire.Tip[0], fire.Tip[1], fire.Tip[2]);
                 if (level != null && fire.Tip[1] < level.Value) torch.Lit = false;
             }
         }
 
-        private static double Bed(World world, double[] at, Fighter fighter) => Terrain.FloorAt(world.Arena.Terrain, at[0], at[1], fighter.X[P.Pelvis * 3 + 1]);
+        /// <summary>
+        /// The ground a swimmer's stance is held at: the world's own, with a floor `Held` under every water's surface (the level makes it). He treads there, his head and shoulders out, over
+        /// however deep a bottom; his body still meets the world's own ground. Null: nobody is held up.
+        /// </summary>
+        public Func<TerrainData> Raft;
+
+        private readonly HashSet<int> _afloat = new HashSet<int>();
+
+        private void Float(World world, Fighter fighter, bool swims, double level = 0)
+        {
+            if (!swims || Raft == null)
+            {
+                if (_afloat.Remove(fighter.Id)) fighter.Arena = world.Arena;
+                return;
+            }
+            TerrainData raft = Raft();
+            // (his stance is brought up under that floor, where it is not within a step of it already: it is, for a man who has waded out)
+            double held = level - StageWadeSpec.Held - 0.3;
+            if ((fighter.Lift ?? 0) < held) fighter.Lift = held;
+            if (ReferenceEquals(fighter.Arena.Terrain, raft)) return;
+            fighter.Arena = new Arena { HalfX = world.Arena.HalfX, HalfZ = world.Arena.HalfZ, Open = world.Arena.Open, Terrain = raft };
+            _afloat.Add(fighter.Id);
+        }
 
         // Out of his depth a man who can bear his kit swims, as long as his strength lasts, and does not walk on down; one who cannot, or is spent, or lies with his mouth under, is drowning.
         private void Breathe(World world, Fighter fighter, double depth, double level, double dt)
         {
             bool up = fighter.State == FighterStates.Up;
-            bool noFooting = up && depth > StageWadeSpec.Mouth * (fighter.Body.HeightM ?? 1.75);
+            // (his footing is the bottom's, not what the water holds him at)
+            double bed = depth > 0 && world.Arena.Terrain != null ? Terrain.FloorAt(world.Arena.Terrain, fighter.X[P.Pelvis * 3], fighter.X[P.Pelvis * 3 + 2], fighter.X[P.Pelvis * 3 + 1]) : double.PositiveInfinity;
+            double deep = double.IsPositiveInfinity(bed) ? depth : Math.Max(depth, level - bed);
+            bool noFooting = up && deep > StageWadeSpec.Mouth * (fighter.Body.HeightM ?? 1.75);
             bool swims = noFooting && Floats(fighter) && !_spent.Contains(fighter.Id);
             if (!noFooting) _spent.Remove(fighter.Id);
             if (swims)
@@ -145,17 +170,7 @@ namespace Hacs.Game
                 if (fighter.Stamina <= 0) _spent.Add(fighter.Id);
             }
             else Swimming.Remove(fighter.Id);
-            // (Held up by the water he cannot walk down the bottom under him, only along it or back.)
-            if (!_stood.TryGetValue(fighter.Id, out double[] stood)) _stood[fighter.Id] = stood = new[] { fighter.Root[0], fighter.Root[1] };
-            else if (swims && world.Arena.Terrain != null && Bed(world, fighter.Root, fighter) < Bed(world, stood, fighter) - 0.005)
-            {
-                fighter.Root[0] = stood[0];
-                fighter.Root[1] = stood[1];
-                fighter.RootVelocity[0] = fighter.RootVelocity[1] = 0;
-            }
-            stood[0] = fighter.Root[0];
-            stood[1] = fighter.Root[1];
-
+            Float(world, fighter, swims, level);
             bool under = swims ? false : noFooting || fighter.X[P.Head * 3 + 1] < level - StageWadeSpec.Under;
             double was = fighter.Breathless ?? 0;
             if (!under)

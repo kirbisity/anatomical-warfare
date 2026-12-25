@@ -21,8 +21,8 @@ namespace Hacs.Story.Tests
     /// </summary>
     public class StorySeaTests
     {
-        private static readonly Lazy<StoryLevel> LevelOnce = new Lazy<StoryLevel>(() => StoryLevel.Load(StoryFiles.Content, "dunnottar"));
-        private static readonly Lazy<StoryPlace> PlaceOnce = new Lazy<StoryPlace>(() => StoryPlace.Load(StoryFiles.Content, "dunnottar"));
+        internal static readonly Lazy<StoryLevel> LevelOnce = new Lazy<StoryLevel>(() => StoryLevel.Load(StoryFiles.Content, "dunnottar"));
+        internal static readonly Lazy<StoryPlace> PlaceOnce = new Lazy<StoryPlace>(() => StoryPlace.Load(StoryFiles.Content, "dunnottar"));
         private static DataNode Proof => StoryFiles.Content.Parse("stories/dunnottar/place-sea.json")["proof"];
         private static CfgWorldTerrain Spec => StoryFiles.Tables.Config.World.Terrain;
 
@@ -36,7 +36,7 @@ namespace Hacs.Story.Tests
 
         private static double[] Point(DataNode node) => StorySpace.Ground(node[0].Number(), node[1].Number());
 
-        private static List<double[]> Points(DataNode list)
+        internal static List<double[]> Points(DataNode list)
         {
             var points = new List<double[]>();
             for (int i = 0; i < list.Count; i++) points.Add(Point(list[i]));
@@ -44,9 +44,10 @@ namespace Hacs.Story.Tests
         }
 
         // Every place a foot is set on the way, [x, floor, z], a hand's length apart; `why`: where and why he does not get on, or null.
-        private static List<double[]> Walk(List<double[]> points, double floor, out string why)
+        private static List<double[]> Walk(List<double[]> points, double floor, out string why) => Walk(GroundOnce.Value, points, floor, out why);
+
+        internal static List<double[]> Walk(TerrainData terrain, List<double[]> points, double floor, out string why)
         {
-            TerrainData terrain = GroundOnce.Value;
             var at = new List<double[]> { new[] { points[0][0], floor, points[0][1] } };
             why = null;
             for (int i = 1; i < points.Count; i++)
@@ -245,11 +246,15 @@ namespace Hacs.Story.Tests
             Assert.That(StageWade.Floats(me), Is.True);
             Assert.That(StageWade.Floats(wet), Is.True);
             Assert.That(StageWade.Floats(pike), Is.False);
-            Put(stage, me, -45, North(1.75));
+            Put(stage, me, -45, North(2.6));
             Put(stage, pike, -30, North(1.9));
             Put(stage, wet, -20, North(1.1));
             Advance(run, 5);
             Assert.That(stage.Wade.Swimming, Does.Contain(me.Id));
+            double Over(int part) => me.X[part * 3 + 1] - stage.WaterLevel.Value;
+            TestContext.Out.WriteLine("the swimmer: head " + Over(P.Head).ToString("0.00") + ", neck " + Over(P.Neck).ToString("0.00") + ", hips " + Over(P.Pelvis).ToString("0.00") + " m over the water, over a bottom " + Depth("high", new[] { me.X[P.Pelvis * 3], Terrain.FloorAt(stage.World.Arena.Terrain, me.X[P.Pelvis * 3], me.X[P.Pelvis * 3 + 2]), me.X[P.Pelvis * 3 + 2] }).ToString("0.00") + " m down");
+            Assert.That(Over(P.Head), Is.InRange(0.02, 0.45), "his head is out of the water");
+            Assert.That(Over(P.Pelvis), Is.LessThan(-0.2), "and his hips are in it");
             Assert.That(stage.Wade.Swimming, Does.Not.Contain(pike.Id));
             Assert.That(me.Stamina, Is.LessThan(1));
             Assert.That(stage.Wade.Wet, Does.Contain(wet.Id), "to the chest: his powder is under");
