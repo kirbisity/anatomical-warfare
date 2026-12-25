@@ -126,7 +126,9 @@ void HairStrands(float2 uv, float2 uv2, float4 col, float scalpCover, float seed
             if (hhShowcase > 0.5 && beard > 0.5) shade *= lerp(0.55, 1.0, layer) * lerp(0.7, 1.15, strand);
         }
         // the innermost layer closes over the scalp only where the hair stands thick (lane hair 2: well inside the hairline, so the line is feathered)
-        if (layer < 0.2) alpha = max(alpha, hhStep(0.3, 0.65, cover));
+        // (faces-near: from 0.65, not 0.3: closed from 0.3 the last 5 mm of a short cut's hairline was a solid edge; now its last centimetre is
+        // strands thinning over the painted scalp)
+        if (layer < 0.2) alpha = max(alpha, hhStep(0.65, 0.95, cover));
     }
     else if (kind < 3.5)
     {
