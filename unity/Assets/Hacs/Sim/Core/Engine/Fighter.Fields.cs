@@ -197,6 +197,8 @@ namespace Hacs.Sim.Engine
         public AiBurst AiBurst;
         public AiRoom AiRoom;
         public double? AiGuardSeen;
+        /// <summary>(The port's own, duel-guard.) When his blow was last stopped on a guard held up against him; null once that guard is down or he has gone at the man behind it.</summary>
+        public double? AiWalled;
         [Js(Undefined = true), JsAny(typeof(JumpState), typeof(Punch))] public IPunished AiPunished;
         [Js(Undefined = true)] public AiFelt AiFelt;
         [Js(Undefined = true)] public AiDealt AiDealt;

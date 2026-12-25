@@ -35,6 +35,16 @@ namespace Hacs.Sim.AI
         private static StyleSpec StyleAt(Tables t, string key) => key != null && t.Moves.Styles.TryGetValue(key, out StyleSpec style) ? style : null;
 
         /// <summary>MOVES[name] (null for undefined).</summary>
+        /// <summary>(duel-guard) The shove he has, as a man played's press held finds it (control.js pressHeld): a shield's bash, his style's push, else both hands.</summary>
+        private static string ShoveOf(Tables t, Fighter fighter, StyleSpec style)
+        {
+            if (fighter.Shield != null) return "shieldBash";
+            if (style?.Attacks != null)
+                foreach (KeyValuePair<string, double> entry in style.Attacks) // js-for-of (find: the predicate writes nothing)
+                    if (MoveAt(t, entry.Key)?.Push == true) return entry.Key;
+            return "oshi";
+        }
+
         private static MoveSpec MoveAt(Tables t, string name) => name != null && t.Moves.All.TryGetValue(name, out MoveSpec move) ? move : null;
 
         /// <summary>ai.js:5426 HAND_BLOCKS.has(name): 'guard', 'weaponBlock', 'parry' (a constant Set of the source; Sim holds no static collection).</summary>
@@ -356,12 +366,15 @@ namespace Hacs.Sim.AI
             bool pressing = ai.Press.On;
             // (Gloves in a ring are a sport paced over its rounds.)
             bool paced = pressing && RingBout(world, fighter, opponent);
+            bool turtled = false;
             if (pressing)
             {
                 var press = ai.Press;
                 fighter.AiGuardSeen = opponent.GuardHeld == true ? fighter.AiGuardSeen ?? world.Time : (double?)null;
                 fighter.JsSet("aiGuardSeen");
-                bool turtled = fighter.AiGuardSeen != null && world.Time - fighter.AiGuardSeen.Value >= press.GuardFor;
+                // (The guard down, the wall he struck is gone with it: duel-guard, below.)
+                if (fighter.AiGuardSeen == null) fighter.AiWalled = null;
+                turtled = fighter.AiGuardSeen != null && world.Time - fighter.AiGuardSeen.Value >= press.GuardFor;
                 plan.Tempo *= (paced ? 1 : press.Tempo) * (turtled ? press.GuardTempo : 1);
                 if (turtled) plan.Heavy += press.GuardHeavy;
             }
@@ -529,6 +542,25 @@ namespace Hacs.Sim.AI
             double striking = atHalf ? halfRange.Value : inside ? reach * 0.75 : reach + opponent.Body.Lengths.HeadRadius + ai.RangeExtra + N(plan.Range) + (kicker ? ai.KickerExtra : 0);
             // :4926 Waiting his turn (AI.attackRing): outside his own reach of him and his man's of him, still and facing him, ready to step in.
             double range = waiting ? Js.Max(striking, Wounding.ReachOf(opponent) + fighter.Body.Lengths.HeadRadius + ai.RangeExtra) + ai.WaitingDistance : striking;
+            // (The port's own, duel-guard.) A guard held up against him that has stopped his blow is not knocked on again and again: he goes
+            // at the man behind it with what everyone has, the shove a man played makes with a press held (control.js pressHeld: the
+            // shield's bash, his style's push or kick, else both hands). He must come inside his own weapon to do it, and does so only if
+            // he gives no length away by it: the man with much the longer reach (AI.blade outreachedBy) keeps it and goes on striking,
+            // the heavier as the guard stays (AI.press guardHeavy). Not at the half-sword, in a clinch, mounted or against a rider.
+            string shove = null;
+            double shoveReach = 0;
+            if (turtled && fighter.AiWalled != null && !atHalf && !waiting && fighter.Clinch == null && fighter.Mount == null && opponent.Mount == null
+                && opponent.State == "up" && !(Wounding.ReachOf(fighter) - Wounding.ReachOf(opponent) > ai.Blade.OutreachedBy))
+            {
+                string name = ShoveOf(t, fighter, style);
+                MoveSpec push = MoveAt(t, name);
+                if (push != null && !IntentFns.LimbGone(world, fighter, push.Limb))
+                {
+                    shove = name;
+                    shoveReach = Moves.MoveRange(push, fighter.Body, null) + opponent.Body.Lengths.HeadRadius;
+                    range = Js.Min(range, shoveReach - ai.RangeSlack);
+                }
+            }
             if (waiting)
             {
                 fighter.Strafe = 0;
@@ -767,6 +799,16 @@ namespace Hacs.Sim.AI
             if (fighter.Cooldown > 0) return;
             // (At the half-sword: not till his left hand has the blade, physics.js updateWeapon.)
             if (atHalf && !HalfGripTaken(fighter.Weapon)) return;
+            // (duel-guard: within the shove's reach of the guard that stopped him, the shove; what it opens he strikes into as into any
+            // opening, AI.press punish.)
+            if (shove != null && distance <= shoveReach && IntentFns.ThrowPunch(world, fighter, shove, "body"))
+            {
+                fighter.AiWalled = null;
+                fighter.AiCombo = null;
+                fighter.JsSet("aiCombo");
+                fighter.Cooldown = ai.Press.Punish;
+                return;
+            }
             // :5104 Choose among the moves that reach from here; in the clinch, knees. (Pressing, timed to where the two of them will be
             // when it is out, AI.press timing; not with a comrade at his shoulder or ahead, AI.kickClearance.)
             bool reachOut = pressing && spacing.KickRoom;
