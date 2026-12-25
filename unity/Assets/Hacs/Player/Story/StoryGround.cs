@@ -253,10 +253,12 @@ namespace Hacs.Player
                 bare.transform.localPosition = At(lamp.At[0], floor + (lamp.Show == "ember" ? 0.4 : 1.6), lamp.At[1]);
                 Light glow = bare.AddComponent<Light>();
                 glow.type = LightType.Point;
-                glow.color = lamp.Show == "ember" ? new Color(1f, 0.2f, 0.05f) : new Color(1f, 0.8f, 0.5f);
+                // (sea: the night's light come in off the water, cold and still)
+                glow.color = lamp.Show == "ember" ? new Color(1f, 0.2f, 0.05f) : lamp.Show == "sea" ? new Color(0.35f, 0.75f, 0.65f) : new Color(1f, 0.8f, 0.5f);
                 glow.range = (float)lamp.Reach;
                 glow.intensity = 4f * (float)lamp.Lit;
                 glow.shadows = LightShadows.None;
+                if (lamp.Show == "sea") return;
                 _flames.Add(glow);
                 _bright.Add(glow.intensity);
                 return;

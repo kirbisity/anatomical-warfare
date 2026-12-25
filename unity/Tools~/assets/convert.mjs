@@ -349,6 +349,8 @@ async function build() {
     entries.push(entry);
     outputs.set(job.target, { bytes, text: job.kind === 'text' });
   }
+  // The stories' own recordings (unity/Tools~/audio/story-sounds.mjs) are in the manifest beside the web's, and no strays of this script's.
+  for (const entry of readManifest()?.assets ?? []) if (entry.source.path?.startsWith('unity/Assets/Hacs/GameAssets/samples/')) entries.push(entry);
   entries.sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
   const manifest = {
     version: 1,
@@ -394,7 +396,8 @@ async function main() {
     }
   }
   ok = writeGeneratedFile(MANIFEST, `${JSON.stringify(manifest, null, 1)}\n`, { generator, label: 'manifest.json' }) && ok;
-  const stray = strays(outputs);
+  const ours = new Set(manifest.assets.filter((entry) => entry.source.path?.startsWith('unity/Assets/Hacs/GameAssets/samples/')).map((entry) => posix(join(REPO, 'unity', entry.target))));
+  const stray = strays(outputs).filter((path) => !ours.has(posix(path)));
   if (stray.length) {
     if (CHECK) { for (const path of stray) console.error(`convert.mjs --check: stray file ${relative(REPO, path)}`); ok = false; }
     else for (const path of stray) { unlinkSync(path); const meta = `${path}.meta`; if (existsSync(meta)) unlinkSync(meta); }

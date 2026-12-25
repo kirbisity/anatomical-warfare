@@ -309,6 +309,61 @@
    ],
    "reach": 1.5,
    "y": 10
+  },
+  {
+   "kind": "look",
+   "id": "wet_stair",
+   "area": "crypt",
+   "at": [
+    199.6,
+    -10.2
+   ],
+   "reach": 1.5,
+   "y": 41.08
+  },
+  {
+   "kind": "look",
+   "id": "tide_line",
+   "area": "crypt",
+   "at": [
+    196.85,
+    -10.4
+   ],
+   "reach": 1.5,
+   "y": 2.122
+  },
+  {
+   "kind": "look",
+   "id": "pattens",
+   "area": "deep",
+   "at": [
+    190.6,
+    -11.4
+   ],
+   "reach": 1.5,
+   "y": 0.3
+  },
+  {
+   "kind": "look",
+   "id": "rope_block",
+   "area": "deep",
+   "at": [
+    190.6,
+    -23.8
+   ],
+   "reach": 1.5,
+   "y": 4.6
+  },
+  {
+   "kind": "look",
+   "id": "wet_creel",
+   "area": "deep",
+   "at": [
+    190.6,
+    -21.4
+   ],
+   "reach": 1.5,
+   "y": 4.6
   }
  ],
  "lights": [

@@ -29,7 +29,7 @@ for i, (x, z, face, name) in enumerate([(90.15, -25.3, N, "Neil Baxter"), (91.25
     man("hall-%d" % (i + 2), "keephall", P, (x, z, 49), face, "scotsPike", i % 4, name, None, style="halberd", sleeps=True)
     dress.append(O(kind="straw", id="hall-straw-%d" % (i + 1), at=[x, z], size=[0.9, 2.0] if face == N else [2.0, 0.9], y=[49, 49.05]))
 # ---- Those who work at night -----------------------------------------------------------------------------------------------------------------------------------------
-man("smith", "stables", V, (110.3, -31.7, 46.05), S, "scotsFolk", 5, "The smith", "servant")
+man("smith", "stables", V, (110.3, -31.7, 46.05), S, "scotsFolk", 5, "The smith", "servant", work=O(set="hammer", level=88, every=[14, 34], strokes=5, beat=1.05))
 man("groom", "stables", V, (131.0, -30.4, 46.05), S, "scotsFolk", 4, "The groom", "servant")
 man("reader", "priest", V, (172.5, -4.2, 50), W, "scotsFolk", 6, "The reader", "servant", hours=[O(bells=[0, 2, 4, 6], area="chapel", post=[182.4, 47, -8.5], facing=W)])
 place = O(version=1, kind="story-place", id="dunnottar", slice=6, areas=O(), ground=[], men=men, dress=dress)

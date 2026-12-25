@@ -15,7 +15,7 @@ solids, start, tide = [], None, 0.0
 for i, f in enumerate(files):
     d = json.load(open(f, encoding="utf-8"))
     if i == 0: start = d["start"]["at"]
-    if "water" in d: tide = max(tide, d["water"]["levels"]["high"])
+    if "levels" in d.get("water", {}): tide = max(tide, d["water"]["levels"]["high"])
     for g in d["ground"] + ([] if open_doors else [dict(x, kind="wall", id="door " + x["link"]) for x in d.get("doors", [])]):
         yaw = g.get("yaw", 0) or 0
         solids.append(dict(kind=g["kind"], x=g["at"][0], z=g["at"][1], hu=g["size"][0] / 2, hv=g["size"][1] / 2, c=math.cos(yaw), s=math.sin(yaw),
