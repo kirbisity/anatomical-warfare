@@ -1,4 +1,4 @@
-"""The Ming men's pictures in the portrait sheets, from the player's own drawing (12-23: the sheets were baked through the web page, whose Ming dress is the old one).
+"""The Ming and the Qing men's pictures in the portrait sheets, from the player's own drawing (12-23: the sheets were baked through the web page, whose Ming dress is the old one).
 
 python ming-cards.py STILLS [--sheet OUT.jpg] [--write]
 STILLS: the folder of a player run with -hacsWalk cards at 2560x1440 (card-NAME-plain.png). Without --write nothing in the project changes; --sheet draws old beside new.
@@ -7,13 +7,17 @@ A rank of an army has only a small cell: it takes the picture of the roster man 
 import json, sys, os
 import numpy as np
 from PIL import Image, ImageDraw
+from PIL.PngImagePlugin import PngInfo
 HERE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'Assets', 'Hacs', 'GameAssets', 'portraits')
 stills = sys.argv[1]
-MEN = ['mingThreeEyed', 'mingGuandao', 'mingEliteGun', 'mingEliteInfantry', 'mingDangpa', 'mingEliteSpear', 'mingGun', 'mingBrigSpear', 'mingShield', 'mingSpear', 'mingDao', 'mingCrossbow']
-SETS = ['mingGarrison/own', 'mingBrigandine/bell', 'mingBrigandine/tube', 'mingEliteInfantry/own', 'mingElite/brigandine', 'mingIronLamellar/own']
+MEN = ['mingThreeEyed', 'mingGuandao', 'mingEliteGun', 'mingEliteInfantry', 'mingDangpa', 'mingEliteSpear', 'mingGun', 'mingBrigSpear', 'mingShield', 'mingSpear', 'mingDao', 'mingCrossbow',
+       'bannerGuandao', 'bannerSpear', 'bannerArcher', 'bayara', 'greenStandard']
+SETS = ['mingGarrison/own', 'mingBrigandine/bell', 'mingBrigandine/tube', 'mingEliteInfantry/own', 'mingElite/brigandine', 'mingIronLamellar/own', 'bannerArmour/own', 'bayara/open']
 RANKS = {'rank:ming/elite': 'mingGuandao', 'rank:ming/brigandine': 'mingBrigSpear', 'rank:ming/garrison': 'mingSpear', 'rank:ming/eliteInfantry': 'mingEliteInfantry',
          'rank:ming/horse': 'set-mingIronLamellar-own', 'rank:qi/eliteInfantry': 'mingEliteInfantry', 'rank:qi/elite': 'mingGuandao', 'rank:ming1449/garrison': 'mingSpear',
-         'rank:ming1449/brigandine': 'mingBrigSpear', 'rank:ming1449/elite': 'mingGuandao', 'rank:ming1449/horse': 'set-mingIronLamellar-own'}
+         'rank:ming1449/brigandine': 'mingBrigSpear', 'rank:ming1449/elite': 'mingGuandao', 'rank:ming1449/horse': 'set-mingIronLamellar-own',
+         # (the mounted Bayara's small picture, rank:banners/bayara, stays as it was: the walk pictures men on foot)
+         'rank:banners/banner': 'bannerSpear', 'rank:banners/bayaraFoot': 'rank-bayaraFoot'}
 
 # the field's low sun burns a man alone against the dark: his light brought down (linear), and the ground behind him the sheets' own
 LIGHT, GROUND = 0.42, np.array([26, 31, 44]) / 255
@@ -58,5 +62,9 @@ if '--sheet' in sys.argv:
         out.paste(old.resize((152, 193)), (x, y + 18)); out.paste(new.resize((300, 380)).resize((152, 193)), (x + 154, y + 18)); out.paste(new.resize((152, 193)), (x + 78, y + 213))
     out.save(sys.argv[sys.argv.index('--sheet') + 1], quality=90)
 if '--write' in sys.argv:
-    for n, (sheet, i) in sheets.items(): sheet.save(os.path.join(HERE, n + '.png'), optimize=True)
+    for n, (sheet, i) in sheets.items():
+        note = PngInfo()                  # (what the sheet says of itself, `hands`: without it portraits-true-hands.py would turn every man over again)
+        for k, v in sheet.info.items():
+            if isinstance(v, str): note.add_text(k, v)
+        sheet.save(os.path.join(HERE, n + '.png'), optimize=True, pnginfo=note)
 print(len(pairs), 'large cells,', len(jobs), 'men', 'written' if '--write' in sys.argv else 'not written')

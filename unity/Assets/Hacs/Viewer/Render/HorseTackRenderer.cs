@@ -338,7 +338,7 @@ namespace Hacs.Viewer
             for (int v = 0; v < points.Length; v++)
             {
                 // (hair strips face sideways: one normal, the material two-sided; horseview.js horseSideNormals, z as drawn)
-                normals[v] = new Vector3(0, 0, -1);
+                normals[v] = new Vector3(0, 0, SimDrawn.Z(1f));
                 colour[v] = LookColor.ToLinear(new Color(colours[v * 3], colours[v * 3 + 1], colours[v * 3 + 2], 1f));
                 bones.Add(new Vector4(bone, 0, 0, 0));
                 weights.Add(new Vector4(1, 0, 0, 0));
@@ -376,7 +376,7 @@ namespace Hacs.Viewer
             for (int v = 0; v < points.Length; v++)
             {
                 bool strap = v >= tail;
-                normals[v] = strap ? Vector3.up : tailNormals != null ? new Vector3(tailNormals[v * 3], tailNormals[v * 3 + 1], -tailNormals[v * 3 + 2]) : new Vector3(0, 0, -1);
+                normals[v] = strap ? Vector3.up : tailNormals != null ? new Vector3(tailNormals[v * 3], tailNormals[v * 3 + 1], SimDrawn.Z(tailNormals[v * 3 + 2])) : new Vector3(0, 0, SimDrawn.Z(1f));
                 colour[v] = strap ? rein : LookColor.ToLinear(new Color(tailColours[v * 3], tailColours[v * 3 + 1], tailColours[v * 3 + 2], 1f));
                 bones.Add(new Vector4(strap ? WorldBone : 0, 0, 0, 0));
                 weights.Add(new Vector4(1, 0, 0, 0));
@@ -389,7 +389,7 @@ namespace Hacs.Viewer
             int segments = HorseHang.ReinPoints - 1;
             var triangles = new int[tailIndices.Length + 2 * segments * 12];
             int at = 0;
-            for (int t = 0; t < tailIndices.Length; t += 3) { triangles[at++] = tailIndices[t]; triangles[at++] = tailIndices[t + 2]; triangles[at++] = tailIndices[t + 1]; }
+            for (int t = 0; t < tailIndices.Length; t += 3) { triangles[at++] = tailIndices[t]; triangles[at++] = tailIndices[t + SimDrawn.B]; triangles[at++] = tailIndices[t + SimDrawn.C]; }
             for (int side = 0; side < 2; side++)
                 for (int k = 0; k < segments; k++)
                 {
@@ -398,8 +398,9 @@ namespace Hacs.Viewer
                     int a = tail + (side * HorseHang.ReinPoints + k) * 4;
                     for (int o = 0; o < 4; o += 2)
                     {
-                        triangles[at++] = a + o; triangles[at++] = a + 4 + o; triangles[at++] = a + 1 + o;
-                        triangles[at++] = a + 1 + o; triangles[at++] = a + 4 + o; triangles[at++] = a + 5 + o;
+                        triangles[at] = a + o; triangles[at + SimDrawn.B] = a + 1 + o; triangles[at + SimDrawn.C] = a + 4 + o;
+                        triangles[at + 3] = a + 1 + o; triangles[at + 3 + SimDrawn.B] = a + 5 + o; triangles[at + 3 + SimDrawn.C] = a + 4 + o;
+                        at += 6;
                     }
                 }
             mesh.triangles = triangles;

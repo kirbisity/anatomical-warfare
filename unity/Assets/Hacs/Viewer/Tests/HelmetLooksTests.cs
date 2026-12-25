@@ -83,6 +83,8 @@ namespace Hacs.Viewer.Tests
                 if (palette == null) continue;
                 // (scale and lamellar, the kit's last designs, are no brigandine: Koxinga's rank in them wears its plain pointed helmet)
                 if (inputs.Outfit.Kind == "mingBrigandine" && inputs.Outfit.Design >= 3) continue;
+                // (the garrison and the elite foot wear their kits' own, KitRecipes: no helmet is baked in their tiers' shapes)
+                if (palette["class"].Text() == "low" || palette["class"].Text() == "high") continue;
                 bool regular = palette["class"].Text() == "regular";
                 if (regular) regulars++; else elite++;
                 List<string> keys = HelmetLooks.KeysOf(DressOf(inputs), t, memo);

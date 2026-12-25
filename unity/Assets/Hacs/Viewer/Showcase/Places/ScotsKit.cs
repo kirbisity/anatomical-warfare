@@ -111,21 +111,70 @@ namespace Hacs.Viewer.Showcase.Places
                 Ragged(l, st, x0, x1, y0, y1, z0, z1);
                 return;
             }
+            if (id != null && id.StartsWith("timber-stack", StringComparison.Ordinal)) { Logs(l, st, x0, x1, y0, y1, z0, z1); return; }
+            if (id != null && id.StartsWith("peat-stack", StringComparison.Ordinal)) { Peats(l, st, x0, x1, y0, y1, z0, z1); return; }
             bool skin = (stone == "turf" || stone == "earth") && y1 - y0 > 0.6 && kind != "wall";
             // (no darker foot by the box: a wall is built of several, each of its own height, and the damp is the surface's own)
             double foot = 1;
+            if (stone == "rock" && kind != "wall" && x1 - x0 < 10 && z1 - z0 < 10 && y1 - y0 > 0.3 && id != null && id.StartsWith("outcrop", StringComparison.Ordinal))
+            {
+                Hump(l, st, x0, x1, y0, y1, z0, z1);
+                return;
+            }
             Box(l, skin ? st.Rock : surface, x0, x1, y0, skin ? y1 - 0.02 : y1, z0, z1, foot, !skin, kind != "wall" && y0 > 0.5);
             if (skin) Top(l, surface, x0, x1, y1, z0, z1);
-            if (stone == "rock" && x1 - x0 < 10 && z1 - z0 < 10 && y1 - y0 > 0.3 && id != null && id.StartsWith("outcrop", StringComparison.Ordinal))
+        }
+
+        /// <summary>
+        /// The rock breaking the turf, Dunnottar's pudding stone: one rounded hump over the solid's box, worn smooth (its cobbles are the
+        /// surface's), turf grown up its sides and in its lee. The hump is the box's height and a little broader than it, so a man is stopped
+        /// where he sees rock.
+        /// </summary>
+        private static void Hump(Lay l, ScotsStyle st, double x0, double x1, double y0, double y1, double z0, double z1)
+        {
+            TownMesh m = l.M;
+            int seed = (int)Math.Floor(x0 * 13 + z0 * 7);
+            double cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, hx = (x1 - x0) / 2, hz = (z1 - z0) / 2, low = Math.Max(y0, y1 - 3.2), high = y1 - low + 0.12;
+            m.Lump(st.Rock, l.A(cx, low, cz), new P3(hx * 1.32, high, hz * 1.32), 0, 0.1, 0, seed, 0, 14, 6, null, 0, 0.55, true);
+            // turf up its sides: three or four low green shoulders round its foot
+            int n = 3 + (int)(2 * TownMesh.Hash(seed, 1, 5));
+            for (int k = 0; k < n; k++)
             {
-                // (the rock breaking the turf: two beds of the coast's ledges round the box and a worn head on it, so no ruled edge shows; the
-                // beds' heads are under the box's own, so a man stands where the place says)
-                int seed = (int)Math.Floor(x0 * 13 + z0 * 7);
-                double cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, hx = (x1 - x0) / 2, hz = (z1 - z0) / 2, low = Math.Max(y0, y1 - 3);
-                FortKit.Ledge(m, st.Rock, cx, north(cz), low, y1 - 0.45, hx * 1.5 + 0.3, hz * 1.5 + 0.3, 40 * TownMesh.Hash(seed, 1, 3), 8, seed, -0.15, 0.2, 0.7, 0.9);
-                FortKit.Ledge(m, st.Rock, cx, north(cz), low, y1 - 0.12, hx * 1.2, hz * 1.2, 40 * TownMesh.Hash(seed, 2, 3), 7, seed + 5, 0.1, 0.2, 0.75, 1);
-                m.Lump(st.Rock, l.A(cx, y1 - 0.3, cz), new P3(hx * 0.8, 0.42, hz * 0.8), 20 * TownMesh.Hash(seed, 1, 3), 0.22, 3, seed, 0.3, 9, 4);
-                m.Lump(st.Turf, l.A(cx + hx * 0.9, low + 0.05, cz - hz * 0.8), new P3(hx * 0.6, 0.25, hz * 0.5), 0, 0.25, 2, seed + 9, 0.3, 7, 3);
+                double a = 2 * Math.PI * (k + TownMesh.Hash(seed, k, 6)) / n, r = 0.5 + 0.25 * TownMesh.Hash(seed, k, 7);
+                m.Lump(st.Turf, l.A(cx + Math.Cos(a) * hx * 1.15, low, cz + Math.Sin(a) * hz * 1.15), new P3(hx * r + 0.4, high * (0.3 + 0.35 * TownMesh.Hash(seed, k, 8)), hz * r + 0.4), 0, 0.12, 0, seed + k, 0, 9, 4, null, 0, 0.55, true);
+            }
+        }
+
+        /// <summary>A stack of timber: logs laid along its length, course on course, within the solid's box (the top course short of a few).</summary>
+        private static void Logs(Lay l, ScotsStyle st, double x0, double x1, double y0, double y1, double z0, double z1)
+        {
+            bool alongX = x1 - x0 >= z1 - z0;
+            double a0 = alongX ? x0 : z0, a1 = alongX ? x1 : z1, b0 = alongX ? z0 : x0, b1 = alongX ? z1 : x1;
+            Func<double, double, double, P3> at = (a, y, b) => alongX ? l.A(a, y, b) : l.A(b, y, a);
+            int seed = (int)Math.Floor(x0 * 5 + z0 * 11), across = Math.Max(2, (int)Math.Round((b1 - b0) / 0.3)), courses = Math.Max(1, (int)Math.Round((y1 - y0) / 0.27));
+            double r = Math.Min((b1 - b0) / across, (y1 - y0) / courses) / 2;
+            for (int c = 0; c < courses; c++)
+                for (int k = 0; k < across; k++)
+                {
+                    if (c == courses - 1 && courses > 1 && TownMesh.Hash(k, c, seed) < 0.35) continue;
+                    double b = b0 + (b1 - b0) * (k + 0.5) / across, y = y0 + (y1 - y0) * (c + 0.5) / courses, slip = 0.25 * (TownMesh.Hash(k, c, seed + 1) - 0.5);
+                    l.M.Pole(st.Timber, at(a0 + 0.02 + Math.Max(0, slip), y, b), at(a1 - 0.02 + Math.Min(0, slip), y, b), r * (0.85 + 0.15 * TownMesh.Hash(k, c, seed + 2)), r * 0.8, 6, true, 0.75 + 0.25 * TownMesh.Hash(k, c, seed + 3));
+                }
+        }
+
+        /// <summary>A stack of peats: dark turves built up with a batter, its head rounded off and a few fallen at its foot.</summary>
+        private static void Peats(Lay l, ScotsStyle st, double x0, double x1, double y0, double y1, double z0, double z1)
+        {
+            int seed = (int)Math.Floor(x0 * 3 + z0 * 17), courses = Math.Max(2, (int)Math.Round((y1 - y0) / 0.25));
+            for (int c = 0; c < courses; c++)
+            {
+                double t = (double)c / courses, inBy = 0.22 * t * t * Math.Min(x1 - x0, z1 - z0), tone = 0.7 + 0.3 * TownMesh.Hash(c, 1, seed);
+                Box(l, st.Earth, x0 + inBy, x1 - inBy, y0 + (y1 - y0) * t, y0 + (y1 - y0) * (c + 1) / courses - 0.02, z0 + inBy, z1 - inBy, tone, true, false);
+            }
+            for (int k = 0; k < 5; k++)
+            {
+                double x = x0 + (x1 - x0) * TownMesh.Hash(k, 2, seed), z = TownMesh.Hash(k, 3, seed) < 0.5 ? z0 - 0.2 - 0.3 * TownMesh.Hash(k, 4, seed) : z1 + 0.2 + 0.3 * TownMesh.Hash(k, 4, seed);
+                l.M.Box(st.Earth, l.Frame(x, y0, z, 360 * TownMesh.Hash(k, 5, seed)), -0.16, 0.16, 0, 0.08, -0.09, 0.09, 0.8, false, true);
             }
         }
 
@@ -639,40 +688,68 @@ namespace Hacs.Viewer.Showcase.Places
         }
 
         /// <summary>
-        /// The living rock of a cliff's face, over the flat side of the ground's own box: beds of the coastal fort's fractured ledges (FortKit.Ledge)
-        /// one over another from <paramref name="y1"/> down to <paramref name="y0"/>, each tier deeper and standing further out than the one over it
-        /// (the face's batter), every bed's head overhanging its foot. <paramref name="points"/>: the face's line in the plan ([east, north] by turns),
-        /// gone along with the rock on the left hand. The beds' heads stay under the line's own height and their inner edges inside the box, so
-        /// nothing of them stands where a man walks.
+        /// The living rock of a cliff's face, over the flat side of the ground's own box: Dunnottar's conglomerate (pudding stone). No beds: a
+        /// few great rounded buttresses bulging out and down from the lip, split by deep upright clefts where one buttress meets the next, turf
+        /// hanging over the lip, lying in every hollow and on the easier slopes between. The big forms only; the cobbles are the surface's.
+        /// <paramref name="points"/>: the face's line in the plan ([east, north] by turns), gone along with the rock on the left hand; the face
+        /// falls from <paramref name="y1"/> at that line to <paramref name="y0"/>, standing out further the lower it is.
         /// </summary>
         private static void Crag(Lay l, ScotsStyle st, double[] points, double y0, double y1, int seed)
         {
             if (points == null || points.Length < 4 || y1 - y0 < 1) return;
             TownMesh m = l.M;
+            double fall = y1 - y0;
             for (int i = 0; i + 3 < points.Length; i += 2)
             {
                 double ax = points[i], az = points[i + 1], bx = points[i + 2], bz = points[i + 3], length = Math.Sqrt((bx - ax) * (bx - ax) + (bz - az) * (bz - az));
                 if (length < 1) continue;
                 double dx = (bx - ax) / length, dz = (bz - az) / length, ox = dz, oz = -dx;
-                // (the bed's long side along the face, in the picture's own frame: TownFrame's local x is (cos, -sin) of its yaw)
-                double turn = Math.Atan2(-(l.North(bz) - l.North(az)), bx - ax) * 180 / Math.PI;
-                int tier = 0;
-                for (double head = y1 - 0.25; head > y0 + 0.5; tier++)
+                // the buttresses: where each begins along the line (14 to 34 m broad), the last ending with the line
+                var starts = new List<double> { 0 };
+                for (int k = 0; starts[starts.Count - 1] < length; k++) starts.Add(starts[starts.Count - 1] + 14 + 20 * TownMesh.Hash(k, i, seed));
+                if (starts.Count > 2 && length - starts[starts.Count - 2] < 9) starts.RemoveAt(starts.Count - 2);
+                starts[starts.Count - 1] = length;
+                int across = Math.Max(2, (int)Math.Ceiling(length / 1.6)), down = Math.Max(4, Math.Min(18, (int)Math.Ceiling(fall / 2.4)));
+                var grid = new P3[down + 1, across + 1];
+                var deep = new double[across + 1];
+                for (int c = 0; c <= across; c++)
                 {
-                    double depth = head > y1 - 1 ? 0 : y1 - head, high = Math.Min(head - y0, 2.2 + 0.12 * depth + 1.6 * TownMesh.Hash(tier, i, seed));
-                    double wide = 6 + 0.12 * depth + 5 * TownMesh.Hash(tier, i, seed + 1);
-                    int n = Math.Max(1, (int)Math.Round(length / (wide * 0.8)));
-                    for (int k = 0; k < n; k++)
+                    double u = length * c / across;
+                    int b = 0;
+                    while (b + 2 < starts.Count && u > starts[b + 1]) b++;
+                    // (how far through its buttress: 0 and 1 in the clefts on either side, where the rock stands back and the cleft cuts into the lip)
+                    double t = (u - starts[b]) / (starts[b + 1] - starts[b]), round = Math.Pow(Math.Sin(Math.PI * Math.Max(0, Math.Min(1, t))), 0.38);
+                    // (no two alike: how far each stands out, where its belly is, which way it leans; one in three or four is no buttress but
+                    // a steep green slope lying back between two)
+                    double big = 0.3 + 1.0 * TownMesh.Hash(b, i + 3, seed), peak = 0.55 + 0.6 * TownMesh.Hash(b, i + 5, seed), lean = 7 * (TownMesh.Hash(b, i + 7, seed) - 0.5);
+                    bool slope = TownMesh.Hash(b, i + 9, seed) < 0.28;
+                    deep[c] = round;
+                    for (int r = 0; r <= down; r++)
                     {
-                        int h = seed + tier * 131 + k * 17 + i * 7;
-                        double along = length * (k + 0.5 + 0.5 * (TownMesh.Hash(h, 1, 7) - 0.5)) / n, deep = 2.6 + 1.6 * TownMesh.Hash(h, 2, 7);
-                        double outBy = deep * 0.55 + 0.1 * depth + 0.9 * TownMesh.Hash(h, 3, 7) - 0.4;
-                        double x = ax + dx * along + ox * outBy, z = az + dz * along + oz * outBy;
-                        double top = head - 0.5 * TownMesh.Hash(h, 4, 7), tone = 0.72 + 0.28 * TownMesh.Hash(h, 5, 7);
-                        FortKit.Ledge(m, st.Rock, x, l.North(z), top - high - 0.6, top, wide * 0.62, deep, turn + 16 * (TownMesh.Hash(h, 6, 7) - 0.5), 7, h, 0.12 + 0.2 * TownMesh.Hash(h, 8, 7), 0.25, 0.62, tone);
+                        double v = (double)r / down, y = y1 - fall * v;
+                        // the lip rolls over (turf), the belly bulges, the foot spreads; a cleft keeps the face nearly upright and a little behind the line
+                        double roll = 0.9 * Math.Sqrt(v), belly = Math.Sin(Math.PI * Math.Pow(v, peak)) * (3 + 0.14 * fall) * big, foot = 0.3 * fall * v * v;
+                        double hang = slope ? 0.8 * fall * v * (0.8 + 0.2 * round) : (belly + foot) * (0.12 + 0.88 * round);
+                        double outBy = -2.2 * (1 - round) * Math.Sin(Math.PI * Math.Min(1, v * 1.4) / 2) + roll + hang
+                            + 3 * v * PlaceRelief.Noise((ax + dx * u) / 26 + y / 31, (az + dz * u) / 26 - y / 23, seed + 31)
+                            + 1.1 * v * PlaceRelief.Noise((ax + dx * u) / 9 + y / 7, (az + dz * u) / 9 - y / 11, seed + 43) * round;
+                        double slip = lean * v * round + 1.6 * v * PlaceRelief.Noise(u / 14, y / 9, seed + 57);
+                        grid[r, c] = l.A(ax + dx * (u + slip) + ox * outBy, y - (r == 0 ? 0.04 : 0), az + dz * (u + slip) + oz * outBy);
                     }
-                    head -= high * 0.82;
                 }
+                P3 outward = l.Way(ox, 0.25, oz);
+                for (int r = 0; r < down; r++)
+                    for (int c = 0; c < across; c++)
+                    {
+                        P3 a = grid[r, c], b = grid[r, c + 1], cc = grid[r + 1, c + 1], d = grid[r + 1, c];
+                        P3 n = P3.Cross(cc - a, d - b).Unit;
+                        if (P3.Dot(n, outward) < 0) n = -n;
+                        // turf: over the lip, and wherever the rock lies back enough to hold it (more of it in the hollows)
+                        double hollow = PlaceRelief.Noise((a.X + cc.X) / 16, (a.Y + cc.Y) / 12 + (a.Z + cc.Z) / 16, seed + 77);
+                        bool green = r == 0 || n.Y > 0.62 - 0.16 * hollow;
+                        double cleft = 0.5 * (deep[c] + deep[c + 1]), tone = (0.38 + 0.62 * cleft * cleft) * (0.9 + 0.1 * hollow);
+                        m.Quad(green ? st.Turf : st.Rock, a, b, cc, d, n, tone, tone * (green ? 1 : 0.88), c * 1.6, r * 2.4);
+                    }
             }
         }
 

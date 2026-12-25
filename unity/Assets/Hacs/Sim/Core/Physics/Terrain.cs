@@ -82,6 +82,10 @@ namespace Hacs.Sim.Physics
 
         /// <summary>The empty list a cell without solids gives (the JS NO_SOLIDS): never written. Not a key (a property, not a field).</summary>
         public List<Solid> None => _none;
+
+        /// <summary>This terrain turned over in z (TurnedGround.cs), once it has been asked for, and the margin it was laid on its grid with. Not keys.</summary>
+        internal TerrainData Over;
+        internal double OverMargin;
     }
 
     /// <summary>One angle's result of feelers.</summary>

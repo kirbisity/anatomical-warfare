@@ -44,7 +44,8 @@ namespace Hacs.Player
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void Hook()
         {
-            GameModeKeys.StoryDoor = () => Request(First, false);
+            // (12-25: shut to a player until the first night has been seen and stands: its night draws as a white day, its men as no man of 1652. -hacsStory opens it)
+            if (Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-hacsStory") >= 0) GameModeKeys.StoryDoor = () => Request(First, false);
             GameSession.Current.Changed -= Phase;
             GameSession.Current.Changed += Phase;
             SceneManager.sceneLoaded -= Loaded;

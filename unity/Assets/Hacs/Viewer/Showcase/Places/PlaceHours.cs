@@ -201,6 +201,29 @@ namespace Hacs.Viewer.Showcase.Places
         public const double SkyMost = 1.25, SkyLeast = 0.5, StopsLeast = -1.6, StopsMost = 0.5, LowSun = 0.5;
 
         /// <summary>
+        /// (the meadow's dusk under its storm deck, seen live: the sky near black, the men hard to read) Under a closed dark sky (<see cref="Dark"/>) an hour takes
+        /// <see cref="DarkStops"/> of its stops' floor at the least, and its sky stands no lower than <see cref="SkyLeastDark"/> of the tuned day's: the day is dark
+        /// there already. And the ground the men stand on, as the page shows it (<see cref="Shown"/>), is never taken under <see cref="GroundLeast"/> by an hour: a day
+        /// already under it keeps its own brightness.
+        /// </summary>
+        public const double DarkStops = 0.5, SkyLeastDark = 0.85, GroundLeast = 0.05;
+
+        /// <summary>
+        /// The shared night (PlaceWeatherLook.BlueHour) was tuned on the Edo mansion's snow; on a bare ground (the steppe, grass) the same grade leaves the men unreadable
+        /// away from the torches. An asked night under that finish is lifted by the stops its ground reflects less than the mansion's snow, <see cref="NightMost"/> at the
+        /// most, and not at all under <see cref="NightFrom"/>: a snow ground and a place with its own night finish (PlaceWeatherLook.Nights) are as tuned.
+        /// </summary>
+        public const double NightMost = 1.5, NightFrom = 0.3;
+        public const string NightTunedAt = "edoMansion";
+
+        /// <summary>How closed and dark the sky of <paramref name="d"/> is, 0 to 1: its lid or its cloud's cover (the meadow's storm deck is broken: lid 0.07, cover 0.72) times its weather's gloom.</summary>
+        public static double Dark(PlaceData d) => d?.Weather == null ? 0 : Math.Max(0, Math.Min(1, Math.Max(d.Lid, d.Cover) * d.Weather.Gloom));
+
+        /// <summary>The ground of <paramref name="d"/> as the page shows it (linear, 0.18 a mid grey): its tone's ground under its meter and its grade's stops.</summary>
+        public static double Shown(PlaceData d) => d?.Day == null || d.Weather == null ? 0 : See(d).Ground * Math.Pow(2, d.Ev);
+
+
+        /// <summary>
         /// (final, the shared hours) The light of <paramref name="at"/> (a place at an asked hour) against <paramref name="tuned"/> (the same place at the hour its look was
         /// tuned under: its battle's own, under the same weather). The director keys every place for the light on its level ground (PlaceLookApplier.KeyFor), and holds
         /// the sky and the fill to its sun on the level as the page's stand to its own (ShowcaseDirector.Balanced, the dome's gain): right for the day a look was tuned
@@ -222,15 +245,19 @@ namespace Hacs.Viewer.Showcase.Places
             const double r = Math.PI / 180;
             double low = Math.Sin(Math.Max(1, tuned.SunElevation) * r) / Math.Sin(Math.Max(1, at.SunElevation) * r);
             if (low > 1) stops = Math.Min(stops, -LowSun * Math.Log(low, 2));
-            stops = Math.Max(StopsLeast, Math.Min(StopsMost, stops));
+            double dark = Dark(at);
+            stops = Math.Max(StopsLeast * (1 - (1 - DarkStops) * dark), Math.Min(StopsMost, stops));
+            // (the men's ground kept readable: no hour takes it under GroundLeast; where the tuned day is under it already, the day's own)
+            double shown = a.Ground * Math.Pow(2, tuned.Ev);
+            if (stops < 0) stops = Math.Max(stops, Math.Min(0, Math.Log(GroundLeast / shown, 2)));
             // (the dome's own sky on the screen: the page's sky over its light on the level, as the director's balance and key draw it, under the hour's exposure)
             double sky = b.Sky / b.Level / (a.Sky / a.Level) * Math.Pow(2, stops);
             // (seen live: Tumu's dusk at 2 stops under with its sky at 0.27 of the day's was a dark teal lid over a near-black field; a dusk's sky is the brightest thing in it)
-            double held = Math.Max(SkyLeast, Math.Min(SkyMost, sky));
+            double held = Math.Max(SkyLeast + (SkyLeastDark - SkyLeast) * dark, Math.Min(SkyMost, sky));
             return new HourLight { Stops = stops, SkyAsked = sky, Dome = held / sky, Map = held * b.Level / (a.Level * Math.Pow(2, stops)) };
         }
 
-        private struct Seen { public double Ground, Level, Sky; }
+        private struct Seen { public double Ground, Level, Sky, Raw; }
 
         // (the ground as the page shows it (linear: its tone's ground times its meter), its light on the level and the mean of its sky's upper half (both display))
         private static Seen See(PlaceData d)
@@ -252,7 +279,7 @@ namespace Hacs.Viewer.Showcase.Places
                     weight += ring;
                 }
             }
-            return new Seen { Ground = tone.Ground * Math.Pow(2, d.MeterStops), Level = level, Sky = sky / weight };
+            return new Seen { Ground = tone.Ground * Math.Pow(2, d.MeterStops), Level = level, Sky = sky / weight, Raw = tone.Ground };
         }
 
         /// <summary>
@@ -261,12 +288,31 @@ namespace Hacs.Viewer.Showcase.Places
         /// </summary>
         public static HourLight LightFor(string place, string hour, string weather, ResolvedLook own, ResolvedLook at)
         {
-            if (hour == null || hour == "night" || at?.Data == null || own?.Data == null) return HourLight.None;
+            if (hour == null || at?.Data == null || own?.Data == null) return HourLight.None;
+            if (hour == "night")
+            {
+                // (an asked night only: Tumu's and the meadow's bare ground under the night's grade drew near black, the men unreadable away from the torches; a
+                // battle's own night (Edo's snow under its lamps) is as tuned)
+                HourLight lift = HourLight.None;
+                PlaceData snow = PlaceLookResolver.Resolve(NightTunedAt)?.Data;
+                if (!at.Data.Night || at.Data.Day == null || at.Data.Weather == null || snow?.Day == null || !snow.Night || PlaceWeatherLook.Nights.ContainsKey(place) || at.Data.WeatherName == "heavysnow") return lift;
+                double here = See(at.Data).Raw, there = See(snow).Raw;
+                double stops = here > 1e-9 && there > 1e-9 ? Math.Log(there / here, 2) : 0;
+                if (stops >= NightFrom) lift.Stops = Math.Min(NightMost, stops);
+                return lift;
+            }
+            return LightOf(TunedFor(place, weather, own), at.Data);
+        }
+
+        /// <summary>The day an asked hour at <paramref name="place"/> is measured against: its own under the weather asked; where that is a night, its morning.</summary>
+        public static PlaceData TunedFor(string place, string weather, ResolvedLook own)
+        {
+            if (own?.Data == null) return null;
             PlaceData tuned = own.Data;
             if (weather != null && Compose(place, null, weather, own.Data.Weather) is WeatherPreset under) tuned = PlaceLookResolver.ResolvePreset(place, under, own.Tier).Data;
             if (tuned == null || tuned.Night || tuned.Day == null || tuned.Weather == null || Nocturnal(tuned.Weather))
                 tuned = Compose(place, "morning", weather, own.Data.Weather) is WeatherPreset morning ? PlaceLookResolver.ResolvePreset(place, morning, own.Tier).Data : null;
-            return LightOf(tuned, at.Data);
+            return tuned;
         }
 
         // ---- the lamps

@@ -1,3 +1,4 @@
+using Hacs.Sim.Armour;
 using Hacs.Sim.Body;
 using Hacs.Sim.Engine;
 using Hacs.Sim.Physics;
@@ -49,6 +50,56 @@ namespace Hacs.Sim.Tests
             }
         }
 
+        /// <summary>
+        /// The Ming and the Qing of one wardrobe (the owner, 12-25): what a man of each tier weighs is his parts and his helmet, no figure of its own; and where a part of it lies there is a
+        /// piece drawn over the place, and nowhere else.
+        /// </summary>
+        [TestCase("mingGarrison", 0)]
+        [TestCase("mingBrigandine", 0)]
+        [TestCase("mingBrigandine", 1)]
+        [TestCase("mingBrigandine", 2)]
+        [TestCase("mingEliteInfantry", 0)]
+        [TestCase("mingElite", 0)]
+        [TestCase("greenStandard", 5)]
+        [TestCase("bannerArmour", 0)]
+        [TestCase("bayara", 0)]
+        public void AWardrobesManIsTheSumOfHisParts(string kit, double design)
+        {
+            BodyInputs man = Man(kit, design);
+            GearTraits gear = Outfits.GearTraits(T, T.Moves, Memo, man);
+            string kind = gear.Cover.Armor;
+            ArmourBuild build = T.ArmourBuild.Of(kind);
+            double kg = gear.Helmet.Mass;
+            for (int i = 0; i < ArmourPlace.Count; i++) kg += build.KgAt(i);
+            Assert.That((gear.ExtraMass - (gear.Under?.ExtraMass ?? 0)) * ArmourBuildRef, Is.EqualTo(kg).Within(0.15), "his parts and his helmet, kg");
+            ArmourCover cover = Coverage.CoverageOf(T, kind);
+            foreach ((int place, string part) in new[] { (ArmourPlace.Trunk, "trunk"), (ArmourPlace.UpperArm, "upperArm"), (ArmourPlace.Hips, "thigh"), (ArmourPlace.Shank, "shank") }) // js-for-of
+                if (build.At(place)?.BackingMm > 0) Assert.That(Coverage.CoveredShare(T, cover, part, true), Is.GreaterThan(0.2), kind + ": " + part + " covered");
+            Assert.That(build.At(ArmourPlace.UpperArm) == null, Is.EqualTo(Coverage.CoveredShare(T, cover, "upperArm", true) == 0), kind + ": the upper arm");
+        }
+
+        private static double ArmourBuildRef => T.ArmourBuild.RefBodyKg;
+
+        /// <summary>Tier over tier: each part's place asks more of a point than the tier under it, and the Bayara's sleeves less than the Ming guard's iron arms.</summary>
+        [Test]
+        public void EachTierStopsMoreThanTheOneUnderIt()
+        {
+            double Asks(string kind, int place) => T.ArmourBuild.Of(kind).At(place)?.PointJoules("iron") ?? 0;
+            string[] tiers = { "mingVest", "mingBrigandine", "mingEliteInfantry", "mingElite" };
+            for (int i = 1; i < tiers.Length; i++)
+                foreach (int place in new[] { ArmourPlace.Trunk, ArmourPlace.Shoulder, ArmourPlace.UpperArm }) // js-for-of
+                    Assert.That(Asks(tiers[i], place), Is.GreaterThanOrEqualTo(Asks(tiers[i - 1], place) - 1e-9), tiers[i] + " over " + tiers[i - 1] + ": " + ArmourPlace.Name(place));
+            Assert.That(Asks("mingVest", ArmourPlace.Trunk), Is.GreaterThan(0));
+            Assert.That(Asks("mingBrigandine", ArmourPlace.Neck), Is.Zero, "a scarf stops nothing");
+            Assert.That(Asks("mingEliteInfantry", ArmourPlace.Neck), Is.GreaterThan(0));
+            foreach (int place in new[] { ArmourPlace.UpperArm, ArmourPlace.Forearm }) // js-for-of
+            {
+                Assert.That(Asks("bayaraCoat", place), Is.LessThan(Asks("mingElite", place)));
+                Assert.That(T.ArmourBuild.Of("bayaraCoat").KgAt(place), Is.LessThan(T.ArmourBuild.Of("mingElite").KgAt(place)));
+            }
+            Assert.That(T.ArmourBuild.Of("bannerCoat").At(ArmourPlace.Forearm), Is.Null, "a banner's man has bare forearms (the owner's list, 12-25)");
+        }
+
         [Test]
         public void ArmourIsWhereTheKitHasIt()
         {
@@ -58,7 +109,7 @@ namespace Hacs.Sim.Tests
                 return Outfits.WornLoadOf(T, Memo, man, Outfits.GearTraits(T, T.Moves, Memo, man));
             }
             WornLoad regular = Load("mingBrigandine", 0), knight = Load("knight", 0);
-            Assert.That(regular.Share[ArmourPlace.Shank] + regular.Share[ArmourPlace.Foot] + regular.Share[ArmourPlace.Forearm], Is.Zero, "a vest has no greaves nor arm guards");
+            Assert.That(regular.Share[ArmourPlace.Shank] + regular.Share[ArmourPlace.Foot] + regular.Share[ArmourPlace.Forearm], Is.Zero, "a short-sleeved coat has no greaves nor arm guards");
             Assert.That(knight.Share[ArmourPlace.Shank], Is.GreaterThan(0));
             WornLoad gladiator = Load("murmillo", 0);
             var hung = new double[P.Count];

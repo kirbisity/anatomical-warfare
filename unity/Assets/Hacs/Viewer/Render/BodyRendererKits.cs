@@ -178,8 +178,12 @@ namespace Hacs.Viewer
             var tints = new Vector4[roles.Length];
             for (int t = 0; t < roles.Length; t++)
             {
-                R128Color c = palette?.Get(roles[t]);
+                // ("cloth*0.45": a role's colour in that share of its light)
+                int by = roles[t].IndexOf('*');
+                float share = by < 0 ? 1f : float.Parse(roles[t].Substring(by + 1), System.Globalization.CultureInfo.InvariantCulture);
+                R128Color c = palette?.Get(by < 0 ? roles[t] : roles[t].Substring(0, by));
                 tints[t] = roles[t] == "corner" ? LookColor.ToLinear((Vector4)(Color)info.CornerColour) : c == null ? Vector4.one : LookColor.ToLinear(new Vector4((float)c.R, (float)c.G, (float)c.B, 1f));
+                if (by >= 0 && c != null) tints[t] = new Vector4(tints[t].x * share, tints[t].y * share, tints[t].z * share, tints[t].w);
             }
             tints[0] = new Vector4(Mathf.Min(1f, tints[0].x * lift), Mathf.Min(1f, tints[0].y * lift), Mathf.Min(1f, tints[0].z * lift), Gilt(dress) ? 1f : 0f);
             return tints;

@@ -1,7 +1,7 @@
 {
   "version": 1,
   "kind": "armour-build",
-  "note": "What an armour kind weighs, place by place: kg on a man of refBodyKg (outfits.json extraMass is a share of the body), both sides together; `left` is the left side's share of a pair (0.5 where not given). The helmet is the kit's own (HELMETS mass, on the head); a kind's `head` is for a kit whose helmet has none. A kit heavier or lighter than its kind has every place in proportion. mm: the plate at its middle (its mean about 0.8 of it; mail: its wire); metal: ARMOUR_METALS, or mail, butted (rings), leather, paper; the kit's own metal where not given; overlap: how many plates lie over a point on the mean; backing: quilted linen or cotton, backingMm thick; cover: the share of the place under it. Thicknesses are measured for European plate (Williams; the Avant harness; RESEARCH in ArmourProof.cs) and estimates elsewhere, held to the kg by area and density (ArmourProofTests). heads: the same for a helmet, by the head piece drawn.",
+  "note": "What an armour kind weighs, place by place: kg on a man of refBodyKg (outfits.json extraMass is a share of the body), both sides together; `left` is the left side's share of a pair (0.5 where not given). The helmet is the kit's own (HELMETS mass, on the head); a kind's `head` is for a kit whose helmet has none. A kit heavier or lighter than its kind has every place in proportion. mm: the plate at its middle (its mean about 0.8 of it; mail: its wire); metal: ARMOUR_METALS, or mail, butted (rings), leather, paper; the kit's own metal where not given; overlap: how many plates lie over a point on the mean; backing: quilted linen or cotton, backingMm thick; cover: the share of the place under it. Thicknesses are measured for European plate (Williams; the Avant harness; RESEARCH in ArmourProof.cs) and estimates elsewhere, held to the kg by area and density (ArmourProofTests). heads: the same for a helmet, by the head piece drawn. parts: pieces made once and worn by many kinds (the Ming and Qing wardrobe, Viewer/Armour/Kits/KitRecipes.cs, owner 2026-12-25): a kind that names its `parts` is their sum, place by place; where two lie on one place their weights add and the heavier says what it is made of.",
   "refBodyKg": 75,
   "carry": {
     "note": "What a kilo at a place costs to move, in kilos of his own body. Trunk 1 (Extra Load Index about 1, Lloyd 2010). Walking: foot 4.2-6.3 (Soule and Goldman 1969), about 5.8 (Browning 2007); shank 2.4-3.4 (Browning 2007; Schertzer and Riemer 2014); thigh 1.5, an ESTIMATE (Browning found it relatively inexpensive, Schertzer and Riemer 2.7 at the knee); hand 1.0-1.9 (Soule and Goldman), the arm above it between. Running: foot 5.0 and thigh 2.6 (Martin 1985: 7.2% a kg, nearly twice the thigh), shank between; arms the top of the walking range, an estimate. Head 1.0-1.3 (Soule and Goldman). perLayer: each stiff layer over the legs beyond the clothes, a share of moving his own body: four layers cost 4.5 to 7.4% more than one of the SAME weight (Dorman and Havenith 2007, walking and an obstacle course), so about 2% a layer, its weight not in it. (Not Teitlebaum and Goldman 1972, 16% for five layers, nor Lotens 1982, 4% a layer: those are against the weight on a belt, and count the weight on the legs, which the places above already do.) How many layers a kind has is an estimate.",
@@ -32,6 +32,336 @@
       "foot": 5
     },
     "perLayer": 0.02
+  },
+  "parts": {
+    "coat.padded": {
+      "note": "wadded cotton, no iron; estimate",
+      "places": {
+        "trunk": {
+          "kg": 1.5,
+          "backing": "quilt",
+          "backingMm": 8,
+          "cover": 0.95
+        },
+        "hips": {
+          "kg": 0.4,
+          "backing": "quilt",
+          "backingMm": 8,
+          "cover": 0.7
+        }
+      }
+    },
+    "sleeves.padded": {
+      "note": "to the elbow",
+      "places": {
+        "shoulder": {
+          "kg": 0.2,
+          "backing": "quilt",
+          "backingMm": 6,
+          "cover": 0.95
+        },
+        "upperArm": {
+          "kg": 0.4,
+          "backing": "quilt",
+          "backingMm": 6,
+          "cover": 0.9
+        }
+      }
+    },
+    "coat.plain": {
+      "note": "the soldier's brigandine, neck to hips (Qi Jiguang's men): plates under hemp, set wide; half a full coat of 24-25 jin (Da Ming Huidian, 1496)",
+      "places": {
+        "trunk": {
+          "kg": 7.5,
+          "mm": 1.4,
+          "metal": "iron",
+          "overlap": 1.3,
+          "backing": "quilt",
+          "backingMm": 8,
+          "cover": 0.95
+        },
+        "hips": {
+          "kg": 1.6,
+          "mm": 1.2,
+          "metal": "iron",
+          "overlap": 1.2,
+          "backing": "quilt",
+          "backingMm": 7,
+          "cover": 0.7
+        }
+      }
+    },
+    "sleeves.plain": {
+      "note": "short, to the middle of the upper arm; estimate",
+      "places": {
+        "shoulder": {
+          "kg": 0.7,
+          "mm": 1.1,
+          "metal": "iron",
+          "overlap": 1.2,
+          "backing": "quilt",
+          "backingMm": 6,
+          "cover": 0.9
+        },
+        "upperArm": {
+          "kg": 0.5,
+          "mm": 1.1,
+          "metal": "iron",
+          "overlap": 1.2,
+          "backing": "quilt",
+          "backingMm": 5,
+          "cover": 0.35
+        }
+      }
+    },
+    "coat.long": {
+      "note": "the musketeer's, without sleeves, to the knee; estimate",
+      "places": {
+        "trunk": {
+          "kg": 7.5,
+          "mm": 1.4,
+          "metal": "iron",
+          "overlap": 1.3,
+          "backing": "quilt",
+          "backingMm": 8,
+          "cover": 0.9
+        },
+        "hips": {
+          "kg": 2.2,
+          "mm": 1.2,
+          "metal": "iron",
+          "overlap": 1.2,
+          "backing": "quilt",
+          "backingMm": 7,
+          "cover": 0.85
+        },
+        "thigh": {
+          "kg": 1.5,
+          "mm": 1.1,
+          "metal": "iron",
+          "overlap": 1.2,
+          "backing": "quilt",
+          "backingMm": 6,
+          "cover": 0.5
+        }
+      }
+    },
+    "guards.leather": {
+      "note": "forearm guards of thick hide; estimate",
+      "places": {
+        "forearm": {
+          "kg": 0.35,
+          "mm": 3,
+          "metal": "leather",
+          "cover": 0.45
+        }
+      }
+    },
+    "coat.dense": {
+      "note": "the elite foot's and the banners': plates close set, half lapped",
+      "places": {
+        "trunk": {
+          "kg": 9.4,
+          "mm": 1.5,
+          "metal": "iron",
+          "overlap": 1.5,
+          "backing": "quilt",
+          "backingMm": 9,
+          "cover": 0.95
+        }
+      }
+    },
+    "sleeves.dense": {
+      "note": "short, to the middle of the upper arm; estimate",
+      "places": {
+        "shoulder": {
+          "kg": 0.8,
+          "mm": 1.2,
+          "metal": "iron",
+          "overlap": 1.3,
+          "backing": "quilt",
+          "backingMm": 6,
+          "cover": 0.9
+        },
+        "upperArm": {
+          "kg": 0.6,
+          "mm": 1.2,
+          "metal": "iron",
+          "overlap": 1.3,
+          "backing": "quilt",
+          "backingMm": 5,
+          "cover": 0.35
+        }
+      }
+    },
+    "coat.heavy": {
+      "note": "the officer's: with its skirt 24-25 jin (14.5 kg, Da Ming Huidian, 1496)",
+      "places": {
+        "trunk": {
+          "kg": 9.4,
+          "mm": 1.5,
+          "metal": "iron",
+          "overlap": 1.5,
+          "backing": "quilt",
+          "backingMm": 9
+        }
+      }
+    },
+    "curtain": {
+      "note": "the neck curtain (dunxiang), of the coat's own plates",
+      "places": {
+        "neck": {
+          "kg": 0.5,
+          "mm": 1.2,
+          "metal": "iron",
+          "overlap": 1.2,
+          "backing": "quilt",
+          "backingMm": 8
+        }
+      }
+    },
+    "collar": {
+      "note": "the Qing curtain's closed lower half",
+      "places": {
+        "neck": {
+          "kg": 0.3,
+          "mm": 1.1,
+          "metal": "iron",
+          "overlap": 1.2,
+          "backing": "quilt",
+          "backingMm": 7
+        }
+      }
+    },
+    "skirts": {
+      "note": "the split skirts (qunjia) to mid-shin, shared between hips and thighs by estimate",
+      "layers": 1,
+      "places": {
+        "hips": {
+          "kg": 2.7,
+          "mm": 1.3,
+          "metal": "iron",
+          "overlap": 1.3,
+          "backing": "quilt",
+          "backingMm": 8,
+          "cover": 0.9
+        },
+        "thigh": {
+          "kg": 1.7,
+          "mm": 1.2,
+          "metal": "iron",
+          "overlap": 1.2,
+          "backing": "quilt",
+          "backingMm": 7,
+          "cover": 0.5
+        }
+      }
+    },
+    "pads.steel": {
+      "note": "bibo",
+      "places": {
+        "shoulder": {
+          "kg": 0.9,
+          "mm": 1.2,
+          "metal": "lowSteel",
+          "overlap": 1.2,
+          "backing": "quilt",
+          "backingMm": 3,
+          "cover": 0.9
+        }
+      }
+    },
+    "arms.iron": {
+      "note": "bifu: lames of steel from the shoulder to the hand, about 3 with the pads",
+      "places": {
+        "upperArm": {
+          "kg": 1.4,
+          "mm": 1.1,
+          "metal": "lowSteel",
+          "overlap": 1.2,
+          "backing": "quilt",
+          "backingMm": 4,
+          "cover": 0.8
+        },
+        "forearm": {
+          "kg": 1.4,
+          "mm": 1.1,
+          "metal": "lowSteel",
+          "overlap": 1.2,
+          "backing": "quilt",
+          "backingMm": 3,
+          "cover": 0.9
+        },
+        "hand": {
+          "kg": 0.25,
+          "mm": 0.9,
+          "metal": "lowSteel",
+          "backing": "quilt",
+          "backingMm": 1,
+          "cover": 0.3
+        }
+      }
+    },
+    "boards": {
+      "note": "the Qing shoulder board: a piece of its own, studded cloth over plates, tied on at the neck, over the shoulder and half the upper arm; estimate",
+      "places": {
+        "shoulder": {
+          "kg": 0.9,
+          "mm": 1.1,
+          "metal": "iron",
+          "overlap": 1.2,
+          "backing": "quilt",
+          "backingMm": 6,
+          "cover": 0.95
+        },
+        "upperArm": {
+          "kg": 0.6,
+          "mm": 1.1,
+          "metal": "iron",
+          "overlap": 1.2,
+          "backing": "quilt",
+          "backingMm": 5,
+          "cover": 0.5
+        }
+      }
+    },
+    "arms.brigandine": {
+      "note": "sleeves of small plates under the coat's cloth, to the wrist: lighter than the bifu, and open at the hand; estimate",
+      "places": {
+        "upperArm": {
+          "kg": 1.1,
+          "mm": 1.1,
+          "metal": "iron",
+          "overlap": 1.2,
+          "backing": "quilt",
+          "backingMm": 5,
+          "cover": 0.9
+        },
+        "forearm": {
+          "kg": 1.1,
+          "mm": 1,
+          "metal": "iron",
+          "overlap": 1.2,
+          "backing": "quilt",
+          "backingMm": 4,
+          "cover": 0.85
+        }
+      }
+    },
+    "jacket.foot": {
+      "note": "the Qing jacket's lower part over the hips, with its apron; estimate",
+      "places": {
+        "hips": {
+          "kg": 1.1,
+          "mm": 1.1,
+          "metal": "iron",
+          "overlap": 1.2,
+          "backing": "quilt",
+          "backingMm": 6,
+          "cover": 0.6
+        }
+      }
+    }
   },
   "kinds": {
     "plate": {
@@ -1107,37 +1437,25 @@
       }
     },
     "mingVest": {
-      "note": "estimate from the pieces the kit draws",
-      "places": {
-        "trunk": {
-          "kg": 1.08,
-          "backing": "quilt",
-          "backingMm": 6
-        }
-      }
+      "note": "low: the garrison",
+      "parts": [
+        "coat.padded",
+        "sleeves.padded"
+      ]
     },
     "mingBrigandine": {
-      "note": "a sleeveless vest, about half of the 24-25 jin (14.5 kg) of a full coat (Da Ming Huidian, 1496); estimate from the pieces the kit draws",
-      "places": {
-        "trunk": {
-          "kg": 7.5,
-          "mm": 1.4,
-          "metal": "iron",
-          "overlap": 1.3,
-          "backing": "quilt",
-          "backingMm": 8,
-          "cover": 0.9
-        },
-        "hips": {
-          "kg": 0.48,
-          "mm": 1.2,
-          "metal": "iron",
-          "overlap": 1.2,
-          "backing": "quilt",
-          "backingMm": 7,
-          "cover": 0.3
-        }
-      }
+      "note": "middle: the brigandine foot, the Green Standard",
+      "parts": [
+        "coat.plain",
+        "sleeves.plain"
+      ]
+    },
+    "mingLongCoat": {
+      "note": "middle: the musketeer",
+      "parts": [
+        "coat.long",
+        "guards.leather"
+      ]
     },
     "mingLamellar": {
       "note": "estimate from the pieces the kit draws",
@@ -1260,27 +1578,13 @@
       }
     },
     "mingEliteInfantry": {
-      "note": "the vest and its lower edge; estimate from the pieces the kit draws",
-      "places": {
-        "trunk": {
-          "kg": 9.4,
-          "mm": 1.5,
-          "metal": "iron",
-          "overlap": 1.5,
-          "backing": "quilt",
-          "backingMm": 9,
-          "cover": 0.95
-        },
-        "hips": {
-          "kg": 1,
-          "mm": 1.3,
-          "metal": "iron",
-          "overlap": 1.3,
-          "backing": "quilt",
-          "backingMm": 8,
-          "cover": 0.45
-        }
-      }
+      "note": "high: the elite foot",
+      "parts": [
+        "coat.dense",
+        "sleeves.dense",
+        "curtain",
+        "skirts"
+      ]
     },
     "ironManScale": {
       "note": "estimate from the pieces the kit draws",
@@ -1370,79 +1674,14 @@
       }
     },
     "mingElite": {
-      "note": "coat of 24-25 jin with its skirt (14.5 kg, Da Ming Huidian, 1496) and arm guards about 3 (the whole near 30 jin); the skirt shared between hips and thighs by estimate",
-      "layers": 1,
-      "places": {
-        "neck": {
-          "kg": 0.5,
-          "mm": 1.2,
-          "metal": "iron",
-          "overlap": 1.2,
-          "backing": "quilt",
-          "backingMm": 8
-        },
-        "trunk": {
-          "kg": 9.4,
-          "mm": 1.5,
-          "metal": "iron",
-          "overlap": 1.5,
-          "backing": "quilt",
-          "backingMm": 9
-        },
-        "shoulder": {
-          "kg": 0.9,
-          "mm": 1.2,
-          "metal": "lowSteel",
-          "overlap": 1.2,
-          "backing": "quilt",
-          "backingMm": 3,
-          "cover": 0.9
-        },
-        "upperArm": {
-          "kg": 1.4,
-          "mm": 1.1,
-          "metal": "lowSteel",
-          "overlap": 1.2,
-          "backing": "quilt",
-          "backingMm": 4,
-          "cover": 0.8
-        },
-        "forearm": {
-          "kg": 1.4,
-          "mm": 1.1,
-          "metal": "lowSteel",
-          "overlap": 1.2,
-          "backing": "quilt",
-          "backingMm": 3,
-          "cover": 0.9
-        },
-        "hand": {
-          "kg": 0.25,
-          "mm": 0.9,
-          "metal": "lowSteel",
-          "backing": "quilt",
-          "backingMm": 1,
-          "cover": 0.3
-        },
-        "hips": {
-          "kg": 2.7,
-          "mm": 1.3,
-          "metal": "iron",
-          "overlap": 1.3,
-          "backing": "quilt",
-          "backingMm": 8,
-          "cover": 0.9
-        },
-        "thigh": {
-          "kg": 1.7,
-          "mm": 1.2,
-          "metal": "iron",
-          "overlap": 1.2,
-          "backing": "quilt",
-          "backingMm": 7,
-          "cover": 0.5
-        }
-      }
+      "note": "top: the officer and the guard",
+      "parts": [
+        "coat.heavy",
+        "curtain",
+        "pads.steel",
+        "arms.iron",
+        "skirts"
+      ]
     },
     "mingScale": {
       "note": "as mingElite",
@@ -1595,155 +1834,27 @@
       }
     },
     "bannerCoat": {
-      "note": "estimate from the pieces the kit draws",
-      "layers": 1,
-      "places": {
-        "neck": {
-          "kg": 0.3,
-          "mm": 1.1,
-          "metal": "iron",
-          "overlap": 1.2,
-          "backing": "quilt",
-          "backingMm": 7
-        },
-        "trunk": {
-          "kg": 8,
-          "mm": 1.4,
-          "metal": "iron",
-          "overlap": 1.4,
-          "backing": "quilt",
-          "backingMm": 8,
-          "cover": 0.95
-        },
-        "shoulder": {
-          "kg": 0.8,
-          "mm": 1.1,
-          "metal": "iron",
-          "overlap": 1.2,
-          "backing": "quilt",
-          "backingMm": 6
-        },
-        "upperArm": {
-          "kg": 1,
-          "mm": 1.1,
-          "metal": "iron",
-          "overlap": 1.2,
-          "backing": "quilt",
-          "backingMm": 5,
-          "cover": 0.6
-        },
-        "forearm": {
-          "kg": 1.2,
-          "mm": 1,
-          "metal": "iron",
-          "overlap": 1.3,
-          "backing": "quilt",
-          "backingMm": 4,
-          "cover": 0.7
-        },
-        "hand": {
-          "kg": 0.2,
-          "mm": 1,
-          "metal": "iron",
-          "backing": "quilt",
-          "backingMm": 2,
-          "cover": 0.2
-        },
-        "hips": {
-          "kg": 1.9,
-          "mm": 1.2,
-          "metal": "iron",
-          "overlap": 1.2,
-          "backing": "quilt",
-          "backingMm": 7,
-          "cover": 0.7
-        },
-        "thigh": {
-          "kg": 1.2,
-          "mm": 1.1,
-          "metal": "iron",
-          "overlap": 1.2,
-          "backing": "quilt",
-          "backingMm": 6,
-          "cover": 0.4
-        }
-      }
+      "note": "high: the Eight Banners, as the Ming elite foot",
+      "parts": [
+        "coat.dense",
+        "boards",
+        "curtain",
+        "collar",
+        "jacket.foot",
+        "skirts"
+      ]
     },
     "bayaraCoat": {
-      "note": "estimate from the pieces the kit draws",
-      "layers": 1,
-      "places": {
-        "neck": {
-          "kg": 0.3,
-          "mm": 1.1,
-          "metal": "iron",
-          "overlap": 1.2,
-          "backing": "quilt",
-          "backingMm": 7
-        },
-        "trunk": {
-          "kg": 6.8,
-          "mm": 1.3,
-          "metal": "iron",
-          "overlap": 1.3,
-          "backing": "quilt",
-          "backingMm": 7,
-          "cover": 0.95
-        },
-        "shoulder": {
-          "kg": 0.7,
-          "mm": 1.1,
-          "metal": "lowSteel",
-          "overlap": 1.2,
-          "backing": "quilt",
-          "backingMm": 4,
-          "cover": 0.8
-        },
-        "upperArm": {
-          "kg": 0.8,
-          "mm": 1,
-          "metal": "lowSteel",
-          "overlap": 1.2,
-          "backing": "quilt",
-          "backingMm": 3,
-          "cover": 0.7
-        },
-        "forearm": {
-          "kg": 1,
-          "mm": 1,
-          "metal": "lowSteel",
-          "overlap": 1.2,
-          "backing": "quilt",
-          "backingMm": 3,
-          "cover": 0.8
-        },
-        "hand": {
-          "kg": 0.15,
-          "mm": 0.9,
-          "metal": "lowSteel",
-          "backing": "quilt",
-          "backingMm": 1,
-          "cover": 0.2
-        },
-        "hips": {
-          "kg": 1.6,
-          "mm": 1.1,
-          "metal": "iron",
-          "overlap": 1.2,
-          "backing": "quilt",
-          "backingMm": 6,
-          "cover": 0.7
-        },
-        "thigh": {
-          "kg": 1,
-          "mm": 1,
-          "metal": "iron",
-          "overlap": 1.2,
-          "backing": "quilt",
-          "backingMm": 5,
-          "cover": 0.4
-        }
-      }
+      "note": "top: the Bayara, as the Ming officer but in sleeves of brigandine",
+      "parts": [
+        "coat.dense",
+        "boards",
+        "arms.brigandine",
+        "curtain",
+        "collar",
+        "jacket.foot",
+        "skirts"
+      ]
     },
     "ironPagoda": {
       "note": "estimate from the pieces the kit draws",

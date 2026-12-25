@@ -15,6 +15,30 @@ namespace Hacs.Sim.Engine
         /// <summary>The array to write a drawn bow's facing in, the same way.</summary>
         internal double[] NextFacing() => Other(ref _facingA, ref _facingB, Facing);
 
+        /// <summary>
+        /// The wound this weapon's last blow made, as the blow told it: in whom (his id; -1, none), in which part (the contact's key), how deep
+        /// (m; 0, turned or stopped on him; infinite, cut through), whether a point's (in along the blade) or an edge's, and how fast his
+        /// hands can draw it (m/s). The solver's contact reads it: a blade is in a man no deeper than its wound.
+        /// </summary>
+        public double WoundIn = -1;
+        public string WoundPart;
+        public double WoundDepth;
+        public bool WoundThrust;
+        public double WoundDraw;
+        /// <summary>
+        /// The stroke that made the wound: while it goes on it carries the blade, and the man is not struck again by it; the blade's next
+        /// stroke has no wound yet (Contacts.CollideStriker).
+        /// </summary>
+        public Punch WoundStroke;
+        /// <summary>
+        /// A point's wound, for the solver to keep it in him (Contacts.HoldPoint): the part's particles and the one that fixes its turn
+        /// (-1: not kept), where along the part, where the point went in, in the part's own measure (Lodge.PartMeasure), how far past
+        /// that place the point now is (m), and when that was last reckoned.
+        /// </summary>
+        public int WoundA, WoundB, WoundRef = -1;
+        public double WoundT, WoundSunk, WoundTime, WoundSeen;
+        public double WoundAtA, WoundAtB, WoundAtC;
+
         private static double[] Other(ref double[] a, ref double[] b, double[] now)
         {
             if (a == null) a = new double[3];

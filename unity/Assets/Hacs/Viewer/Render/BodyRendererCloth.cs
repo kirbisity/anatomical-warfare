@@ -258,7 +258,7 @@ namespace Hacs.Viewer
                 if (garment != null) cloth.Loft = new ClothPiece(_clothCs, garment, f.Vertices);
                 Debug.Log("[cloth] " + (garment != null ? garment.Says() : name + " (loft): nothing hangs loose"));
             }
-            if (ClothKits && man.Kit != null)
+            if (ClothKits && man.Kit != null && man.Kit.Set.Cloth)
             {
                 KitFile file = man.Kit.Set.Levels[KitLevels.Near].File;
                 ClothGarment garment = ClothGarment.Of(ClothInputs.OfKit(file, man.HeightM, name + " (kit " + file.Kit + ")"));

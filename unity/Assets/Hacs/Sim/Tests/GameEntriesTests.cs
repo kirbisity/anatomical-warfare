@@ -220,7 +220,11 @@ namespace Hacs.Sim.Tests
             Assert.That(run.Errors, Is.Empty, "the start");
             World world = run.Host.World;
             Assert.That(world.Arena.Terrain, Is.Not.Null, "the street's solids");
-            Assert.That(world.Arena.Terrain, Is.SameAs(PlacesPack.FloorOf(content.T, "pyongyang")), "the set battle's own");
+            // (the simulation stands on the plan turned over in z, SimSpace: solid for solid the set battle's own, and made once)
+            TerrainData plan = PlacesPack.FloorOf(content.T, "pyongyang"), floor = world.Arena.Terrain;
+            Assert.That(floor.Solids.Select(s => (s.Id, s.Shape, s.Cx, SimSpace.Plan(s.Cz), s.Hu, s.Hv, s.Bottom, s.Top)),
+                Is.EqualTo(plan.Solids.Select(s => (s.Id, s.Shape, s.Cx, s.Cz, s.Hu, s.Hv, s.Bottom, s.Top))), "the set battle's own");
+            Assert.That(Start("{\"mode\":\"custom\",\"battle\":" + battle.Json() + "}", 4, -1).Host.World.Arena.Terrain, Is.SameAs(floor), "one floor for every bout");
             foreach (Fighter man in world.Fighters)
             {
                 Assert.That(man.Corner == "red" ? -man.Root[0] : man.Root[0], Is.InRange(2.5, 26), "in his half");

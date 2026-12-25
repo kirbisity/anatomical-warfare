@@ -153,7 +153,14 @@ namespace Hacs.Sim.Physics
     public static partial class Terrain
     {
         /// <summary>A terrain turned over in z: each solid where its mirror image lies, a field's rows in the other order.</summary>
+        /// <remarks>Made once for a plan and kept with it: a place's floor is the same in every bout on it (its solids are many), as the plan itself is shared.</remarks>
         internal static TerrainData Turned(Config config, TerrainData plan)
+        {
+            if (plan.Over == null || plan.OverMargin != config.World.Terrain.Margin) { plan.Over = TurnedOver(config, plan); plan.OverMargin = config.World.Terrain.Margin; }
+            return plan.Over;
+        }
+
+        private static TerrainData TurnedOver(Config config, TerrainData plan)
         {
             var parts = new List<Solid>(plan.Solids.Count);
             for (int i = 0; i < plan.Solids.Count; i++)
