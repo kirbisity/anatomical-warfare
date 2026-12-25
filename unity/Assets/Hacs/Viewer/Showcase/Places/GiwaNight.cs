@@ -83,9 +83,10 @@ namespace Hacs.Viewer.Showcase.Places
             night.Exposure = 1.25f;                 // (the siege's 1.9 shows a street by the moon; here a street is seen by its fires)
             night.SunGain = 0.35f;                 // (the moon behind smoke: enough to part a roof from the sky, no shadow worth the name)
             night.FillGain *= 0.78f;   // (0.6 with the coals and torches right read half a step under the first look's snow: lead, 12-25) night.FigureFill = 1f;
-            night.NightZenith = 0x070505; night.NightHorizon = 0x34130a;   // (the horizon a shade warm: a town still glowing under its smoke)
+            night.NightZenith = 0x070505; night.NightHorizon = 0x7a2a12;   // (the horizon a shade warm: a town still glowing under its smoke)
             night.NightHazeLight = 0.6f;
-            night.Saturation = -8f; night.Contrast += 8f;
+            night.Saturation = -24f; night.Contrast += 8f;   // (-8 left the snow a pure blue: lead, 12-25)
+            night.Lift = 0.01f; night.FigureFill = 1.6f;   // (a trace of form in plaster and in a man's back; at 0.03 the lift is a grey veil)
             night.Lamps = 0f; night.Glow = 1f;
             night.Torches = 3.0f; night.TorchReach = 4.0f;
             night.Bloom = 0.7f; night.BloomThreshold = 0.9f; night.BloomScatter = 0.7f;
