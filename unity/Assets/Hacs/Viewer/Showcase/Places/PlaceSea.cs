@@ -57,12 +57,15 @@ namespace Hacs.Viewer.Showcase.Places
         private Material _material, _bedMaterial, _sprayMaterial;
         private Mesh _mesh;
         private ParticleSystem _spray, _wash;
+        // (the water against the shore: the swash, its foam and the wet line; the waves that strike the rocks are its waves)
+        private PlaceShore _shore;
+        private float _still;
         private readonly System.Collections.Generic.List<Vector4> _due = new System.Collections.Generic.List<Vector4>();   // (a burst to come: where, and when in w)
         private string _key;
         private float _least, _wind, _sprayOwed, _last = -1f;
         private int _frame = -1, _seed = 1;
         private readonly List<Vector3> _rocks = new List<Vector3>();
-        private static readonly int WindId = Shader.PropertyToID("_SeaWind"), WayId = Shader.PropertyToID("_SeaWay");
+        private static readonly int WindId = Shader.PropertyToID("_SeaWind"), WayId = Shader.PropertyToID("_SeaWay"), RainId = Shader.PropertyToID("_HacsRain");
 
         public static PlaceSea Stand(CoastPlace coast, Transform parent)
         {
@@ -101,6 +104,8 @@ namespace Hacs.Viewer.Showcase.Places
             if (look.Mirror > 0f) sea._root.AddComponent<WaterMirror>();
             sea.MakeBed(coast, look);
             sea.MakeSpray(coast, look);
+            sea._still = (float)coast.Coast.Sea;
+            sea._shore = PlaceShore.Stand(sea._root.transform, coast.Coast.Shore == CoastGround.Kind.Sand, look.Foam);
             RenderPipelineManager.beginCameraRendering += sea.Drive;
             return sea;
         }
@@ -164,11 +169,25 @@ namespace Hacs.Viewer.Showcase.Places
             _wind = Mathf.Clamp01(wind);
             _material.SetFloat(WindId, _wind);
             _material.SetVector(WayId, new Vector4(WayX, WayZ, 0f, 0f));
-            if (_spray == null) return;
             float now = Time.time, dt = _last < 0f ? 0f : Mathf.Clamp(now - _last, 0f, 0.1f);
             _last = now;
+            // (the still water where the sheet now lies: a tide that moves the sea moves the shore with it)
+            float level = _still + (_root != null ? _root.transform.position.y : 0f);
+            _shore?.Drive(level, _wind, Shader.GetGlobalFloat(RainId), dt, camera != null ? camera.transform.position : Vector3.zero);
+            if (_spray == null) return;
             float storm = Spray ? Mathf.Clamp01((_wind - SprayFrom) / Mathf.Max(0.01f, 1f - SprayFrom)) : 0f;
-            if (storm > 0f && dt > 0f && camera != null)
+            if (storm > 0f && dt > 0f && camera != null && _shore != null && PlaceShore.On)
+            {
+                // a wave strikes a rock when its uprush is at its height there (the shore's own waves: the spray goes up where and when the swash arrives), the bigger waves only, more of them the harder it blows
+                Vector3 eye = camera.transform.position;
+                for (int k = 0; k < _rocks.Count; k++)
+                {
+                    Vector3 rock = _rocks[k];
+                    if ((rock - eye).sqrMagnitude > 150f * 150f || !ShoreRules.Peaks(_shore.Before, _shore.Clock, rock.x, rock.z, out float high) || high < 1f - 0.5f * storm) continue;
+                    Strike(new Vector3(rock.x, level, rock.z));
+                }
+            }
+            else if (storm > 0f && dt > 0f && camera != null)
             {
                 _sprayOwed += dt * SprayRate * (0.35f + 0.65f * storm);
                 Vector3 eye = camera.transform.position;
@@ -191,6 +210,21 @@ namespace Hacs.Viewer.Showcase.Places
             for (int tries = 0; tries < 12 && ((at - eye).sqrMagnitude > (before ? SprayNear * SprayNear : 150f * 150f) || (before && Vector3.Dot(ahead, at - eye) < 0.5f * (at - eye).magnitude)); tries++) at = _rocks[rng.Next(_rocks.Count)];
             // (pass 3: one white column at one point was no breaking sea. A sea breaks along the rock: three to five bursts a few metres apart along the shore, each
             // in its own time over a second, the first the biggest)
+            Vector3 along = new Vector3(at.z, 0f, -at.x).normalized;
+            int bursts = 3 + rng.Next(3);
+            float now = Time.time, side = R() < 0.5f ? -1f : 1f;
+            for (int b = 0; b < bursts; b++)
+            {
+                Vector3 p = at + along * (side * b * (2.2f + 2.6f * R())) + new Vector3(R() - 0.5f, 0f, R() - 0.5f) * 1.5f;
+                _due.Add(new Vector4(p.x, p.y, p.z, now + b * (0.18f + 0.3f * R())));
+            }
+        }
+
+        // (a wave strikes the rock at a point: three to five bursts a few metres apart along the shore, each in its own time over a second)
+        private void Strike(Vector3 at)
+        {
+            var rng = new System.Random(_seed++ * 7919);
+            float R() => (float)rng.NextDouble();
             Vector3 along = new Vector3(at.z, 0f, -at.x).normalized;
             int bursts = 3 + rng.Next(3);
             float now = Time.time, side = R() < 0.5f ? -1f : 1f;
@@ -239,6 +273,8 @@ namespace Hacs.Viewer.Showcase.Places
         public void Dispose()
         {
             RenderPipelineManager.beginCameraRendering -= Drive;
+            _shore?.Dispose();
+            _shore = null;
             if (_root != null) UnityEngine.Object.DestroyImmediate(_root);
             if (_mesh != null) UnityEngine.Object.DestroyImmediate(_mesh);
             if (_material != null) UnityEngine.Object.DestroyImmediate(_material);
