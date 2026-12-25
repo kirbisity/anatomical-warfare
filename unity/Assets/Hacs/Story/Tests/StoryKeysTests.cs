@@ -24,6 +24,25 @@ namespace Hacs.Story.Tests
             return StoryRun.Begin(Level, stage);
         }
 
+        [Test]
+        public void NobodyIsStoodThroughAnotherAsTheNightBegins()
+        {
+            StoryRun run = Night(out StoryStage stage);
+            var men = stage.World.Fighters;
+            var close = new List<string>();
+            for (int i = 0; i < men.Count; i++)
+                for (int j = i + 1; j < men.Count; j++)
+                {
+                    double dx = men[i].X[P.Pelvis * 3] - men[j].X[P.Pelvis * 3], dy = men[i].X[P.Pelvis * 3 + 1] - men[j].X[P.Pelvis * 3 + 1], dz = men[i].X[P.Pelvis * 3 + 2] - men[j].X[P.Pelvis * 3 + 2];
+                    if (Math.Abs(dy) < 1.2 && Math.Sqrt(dx * dx + dz * dz) < 0.5) close.Add(i + " and " + j + " at " + men[i].X[P.Pelvis * 3].ToString("0.0") + ", " + men[i].X[P.Pelvis * 3 + 2].ToString("0.0"));
+                }
+            Assert.That(close, Is.Empty, "two men in one place stagger apart and drop what they hold");
+            Advance(run, 4);
+            var shaken = new List<string>();
+            for (int i = 0; i < men.Count; i++) if (men[i].Stagger > 0.01) shaken.Add(i + " staggers");
+            Assert.That(shaken, Is.Empty, "nobody has touched anybody yet");
+        }
+
         private static void Advance(StoryRun run, double seconds) => Hacs.Sim.Engine.Sim.Advance(run.Stage.World, seconds, run.Stage.Thinker(run, null));
 
         private static void Put(StoryRun run, double east, double floor, double north, double yaw = 0)

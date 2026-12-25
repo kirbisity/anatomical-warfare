@@ -42,6 +42,8 @@ namespace Hacs.Player
         {
             _words = StoryWords.Load(DataFolder.Content(), Story);
             _startedAt = Time.unscaledTime;
+            // (what was asked in a night before this one is not asked of this one)
+            _leftAsked = StoryHost.Wire.LeftsAsked;
         }
 
         private static bool Chinese => LiveTouch.Language() == Lang.Zh;
@@ -169,16 +171,19 @@ namespace Hacs.Player
             int key = Mathf.RoundToInt(scale * 100) * 2 + (Chinese ? 1 : 0);
             if (_area != null && key == _styledFor) return;
             _styledFor = key;
-            Font font = Chinese ? Hacs.Menu.UI.CjkFonts.Imgui : null;
+            Font font = Chinese ? Hacs.Menu.UI.CjkFonts.Imgui : null, serif = Hacs.Menu.UI.StoryFonts.Serif(Chinese);
+            float larger = Hacs.Menu.UI.StoryFonts.Larger(Chinese);
+            // (the story's own voice in the menu title's serif; what tells a key stays in the plain face)
+            GUIStyle Told(GUIStyle style) { style.font = serif; style.fontSize = Mathf.RoundToInt(style.fontSize * larger); return style; }
             GUIStyle Make(int size, TextAnchor anchor, Color colour, bool wrap = false) =>
                 new GUIStyle(GUI.skin.label) { font = font, fontSize = Mathf.RoundToInt(size * scale), alignment = anchor, wordWrap = wrap, normal = { textColor = colour } };
-            _area = Make(20, TextAnchor.UpperLeft, new Color(0.93f, 0.86f, 0.7f));
+            _area = Told(Make(20, TextAnchor.UpperLeft, new Color(0.93f, 0.86f, 0.7f)));
             _small = Make(13, TextAnchor.UpperLeft, new Color(0.75f, 0.72f, 0.66f));
-            _line = Make(19, TextAnchor.LowerCenter, new Color(0.95f, 0.92f, 0.84f), true);
+            _line = Told(Make(19, TextAnchor.LowerCenter, new Color(0.95f, 0.92f, 0.84f), true));
             _prompt = Make(17, TextAnchor.MiddleLeft, new Color(0.95f, 0.92f, 0.84f));
             _cap = Make(15, TextAnchor.MiddleCenter, new Color(0.08f, 0.07f, 0.06f));
             _cap.fontStyle = FontStyle.Bold;
-            _end = Make(40, TextAnchor.MiddleCenter, new Color(0.93f, 0.86f, 0.7f));
+            _end = Told(Make(40, TextAnchor.MiddleCenter, new Color(0.93f, 0.86f, 0.7f)));
         }
 
         private static Texture2D Flat(Color colour)
@@ -217,7 +222,7 @@ namespace Hacs.Player
 
             if (view.Ended != null)
             {
-                GUI.Label(new Rect(0, h * 0.24f, w, 60 * scale), Say("end." + view.Ended) ?? view.Ended, _end);
+                GUI.Label(new Rect(0, h * 0.23f, w, 74 * scale), Say("end." + view.Ended) ?? view.Ended, _end);
                 // (the ending's card: its lines read from what he did, "{n}" how often he fell)
                 if (view.Card != null)
                 {
@@ -242,18 +247,18 @@ namespace Hacs.Player
             if (!paused)
             {
                 float left = 22 * scale, top = 64 * scale;
-                GUI.Label(new Rect(left, top, w * 0.5f, 30 * scale), Say("area." + view.Area) ?? view.Area, _area);
+                GUI.Label(new Rect(left, top, w * 0.5f, 36 * scale), Say("area." + view.Area) ?? view.Area, _area);
                 string state = view.Hunted ? Ui("story.hunted") : Ui(view.Lit >= 0.5 ? "story.seen" : "story.dark");
                 Color keep = _small.normal.textColor;
                 if (view.Hunted) _small.normal.textColor = new Color(0.9f, 0.42f, 0.3f);
-                GUI.Label(new Rect(left, top + 28 * scale, w * 0.5f, 22 * scale), state, _small);
+                GUI.Label(new Rect(left, top + 36 * scale, w * 0.5f, 22 * scale), state, _small);
                 _small.normal.textColor = keep;
             }
 
             // what is told: two lines at most, over the lower third
             float lineWide = Mathf.Min(w * 0.74f, 900f * scale);
             string said = _downAt >= 0f ? Ui("story.fell") : now < _noteUntil ? _note : _lines.Count > 0 ? _lines[_lines.Count - 1] : null;
-            if (said != null && !paused) GUI.Label(new Rect((w - lineWide) / 2f, h * 0.66f, lineWide, 64 * scale), said, _line);
+            if (said != null && !paused) GUI.Label(new Rect((w - lineWide) / 2f, h * 0.66f - 20 * scale, lineWide, 84 * scale), said, _line);
 
             // (the pause is the battle screen's: what he carries, what he has read, the ways out of the night: Hud/BattleHud.Story.cs)
             if (paused) return;
