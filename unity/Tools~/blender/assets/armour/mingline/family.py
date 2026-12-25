@@ -54,6 +54,7 @@ def made(kit):
     put('helmet.bayara', helmets.bayara(kit))
     if not kit.far:
         put('helmet.cloth', hat.cap(kit))
+        put('helmet.band', hat.band(kit))
     put('hat.wrap', hat.wrap(kit))
     put('collar', helmets.collar(kit))
     for side, t in ((1, 'l'), (-1, 'r')):
@@ -283,10 +284,10 @@ OUTFITS = {
     'mid.boxed': MID('boxed') + GEAR,
     'musketeer': ['helmet.lacquer', 'helmet.cloth', 'coat', 'long.lFront', 'long.rFront', 'long.lBack', 'long.rBack', 'skirt.lining', 'lGuard', 'rGuard', 'robe.sleeves', 'strap', 'girdle', 'gear.pouch'] + LEGS + SCARF,
     'lamellar': ['helmet.kettle', 'helmet.cloth', 'coat.lamellar', 'lamellar.lFront', 'lamellar.rFront', 'lamellar.lBack', 'lamellar.rBack', 'skirt.lining', 'robe.sleeves', 'strap', 'girdle', 'gear.bag'] + WRAPS + LEGS + SCARF,
-    'high': ['helmet.kettle', 'helmet.cloth', 'robe.collar', 'coat.dense', 'lSleeve.dense', 'rSleeve.dense', 'waistband', 'robe.sleeves'] + CURTAIN + SKIRTS + WRAPS + LEGS,
+    'high': ['helmet.kettle', 'helmet.cloth', 'helmet.band', 'robe.collar', 'coat.dense', 'lSleeve.dense', 'rSleeve.dense', 'waistband', 'robe.sleeves'] + CURTAIN + SKIRTS + WRAPS + LEGS,
     'top': ELITE,
     'mid.yong': ['helmet.yong'] + MID('boxed')[1:] + GEAR,
-    'high.yong': ['helmet.yong', 'helmet.cloth', 'robe.collar', 'coat.dense', 'lSleeve.dense', 'rSleeve.dense', 'waistband', 'robe.sleeves'] + CURTAIN + SKIRTS + WRAPS + LEGS,
+    'high.yong': ['helmet.yong', 'helmet.cloth', 'helmet.band', 'robe.collar', 'coat.dense', 'lSleeve.dense', 'rSleeve.dense', 'waistband', 'robe.sleeves'] + CURTAIN + SKIRTS + WRAPS + LEGS,
     'qing.mid': [p for p in MID('boxed') if p not in LEGS] + ['lBoot', 'rBoot', 'gear.pouch'],
     'qing.high': ['helmet.banner', 'robe.sleeves'] + WRAPS + QING,
     'qing.top': ['helmet.bayara', 'lSleeve.long', 'rSleeve.long', 'mirror'] + QING,

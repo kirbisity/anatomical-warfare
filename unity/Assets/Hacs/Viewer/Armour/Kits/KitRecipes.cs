@@ -49,7 +49,7 @@ namespace Hacs.Viewer
             { "MingMusketeer", Either(LacquerHat, HeadCloth, Neckcloth, new[] { "coat", "long.lFront", "long.rFront", "long.lBack", "long.rBack", "skirt.lining", "lGuard", "rGuard", "gear.pouch", "robe.sleeves" }, Belts, LegCloths) },
             // (iron lamellar, without sleeves, to the knee; its cord and bindings in the lacing's colour)
             { "MingLamellar", In(LacedRoles, Either(MingHat, HeadCloth, Neckcloth, new[] { "coat.lamellar", "lamellar.lFront", "lamellar.rFront", "lamellar.lBack", "lamellar.rBack", "skirt.lining", "robe.sleeves", "gear.bag" }, Belts, Wraps, LegCloths)) },
-            { "MingEliteFoot", Either(MingHat, HeadCloth, Curtain, DenseCoat, new[] { "waistband", "robe.collar", "robe.sleeves" }, Skirts, Wraps, LegCloths) },
+            { "MingEliteFoot", Either(MingHat, HeadCloth, new[] { "helmet.band" }, Curtain, DenseCoat, new[] { "waistband", "robe.collar", "robe.sleeves" }, Skirts, Wraps, LegCloths) },
             // (the coat's cloth in its palette range, the plain robe under it, the strap in madder; owner 12-23, 12-24)
             { "MingOfficer", new KitRecipe { File = Family, Cloth = true, Roles = new[] { "cloth", "top", "strap", "cloth*0.45" }, Parts = new[] { "helmet.bowl" }.Concat(Curtain).Concat(new[] { "helmet.plume", "helmet.pennant", "lShoulder", "rShoulder", "lArm", "rArm", "lHand", "rHand" })
                 .Concat(Skirts).Concat(new[] { "gorget", "mirror", "belt", "sash" }).Concat(Boots).Concat(new[] { "coat", "sleeves" }).ToArray() } },
