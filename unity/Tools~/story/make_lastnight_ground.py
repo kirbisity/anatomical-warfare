@@ -397,13 +397,16 @@ L2B = House("l2b", "L2b", "s", 37.0, 83.05, name="the house with the shed", room
     ("hall", 3.4, {"under": "through", "p": "door"}), ("kitchen", 3.2, {"f": "door", "things": [("hearth", 1.6, 2.9)]})])
 # (the way over the roof, mended for the rest lane, 12-25: the fallen end ended 0.45 under the next room's ceiling, over a walker's step, and the
 # kitchen's end stubs stood through it; the shed's roof lay INSIDE the east kitchen, under its ceiling, so the way down was a fall of 1.7 m)
-ramp("l2-roof-fallen", 35.6, 39.8, 79.9, 81.9, 0.0, EAVE + 0.15, -0.3, "tiles")      # the fallen end: 4.2 m up to the ceilings' top (37 degrees), its foot at the yard's west wall
+ramp("l2-roof-fallen", 35.6, 39.3, 79.9, 81.9, 0.0, EAVE + 0.15, -0.3, "tiles")      # the fallen end: 3.7 m up to the ceilings' top (41 degrees), its foot at the yard's west wall
+slab("l2-roof-fallen-head", 39.3, 39.8, 79.9, 81.9, EAVE, EAVE + 0.15, "tiles")      # (its head lies flat on the wall between kitchen and room: the wall's top is 0.15 under it, no wall to a walker)
 for g in ground:
-    if g["id"] in ("l2a-kitchen0-end-b1", "l2a-kitchen0-end-b2"): g["top"] = min(g["top"], 0.95)   # (the end wall's stubs: under the fallen roof)
+    if g["id"] in ("l2a-kitchen0-end-b1", "l2a-kitchen0-end-b2"): g["top"] = min(g["top"], 0.8)   # (the end wall's stubs: under the fallen roof)
 slab("l2-roof-valley", 40.2, 49.2, 80.9, 84.1, EAVE - 0.15, EAVE, "tiles")           # the valley over the yards' wall
-ramp("l2-shed-roof", 49.2, 50.65, 84.1, 87.1, 1.2, EAVE, 1.0, "tiles", south=True)   # low at its south edge: the lean-to against the house's east end, between it and the yard's wall
-ground[-1]["from"], ground[-1]["to"] = EAVE, 1.2                                    # (high at the valley, low to the south)
-for k in range(2): slab(f"l2b-woodpile{k}", 49.25, 50.6, 87.1 + 0.6 * k, 87.7 + 0.6 * k, -0.3, 0.8 - 0.4 * k, "wood")
+slab("l2-shed-head", 49.2, 50.65, 83.25, 84.4, EAVE - 0.15, EAVE, "tiles")           # (its head, level with the house's end wall: one steps off the roof onto it)
+# (the lean-to's roof in five courses of 0.37 down to 1.2 at its south edge, not one turned ramp: the play's walker and the simulation read a turned
+# ramp's low end differently, and a course is the same to both)
+for k in range(5): slab(f"l2-shed-roof{k}", 49.2, 50.65, 84.4 + 0.6 * k, 85.0 + 0.6 * k, 1.0, EAVE - 0.37 * (k + 1), "tiles")
+for k in range(2): slab(f"l2b-woodpile{k}", 49.25, 50.6, 87.4 + 0.6 * k, 88.0 + 0.6 * k, -0.3, 0.8 - 0.4 * k, "wood")
 noise.append({"name": "roof tiles", "at": [44.0, 82.5], "size": [16, 6], "y": [2.5, 5], "loud": 1.6})
 WAYS.append({"id": "l2-roof", "yard": "L2a-L2b", "at": [44.7, 82.5], "width": 3.2, "kind": "roof"})
 
