@@ -169,12 +169,20 @@ namespace Hacs.Player
 
         private IEnumerator WalkCards()
         {
-            for (int n = 0; n < MingCards.Length; n += 2)
+            // (by the bout's own clock, not the machine's: a slow start had them at blows, or down, when the picture was taken)
+            Action<LiveWatch> before = LiveGame.Configure;
+            LiveGame.Configure = live => { before?.Invoke(live); live.FixedDt = 1f / 30f; live.Lockstep = true; live.ClockFree = true; };
+            try
             {
-                int first = n;
-                yield return Step(MingCards[n][0] + ", " + MingCards[n + 1][0], CardPair(first), null);
-                yield return Home();
+                for (int n = 0; n < MingCards.Length; n += 2)
+                {
+                    int first = n;
+                    yield return Step(MingCards[n][0] + ", " + MingCards[n + 1][0], CardPair(first), null);
+                    Time.captureDeltaTime = 0f;
+                    yield return Home();
+                }
             }
+            finally { LiveGame.Configure = before; Time.captureDeltaTime = 0f; }
         }
 
         private static string CardMan(GameContent content, string[] card)
@@ -212,8 +220,11 @@ namespace Hacs.Player
             BattleViewer v = Watched;
             Expect(v != null, "no bout to look at");
             // (a moment, for each to come to his guard; they are still out of reach)
-            yield return new WaitForSecondsRealtime(0.7f);
+            LiveWatch live = LiveGameFlow.Running.Watch;
+            Time.captureDeltaTime = live.FixedDt;
+            yield return Until(() => live.Shown != null && (live.Shown.FrameCount - 1) * (double)live.Shown.FrameSeconds >= 0.3, 120, "the first moment");
             v.Playback.Playing = false;
+            Time.captureDeltaTime = 0f;
             Camera eye = v.ViewCamera;
             CameraClearFlags clear = eye.clearFlags;
             Color back = eye.backgroundColor;
