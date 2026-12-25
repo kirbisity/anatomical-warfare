@@ -398,6 +398,27 @@ namespace Hacs.Content
             return red.Truthy && blue.Truthy && SameLook(red.Text(), blue.Text()) ? null : sides;
         }
 
+        /// <summary>Each side's men under its army's flag (<see cref="ArmyFlags"/>: `standardColour`), but the men his battle names beside its general, who are not to be asked to bear it; a side with none as it was.</summary>
+        public CastSides Flagged(CastSides cast, ArmyFlags.Flag red, ArmyFlags.Flag blue)
+        {
+            if (red == null && blue == null) return cast;
+            var flagged = new CastSides();
+            for (int s = 0; s < cast.Corners.Count; s++)
+            {
+                string corner = cast.Corners[s];
+                ArmyFlags.Flag flag = corner == "red" ? red : corner == "blue" ? blue : null;
+                List<BodyInputs> side = cast[corner];
+                if (flag == null) { flagged[corner] = side; continue; }
+                var men = new List<BodyInputs>(side.Count);
+                for (int i = 0; i < side.Count; i++) {
+                    UnitMean mean = _cast?.MeanOf(side[i]);
+                    men.Add(mean != null && side[i].Leads != true && side[i].Name != mean.Name ? side[i] : JsWithMean(side[i], ("standardColour", flag.Ground)));
+                }
+                flagged[corner] = men;
+            }
+            return flagged;
+        }
+
         /// <summary>armythemes.js:409 themedSides(cast, themes): each side's men in its themes (`themes`: { red: [keys], blue: [keys] }).</summary>
         public CastSides ThemedSides(CastSides cast, LevelPlain themes)
         {

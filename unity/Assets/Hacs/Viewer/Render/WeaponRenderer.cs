@@ -72,6 +72,10 @@ namespace Hacs.Viewer
                 int at = _meshes.IndexOf(weapons[i].Kind, false);
                 // (a kind the page draws nothing for, the turret rifle: its rod stays)
                 _weaponMesh[i] = at >= 0 && _meshes.File.Entries[at].Vertices > 0 ? at : -1;
+                // (an army's own flag, known by its cloth's colour: ArmyFlags)
+                Color32 cloth = weapons[i].Colour;
+                Hacs.Sim.ArmyFlags.Flag flag = cloth.a > 0 && System.Array.IndexOf(StandardCloths.Kinds, weapons[i].Kind) >= 0 ? Hacs.Sim.ArmyFlags.Of((cloth.r << 16) | (cloth.g << 8) | cloth.b) : null;
+                if (flag != null && _weaponMesh[i] >= 0) _weaponMesh[i] = _meshes.FlagAt(at, flag);
                 _weaponTint[i] = weapons[i].Colour.a > 0 ? weapons[i].Colour : new Color32(255, 255, 255, 255);
             }
             var shields = source.Shields;
@@ -169,7 +173,7 @@ namespace Hacs.Viewer
             {
                 if (loose[n].Shield > 0) { AddLying(loose[n]); continue; }
                 for (int k = 0; k < weapons.Count; k++)
-                    if (weapons[k].Kind == loose[n].Kind) { AddWeapon(k, loose[n].Arms, 0, false); break; }
+                    if (weapons[k].Kind == loose[n].Kind && (loose[n].Colour == null || weapons[k].Colour.a == 0 || ("#" + ColorUtility.ToHtmlStringRGB(weapons[k].Colour)).Equals(loose[n].Colour, System.StringComparison.OrdinalIgnoreCase))) { AddWeapon(k, loose[n].Arms, 0, false); break; }
             }
             AddArrows(source);
         }

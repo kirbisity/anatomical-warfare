@@ -215,6 +215,8 @@ namespace Hacs.Viewer
     public sealed class LooseWeapon
     {
         public string Kind;
+        /// <summary>A flag's cloth (`#rrggbb`), or null.</summary>
+        public string Colour;
         /// <summary>Lying on the ground (knocked out, let go, a dead man's) rather than standing in a wound.</summary>
         public bool Dropped;
         /// <summary>1 and the number of the man whose it was, for a lost shield (its middle, its height's way and its face's in <see cref="Arms"/>); 0: a weapon.</summary>
