@@ -2,6 +2,7 @@
 // texture holds its slope (rg, in the mark's own frame) and its depth (a), and the hollow is shaded by the scene's own sun: the wall facing the sun lighter, the wall
 // turned from it and the floor darker and blue, for the floor lies in the wall's own shadow and sees only a part of the sky. Drawn over the ground by twice-multiply (0.5 leaves the ground as it is), so it takes the ground's light, shade
 // and fog at any hour without a light of its own. Hand-written; under Resources so a player build keeps it.
+//   (12-25: three squares side by side in the texture: a shod sole, a churned hollow, a bare or wrapped foot)
 //   uv0: the mark's own square; uv1: the cosine and sine of its turn on the ground; colour a: how deep (0..1)
 Shader "Hacs/Places/GroundTracks"
 {
@@ -71,9 +72,9 @@ Shader "Hacs/Places/GroundTracks"
                 float deep = input.turn.z;
                 // (the wall towards the sun throws its shadow in: what lies that way, within the shadow's length, is it less deep than here)
                 float2 to = sun.xz / max(length(sun.xz), 1e-3), own = float2(to.x * input.turn.x + to.y * input.turn.y, -to.x * input.turn.y + to.y * input.turn.x);
-                float reach = clamp(0.10 * length(sun.xz) / max(sun.y, 0.15), 0.04, 0.34), cell = input.uv.x < 0.5 ? 0.0 : 0.5;
-                float2 at = input.uv + own * reach * float2(0.25, 0.5);
-                at.x = clamp(at.x, cell + 0.004, cell + 0.496);
+                float reach = clamp(0.10 * length(sun.xz) / max(sun.y, 0.15), 0.04, 0.34), cell = floor(min(input.uv.x, 0.999) * 3.0) / 3.0;
+                float2 at = input.uv + own * reach * float2(0.1667, 0.5);
+                at.x = clamp(at.x, cell + 0.003, cell + 0.330);
                 float wall = 1.0 - SAMPLE_TEXTURE2D_LOD(_MainTex, sampler_MainTex, saturate(at), 1).a, near = 1.0 - SAMPLE_TEXTURE2D_LOD(_MainTex, sampler_MainTex, saturate(lerp(input.uv, at, 0.5)), 1).a;
                 float cast = t.a * saturate(max(wall, near) * 1.3), hollow = t.a * deep;
                 float lost = _Shade * hollow * (0.62 + 0.38 * cast);
@@ -138,9 +139,9 @@ Shader "Hacs/Places/GroundTracks"
                 float deep = input.turn.z;
                 // (the wall towards the sun throws its shadow in: what lies that way, within the shadow's length, is it less deep than here)
                 float2 to = sun.xz / max(length(sun.xz), 1e-3), own = float2(to.x * input.turn.x + to.y * input.turn.y, -to.x * input.turn.y + to.y * input.turn.x);
-                float reach = clamp(0.10 * length(sun.xz) / max(sun.y, 0.15), 0.04, 0.34), cell = input.uv.x < 0.5 ? 0.0 : 0.5;
-                float2 at = input.uv + own * reach * float2(0.25, 0.5);
-                at.x = clamp(at.x, cell + 0.004, cell + 0.496);
+                float reach = clamp(0.10 * length(sun.xz) / max(sun.y, 0.15), 0.04, 0.34), cell = floor(min(input.uv.x, 0.999) * 3.0) / 3.0;
+                float2 at = input.uv + own * reach * float2(0.1667, 0.5);
+                at.x = clamp(at.x, cell + 0.003, cell + 0.330);
                 float wall = 1.0 - SAMPLE_TEXTURE2D_LOD(_MainTex, sampler_MainTex, saturate(at), 1).a, near = 1.0 - SAMPLE_TEXTURE2D_LOD(_MainTex, sampler_MainTex, saturate(lerp(input.uv, at, 0.5)), 1).a;
                 float cast = t.a * saturate(max(wall, near) * 1.3), hollow = t.a * deep;
                 float lost = _Shade * hollow * (0.62 + 0.38 * cast);
