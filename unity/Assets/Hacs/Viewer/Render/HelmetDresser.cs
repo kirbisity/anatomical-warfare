@@ -82,6 +82,13 @@ namespace Hacs.Viewer
         }
 
         public HelmetLooks Looks => _looks;
+
+        /// <summary>The battle is over: its helmets' sheets let go (<see cref="HelmetMeshes.ReleaseSheets"/>).</summary>
+        public void Dispose()
+        {
+            _renderer.Meshes.ReleaseSheets();
+            _lookRenderer?.Meshes.ReleaseSheets();
+        }
         public HelmetRenderer LookRenderer => _lookRenderer;
 
         public HelmetRenderer Renderer => _renderer;

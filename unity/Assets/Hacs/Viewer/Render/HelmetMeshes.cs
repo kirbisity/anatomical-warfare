@@ -168,6 +168,21 @@ namespace Hacs.Viewer
             return texture;
         }
 
+        /// <summary>
+        /// This battle's sheets gone with its viewer: their textures, and the static map's hold on the file. (Each battle reads the file anew, so its images are new keys: the map kept every battle's
+        /// textures, its packed files, 9.6 MB, and up to 38 MB unpacked.)
+        /// </summary>
+        public void ReleaseSheets()
+        {
+            foreach (HelmetSheetFile file in new[] { _sheets, MoreSheets })
+            {
+                if (file == null) continue;
+                foreach (HelmetSheetFile.Image image in file.Images)
+                    if (SheetTextures.TryGetValue(image, out Texture2D texture)) { SheetTextures.Remove(image); Leftovers.Lose(texture); }
+            }
+            _textures.Clear();
+        }
+
         private static Texture2D Solid(Color32 colour, bool linear)
         {
             var texture = new Texture2D(1, 1, TextureFormat.RGBA32, false, linear);
