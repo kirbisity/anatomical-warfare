@@ -137,6 +137,19 @@ namespace Hacs.Story
         /// <summary>A point of the plan ([east, north] of a file) in the simulation's ground, and a box about one: for the lists of the file that others read (searches, sounds, smoke, the opening).</summary>
         internal static double[] Point(DataNode node) => StorySpace.Ground(node[0].Number(), node[1].Number());
 
+        // What the drawing calls a floor, as the simulation knows ground (Physics/SurfaceTables.cs): for its sound, its cold and a print in it. Its own names stay as they are; a rack of poles is seen through as a fence is.
+        private static string Underfoot(string style)
+        {
+            switch (style)
+            {
+                case "wood": case "loft": case "burnt": case "post": return "timber";
+                case "ondol": case "ash": return "earth";
+                case "tiles": return "tile";
+                case "rack": return "fence";
+                default: return style;
+            }
+        }
+
         internal static StoryBox Box(DataNode node)
         {
             StoryBox box = StoryBox.Of(node);
@@ -385,7 +398,7 @@ namespace Hacs.Story
             if (s.Has("from")) solid.From = s["from"].Number();
             if (s.Has("rise")) solid.Rise = s["rise"].Number();
             if (s.Has("to")) solid.To = s["to"].Number();
-            if (s.Has("style")) solid.Style = s["style"].Text();
+            if (s.Has("style")) solid.Style = Underfoot(s["style"].Text());
             // (a piece of land: a grid of heights, as the baked places have it)
             if (s.Has("cells")) { solid.Cells = Numbers(s["cells"]); solid.Heights = Numbers(s["heights"]); }
             return solid;
