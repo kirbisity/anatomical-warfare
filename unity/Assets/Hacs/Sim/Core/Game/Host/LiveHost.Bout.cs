@@ -305,6 +305,8 @@ namespace Hacs.Game.Host
             bout.Request = request;
             // (the battle HUD's names for the sides)
             if (sides != null) bout.Tally.NameSides(sides, _data.Levels);
+            // (and each side's emblem, over its general)
+            if (entry != null) bout.Tally.Factions(world, sides, _data.Game.Factions);
             if (entry != null && entry.Mode == GameModes.Tutorial)
             {
                 // (the tutorial's card: the battle's part reads the played general, the yard's the trainee and his orders; a part begun again resumes at its step)
@@ -312,7 +314,7 @@ namespace Hacs.Game.Host
                 _resumeAt = null;
                 bout.Guide = entry.Key == "battle"
                     ? new TutorialGuide(_data.Ai, world, command != null && command.Has("player") && command["player"].IsNumber ? command["player"].Int() : -1, resume)
-                    : new TutorialGuide(_data.T, world, host.Orders.Orders, resume);
+                    : new TutorialGuide(_data.T, world, host.Orders.Orders, resume, entry.Key);
                 _data.Tutorial.Publish(bout.Guide.View);
                 // (the yard's partner and his swings are the steps' hooks; what the controls ask goes to the guide: the look, the blows, the shove)
                 TutorialGuide guide = bout.Guide;

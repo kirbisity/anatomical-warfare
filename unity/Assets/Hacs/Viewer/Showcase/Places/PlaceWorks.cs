@@ -483,6 +483,8 @@ namespace Hacs.Viewer.Showcase.Places
         /// <summary>(the second pass) A plough's level under a mud patch's (m): at 4 cm of lift over 4.5 cm of clay a fallen man lay under the field, a torso with no
         /// head or legs showing. Its lands' tops now stand 3 cm over the floor the sim lays a body on, and its rain a centimetre and a half.</summary>
         public static double PloughSink = 0.035;
+        /// <summary>The most corners a plough has along its furrows: a longer field's stand further apart.</summary>
+        public static double PloughMostAlong = 232;
         public static double PloughAlong = 0.46, PloughAcross = 0.2, PloughLand = 3.0, PloughFurrowHalf = 0.32, PloughFurrowDeep = 0.045, PloughCrown = 0.015, PloughSwing = 0.035, PloughHoles = 0.03;
 
         /// <summary>
@@ -490,7 +492,7 @@ namespace Hacs.Viewer.Showcase.Places
         /// plough is trodden flat, its ridges gone into boot and hoof pits with their own small pools; the ridges stand clear only on the ground no one has crossed yet.
         /// Agincourt: the French vanguard's standing ground and the ground before the English stakes, where they met. The picture's only: the sim's mud is one sheet.
         /// </summary>
-        public static readonly Dictionary<string, double[]> Trodden = new Dictionary<string, double[]> { ["agincourt"] = new double[] { -50, -37, -7, 13 } };
+        public static readonly Dictionary<string, double[]> Trodden = new Dictionary<string, double[]> { ["agincourt"] = new double[] { -52, -37, -7, 13 } };   // (12-25: the field reaches -65 now; the French still stand from -43 back, the ground behind them to fall back on is untrodden plough)
 
         /// <summary>
         /// A ploughed card's cart ruts, as places across the furrows (m, a wheel each, pair after pair a gauge apart): deeper than a water furrow, so the rain
@@ -515,7 +517,10 @@ namespace Hacs.Viewer.Showcase.Places
             double x0 = s.X[0] - over, x1 = s.X[1] + over, z0 = -s.Z[1] - over, z1 = -s.Z[0] + over;
             // (the furrows run along the longer side: u the way along, v across)
             bool alongX = s.X[1] - s.X[0] >= s.Z[1] - s.Z[0];
-            int nx = (int)Math.Ceiling((x1 - x0) / (alongX ? PloughAlong : PloughAcross)), nz = (int)Math.Ceiling((z1 - z0) / (alongX ? PloughAcross : PloughAlong));
+            // (12-25, Agincourt's field 30 m longer: no more corners along the furrows than a 100 m field has, so the longer plough costs what the shorter did;
+            // its corners stand 0.58 m apart along the furrows there against 0.46, the clods are the map's and stay)
+            double along = Math.Max(PloughAlong, ((alongX ? x1 - x0 : z1 - z0)) / PloughMostAlong);
+            int nx = (int)Math.Ceiling((x1 - x0) / (alongX ? along : PloughAcross)), nz = (int)Math.Ceiling((z1 - z0) / (alongX ? PloughAcross : along));
             double[] trodden = card != null && Trodden.TryGetValue(card, out double[] spans) ? spans : null;
             double Churn(double x, double z)
             {
@@ -658,19 +663,22 @@ namespace Hacs.Viewer.Showcase.Places
                 // deep, the front trees and the scrub standing back in them and gone from the deepest; low scrub here and there stands forward at the
                 // line; behind, two more thin rows end it raggedly; and past each end it runs out over some metres (WoodRunsOut). The picture's only: the sim's wall is the line.)
                 int seed = 300 + (int)Math.Abs(mx * 7 + mz * 13);
+                // (12-25, Agincourt's field 30 m longer and its day over its frame time already: a side longer than WoodFull keeps the trees and bushes of one
+                // that long, standing further apart along it)
+                double spread = Math.Max(1, (woodTo - woodFrom) / WoodFull);
                 double Bay(double t) => 4.5 * Math.Max(0, PlaceRelief.Noise(t / 11, 0.37, seed) + 0.15);
                 double Out(double t) => t < 0 ? -t : Math.Max(0, t - w.Length);
                 // (a wall of several lengths runs out at its two free ends only: past a joint its trees would stand before the next length's line, on the field)
                 bool Joint(double t) => Out(t) > 0 && w.A[0] + w.U[0] * t > woodFrom && w.A[0] + w.U[0] * t < woodTo;
                 for (int row = 0; row < 5; row++)
-                    for (double t = R(0, 3) - WoodRunsOut; t < w.Length + WoodRunsOut; t += R(2.7, 4.3))
+                    for (double t = R(0, 3) - WoodRunsOut; t < w.Length + WoodRunsOut; t += R(2.7, 4.3) * spread)
                     {
                         double bay = Bay(t), keep = (row < 3 ? 1 : row == 3 ? 0.55 : 0.3) * (1 - Out(t) / WoodRunsOut);
                         if (row == 0 && bay > 2.6) keep = 0;
                         double back = 1.1 + row * 2.6 + R(0, 1.6) + (row < 2 ? bay : 0.5 * bay), high = row == 0 ? R(5, 11) : R(9, 20);
                         if (random.NextDouble() < keep && !Joint(t)) Put(PlaceScatter.Kind.Broad, t, back, high);
                     }
-                for (double t = R(0, 1) - WoodRunsOut * 0.6; t < w.Length + WoodRunsOut * 0.6; t += R(0.9, 1.6))
+                for (double t = R(0, 1) - WoodRunsOut * 0.6; t < w.Length + WoodRunsOut * 0.6; t += R(0.9, 1.6) * spread)
                 {
                     double bay = Bay(t), keep = 1 - Out(t) / (WoodRunsOut * 0.6), back = R(0.5, 1.3) + bay * R(0.5, 1), high = R(1, 2.4);
                     // (one in six forward at the line, and low; none before it: the field is the sim's)
@@ -684,6 +692,8 @@ namespace Hacs.Viewer.Showcase.Places
         /// <summary>(the second pass) How far past a wood wall's ends its trees thin out to none (m). Measured (IL2CPP, Agincourt, p95 of 40 s): 24 m cost 4.3 ms
         /// (18.2 against 13.9 with none), 12 m 17.1, 8 m 15.07, which is what the field had before the wood was mixed (15.02).</summary>
         public static double WoodRunsOut = 8;
+        /// <summary>The length of a wood's side (m) up to which its trees stand at their own spacing; a longer side has no more of them.</summary>
+        public static double WoodFull = 100;
 
         /// <summary>How far from the floor's middle line (m, |z|) a card's woods come at their nearest; infinity for a card without any.</summary>
         public static double WoodAt(string card)

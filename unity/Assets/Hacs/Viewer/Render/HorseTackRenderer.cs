@@ -215,6 +215,8 @@ namespace Hacs.Viewer
                 material.SetFloat("_Roughness", IronRoughness);
                 material.SetFloat("_OfficialRoughness", IronRoughness);
             }
+            // (the plate bard's breast and crupper: HacsBard.hlsl)
+            if (kind == TackFile.Detail && Array.IndexOf(PlateFields, tile) >= 0) material.SetFloat("_Bard", 1f);
             material.enableInstancing = true;
             return material;
         }
@@ -223,6 +225,9 @@ namespace Hacs.Viewer
         public const float IronMetalness = 0.8f, IronRoughness = 0.6f;
         /// <summary>The tack iron's colour against the page's steel grey (0.45, 0.46, 0.5): aged, blackened iron.</summary>
         public static readonly Vector4 Iron = new Vector4(0.5f, 0.48f, 0.45f, 1f);
+
+        /// <summary>The tiles a plate bard's field is worked in (horsebard.js BARD_TILES.plate).</summary>
+        private static readonly string[] PlateFields = { "plate", "fluted", "etched" };
 
         private static readonly Color Rein = new Color(0x2a / 255f, 0x1a / 255f, 0x10 / 255f, 1f);
 

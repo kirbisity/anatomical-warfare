@@ -66,6 +66,7 @@ namespace Hacs.Viewer.Showcase.Places
                 _atlas = sprays != null ? sprays : PlantField.LeafAtlas(out _);
             }
             var bark_ = new Material(shader) { name = "round_trunk", hideFlags = HideFlags.DontSave, enableInstancing = true };
+            bark_.SetFloat("_NearFade", 1f);
             if (ShowcaseForest.Load?.Invoke(ShowcaseForest.Root + "island_tree_01/island_tree_01_trunk_diff_1k.jpg", typeof(Texture)) is Texture t) bark_.SetTexture("_BaseMap", t);
             if (ShowcaseForest.Load?.Invoke(ShowcaseForest.Root + "island_tree_01/island_tree_01_trunk_nor_gl_1k.png", typeof(Texture)) is Texture n) bark_.SetTexture("_NormalMap", n);
             // (live3: the bark's tint times BarkGain over the dark trunk scan: at 2.2 the trunks drew black against the light)
@@ -79,7 +80,9 @@ namespace Hacs.Viewer.Showcase.Places
             bark_.SetColor("_MossTint", new Color(0.62f, 0.72f, 0.4f, 1f));
             bark_.SetVector("_Wind", new Vector4(look.CrownSway, 0, 14f, 0));
             var core = new Material(shader) { name = "round_core", hideFlags = HideFlags.DontSave, enableInstancing = true };
+            core.SetFloat("_NearFade", 1f);
             var cards = new Material(shader) { name = "round_cards", hideFlags = HideFlags.DontSave, enableInstancing = true };
+            cards.SetFloat("_NearFade", 1f);
             // (live4: a bush lighter than a crown (its leaves low in the shade of the grass round it drew it as a dark blob), and the two tints apart, so each plant
             // stands somewhere between a cooler deeper green and a warmer yellow-green (the shader's per-plant pick between them))
             float gain = LeafGain * (kind.Name != null && kind.Name.EndsWith(" bush", StringComparison.Ordinal) ? BushGain : 1f);

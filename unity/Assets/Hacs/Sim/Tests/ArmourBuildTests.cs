@@ -58,6 +58,8 @@ namespace Hacs.Sim.Tests
         [TestCase("mingBrigandine", 0)]
         [TestCase("mingBrigandine", 1)]
         [TestCase("mingBrigandine", 2)]
+        [TestCase("mingBrigandine", 3)]
+        [TestCase("mingBrigandine", 4)]
         [TestCase("mingEliteInfantry", 0)]
         [TestCase("mingElite", 0)]
         [TestCase("greenStandard", 5)]

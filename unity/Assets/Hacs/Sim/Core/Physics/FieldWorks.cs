@@ -156,6 +156,9 @@ namespace Hacs.Sim.Physics
                     // (A screen only, `screen`: a parapet atop a wall's mass, standing over a walk men are on; bodies meet the wall's face, not it.)
                     bool intoScreens = wall.Screen == true;
                     double along = 0;
+                    WallRun run = null;
+                    bool joins = false;
+                    int whole = 0;
                     for (int k = 0; k + 1 < points.Count; k += 1)
                     {
                         double[] a = points[k];
@@ -206,8 +209,24 @@ namespace Hacs.Sim.Physics
                                 ScreenHeight = wall.ScreenHeight ?? wall.Height,
                             };
                             if (intoScreens) screens.Add(piece);
-                            else walls.Add(piece);
+                            else
+                            {
+                                // (Of one run with the stretch before it, where that one goes on to the bend and this one from it.)
+                                if (!joins || p0 > 0)
+                                {
+                                    run = new WallRun();
+                                    whole = 0;
+                                }
+                                piece.Run = run;
+                                piece.RunFrom = run.Length;
+                                run.Length += piece.Length;
+                                joins = p1 >= length;
+                                if (joins) whole += 1;
+                                walls.Add(piece);
+                            }
                         }
+                        if (pieces.Count == 0) joins = false;
+                        if (run != null && whole == points.Count - 1 && whole > 2) run.Closed = JsMath.Hypot(points[0][0] - b[0], points[0][1] - b[1]) < 0.05;
                         // What stops a missile (physics/cover.js): the standing stretches to their top, and in each gap the solid mass below it
                         // (`solid` m: a town wall's face under its crenel, where a ladder stands; a cart's interval in a palisade has none).
                         if (wall.Cover != null && wall.Solid > 0 && gaps != null)
@@ -810,12 +829,14 @@ namespace Hacs.Sim.Physics
                 vz *= share;
             }
             List<Wall> walls = WallsOf(works, world);
+            bool atOne = false;
             for (int w = 0; w < walls.Count; w++)
             {
                 Wall wall = walls[w];
                 double distance = NearestOnWall(wall, x, z, out double atX, out double atZ, out double t);
                 double off = distance - HalfThick(wall);
                 if (off > FieldWorksSpec.Walls.Near) continue;
+                atOne = true;
                 // Into it (toward its line): that much of the step is turned along it, all of it at `touch`.
                 double nx = (x - atX) / Js.Or(distance, 1);
                 double nz = (z - atZ) / Js.Or(distance, 1);
@@ -824,9 +845,9 @@ namespace Hacs.Sim.Physics
                 double share = Js.Min(1, Js.Max(0, (FieldWorksSpec.Walls.Near - off) / (FieldWorksSpec.Walls.Near - FieldWorksSpec.Walls.Touch)));
                 vx += nx * into * share;
                 vz += nz * into * share;
-                // What he wanted into it goes along it instead, toward the nearer end of this stretch, the way he chose kept while he is at this wall.
-                double? kept = fighter.AlongWall != null && ReferenceEquals(fighter.AlongWall.Wall, wall) ? fighter.AlongWall.Way : (double?)null;
-                double way = kept ?? (t < wall.Length / 2 ? -1 : 1);
+                // What he wanted into it goes along it instead, where he has a way to choose.
+                double way = WayAlong(walls, wall, t, nx, nz, fighter, wanted, world);
+                if (way == 0) continue;
                 fighter.AlongWall = new AlongWall { Wall = wall, Way = way };
                 // (Nor back the other way along it: what his step had that way is given up as he nears it.)
                 double back = vx * wall.U[0] + vz * wall.U[1];
@@ -838,9 +859,62 @@ namespace Hacs.Sim.Physics
                 vx += wall.U[0] * way * into * share;
                 vz += wall.U[1] * way * into * share;
             }
+            if (!atOne && fighter.AlongWall != null) fighter.AlongWall = null;
             if (answer != null) { answer[0] = vx; answer[1] = vz; return answer; }
             return new[] { vx, vz };
         }
+
+        /// <summary>
+        /// (Unity's own.) Which way he turns along a wall he walks into: 1 the way it is drawn, -1 the other, 0 neither (what of his step goes along it takes him on). Where what he goes for lies
+        /// beyond it: to the nearer end of the wall, the way he chose kept while he is at it. Else he only slides along it, unless he goes nearly straight at it: then the way what he goes for lies.
+        /// (The source turns him to the nearer end of the straight stretch: where two stretches met at a bend the one sent him on and the other back, and he stood in the bend for good; and at a
+        /// wood's edge beside his way he was turned back from it.)
+        /// </summary>
+        private static double WayAlong(List<Wall> walls, Wall wall, double t, double nx, double nz, Fighter fighter, double[] wanted, World world)
+        {
+            double? kept = fighter.AlongWall != null && SameRun(fighter.AlongWall.Wall, wall) ? fighter.AlongWall.Way : (double?)null;
+            double length = wall.Run?.Length ?? wall.Length, from = wall.Run != null ? wall.RunFrom + t : t;
+            bool closed = wall.Run?.Closed == true;
+            double nearer = from < length / 2 ? -1 : 1;
+            double wx = wanted[0], wz = wanted[1], speed = JsMath.Hypot(wx, wz);
+            double gx = 0, gz = 0;
+            bool goes = false;
+            if (fighter.Player != true)
+            {
+                Fighter foe = fighter.GoTo == null && fighter.Focus != null && world != null ? JsObj.At(world.Fighters, fighter.Focus.Value) : null;
+                if (fighter.GoTo != null || foe != null)
+                {
+                    gx = (fighter.GoTo != null ? fighter.GoTo[0] : foe.X[P.Pelvis * 3]) - fighter.Root[0];
+                    gz = (fighter.GoTo != null ? fighter.GoTo[2] : foe.X[P.Pelvis * 3 + 2]) - fighter.Root[1];
+                    // (Backing off his man he goes the way his feet take him.)
+                    goes = gx * wx + gz * wz > 0;
+                }
+            }
+            if (goes && !closed && Between(walls, wall, fighter.Root, new[] { fighter.Root[0] + gx, fighter.Root[1] + gz })) return kept ?? nearer;
+            // (What of his step goes past the point of the wall before him: along its face, or round its end.)
+            if (Math.Abs(wx * nz - wz * nx) > Slides * speed) return 0;
+            // At its very end and straight at it: outward, till he is past it.
+            if (!closed && (from <= 0 || from >= length)) return nearer;
+            double along = wx * wall.U[0] + wz * wall.U[1];
+            if (goes)
+            {
+                along = gx * wall.U[0] + gz * wall.U[1];
+                speed = JsMath.Hypot(gx, gz);
+            }
+            return Math.Abs(along) > Straight * speed ? Js.Sign(along) : kept ?? nearer;
+        }
+
+        /// <summary>The share of his step along a wall from which it takes him on by itself; and the share under which he goes straight at it, with no way of his own along it.</summary>
+        private const double Slides = 0.3, Straight = 0.05;
+
+        /// <summary>Whether a wall, any stretch of its run, stands across the straight way between two points.</summary>
+        private static bool Between(List<Wall> walls, Wall wall, double[] from, double[] to)
+        {
+            for (int w = 0; w < walls.Count; w++) if (SameRun(walls[w], wall) && WallCrosses(from, to, walls[w].A, walls[w].B)) return true;
+            return false;
+        }
+
+        private static bool SameRun(Wall one, Wall other) => ReferenceEquals(one, other) || (one?.Run != null && ReferenceEquals(one.Run, other.Run));
 
         /// <summary>walkingDistance (:699): how far a man at `from` ([x, z]) has to go on his feet to reach `to`: over the relief, round a wall.</summary>
         public static double WalkingDistance(World world, double[] from, double[] to)

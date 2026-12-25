@@ -5,7 +5,7 @@ using UnityEngine;
 namespace Hacs.Viewer
 {
     /// <summary>
-    /// The pictures on the armies' own flags (Hacs.Sim.ArmyFlags has whose each is and what it rests on), drawn as <see cref="StandardCloths"/> draws the page's: flat convex pieces laid on
+    /// The pictures on the armies' own flags (the content pack's tables/armyflags.json has whose each is and what it rests on), drawn as <see cref="StandardCloths"/> draws the page's: flat convex pieces laid on
     /// the cloth, its ground left the flag's own colour. Simple shapes, to be read at a few metres: not heraldic drawing.
     /// Places are the cloth's fractions, x from the staff out to the fly, y down.
     /// </summary>
@@ -13,9 +13,17 @@ namespace Hacs.Viewer
     {
         private static readonly HashSet<string> Painted = new HashSet<string>
         {
-            "stGeorge", "lilies", "ermine", "burgundy", "castile", "cortes", "union", "order", "baucent", "voc", "threeStars", "doubleCross", "hollyhock", "ishida", "takeda", "eiraku", "tomoe",
+            "stGeorge", "royalEngland", "lilies", "ermine", "burgundy", "castile", "cortes", "union", "order", "baucent", "voc", "threeStars", "doubleCross", "hollyhock", "ishida", "takeda", "eiraku", "tomoe",
             "risingSun", "swiss", "tricolore", "plain",
         };
+
+        private static Hacs.Content.ArmyFlags _flags;
+
+        /// <summary>The armies' flags, read once.</summary>
+        public static Hacs.Content.ArmyFlags Flags => _flags ??= Hacs.Content.ArmyFlags.Load();
+
+        /// <summary>The flag whose cloth is this colour, or null.</summary>
+        public static Hacs.Content.ArmyFlag Of(Color32 cloth) => Flags.Of("#" + cloth.r.ToString("x2") + cloth.g.ToString("x2") + cloth.b.ToString("x2"));
 
         /// <summary>Whether a flag of this name has a picture here ("plain": the bare cloth).</summary>
         public static bool Paints(string flag) => Painted.Contains(flag);
@@ -83,6 +91,15 @@ namespace Hacs.Viewer
                     break;
                 case "lilies":
                     foreach (var (x, y) in new[] { (0.27f, 0.28f), (0.73f, 0.28f), (0.5f, 0.72f) }) Lily(x, y, 0.4f);
+                    break;
+                case "royalEngland":
+                    // (France strewn with lilies first and last, the edge cutting them; the lions of England, walking and looking out, in the other two)
+                    Rect(Blue, 0, 0, 0.5f, 0.5f); Rect(Blue, 0.5f, 0.5f, 1, 1);
+                    layer = 1;
+                    foreach (float o in new[] { 0f, 0.5f })
+                        foreach (var (x, y) in new[] { (0.13f, 0.12f), (0.37f, 0.12f), (0.25f, 0.25f), (0.13f, 0.38f), (0.37f, 0.38f) }) Lily(o + x, o + y, 0.17f);
+                    foreach (var (ox, oy) in new[] { (0.5f, 0f), (0f, 0.5f) })
+                        for (int n = 0; n < 3; n++) Leopard(ox + 0.25f, oy + 0.1f + n * 0.152f, 0.36f);
                     break;
                 case "ermine":
                     for (int row = 0; row < 4; row++)
@@ -234,6 +251,17 @@ namespace Hacs.Viewer
                 }
             }
             return shapes;
+
+            // a lion walking, its head toward the staff and turned to us, `s` long: body, head, legs (one forepaw lifted), the tail over its back
+            void Leopard(float x, float y, float s)
+            {
+                Bar(Gold, x - 0.24f * s, y, x + 0.28f * s, y + 0.01f * s, 0.15f * s, 0.12f * s);
+                Disc(Gold, x - 0.32f * s, y - 0.07f * s, 0.095f * s, 12);
+                Bar(Gold, x - 0.24f * s, y + 0.02f * s, x - 0.42f * s, y + 0.09f * s, 0.05f * s); Bar(Gold, x - 0.15f * s, y + 0.03f * s, x - 0.17f * s, y + 0.2f * s, 0.055f * s);
+                Bar(Gold, x + 0.17f * s, y + 0.03f * s, x + 0.12f * s, y + 0.2f * s, 0.055f * s); Bar(Gold, x + 0.26f * s, y + 0.03f * s, x + 0.29f * s, y + 0.2f * s, 0.055f * s);
+                Bar(Gold, x + 0.28f * s, y - 0.01f * s, x + 0.4f * s, y - 0.09f * s, 0.035f * s); Bar(Gold, x + 0.4f * s, y - 0.09f * s, x + 0.24f * s, y - 0.17f * s, 0.035f * s);
+                Disc(Gold, x + 0.23f * s, y - 0.17f * s, 0.032f * s, 8);
+            }
 
             // a fleur-de-lis, `s` high
             void Lily(float x, float y, float s)

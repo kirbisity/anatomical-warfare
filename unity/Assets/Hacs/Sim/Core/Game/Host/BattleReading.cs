@@ -62,6 +62,13 @@ namespace Hacs.Game.Host
         public int Bleeding;
     }
 
+    /// <summary>A rider's horse for the screen (mounted.js horseHealth, touch.js paintHorse): its harm 0 (sound) to 1 (down) and its wind spent, 0 (fresh) to 1; <see cref="There"/> false: he is on foot.</summary>
+    public struct HorseReading
+    {
+        public bool There, Bleeding, Lame, Down;
+        public double Harm, Spent;
+    }
+
     /// <summary>What the battle HUD shows now: both sides' counts ("mine" is the player's corner), the orders, and the verdict once there is one.</summary>
     public sealed class BattleReading
     {
@@ -85,6 +92,9 @@ namespace Hacs.Game.Host
         public ArmReading[] Arms = System.Array.Empty<ArmReading>();
         /// <summary>Why a man of a side that takes orders may give none: a key of the ui strings (fight.byDoctrine, fight.generalFallen, fight.onlyGeneral); null: he may, or his side takes none.</summary>
         public string Barred;
+        /// <summary>The last order of his that was not done: why (a key of the ui strings, "order.refused." and the reason) and its number, rising (0: none yet).</summary>
+        public string Refused;
+        public int RefusedNumber;
         /// <summary>The serial of the order over the arm he addresses (0: none), and whether it is the last charge.</summary>
         public double OrderSerial;
         public bool FinalMade;
@@ -99,6 +109,14 @@ namespace Hacs.Game.Host
         public BodyReading Body;
         public bool PlayerOut;
         public int WakeAs = -1;
+        /// <summary>Each man's horse by his id; null while nobody rides.</summary>
+        public HorseReading[] Horses;
+        /// <summary>The men no ring may tell of (siderings.js ringStrength): hidden in an ambush, not yet in the fight, or fled; null: none.</summary>
+        public bool[] Unseen;
+        /// <summary>The faction most of a side's men are of, for its emblem (emblems.js sideFactionOf); null: none known.</summary>
+        public string RedFaction, BlueFaction;
+        /// <summary>The horse of the man <paramref name="id"/>.</summary>
+        public HorseReading HorseOf(int id) => Horses != null && id >= 0 && id < Horses.Length ? Horses[id] : default;
         public bool BattleMode;
         /// <summary>A duel decided: the wound that decided it (null: not over, no duel, or nothing in the events says).</summary>
         public WoundReading Wound;
@@ -117,6 +135,71 @@ namespace Hacs.Game.Host
         private WoundReading _wound;
         /// <summary>The sides' names (red, blue), set by the host as the bout is made (main.js sideName).</summary>
         public string[] Red = System.Array.Empty<string>(), Blue = System.Array.Empty<string>();
+
+        private string _redFaction, _blueFaction;
+
+        /// <summary>
+        /// The faction an army of the battles' table fights for: the one whose periods draw on it (factions.json), else those named here; null for an army in neither, a side with no
+        /// emblem of its own (the Tlaxcalans, the Bretons).
+        /// </summary>
+        public static string FactionOfArmy(FactionBook book, string army)
+        {
+            // (the commons of 1381 are not the king's: his lions are not theirs)
+            if (army == null || army == "commons") return null;
+            string listed = book.PolityOfArmy(army, null);
+            if (listed != null) return listed;
+            switch (army)
+            {
+                case "ayyubids1187": return "ayyubids";
+                case "crusaders1187": case "malta1565": return "orders";
+                case "mongols": case "oirats": return "mongols";
+                case "ming1449": return "ming";
+                case "france1525": return "france";
+                case "imperial1525": return "empire";
+                case "bemborough1351": return "england";
+                case "mexica": return "mexica";
+                case "oda": case "takeda": case "kira": case "ako": case "satsuma": case "imperial1877": return "japanese";
+                default: return null;
+            }
+        }
+
+        /// <summary>
+        /// A side's faction: the level's own (a custom battle's first), else its army's, else (no level at all) the one most of its men are of. The men of a battle's army are
+        /// not asked: a man in harness is on England's card, and the French at Agincourt read as English by it.
+        /// </summary>
+        public void Factions(World world, LevelPlain level, FactionBook book)
+        {
+            _redFaction = FactionOf(world, level, book, "red");
+            _blueFaction = FactionOf(world, level, book, "blue");
+        }
+
+        private static string FactionOf(World world, LevelPlain level, FactionBook book, string corner)
+        {
+            if (level != null && !level["factions"].IsNullish)
+            {
+                LevelPlain own = level["factions"][corner];
+                if (own.Kind == LevelPlain.Kinds.Array) foreach (LevelPlain each in own.Items) if (each.Kind == LevelPlain.Kinds.String) return each.Text(); // js-for-of (a read)
+                if (own.Kind == LevelPlain.Kinds.String) return own.Text();
+            }
+            if (level != null && !level["armies"].IsNullish && level["armies"][corner].Kind == LevelPlain.Kinds.Array)
+            {
+                foreach (LevelPlain army in level["armies"][corner].Items) // js-for-of (a read)
+                    if (army.Kind == LevelPlain.Kinds.String && FactionOfArmy(book, army.Text()) is string known) return known;
+                return null;
+            }
+            var count = new OrderedMap<string, int>();
+            string best = null;
+            for (int i = 0; i < world.Fighters.Count; i++)
+            {
+                Fighter f = world.Fighters[i];
+                string polity = f.Corner == corner ? book.PolityOfMan(world.Memo, f.Body.Inputs) : null;
+                if (polity == null) continue;
+                count.TryGetValue(polity, out int n);
+                count[polity] = n + 1;
+                if (best == null || n + 1 > count[best]) best = polity;
+            }
+            return best;
+        }
 
         private static void Mark(List<bool> marks, int id)
         {
@@ -186,6 +269,12 @@ namespace Hacs.Game.Host
             {
                 Fighter f = world.Fighters[i];
                 if (f.Corner == "red") red++; else blue++;
+                if (f.Mount != null)
+                {
+                    HorseHealth horse = Mounted.HorseHealthOf(world.Tables, f.Mount);
+                    (reading.Horses ??= new HorseReading[world.Fighters.Count])[i] = new HorseReading { There = true, Harm = horse.Harm, Bleeding = horse.Bleeding, Lame = horse.Lame, Down = horse.Down, Spent = f.Mount.Tire };
+                }
+                if (f.Hidden == true || f.Dormant == true || f.Fled == true) (reading.Unseen ??= new bool[world.Fighters.Count])[i] = true;
                 BattleCount side = f.Corner == corner ? reading.Mine : f.Corner == other ? reading.Theirs : null;
                 if (side == null) continue;
                 side.Start++;
@@ -200,6 +289,8 @@ namespace Hacs.Game.Host
                 else if (f.Fled == true) side.Fled++;
             }
             reading.Battle = red > 1 && blue > 1;
+            reading.RedFaction = _redFaction;
+            reading.BlueFaction = _blueFaction;
             reading.BattleMode = world.BattleMode == true;
             reading.Mine.Rallied = _rallied[corner == "red" ? 0 : 1];
             reading.Theirs.Rallied = _rallied[corner == "red" ? 1 : 0];
@@ -218,6 +309,7 @@ namespace Hacs.Game.Host
                 if (CommandFns.OrdersBarred(ai, world, me))
                     reading.Barred = !string.IsNullOrEmpty(DoctrineFns.SideDoctrine(ai, world, corner)) ? "fight.byDoctrine"
                         : AiFns.CommanderOf(world, corner) == null ? "fight.generalFallen" : "fight.onlyGeneral";
+                if (world.Refused != null && world.Refused.By == me.Id) { reading.Refused = "order.refused." + world.Refused.Why; reading.RefusedNumber = world.Refused.Number; }
                 reading.HoldingFire = CommandFns.HoldingFire(world, corner);
                 reading.FinalMade = FinalChargeFns.FinalChargeMade(world, corner);
                 reading.CanCommand = CommandFns.CanCommand(ai, world, me);

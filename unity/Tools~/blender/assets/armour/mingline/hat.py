@@ -6,12 +6,13 @@ from core import Mesh, keyed, smooth, unit, weights
 from helmet import HEAD, lathe, place, turnway
 from shapes import ball, face_out, sheet, studs, tube
 
-TALL = .173                      # the bowl's top over the head's middle (m on r = .1025)
+TALL = .186                      # the bowl's top over the head's middle (m on r = .1025)
 BRIM = .067                      # how far the brim stands out
 
 
 def rim_y(az):
-    return .008 + .008 * np.cos(az)
+    # (over the brow, the eyes free under the brim: photograph 02)
+    return .0215 + .0095 * np.cos(az)
 
 
 def bowl_radius(kit, y, az):
@@ -106,7 +107,7 @@ def cap(kit):
     a = np.abs((az + np.pi) % (2 * np.pi) - np.pi)
     rows = np.array([[q] + list(v) for q, v in kit.body.helm_head['rows']])
     skull = lambda y: np.array([np.interp(b, keys, [np.interp(y / r0, rows[:, 0], rows[:, i + 1]) for i in range(9)]) for b in a]) * r0
-    low = (.010 - .040 * smooth(np.radians(45), np.radians(100), a)) * k      # (over the brow before, down behind the ears)
+    low = (.027 - .057 * smooth(np.radians(45), np.radians(100), a)) * k      # (over the brow before, down behind the ears)
     G = []
     for t in kit.pick((1.0, .6, .25, 0.0), (1.0, 0.0), None):
         y = low + (.030 * k - low) * t

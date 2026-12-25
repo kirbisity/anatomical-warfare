@@ -22,6 +22,7 @@ Shader "Hacs/Showcase/Forest"
         _SnowColour ("Snow's colour", Color) = (0.86, 0.9, 0.95, 1)
         _VertexShade ("The vertex colour's shade on the albedo (0: none; the round crowns' baked inside and underside)", Float) = 0
         _Wrap ("The sun wrapped round (0: Lambert; 1: the page's crown light, n.l x 0.7 + 0.3)", Float) = 0
+        _NearFade ("Fades out at the lens (1: a plant; 0: pebbles, flowers, the rest)", Float) = 0
         _Age ("Weathered (0..1): patchy grime, rain streaks and a ragged damp line over the vertex shade (the kit's old walls, timber and thatch)", Float) = 0
         _AgeTint ("The grime's colour (times the albedo where it lies)", Color) = (0.72, 0.68, 0.56, 1)
         _AgeDamp ("The damp: x the vertex shade's darkening it starts at, y how fast it comes on; z the broad weathering (patches and runs that read from afar); w dressed limestone's run-off, ochre and pitting", Vector) = (0.05, 3.2, 0, 0)
@@ -72,6 +73,7 @@ Shader "Hacs/Showcase/Forest"
         half4 _SnowColour;
         half _VertexShade;
         half _Wrap;
+        half _NearFade;
         half _Age;
         half4 _AgeTint;
         half4 _MossTint;
@@ -173,7 +175,7 @@ Shader "Hacs/Showcase/Forest"
         void NearCut(float4 positionCS)
         {
             float share = saturate((positionCS.w - _HacsLeafNear.x) / max(_HacsLeafNear.y, 1e-3));
-            if (share < 1.0)
+            if (_NearFade > 0.5 && share < 1.0)
             {
                 float dither = frac(52.9829189 * frac(dot(floor(positionCS.xy), float2(0.06711056, 0.00583715))));
                 clip(share - dither - 1e-4);
