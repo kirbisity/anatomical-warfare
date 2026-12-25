@@ -16,7 +16,7 @@ namespace Hacs.Sim.Tests
         /// Red played against the computer, guarding only: `timed`, the guard pressed as each blow of blue's begins and let go when it is over; else held
         /// from the first moment. Blue's feints, his blows turned aside (deflects) before the first of them, and the feints that went on to land.
         /// </summary>
-        private static (int feints, int turnedFirst, int feintsLanded) Guarding(string scene, int seed, double seconds, bool timed)
+        private static (int feints, int turnedFirst, int feintsLanded) Guarding(string scene, int seed, double seconds, bool timed, System.Text.StringBuilder told = null)
         {
             World world = BodyDumpBench.Started(scene, seed, out ControlPlay play, out SimHost sim);
             sim.Command.Player = 0;
@@ -27,7 +27,7 @@ namespace Hacs.Sim.Tests
             ControlOrders orders = sim.Orders.Orders;
             Fighter me = world.Fighters[0], him = world.Fighters[1];
             int feints = 0, turned = 0, turnedFirst = 0, landed = 0, events = 0;
-            bool was = false;
+            bool was = false, wasFeint = false;
             Punch feint = null;
             for (int i = 0; i < (int)Math.Round(seconds * 60) && me.State == "up" && him.State == "up"; i++)
             {
@@ -44,7 +44,16 @@ namespace Hacs.Sim.Tests
                     feints++;
                     feint = him.Punch;
                 }
-                if (feint != null && feint.Landed) { landed++; feint = null; }
+                // (What became of a feint that was not given up, for the failure's text: the stroke, where its clock stood, its wind-up.)
+                if (feint != null && him.AiFeint == null && ReferenceEquals(him.Punch, feint) && !feint.Landed && wasFeint)
+                    told?.Append(" [seed " + seed + " t " + world.Time.ToString("0.00") + " forgotten: " + feint.TypeValue + " T " + feint.T.ToString("0.000") + " windup " + (feint.Spec.Windup ?? 0).ToString("0.000") + " last " + him.AiFeintT.ToString("0.000") + "]");
+                if (feint != null && feint.Landed)
+                {
+                    told?.Append(" [seed " + seed + " t " + world.Time.ToString("0.00") + " landed: " + feint.TypeValue + " path " + feint.Spec.Path + " T " + feint.T.ToString("0.000") + " windup " + (feint.Spec.Windup ?? 0).ToString("0.000") + " still his feint " + (him.AiFeint != null) + "]");
+                    landed++;
+                    feint = null;
+                }
+                wasFeint = him.AiFeint != null;
                 if (him.Punch != feint) feint = null;
                 was = him.AiFeint != null;
             }
@@ -55,15 +64,16 @@ namespace Hacs.Sim.Tests
         public void AManTurnedAsideByATimedGuardFeintsAndTheFeintIsGivenUp()
         {
             int feints = 0, landed = 0;
+            var told = new System.Text.StringBuilder();
             for (int seed = 1; seed <= 4; seed++)
             {
-                (int made, int turnedFirst, int feintsLanded) = Guarding("ronin:ronin", seed, 40, timed: true);
+                (int made, int turnedFirst, int feintsLanded) = Guarding("ronin:ronin", seed, 40, timed: true, told);
                 if (made > 0) Assert.That(turnedFirst, Is.GreaterThan(0), "seed " + seed + ": he feints only after a blow of his was turned aside");
                 feints += made;
                 landed += feintsLanded;
             }
             Assert.That(feints, Is.GreaterThan(0), "every blow met with a timed guard: the feint comes");
-            Assert.That(landed, Is.EqualTo(0), "a feint is given up before it is a blow");
+            Assert.That(landed, Is.EqualTo(0), "a feint is given up before it is a blow; of " + feints + " feints:" + told);
         }
 
         [Test]
