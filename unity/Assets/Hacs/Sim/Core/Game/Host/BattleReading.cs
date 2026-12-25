@@ -251,7 +251,7 @@ namespace Hacs.Game.Host
         }
 
         /// <summary>The newest order standing over the other side or one of its arms (the greatest serial), into the reading.</summary>
-        private static void TheirOrder(World world, BattleReading reading, string foe)
+        private void TheirOrder(World world, BattleReading reading, string foe)
         {
             Command newest = world.Commands != null && world.Commands.TryGetValue(foe, out Command all) ? all : null;
             string arm = "all";
@@ -262,9 +262,14 @@ namespace Hacs.Game.Host
                 if (arms.Horse != null && (newest == null || arms.Horse.Serial > newest.Serial)) { newest = arms.Horse; arm = "horse"; }
             }
             if (newest == null) return;
-            reading.TheirOrder = "their." + arm + "." + newest.Kind;
+            // (The key is made once an order, not once a reading. A new world's serials begin again: any other serial makes it anew.)
+            if (_theirKey == null || _theirSerial != newest.Serial) { _theirKey = "their." + arm + "." + newest.Kind; _theirSerial = newest.Serial; }
+            reading.TheirOrder = _theirKey;
             reading.TheirOrderNumber = newest.Serial;
         }
+
+        private string _theirKey;
+        private double _theirSerial;
 
         // the generals: who led each side as the battle began, and when he was out of the fight
         private void Generals(World world, BattleReading reading, string corner)
