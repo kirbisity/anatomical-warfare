@@ -311,8 +311,8 @@ namespace Hacs.Viewer
                     into.ShieldUp[f * 3 + k] = (sbyte)raw[m + 6 + k] / 127f;
                 }
                 // (z as drawn, for the unit vectors too)
-                into.ShieldNormal[f * 3 + 2] = Hacs.Sim.SimSpace.Z(into.ShieldNormal[f * 3 + 2]);
-                into.ShieldUp[f * 3 + 2] = Hacs.Sim.SimSpace.Z(into.ShieldUp[f * 3 + 2]);
+                into.ShieldNormal[f * 3 + 2] = SimDrawn.Z(into.ShieldNormal[f * 3 + 2]);
+                into.ShieldUp[f * 3 + 2] = SimDrawn.Z(into.ShieldUp[f * 3 + 2]);
                 into.ShieldHalf[f * 2] = raw[m + 9] / 100f;
                 into.ShieldHalf[f * 2 + 1] = raw[m + 10] / 100f;
                 int c = start[f];
@@ -351,7 +351,7 @@ namespace Hacs.Viewer
             {
                 to[into + i] = from[at + i] * quantum;
                 to[into + i + 1] = from[at + i + 1] * quantum;
-                to[into + i + 2] = Hacs.Sim.SimSpace.Z(from[at + i + 2]) * quantum;
+                to[into + i + 2] = SimDrawn.Z(from[at + i + 2]) * quantum;
             }
         }
 
@@ -366,7 +366,7 @@ namespace Hacs.Viewer
         {
             uint frame = r.U32();
             int kind = r.U8(), a = r.I16(), b = r.I16(), text = r.U16(), x = r.I32(), y = r.I32(), z = r.I32();
-            return new FightEvent { Frame = (int)frame, Kind = kinds[kind], A = a, B = b, Text = texts[text], Point = new Vector3(x * quantum, y * quantum, Hacs.Sim.SimSpace.Z(z) * quantum) };
+            return new FightEvent { Frame = (int)frame, Kind = kinds[kind], A = a, B = b, Text = texts[text], Point = new Vector3(x * quantum, y * quantum, SimDrawn.Z(z) * quantum) };
         }
 
         /// <summary>The v12 IMPACT record of an event laid into it (u8 flags, f32 impulse, edge, harm, normal[3], slide[3]; z as drawn as the points are).</summary>
@@ -375,8 +375,8 @@ namespace Hacs.Viewer
             e.Impact = (byte)(r.U8() | FightEvent.Recorded);
             e.Impulse = r.F32(); e.Edge = r.F32(); e.Harm = r.F32();
             float nx = r.F32(), ny = r.F32(), nz = r.F32(), sx = r.F32(), sy = r.F32(), sz = r.F32();
-            e.Normal = new Vector3(nx, ny, Hacs.Sim.SimSpace.Z(nz));
-            e.Slide = new Vector3(sx, sy, Hacs.Sim.SimSpace.Z(sz));
+            e.Normal = new Vector3(nx, ny, SimDrawn.Z(nz));
+            e.Slide = new Vector3(sx, sy, SimDrawn.Z(sz));
         }
     }
 

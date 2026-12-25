@@ -112,8 +112,8 @@ namespace Hacs.Viewer
             var uv = new Vector2[n];
             for (int i = 0; i < n; i++)
             {
-                vertices[i] = new Vector3(e.Positions[i * 3], e.Positions[i * 3 + 1], Hacs.Sim.SimSpace.Z(e.Positions[i * 3 + 2]));
-                normals[i] = new Vector3(e.Normals[i * 3], e.Normals[i * 3 + 1], Hacs.Sim.SimSpace.Z(e.Normals[i * 3 + 2]));
+                vertices[i] = new Vector3(e.Positions[i * 3], e.Positions[i * 3 + 1], SimDrawn.Z(e.Positions[i * 3 + 2]));
+                normals[i] = new Vector3(e.Normals[i * 3], e.Normals[i * 3 + 1], SimDrawn.Z(e.Normals[i * 3 + 2]));
                 colours[i] = Wood(e, new Color32(e.Rgba[i * 4], e.Rgba[i * 4 + 1], e.Rgba[i * 4 + 2], e.Rgba[i * 4 + 3]));
                 uv[i] = new Vector2(e.Smooth[i] / 255f, e.Metal[i] / 255f);
             }
@@ -144,7 +144,7 @@ namespace Hacs.Viewer
     public static class WeaponPlacement
     {
         // (The buffer holds JS vectors with z as drawn; J turns one back, or a JS vector into Unity's: the same flip.)
-        private static Vector3 J(float x, float y, float z) => new Vector3(x, y, Hacs.Sim.SimSpace.Z(z));
+        private static Vector3 J(float x, float y, float z) => new Vector3(x, y, SimDrawn.Z(z));
 
         /// <summary>
         /// The matrix of the weapon whose nine arms floats start at <paramref name="at"/> (origin, +y, +z): false if it has no direction. The replay's
@@ -203,6 +203,6 @@ namespace Hacs.Viewer
             return matrix;
         }
 
-        private static Vector4 Mirror(Vector3 jsVector, float w) => new Vector4(jsVector.x, jsVector.y, Hacs.Sim.SimSpace.Z(jsVector.z), w);
+        private static Vector4 Mirror(Vector3 jsVector, float w) => new Vector4(jsVector.x, jsVector.y, SimDrawn.Z(jsVector.z), w);
     }
 }

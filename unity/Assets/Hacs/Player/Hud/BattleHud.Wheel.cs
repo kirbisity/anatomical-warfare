@@ -173,7 +173,7 @@ namespace Hacs.Player
             if (sector == "fire") SendKey(HostSpec.FireOrderKey);
             else if (sector == "formation" && Offered(_shape))
             {
-                if (_placed) SendKey(HostPad.OrderKey(_shape, _placeWay.x, Hacs.Sim.SimSpace.Z(_placeWay.y), _placeAt.x, Hacs.Sim.SimSpace.Z(_placeAt.y)));   // (the sim's z is the picture's turned round)
+                if (_placed) SendKey(HostPad.OrderKey(_shape, _placeWay.x, Hacs.Viewer.SimDrawn.Z(_placeWay.y), _placeAt.x, Hacs.Viewer.SimDrawn.Z(_placeAt.y)));   // (the sim's z is the picture's turned round)
                 else SendKey(KeyOf(_shape));
             }
             else if (sector != null && sector != "formation" && Offered(sector)) SendKey(KeyOf(sector));
@@ -244,7 +244,7 @@ namespace Hacs.Player
         {
             LiveWatch watch = Watch;
             LivePlayer me = _bout != null ? _bout.Player : null;
-            Vector2 way = me != null && me.HasFoe ? new Vector2((float)(me.FoeX - _read.X), (float)Hacs.Sim.SimSpace.Z((me.FoeZ - _read.Z))) : Vector2.zero;
+            Vector2 way = me != null && me.HasFoe ? new Vector2((float)(me.FoeX - _read.X), (float)Hacs.Viewer.SimDrawn.Z((me.FoeZ - _read.Z))) : Vector2.zero;
             if (way.sqrMagnitude < 1e-4f && watch != null && watch.Viewer != null && watch.Viewer.ViewCamera != null)
             {
                 Vector3 look = watch.Viewer.ViewCamera.transform.forward;
@@ -306,8 +306,8 @@ namespace Hacs.Player
             FrameBuffer drawn = watch.Viewer.Drawn;
             Func<Vector3, float> land = watch.Pad.Ground;
             float Height(float x, float z) => land != null ? land(new Vector3(x, 0f, z)) : 0f;
-            var me = new Vector2((float)r.X, (float)Hacs.Sim.SimSpace.Z(r.Z));
-            var men = new Vector2((float)arm.X, (float)Hacs.Sim.SimSpace.Z(arm.Z));
+            var me = new Vector2((float)r.X, (float)Hacs.Viewer.SimDrawn.Z(r.Z));
+            var men = new Vector2((float)arm.X, (float)Hacs.Viewer.SimDrawn.Z(arm.Z));
             Vector2 way = Way();
             _preview.Begin(watch.Viewer.ViewCamera);
             if (sector == "formation")

@@ -156,7 +156,7 @@ namespace Hacs.Viewer
                 legs[k * 3] = h[legsAt + k * 3];
                 legs[k * 3 + 1] = h[legsAt + k * 3 + 1];
                 // (the buffer holds z as drawn)
-                legs[k * 3 + 2] = Hacs.Sim.SimSpace.Z(h[legsAt + k * 3 + 2]);
+                legs[k * 3 + 2] = SimDrawn.Z(h[legsAt + k * 3 + 2]);
             }
             int p = at + horse.PoseAt;
             s = new HorseState
@@ -230,7 +230,7 @@ namespace Hacs.Viewer
                     float sr = r == 2 ? Hacs.Sim.SimSpace.Side : 1f;
                     rows[to++] = _matrices[m + r] * sr;
                     rows[to++] = _matrices[m + 4 + r] * sr;
-                    rows[to++] = Hacs.Sim.SimSpace.Z(_matrices[m + 8 + r]) * sr;
+                    rows[to++] = SimDrawn.Z(_matrices[m + 8 + r]) * sr;
                     rows[to++] = _matrices[m + 12 + r] * sr;
                 }
             }
@@ -286,8 +286,8 @@ namespace Hacs.Viewer
             var weights = new List<Vector4>(vertices);
             for (int v = 0; v < vertices; v++)
             {
-                points[v] = new Vector3(model.Positions[v * 3], model.Positions[v * 3 + 1], Hacs.Sim.SimSpace.Z(model.Positions[v * 3 + 2]));
-                normals[v] = new Vector3(model.Normals[v * 3], model.Normals[v * 3 + 1], Hacs.Sim.SimSpace.Z(model.Normals[v * 3 + 2]));
+                points[v] = new Vector3(model.Positions[v * 3], model.Positions[v * 3 + 1], SimDrawn.Z(model.Positions[v * 3 + 2]));
+                normals[v] = new Vector3(model.Normals[v * 3], model.Normals[v * 3 + 1], SimDrawn.Z(model.Normals[v * 3 + 2]));
                 colours[v] = LookColor.ToLinear(new Color(model.Colours[v * 3], model.Colours[v * 3 + 1], model.Colours[v * 3 + 2], 1f));
                 uvs[v] = new Vector2(model.Uvs[v * 2], model.Uvs[v * 2 + 1]);
                 bones.Add(new Vector4(model.SkinIndex[v * 4], model.SkinIndex[v * 4 + 1], model.SkinIndex[v * 4 + 2], model.SkinIndex[v * 4 + 3]));

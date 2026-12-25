@@ -294,12 +294,12 @@ namespace Hacs.Viewer
             Vector3 low = n > 0 ? new Vector3(float.MaxValue, float.MaxValue, float.MaxValue) : Vector3.zero, high = n > 0 ? -low : Vector3.zero;
             for (int v = 0; v < n; v++)
             {
-                points[v] = new Vector3(g.Positions[v * 3], g.Positions[v * 3 + 1], Hacs.Sim.SimSpace.Z(g.Positions[v * 3 + 2]));
+                points[v] = new Vector3(g.Positions[v * 3], g.Positions[v * 3 + 1], SimDrawn.Z(g.Positions[v * 3 + 2]));
                 low = Vector3.Min(low, points[v]);
                 high = Vector3.Max(high, points[v]);
-                normals[v] = new Vector3(g.Normals[v * 3], g.Normals[v * 3 + 1], Hacs.Sim.SimSpace.Z(g.Normals[v * 3 + 2]));
+                normals[v] = new Vector3(g.Normals[v * 3], g.Normals[v * 3 + 1], SimDrawn.Z(g.Normals[v * 3 + 2]));
                 // (A mirror turns the bitangent's handedness: the sign turns with it.)
-                tangents[v] = new Vector4(g.Tangents[v * 4], g.Tangents[v * 4 + 1], Hacs.Sim.SimSpace.Z(g.Tangents[v * 4 + 2]), SimDrawn.Hand * g.Tangents[v * 4 + 3]);
+                tangents[v] = new Vector4(g.Tangents[v * 4], g.Tangents[v * 4 + 1], SimDrawn.Z(g.Tangents[v * 4 + 2]), SimDrawn.Hand * g.Tangents[v * 4 + 3]);
                 uvs[v] = new Vector2(g.Uvs[v * 2], g.Uvs[v * 2 + 1]);
                 // (lane 2: alpha is how thin the skin is there, one less it: the ears' rim lets the light through, HeadGeometries.EarThin)
                 float thin = v >= g.SkullVertices && !g.Painted ? HeadGeometries.EarThin((v - g.SkullVertices) % HeadGeometries.SculptedEarVertices) : 0f;
@@ -316,7 +316,7 @@ namespace Hacs.Viewer
             if (!g.Painted && lattice?.SkirtShares != null)
                 for (int v = 0; v < g.SkullVertices; v++)
                     if (lattice.SkirtNeckNormals[v * 3 + 1] != 0f || lattice.SkirtNeckNormals[v * 3] != 0f || lattice.SkirtNeckNormals[v * 3 + 2] != 0f)
-                        skirt[v] = new Vector4(2f + lattice.SkirtShares[v], lattice.SkirtNeckNormals[v * 3], lattice.SkirtNeckNormals[v * 3 + 1], Hacs.Sim.SimSpace.Z(lattice.SkirtNeckNormals[v * 3 + 2]));
+                        skirt[v] = new Vector4(2f + lattice.SkirtShares[v], lattice.SkirtNeckNormals[v * 3], lattice.SkirtNeckNormals[v * 3 + 1], SimDrawn.Z(lattice.SkirtNeckNormals[v * 3 + 2]));
             var bounds = new Bounds();
             bounds.SetMinMax(low, high);
             a.Bounds = bounds;

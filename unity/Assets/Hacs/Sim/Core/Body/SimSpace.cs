@@ -18,10 +18,8 @@ namespace Hacs.Sim
 
         /// <summary>The simulation's z in the drawn world, or a drawn z in the simulation.</summary>
         public static double Z(double z) => Side * z;
-        public static float Z(float z) => Side * z;
 
         /// <summary>The simulation's z in the axes of a place's plan (the page's), or back.</summary>
         public static double Plan(double z) => -Side * z;
-        public static float Plan(float z) => -Side * z;
     }
 }

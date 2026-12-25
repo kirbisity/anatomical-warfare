@@ -214,15 +214,15 @@ namespace Hacs.Viewer.Tests
             var drawn = new GuideField { HasShot = true, HasEnemy = true, HasGeneral = true, ShotCentre = new Vector2(1, 1), EnemyCentre = new Vector2(9, 9), General = new Vector2(-5, 0), EnemyFacing = new Vector2(0, 1), Half = 4 };
             var held = new TutorialView { GuideShotCentre = new[] { -10.0, 3.0 }, GuideEnemyCentre = new[] { 20.0, -4.0 }, GuideEnemyFacing = new[] { -1.0, 0.0 } };
             GuideField merged = GuidePlan.Merge(drawn, held);
-            Assert.AreEqual(new Vector2(-10, Hacs.Sim.SimSpace.Z(3f)), merged.ShotCentre, "as the simulation's z is drawn");
-            Assert.AreEqual(new Vector2(20, Hacs.Sim.SimSpace.Z(-4f)), merged.EnemyCentre);
+            Assert.AreEqual(new Vector2(-10, SimDrawn.Z(3f)), merged.ShotCentre, "as the simulation's z is drawn");
+            Assert.AreEqual(new Vector2(20, SimDrawn.Z(-4f)), merged.EnemyCentre);
             Assert.AreEqual(-1f, merged.EnemyFacing.x, Close);
             Assert.AreEqual(0f, merged.EnemyFacing.y, Close);
             Assert.AreEqual(new Vector2(-5, 0), merged.General, "the general is always the live one");
 
             // every spearman out: the card's enemy centre null, the drawn one kept (and the facing, null too)
             GuideField partial = GuidePlan.Merge(drawn, new TutorialView { GuideShotCentre = new[] { -10.0, 3.0 } });
-            Assert.AreEqual(new Vector2(-10, Hacs.Sim.SimSpace.Z(3f)), partial.ShotCentre);
+            Assert.AreEqual(new Vector2(-10, SimDrawn.Z(3f)), partial.ShotCentre);
             Assert.AreEqual(new Vector2(9, 9), partial.EnemyCentre);
             Assert.AreEqual(new Vector2(0, 1), partial.EnemyFacing);
 

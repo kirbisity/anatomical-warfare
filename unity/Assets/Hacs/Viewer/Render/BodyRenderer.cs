@@ -647,7 +647,7 @@ namespace Hacs.Viewer
         {
             float[] particles = frame.Particles;
             int at = i * FrameBuffer.ParticleFloats;
-            for (int p = 0; p < P.Count; p++) _points[p] = new D3(particles[at + p * 3], particles[at + p * 3 + 1], Hacs.Sim.SimSpace.Z(particles[at + p * 3 + 2]));
+            for (int p = 0; p < P.Count; p++) _points[p] = new D3(particles[at + p * 3], particles[at + p * 3 + 1], SimDrawn.Z(particles[at + p * 3 + 2]));
             // (a man whom the sim keeps only as a pose may have his head stand off from his neck: drawn on it)
             D3 crown = D3.Sub(_points[P.Head], _points[P.Neck]);
             double off = D3.Length(crown), most = man.NeckM * NeckStretch;
@@ -670,8 +670,8 @@ namespace Hacs.Viewer
             float[] swing = man.Sway.Swing, hem = man.Sway.Hem;
             for (int bone = 0; bone < Rig.BoneCount; bone++)
             {
-                man.SwingRows[bone] = new Vector4(swing[bone * 3], swing[bone * 3 + 1], Hacs.Sim.SimSpace.Z(swing[bone * 3 + 2]), 0f);
-                man.HemRows[bone] = new Vector4(hem[bone * 3], hem[bone * 3 + 1], Hacs.Sim.SimSpace.Z(hem[bone * 3 + 2]), 0f);
+                man.SwingRows[bone] = new Vector4(swing[bone * 3], swing[bone * 3 + 1], SimDrawn.Z(swing[bone * 3 + 2]), 0f);
+                man.HemRows[bone] = new Vector4(hem[bone * 3], hem[bone * 3 + 1], SimDrawn.Z(hem[bone * 3 + 2]), 0f);
             }
             if (man.Armour.Paint.Final.Skirt?.Legs != true) return;
             // (a wide leg's cloth swings as its leg's does)
@@ -701,7 +701,7 @@ namespace Hacs.Viewer
                     float sr = r == 2 ? Hacs.Sim.SimSpace.Side : 1f;
                     rows[to++] = _matrices[m + r] * sr;
                     rows[to++] = _matrices[m + 4 + r] * sr;
-                    rows[to++] = Hacs.Sim.SimSpace.Z(_matrices[m + 8 + r]) * sr;
+                    rows[to++] = SimDrawn.Z(_matrices[m + 8 + r]) * sr;
                     rows[to++] = _matrices[m + 12 + r] * sr;
                 }
             }

@@ -285,8 +285,8 @@ namespace Hacs.Viewer
             int n = 0;
             void Add(in D3 a, in D3 b, float ra, float rb)
             {
-                piece.CapA[n] = new Vector4((float)a.X, (float)a.Y, (float)Hacs.Sim.SimSpace.Z(a.Z), ra);
-                piece.CapB[n] = new Vector4((float)b.X, (float)b.Y, (float)Hacs.Sim.SimSpace.Z(b.Z), rb);
+                piece.CapA[n] = new Vector4((float)a.X, (float)a.Y, (float)SimDrawn.Z(a.Z), ra);
+                piece.CapB[n] = new Vector4((float)b.X, (float)b.Y, (float)SimDrawn.Z(b.Z), rb);
                 n++;
             }
             float trunk = r[BodyRecord.TrunkSegment], thigh = (r[BodyRecord.LThighSegment] + r[BodyRecord.RThighSegment]) / 2, arm = (r[BodyRecord.LUpperArmSegment] + r[BodyRecord.RUpperArmSegment]) / 2;

@@ -228,7 +228,7 @@ namespace Hacs.Viewer.Tests
                 for (int k = from; k <= 150; k++)
                 {
                     duel.ReadFrame(k, frame);
-                    for (int p = 0; p < P.Count; p++) points[p] = new D3(frame.Particles[p * 3], frame.Particles[p * 3 + 1], Hacs.Sim.SimSpace.Z(frame.Particles[p * 3 + 2]));
+                    for (int p = 0; p < P.Count; p++) points[p] = new D3(frame.Particles[p * 3], frame.Particles[p * 3 + 1], SimDrawn.Z(frame.Particles[p * 3 + 2]));
                     rig.BoneFrames(points, now);
                     Rig.CoherentFrames(now, k == from ? null : previous);
                     Array.Copy(now, previous, Rig.BoneCount);
@@ -249,10 +249,10 @@ namespace Hacs.Viewer.Tests
                     // a point of the JS world, skinned there and drawn (SimSpace), is the drawn point skinned by the GPU's rows
                     var p = new Vector3(0.1f, 1.2f, 0.3f);
                     Vector3 there = js.MultiplyPoint3x4(p);
-                    Vector3 here = gpu.MultiplyPoint3x4(new Vector3(p.x, p.y, Hacs.Sim.SimSpace.Z(p.z)));
+                    Vector3 here = gpu.MultiplyPoint3x4(new Vector3(p.x, p.y, SimDrawn.Z(p.z)));
                     Assert.AreEqual(there.x, here.x, 1e-6f, Rig.Names[bone]);
                     Assert.AreEqual(there.y, here.y, 1e-6f, Rig.Names[bone]);
-                    Assert.AreEqual(Hacs.Sim.SimSpace.Z(there.z), here.z, 1e-6f, Rig.Names[bone]);
+                    Assert.AreEqual(SimDrawn.Z(there.z), here.z, 1e-6f, Rig.Names[bone]);
                 }
             }
             finally

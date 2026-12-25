@@ -40,7 +40,7 @@ namespace Hacs.Viewer.Tests
                 for (int j = 0; j < HorseHang.ReinPoints; j++)
                 {
                     int at = ((side * segments + Mathf.Min(j, segments - 1)) * 2 + (j == segments ? 1 : 0)) * 3;
-                    var point = new Vector3(from[at], from[at + 1], Hacs.Sim.SimSpace.Z(from[at + 2]));
+                    var point = new Vector3(from[at], from[at + 1], SimDrawn.Z(from[at + 2]));
                     int v = first + (side * HorseHang.ReinPoints + j) * 4;
                     Vector3 a = to[v], b = to[v + 1], c = to[v + 2], d = to[v + 3];
                     string at2 = "side " + side + " point " + j;

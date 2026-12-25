@@ -233,14 +233,14 @@ namespace Hacs.Viewer
                 if (bow.Fighter != i || bow.Draw <= 0.05f) continue;
                 if (!WeaponPlacement.Weapon(f.MainArms, i * 9, out Matrix4x4 m)) return;
                 // (the bow's own axes: its tips at z = -Bend, the mark's way +z)
-                Vector3 tip0 = m.MultiplyPoint3x4(new Vector3(0f, -bow.Handle, Hacs.Sim.SimSpace.Z(-Bend)));
-                Vector3 tip1 = m.MultiplyPoint3x4(new Vector3(0f, bow.Length, Hacs.Sim.SimSpace.Z(-Bend)));
-                Vector3 rest = m.MultiplyPoint3x4(new Vector3(0f, 0f, Hacs.Sim.SimSpace.Z(-Bend)));
+                Vector3 tip0 = m.MultiplyPoint3x4(new Vector3(0f, -bow.Handle, SimDrawn.Z(-Bend)));
+                Vector3 tip1 = m.MultiplyPoint3x4(new Vector3(0f, bow.Length, SimDrawn.Z(-Bend)));
+                Vector3 rest = m.MultiplyPoint3x4(new Vector3(0f, 0f, SimDrawn.Z(-Bend)));
                 Vector3 nock = Vector3.Lerp(rest, bow.Hand, Mathf.Min(1f, bow.Draw * 1.1f));
                 PutCord(tip0, nock);
                 PutCord(nock, tip1);
                 Vector3 grip = m.MultiplyPoint3x4(Vector3.zero);
-                PutArrow(nock, grip - nock + m.MultiplyVector(new Vector3(0f, 0f, Hacs.Sim.SimSpace.Z(0.05f))), ShotMeshes.ArrowLength);
+                PutArrow(nock, grip - nock + m.MultiplyVector(new Vector3(0f, 0f, SimDrawn.Z(0.05f))), ShotMeshes.ArrowLength);
                 return;
             }
         }

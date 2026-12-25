@@ -405,7 +405,7 @@ namespace Hacs.Viewer.Showcase
             if (locked)
             {
                 Camera cam = Watch.Viewer.ViewCamera;
-                var head = new Vector3((float)me.FoeX, (float)me.FoeY + 1.05f, (float)Hacs.Sim.SimSpace.Z(me.FoeZ));
+                var head = new Vector3((float)me.FoeX, (float)me.FoeY + 1.05f, (float)SimDrawn.Z(me.FoeZ));
                 Vector3 screen = cam.WorldToScreenPoint(head);
                 Rect panel = _root.layout;
                 locked = screen.z > 0 && panel.width > 0 && cam.pixelWidth > 0;

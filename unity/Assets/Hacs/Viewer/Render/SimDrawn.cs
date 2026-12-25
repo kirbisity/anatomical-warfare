@@ -21,10 +21,14 @@ namespace Hacs.Viewer
         /// </summary>
         public static Vector3 Cross(Vector3 a, Vector3 b) => Vector3.Cross(b, a) * Hand;
 
-        public static Vector3 At(double x, double y, double z) => new Vector3((float)x, (float)y, (float)SimSpace.Z(z));
+        /// <summary>The drawn z of the simulation's, or back (SimSpace.Z).</summary>
+        public static float Z(float z) => SimSpace.Side * z;
+        public static double Z(double z) => SimSpace.Side * z;
+
+        public static Vector3 At(double x, double y, double z) => new Vector3((float)x, (float)y, (float)Z(z));
         public static Vector3 At(in D3 p) => At(p.X, p.Y, p.Z);
         /// <summary>A drawn point in the simulation's axes.</summary>
-        public static D3 Sim(Vector3 p) => new D3(p.x, p.y, SimSpace.Z(p.z));
+        public static D3 Sim(Vector3 p) => new D3(p.x, p.y, Z(p.z));
 
         /// <summary>The way a man looks (not a unit), flat, from where his hips (or shoulders) are drawn.</summary>
         public static Vector3 Ahead(Vector3 left, Vector3 right) => Cross(left - right, Vector3.up);

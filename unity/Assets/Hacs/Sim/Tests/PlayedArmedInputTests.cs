@@ -77,6 +77,22 @@ namespace Hacs.Sim.Tests
                 }
         }
 
+        /// <summary>The view stands behind him: a click on the right of his man is a cut that begins on his own right (the simulation's -z), one on the left on his left.</summary>
+        [TestCase("tosei"), TestCase("plate")]
+        public void ACutComesFromTheSideThatIsPressed(string roster)
+        {
+            foreach (int side in new[] { -1, 1 })
+            {
+                string made = Pressed(roster, HostPad.ClickKey("body", side), out _);
+                Assert.That(made, Is.Not.Null);
+                Moves moves = HostData.Value.T.Moves;
+                moves.All.TryGetValue(made.Split('/')[0], out MoveSpec spec);
+                double begins = moves.BlowSide(spec);
+                Console.WriteLine(roster + " " + (side < 0 ? "left" : "right") + " -> " + made + ", begins " + begins);
+                if (begins != 0) Assert.That(begins, Is.EqualTo(-SimSpace.Side * side), made + " from the " + (side < 0 ? "left" : "right"));
+            }
+        }
+
         [Test]
         public void AManWithEmptyHandsKeepsHisFistsOnTheSameKeys()
         {

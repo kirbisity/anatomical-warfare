@@ -357,8 +357,8 @@ namespace Hacs.Viewer
             for (int v = 0; v < n; v++)
             {
                 KitZone zone = zones[partOf[v] * kit.Zones.Length + zoneOf[v]];
-                points[v] = new Vector3(position[v * 3], position[v * 3 + 1], Hacs.Sim.SimSpace.Z(position[v * 3 + 2]));
-                normals[v] = new Vector3(normal[v * 3], normal[v * 3 + 1], Hacs.Sim.SimSpace.Z(normal[v * 3 + 2])).normalized;
+                points[v] = new Vector3(position[v * 3], position[v * 3 + 1], SimDrawn.Z(position[v * 3 + 2]));
+                normals[v] = new Vector3(normal[v * 3], normal[v * 3 + 1], SimDrawn.Z(normal[v * 3 + 2])).normalized;
                 // (an inner face, seen up a hem or into a sleeve, is in the piece's own shade)
                 // (a brigandine's plates: their side is 2 and the mm to the panel's edge, 0.2 m in the colour's alpha)
                 float shade = sideOf[v] == 1 ? 0.6f : 1f;

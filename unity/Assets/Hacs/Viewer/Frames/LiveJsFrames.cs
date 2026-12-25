@@ -319,7 +319,7 @@ namespace Hacs.Viewer
                     {
                         uint frame = c.U32();
                         int k = c.U8(), a = c.I16(), b = c.I16(), text = c.U16(), x = c.I32(), y = c.I32(), z = c.I32();
-                        _events.Add(new FightEvent { Frame = (int)frame, Kind = _kinds[k], A = a, B = b, Text = _texts[text], Point = new Vector3(x * q, y * q, Hacs.Sim.SimSpace.Z(z) * q) });
+                        _events.Add(new FightEvent { Frame = (int)frame, Kind = _kinds[k], A = a, B = b, Text = _texts[text], Point = new Vector3(x * q, y * q, SimDrawn.Z(z) * q) });
                     }
                     for (int i = 0; i < count; i++)
                     {
@@ -360,8 +360,8 @@ namespace Hacs.Viewer
                         if (row.o == null || row.v == null || row.o.Length < 3 || row.v.Length < 3) continue;
                         if (_arrows.Count >= _arrowPool.Count) _arrowPool.Add(new LiveArrow());
                         LiveArrow arrow = _arrowPool[_arrows.Count];
-                        arrow.At = new UnityEngine.Vector3(row.o[0], row.o[1], Hacs.Sim.SimSpace.Z(row.o[2]));
-                        arrow.Flight = new UnityEngine.Vector3(row.v[0], row.v[1], Hacs.Sim.SimSpace.Z(row.v[2]));
+                        arrow.At = new UnityEngine.Vector3(row.o[0], row.o[1], SimDrawn.Z(row.o[2]));
+                        arrow.Flight = new UnityEngine.Vector3(row.v[0], row.v[1], SimDrawn.Z(row.v[2]));
                         arrow.Landed = row.l != 0;
                         arrow.Length = row.n;
                         _arrows.Add(arrow);
@@ -377,7 +377,7 @@ namespace Hacs.Viewer
                         bow.Draw = row.d;
                         bow.Handle = row.hd;
                         bow.Length = row.ln;
-                        bow.Hand = new UnityEngine.Vector3(row.h[0], row.h[1], Hacs.Sim.SimSpace.Z(row.h[2]));
+                        bow.Hand = new UnityEngine.Vector3(row.h[0], row.h[1], SimDrawn.Z(row.h[2]));
                         _bows.Add(bow);
                     }
                     for (int i = 0; i < rows.Length; i++)
@@ -391,7 +391,7 @@ namespace Hacs.Viewer
                         {
                             one.Arms[a] = rows[i].o[a]; one.Arms[3 + a] = rows[i].y[a]; one.Arms[6 + a] = rows[i].z[a];
                         }
-                        one.Arms[2] = Hacs.Sim.SimSpace.Z(one.Arms[2]); one.Arms[5] = Hacs.Sim.SimSpace.Z(one.Arms[5]); one.Arms[8] = Hacs.Sim.SimSpace.Z(one.Arms[8]);
+                        one.Arms[2] = SimDrawn.Z(one.Arms[2]); one.Arms[5] = SimDrawn.Z(one.Arms[5]); one.Arms[8] = SimDrawn.Z(one.Arms[8]);
                         _loose.Add(one);
                     }
                     for (int i = 0; i < packet.s.Length; i++) AddShield(packet.s[i].k, packet.s[i].f, packet.s[i].o[0], packet.s[i].o[1], packet.s[i].o[2], packet.s[i].y[0], packet.s[i].y[1], packet.s[i].y[2], packet.s[i].z[0], packet.s[i].z[1], packet.s[i].z[2]);
@@ -555,8 +555,8 @@ namespace Hacs.Viewer
                 Hacs.Game.Frames.LooseFrame.ShotRow row = rows.Shots[i];
                 if (i >= _arrowPool.Count) _arrowPool.Add(new LiveArrow());
                 LiveArrow arrow = _arrowPool[i];
-                arrow.At = new Vector3((float)row.Ox, (float)row.Oy, Hacs.Sim.SimSpace.Z((float)row.Oz));
-                arrow.Flight = new Vector3((float)row.Vx, (float)row.Vy, Hacs.Sim.SimSpace.Z((float)row.Vz));
+                arrow.At = new Vector3((float)row.Ox, (float)row.Oy, SimDrawn.Z((float)row.Oz));
+                arrow.Flight = new Vector3((float)row.Vx, (float)row.Vy, SimDrawn.Z((float)row.Vz));
                 arrow.Landed = row.Landed;
                 arrow.Length = (float)row.Length;
                 _arrows.Add(arrow);
@@ -570,7 +570,7 @@ namespace Hacs.Viewer
                 bow.Draw = (float)row.Draw;
                 bow.Handle = (float)row.Handle;
                 bow.Length = (float)row.Length;
-                bow.Hand = new Vector3((float)row.Hx, (float)row.Hy, Hacs.Sim.SimSpace.Z((float)row.Hz));
+                bow.Hand = new Vector3((float)row.Hx, (float)row.Hy, SimDrawn.Z((float)row.Hz));
                 _bows.Add(bow);
             }
             for (int i = 0; i < rows.LooseArms.Count; i++)
@@ -582,9 +582,9 @@ namespace Hacs.Viewer
                 one.Dropped = row.Dropped;
                 one.Shield = 0;
                 float[] arms = one.Arms;
-                arms[0] = (float)row.Ox; arms[1] = (float)row.Oy; arms[2] = Hacs.Sim.SimSpace.Z((float)row.Oz);
-                arms[3] = (float)row.Yx; arms[4] = (float)row.Yy; arms[5] = Hacs.Sim.SimSpace.Z((float)row.Yz);
-                arms[6] = (float)row.Zx; arms[7] = (float)row.Zy; arms[8] = Hacs.Sim.SimSpace.Z((float)row.Zz);
+                arms[0] = (float)row.Ox; arms[1] = (float)row.Oy; arms[2] = SimDrawn.Z((float)row.Oz);
+                arms[3] = (float)row.Yx; arms[4] = (float)row.Yy; arms[5] = SimDrawn.Z((float)row.Yz);
+                arms[6] = (float)row.Zx; arms[7] = (float)row.Zy; arms[8] = SimDrawn.Z((float)row.Zz);
                 _loose.Add(one);
             }
             for (int i = 0; i < rows.Shields.Count; i++)
@@ -603,9 +603,9 @@ namespace Hacs.Viewer
             one.Dropped = true;
             one.Shield = bearer + 1;
             float[] arms = one.Arms;
-            arms[0] = ox; arms[1] = oy; arms[2] = Hacs.Sim.SimSpace.Z(oz);
-            arms[3] = yx; arms[4] = yy; arms[5] = Hacs.Sim.SimSpace.Z(yz);
-            arms[6] = zx; arms[7] = zy; arms[8] = Hacs.Sim.SimSpace.Z(zz);
+            arms[0] = ox; arms[1] = oy; arms[2] = SimDrawn.Z(oz);
+            arms[3] = yx; arms[4] = yy; arms[5] = SimDrawn.Z(yz);
+            arms[6] = zx; arms[7] = zy; arms[8] = SimDrawn.Z(zz);
             _loose.Add(one);
         }
 

@@ -460,8 +460,8 @@ namespace Hacs.Viewer
                 Armed = FrameFlags.HasMain(flags) || FrameFlags.HasOff(flags),
             };
             Vector3 l = f.Particle(i, P.LHand), r = f.Particle(i, P.RHand);
-            var left = new D3(l.x, l.y, Hacs.Sim.SimSpace.Z(l.z));
-            var right = new D3(r.x, r.y, Hacs.Sim.SimSpace.Z(r.z));
+            var left = new D3(l.x, l.y, SimDrawn.Z(l.z));
+            var right = new D3(r.x, r.y, SimDrawn.Z(r.z));
             HandView.Weapon main = WeaponOf(f.Main, i, FrameFlags.HasMain(flags), left, right, KindOf(source, f.MainKind, i));
             HandView.Weapon off = WeaponOf(f.Off, i, FrameFlags.HasOff(flags), left, right, KindOf(source, f.OffKind, i));
             facts.Held = HandView.HeldInOf(side == 0 ? 'l' : 'r', in left, in right, in main, in off, FrameFlags.HasShield(flags), FrameFlags.Mounted(flags));
@@ -480,8 +480,8 @@ namespace Hacs.Viewer
         {
             var w = new HandView.Weapon { Held = held, TwoHanded = true, Radius = HandView.Handle, Main = 'r' };
             if (!held) return w;
-            var tail = new D3(segment[i * 6], segment[i * 6 + 1], Hacs.Sim.SimSpace.Z(segment[i * 6 + 2]));
-            var tip = new D3(segment[i * 6 + 3], segment[i * 6 + 4], Hacs.Sim.SimSpace.Z(segment[i * 6 + 5]));
+            var tail = new D3(segment[i * 6], segment[i * 6 + 1], SimDrawn.Z(segment[i * 6 + 2]));
+            var tip = new D3(segment[i * 6 + 3], segment[i * 6 + 4], SimDrawn.Z(segment[i * 6 + 5]));
             D3 along = D3.Sub(tip, tail);
             if (D3.Dot(along, along) < 1e-8) { w.Held = false; return w; }
             w.Dir = D3.Normalize(along);
@@ -919,8 +919,8 @@ namespace Hacs.Viewer
                 int n = positions.Length / 3;
                 for (int v = 0; v < n; v++)
                 {
-                    _points.Add(new Vector3(positions[v * 3], positions[v * 3 + 1], Hacs.Sim.SimSpace.Z(positions[v * 3 + 2])));
-                    _normals.Add(new Vector3(normals[v * 3], normals[v * 3 + 1], Hacs.Sim.SimSpace.Z(normals[v * 3 + 2])));
+                    _points.Add(new Vector3(positions[v * 3], positions[v * 3 + 1], SimDrawn.Z(positions[v * 3 + 2])));
+                    _normals.Add(new Vector3(normals[v * 3], normals[v * 3 + 1], SimDrawn.Z(normals[v * 3 + 2])));
                     _colours.Add(colours != null
                         ? new Color32((byte)Mathf.Clamp(Mathf.RoundToInt(colours[v * 3] * 255f), 0, 255), (byte)Mathf.Clamp(Mathf.RoundToInt(colours[v * 3 + 1] * 255f), 0, 255), (byte)Mathf.Clamp(Mathf.RoundToInt(colours[v * 3 + 2] * 255f), 0, 255), 0)
                         : s.Colour);

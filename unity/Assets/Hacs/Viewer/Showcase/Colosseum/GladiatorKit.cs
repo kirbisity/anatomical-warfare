@@ -239,8 +239,8 @@ namespace Hacs.Viewer.Showcase.Colosseum
                 for (int i = 0; i <= across; i++)
                 {
                     float t = i / (float)across, a = Mathf.Lerp(-half, half, t);
-                    points.Add(new Vector3(Mathf.Sin(a) * (curve + proud), (j - 0.5f) * tall, Hacs.Sim.SimSpace.Z(Mathf.Cos(a) * (curve + proud) - curve)));
-                    normals.Add(new Vector3(Mathf.Sin(a), 0f, Hacs.Sim.SimSpace.Z(Mathf.Cos(a))));
+                    points.Add(new Vector3(Mathf.Sin(a) * (curve + proud), (j - 0.5f) * tall, SimDrawn.Z(Mathf.Cos(a) * (curve + proud) - curve)));
+                    normals.Add(new Vector3(Mathf.Sin(a), 0f, SimDrawn.Z(Mathf.Cos(a))));
                     uvs.Add(new Vector2(t, j));
                 }
             for (int i = 0; i < across; i++) { int a = i, b = i + 1, c = i + across + 2, d = i + across + 1; indices.AddRange(Hacs.Sim.SimSpace.True ? new[] { a, c, b, a, d, c } : new[] { a, b, c, a, c, d }); }
@@ -261,7 +261,7 @@ namespace Hacs.Viewer.Showcase.Colosseum
                 for (int i = 0; i <= around; i++)
                 {
                     float a = i / (float)around * Mathf.PI * 2f;
-                    points.Add(new Vector3(Mathf.Cos(a) * profile[j].r, Mathf.Sin(a) * profile[j].r, Hacs.Sim.SimSpace.Z(profile[j].z)));
+                    points.Add(new Vector3(Mathf.Cos(a) * profile[j].r, Mathf.Sin(a) * profile[j].r, SimDrawn.Z(profile[j].z)));
                     uvs.Add(new Vector2(i / (float)around, j / (float)profile.Count));
                 }
             for (int j = 0; j + 1 < profile.Count; j++)
@@ -270,7 +270,7 @@ namespace Hacs.Viewer.Showcase.Colosseum
             mesh.SetVertices(points); mesh.SetUVs(0, uvs); mesh.SetTriangles(indices, 0);
             mesh.RecalculateNormals();
             Vector3[] normals = mesh.normals;
-            for (int i = 0; i < normals.Length; i++) if (Vector3.Dot(normals[i], new Vector3(points[i].x, points[i].y, Hacs.Sim.SimSpace.Z(r * 0.4f))) < 0f) normals[i] = -normals[i];
+            for (int i = 0; i < normals.Length; i++) if (Vector3.Dot(normals[i], new Vector3(points[i].x, points[i].y, SimDrawn.Z(r * 0.4f))) < 0f) normals[i] = -normals[i];
             mesh.normals = normals;
             mesh.RecalculateBounds();
             return mesh;

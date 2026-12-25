@@ -62,8 +62,8 @@ namespace Hacs.Viewer
         public void Look(Vector3 eye, Vector3 at)
         {
             if (Placed) return;
-            _eyeX = eye.x; _eyeZ = Hacs.Sim.SimSpace.Z(eye.z);
-            _atX = at.x; _atZ = Hacs.Sim.SimSpace.Z(at.z);
+            _eyeX = eye.x; _eyeZ = SimDrawn.Z(eye.z);
+            _atX = at.x; _atZ = SimDrawn.Z(at.z);
             _hasView = true;
         }
 

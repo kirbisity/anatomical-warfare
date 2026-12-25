@@ -185,7 +185,7 @@ namespace Hacs.Viewer.Showcase.Blood
             for (int k = 0; k < 45; k++)
             {
                 // (JS axes: the reader's z back, exact)
-                double now = k % 3 == 2 ? Hacs.Sim.SimSpace.Z(particles[at + k]) : particles[at + k];
+                double now = k % 3 == 2 ? SimDrawn.Z(particles[at + k]) : particles[at + k];
                 v[k] = frame == 0 ? 0 : (now - from[k]) / Dt;
                 into[k] = now;
             }

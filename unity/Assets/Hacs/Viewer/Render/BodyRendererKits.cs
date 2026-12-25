@@ -324,9 +324,9 @@ namespace Hacs.Viewer
         {
             float[] rows = _boneRows;
             int to = bone * 12;
-            rows[to] = (float)m.X.X; rows[to + 1] = (float)m.Y.X; rows[to + 2] = (float)Hacs.Sim.SimSpace.Z(m.Z.X); rows[to + 3] = (float)m.T.X;
-            rows[to + 4] = (float)m.X.Y; rows[to + 5] = (float)m.Y.Y; rows[to + 6] = (float)Hacs.Sim.SimSpace.Z(m.Z.Y); rows[to + 7] = (float)m.T.Y;
-            rows[to + 8] = (float)Hacs.Sim.SimSpace.Z(m.X.Z); rows[to + 9] = (float)Hacs.Sim.SimSpace.Z(m.Y.Z); rows[to + 10] = (float)m.Z.Z; rows[to + 11] = (float)Hacs.Sim.SimSpace.Z(m.T.Z);
+            rows[to] = (float)m.X.X; rows[to + 1] = (float)m.Y.X; rows[to + 2] = (float)SimDrawn.Z(m.Z.X); rows[to + 3] = (float)m.T.X;
+            rows[to + 4] = (float)m.X.Y; rows[to + 5] = (float)m.Y.Y; rows[to + 6] = (float)SimDrawn.Z(m.Z.Y); rows[to + 7] = (float)m.T.Y;
+            rows[to + 8] = (float)SimDrawn.Z(m.X.Z); rows[to + 9] = (float)SimDrawn.Z(m.Y.Z); rows[to + 10] = (float)m.Z.Z; rows[to + 11] = (float)SimDrawn.Z(m.T.Z);
         }
 
         /// <summary>The ground under a man: under the lower of his feet, or the lowest of him lying down; none under a rider.</summary>
@@ -344,18 +344,18 @@ namespace Hacs.Viewer
             if (horse == null || horse.Capsules < 2 || !FrameFlags.Mounted(frame.Flags[i])) return;
             float[] h = frame.Horse;
             int at = frame.HorseOffset[i] + 6;
-            D3 a = new D3(h[at], h[at + 1], Hacs.Sim.SimSpace.Z(h[at + 2])), b = new D3(h[at + 3], h[at + 4], Hacs.Sim.SimSpace.Z(h[at + 5])), along = D3.Normalize(D3.Sub(b, a));
+            D3 a = new D3(h[at], h[at + 1], SimDrawn.Z(h[at + 2])), b = new D3(h[at + 3], h[at + 4], SimDrawn.Z(h[at + 5])), along = D3.Normalize(D3.Sub(b, a));
             double r = horse.CapsuleRadii[1];
             _mounts[0] = new KitStop { A = a, B = b, Ra = r, Rb = r };
             Vector3 p = frame.Particle(i, P.Pelvis);
-            var seat = new D3(p.x, p.y - 0.17, Hacs.Sim.SimSpace.Z(p.z));
+            var seat = new D3(p.x, p.y - 0.17, SimDrawn.Z(p.z));
             _mounts[1] = new KitStop { A = D3.Add(seat, D3.Scale(along, 0.22)), B = D3.Add(seat, D3.Scale(along, -0.22)), Ra = 0.13, Rb = 0.13 };
             // (the saddle's cantle, across behind him, a war saddle's 11.5 cm over the seat: the back of a coat falls over it)
             D3 across = D3.Normalize(D3.Cross(along, D3.UnitY)), up = D3.Cross(across, along);
             if (up.Y < 0) up = D3.Scale(up, -1);
             // (behind by his own hips: the barrel's capsule may run either way)
             double behind = D3.Dot(_men[i].Frames[Rig.Pelvis].X, along) >= 0 ? -0.14 : 0.14;
-            var cantle = D3.Add(new D3(p.x, p.y, Hacs.Sim.SimSpace.Z(p.z)), D3.Add(D3.Scale(along, behind), D3.Scale(up, -0.025)));
+            var cantle = D3.Add(new D3(p.x, p.y, SimDrawn.Z(p.z)), D3.Add(D3.Scale(along, behind), D3.Scale(up, -0.025)));
             _mounts[2] = new KitStop { A = D3.Add(cantle, D3.Scale(across, 0.08)), B = D3.Add(cantle, D3.Scale(across, -0.08)), Ra = 0.05, Rb = 0.05 };
             air.Mounts = _mounts;
             air.MountCount = 3;

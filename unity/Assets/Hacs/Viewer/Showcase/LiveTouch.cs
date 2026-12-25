@@ -615,8 +615,8 @@ namespace Hacs.Viewer.Showcase
         public static string ShoveKeyOf(Vector3 origin, Vector3 dir)
         {
             System.Globalization.CultureInfo c = System.Globalization.CultureInfo.InvariantCulture;
-            return HostPad.ShovePrefix + origin.x.ToString("R", c) + "," + origin.y.ToString("R", c) + "," + Hacs.Sim.SimSpace.Z(origin.z).ToString("R", c) + ","
-                + dir.x.ToString("R", c) + "," + dir.y.ToString("R", c) + "," + Hacs.Sim.SimSpace.Z(dir.z).ToString("R", c);
+            return HostPad.ShovePrefix + origin.x.ToString("R", c) + "," + origin.y.ToString("R", c) + "," + SimDrawn.Z(origin.z).ToString("R", c) + ","
+                + dir.x.ToString("R", c) + "," + dir.y.ToString("R", c) + "," + SimDrawn.Z(dir.z).ToString("R", c);
         }
 
         private void Used(ref bool used)

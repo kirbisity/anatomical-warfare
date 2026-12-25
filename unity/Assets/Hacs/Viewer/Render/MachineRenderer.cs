@@ -261,7 +261,7 @@ namespace Hacs.Viewer
             {
                 Vector3 local = toLocal.MultiplyPoint3x4(At(f.Horse, legs + l * 9));
                 // (the frame mirrors z: the JS's z is the local's negated)
-                RobotDog.HipMotor(body, new Vector3(local.x, local.y, Hacs.Sim.SimSpace.Z(local.z)), legRadius, dog.Paint);
+                RobotDog.HipMotor(body, new Vector3(local.x, local.y, SimDrawn.Z(local.z)), legRadius, dog.Paint);
             }
             dog.Body = Keep(body.Make(dog.Breed + " body"));
             dog.LegRadius = legRadius;

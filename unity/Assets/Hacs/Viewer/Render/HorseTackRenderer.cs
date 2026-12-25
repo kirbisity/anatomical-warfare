@@ -263,8 +263,8 @@ namespace Hacs.Viewer
                     int first = points.Count;
                     for (int v = 0; v < p.Vertices; v++)
                     {
-                        points.Add(new Vector3(p.Positions[v * 3], p.Positions[v * 3 + 1], Hacs.Sim.SimSpace.Z(p.Positions[v * 3 + 2])));
-                        normals.Add(new Vector3(p.Normals[v * 3], p.Normals[v * 3 + 1], Hacs.Sim.SimSpace.Z(p.Normals[v * 3 + 2])));
+                        points.Add(new Vector3(p.Positions[v * 3], p.Positions[v * 3 + 1], SimDrawn.Z(p.Positions[v * 3 + 2])));
+                        normals.Add(new Vector3(p.Normals[v * 3], p.Normals[v * 3 + 1], SimDrawn.Z(p.Normals[v * 3 + 2])));
                         colours.Add(LookColor.ToLinear(new Color(p.Colours[v * 3], p.Colours[v * 3 + 1], p.Colours[v * 3 + 2], 1f)));
                         uvs.Add(p.Uvs != null ? new Vector2(p.Uvs[v * 2], p.Uvs[v * 2 + 1]) : Vector2.zero);
                         bones.Add(p.Bones == null ? new Vector4(bone, 0, 0, 0) : new Vector4(p.Bones[v * 2], p.Bones[v * 2 + 1], 0, 0));
@@ -424,7 +424,7 @@ namespace Hacs.Viewer
                 {
                     // (point j is segment j's start, the last the last segment's end)
                     int at = ((side * segments + Math.Min(j, segments - 1)) * 2 + (j == segments ? 1 : 0)) * 3;
-                    ReinLine[j] = new Vector3(from[at], from[at + 1], Hacs.Sim.SimSpace.Z(from[at + 2]));
+                    ReinLine[j] = new Vector3(from[at], from[at + 1], SimDrawn.Z(from[at + 2]));
                 }
                 for (int j = 0; j < HorseHang.ReinPoints; j++)
                 {
@@ -453,7 +453,7 @@ namespace Hacs.Viewer
                 float sr = r == 2 ? Hacs.Sim.SimSpace.Side : 1f;
                 rows[to++] = (float)(m[r] * sr);
                 rows[to++] = (float)(m[4 + r] * sr);
-                rows[to++] = (float)(Hacs.Sim.SimSpace.Z(m[8 + r]) * sr);
+                rows[to++] = (float)(SimDrawn.Z(m[8 + r]) * sr);
                 rows[to++] = (float)(m[12 + r] * sr);
             }
         }
@@ -483,7 +483,7 @@ namespace Hacs.Viewer
                 {
                     _rider[k * 3] = frame.Particles[i * 45 + k * 3];
                     _rider[k * 3 + 1] = frame.Particles[i * 45 + k * 3 + 1];
-                    _rider[k * 3 + 2] = Hacs.Sim.SimSpace.Z(frame.Particles[i * 45 + k * 3 + 2]);
+                    _rider[k * 3 + 2] = SimDrawn.Z(frame.Particles[i * 45 + k * 3 + 2]);
                 }
                 rider = _rider;
             }
@@ -522,7 +522,7 @@ namespace Hacs.Viewer
 
         private static void Mirror(float[] from, Vector3[] to)
         {
-            for (int v = 0; v < from.Length / 3; v++) to[v] = new Vector3(from[v * 3], from[v * 3 + 1], Hacs.Sim.SimSpace.Z(from[v * 3 + 2]));
+            for (int v = 0; v < from.Length / 3; v++) to[v] = new Vector3(from[v * 3], from[v * 3 + 1], SimDrawn.Z(from[v * 3 + 2]));
         }
 
         /// <summary>Draw the tack of the horses <paramref name="active"/> (the bone rows written by <see cref="Pose"/> are in the buffer the caller has uploaded).</summary>

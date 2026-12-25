@@ -93,10 +93,10 @@ namespace Hacs.Sim.Tests
         }
 
         [Test]
-        public void OnTheMarchEveryManWalksUprightNoneSinksToTheGround()
+        public void OnTheMarchEveryManWalksUprightNoneSinksToTheGround([Values(1, 2, 3, 4, 5, 6)] int seedTmp)
         {
             // (Moved by the fight's footwork under the walk's pose, men's feet dragged and they went down with nothing touching them, their state still "up".)
-            (World world, Fighter player, List<Fighter> men) = OrderBattle("legion", 1);
+            (World world, Fighter player, List<Fighter> men) = OrderBattle("legion", seedTmp);
             Give(world, player, "advance");
             var low = new List<string>();
             int marching = 0;

@@ -276,8 +276,8 @@ namespace Hacs.Viewer
         {
             var points = new List<Vector3>(Points.Count);
             var normals = new List<Vector3>(Normals.Count);
-            foreach (Vector3 p in Points) points.Add(new Vector3(p.x, p.y, Hacs.Sim.SimSpace.Z(p.z)));
-            foreach (Vector3 n in Normals) normals.Add(new Vector3(n.x, n.y, Hacs.Sim.SimSpace.Z(n.z)));
+            foreach (Vector3 p in Points) points.Add(new Vector3(p.x, p.y, SimDrawn.Z(p.z)));
+            foreach (Vector3 n in Normals) normals.Add(new Vector3(n.x, n.y, SimDrawn.Z(n.z)));
             var triangles = new int[Triangles.Count];
             for (int t = 0; t < Triangles.Count; t += 3)
             {

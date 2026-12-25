@@ -48,7 +48,7 @@ namespace Hacs.Sim.Physics
                         for (int i = 0; i < layout.Length; i++)
                         {
                             double[] at = order.Layout[i];
-                            if (at != null && at.Length > 1) { at = (double[])at.Clone(); at[1] = 0 - at[1]; }
+                            if (at != null && at.Length > 1) { at = (double[])at.Clone(); at[1] = -at[1]; }
                             layout[i] = at;
                         }
                         order.Layout = layout;
@@ -70,12 +70,12 @@ namespace Hacs.Sim.Physics
             return turned;
         }
 
-        private static double[] Range(double[] z) => z == null ? null : new[] { 0 - z[1], 0 - z[0] };
+        private static double[] Range(double[] z) => z == null ? null : new[] { -z[1], -z[0] };
         private static double[] At(double[] xz)
         {
             // (a ditch's points have their depth and width after them)
             var turned = (double[])xz?.Clone();
-            if (turned != null) turned[1] = 0 - turned[1];   // (nought stays nought, not -0)
+            if (turned != null) turned[1] = -turned[1];
             return turned;
         }
 
@@ -126,7 +126,7 @@ namespace Hacs.Sim.Physics
             if (plan.Ladders != null)
             {
                 works.Ladders = new List<WorksLadder>();
-                foreach (WorksLadder ladder in plan.Ladders) works.Ladders.Add(new WorksLadder { X = ladder.X, Z = 0 - ladder.Z, Height = ladder.Height, Base = ladder.Base, Run = ladder.Run });
+                foreach (WorksLadder ladder in plan.Ladders) works.Ladders.Add(new WorksLadder { X = ladder.X, Z = -ladder.Z, Height = ladder.Height, Base = ladder.Base, Run = ladder.Run });
             }
             return works;
         }
@@ -161,7 +161,7 @@ namespace Hacs.Sim.Physics
                 Solid s = plan.Solids[i];
                 parts.Add(new Solid
                 {
-                    Id = s.Id, Shape = s.Shape, Cx = s.Cx, Cz = 0 - s.Cz, Hu = s.Hu, Hv = s.Hv, Cos = s.Cos, Sin = 0 - s.Sin, Bottom = s.Bottom, Top = s.Top, Lo = s.Lo, Hi = s.Hi, Steps = s.Steps, Rise = s.Rise,
+                    Id = s.Id, Shape = s.Shape, Cx = s.Cx, Cz = -s.Cz, Hu = s.Hu, Hv = s.Hv, Cos = s.Cos, Sin = -s.Sin, Bottom = s.Bottom, Top = s.Top, Lo = s.Lo, Hi = s.Hi, Steps = s.Steps, Rise = s.Rise,
                     Ex = s.Ex, Ez = s.Ez, Stamp = 0, Low = s.Low, Rail = s.Rail, Nu = s.Nu, Nv = s.Nv, Heights = s.Heights == null ? null : TurnedGround.Rows(s.Heights, (int)s.Nu + 1),
                 });
             }

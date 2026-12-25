@@ -265,7 +265,7 @@ namespace Hacs.Viewer.Showcase
             if (!Viewer.Bodies.HeadFrame(_man, out BoneFrame head)) return;
             FighterInfo info = Viewer.Source.Fighter(_man);
             Debug.Log("[kits] hat of man " + _man + ": " + Viewer.Helmets?.Sits(_man) + "; his head " + info.Body.Lengths[BodyRecord.HeadRadius].ToString("F4", CultureInfo.InvariantCulture) + ", helm '" + info.Body.Face?.HelmKind + "' " + info.Body.Face?.HelmFlags + ", hair " + info.Body.Face?.Cast?.HairStyle + ", " + info.Body.Face?.Cast?.FaceId);
-            var ahead = new Vector3((float)head.X.X, 0f, (float)Hacs.Sim.SimSpace.Z(head.X.Z)).normalized;
+            var ahead = new Vector3((float)head.X.X, 0f, (float)SimDrawn.Z(head.X.Z)).normalized;
             Vector3 aim = Viewer.Drawn.Particle(_man, P.Head);
             ShowcaseDirector director = Object.FindAnyObjectByType<ShowcaseDirector>();
             director.HoldEye = aim + Quaternion.AngleAxis(degrees, Vector3.up) * ahead * 0.85f + Vector3.up * high;
