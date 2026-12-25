@@ -450,14 +450,15 @@ namespace Hacs.Sim.Physics
         /// <summary>Slower than this (m/s) a horse is coming to a stand: its legs straighten under it, all of it by the `stand` gait's own pace (GAITS upTo).</summary>
         private const double StandsFrom = 1.0;
 
-        /// <summary>How far before or behind its own joint each hoof is put down as it stands (shares of its height at the withers): no two stand alike, none quite square; by the horse, not drawn.</summary>
+        /// <summary>How far before or behind its own joint each hoof is put down as it stands (shares of its height at the withers): no two stand alike, none quite square (the hind
+        /// feet a little behind the hip, the cannon upright under the hock); by the horse, no dice.</summary>
         private static double Stood(Horse horse, int leg)
         {
             unchecked
             {
                 uint h = (uint)(int)horse.Id * 374761393u + (uint)(leg + 1) * 668265263u;
                 h = (h ^ (h >> 13)) * 1274126177u;
-                return ((h ^ (h >> 16)) / 4294967295.0 * 2 - 1) * (leg < 2 ? 0.025 : 0.05);
+                return ((h ^ (h >> 16)) / 4294967295.0 * 2 - 1) * (leg < 2 ? 0.025 : 0.04) - (leg < 2 ? 0 : 0.05);
             }
         }
 
