@@ -75,6 +75,8 @@ namespace Hacs.Story
         public double[] StartAt;
         public double StartFacing;
         public readonly OrderedMap<string, List<StoryBox>> Regions = new OrderedMap<string, List<StoryBox>>();
+        /// <summary>Where the rain does not reach: under a floor or a vault (a footprint and the heights it holds; a wall walk over it is open).</summary>
+        public readonly List<StoryBox> Covered = new List<StoryBox>();
         public readonly List<SectionTerrain> Ground = new List<SectionTerrain>();
         public readonly List<StoryDoor> Doors = new List<StoryDoor>();
         public readonly List<StorySpot> Spots = new List<StorySpot>();
@@ -94,6 +96,7 @@ namespace Hacs.Story
                 else boxes.Add(StoryBox.Of(region.Value));
                 place.Regions[region.Key] = boxes;
             }
+            if (root.Has("covered")) for (int i = 0; i < root["covered"].Count; i++) place.Covered.Add(StoryBox.Of(root["covered"][i]));
             for (int i = 0; i < root["ground"].Count; i++) place.Ground.Add(Solid(root["ground"][i]));
             if (root.Has("doors"))
                 for (int i = 0; i < root["doors"].Count; i++)
@@ -137,6 +140,7 @@ namespace Hacs.Story
             StartFacing = StorySpace.Yaw(StartFacing);
             foreach (KeyValuePair<string, List<StoryBox>> region in Regions)
                 for (int i = 0; i < region.Value.Count; i++) region.Value[i].At = StorySpace.Ground(region.Value[i].At[0], region.Value[i].At[1]);
+            for (int i = 0; i < Covered.Count; i++) Covered[i].At = StorySpace.Ground(Covered[i].At[0], Covered[i].At[1]);
             for (int i = 0; i < Ground.Count; i++)
             {
                 Ground[i].At = StorySpace.Ground(Ground[i].At[0], Ground[i].At[1]);
@@ -188,6 +192,13 @@ namespace Hacs.Story
         }
 
         /// <summary>The light at a point: the area's own, lifted by the lights that reach it (each falls off to nothing at its reach).</summary>
+        /// <summary>Whether a point is under cover (the rain does not reach it).</summary>
+        public bool CoveredAt(double x, double z, double y)
+        {
+            for (int i = 0; i < Covered.Count; i++) if (Covered[i].Holds(x, z, y)) return true;
+            return false;
+        }
+
         public double LitAt(StoryLevel level, double x, double z, double y)
         {
             string area = AreaAt(x, z, y);

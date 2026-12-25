@@ -202,6 +202,18 @@ namespace Hacs.Story.Tests
         }
 
         [Test]
+        public void TheLoopsAndTheGuardroomAreUnderCoverAndTheCourtIsNot()
+        {
+            StoryPlace place = PlaceOnce.Value;
+            foreach (StoryMan man in place.Men)
+            {
+                bool covered = place.CoveredAt(man.Post[0], man.Post[2], man.Post[1] + 0.9);
+                bool should = man.Id.StartsWith("gunner-") || man.Id == "pend-1" || man.Id == "pend-2" || man.Id == "pend-3";
+                Assert.That(covered, Is.EqualTo(should), man.Id);
+            }
+        }
+
+        [Test]
         public void TheGateShutStopsAManAndOpenLetsHimThroughUpright()
         {
             DataNode walks = Proof["walks"];

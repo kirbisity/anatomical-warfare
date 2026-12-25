@@ -122,6 +122,9 @@ place["spots"] = [O(kind="rest", id="moor", at=[-152, 0]), O(kind="act", id="win
 # King's Chamber's one lit window in its west gable, which a man on the Black Hill looks straight at. The screen draws them; the sim never reads them.
 place["seen"] = O(blocks=[O(id="palace-west", at=[96, 28], size=[12, 16], bottom=40, top=53)],
                   windows=[O(id="kings-chamber", at=[89.9, 30], y=[49, 50.4], width=0.9, facing=math.pi)])
+# Under cover (the rain does not reach a man there, so his match stays lit): Benholm's three floors under its roof, the Pends' guardroom
+# under its vault. The court, the stair and the heads of the walls are open sky.
+place["covered"] = [O(at=[34.7, 9.5], size=[9.4, 9], y=[25, 36]), O(at=[81, 0], size=[10, 10], y=[35, 40])]
 place["lights"] = [O(at=[-152, 0], reach=10, lit=0.7), O(at=[24, 0], reach=16, lit=0.8), O(at=[36, 0], reach=10, lit=0.9), O(at=[80, 0], reach=8, lit=0.7), O(at=[60, 0], reach=6, lit=0.6)]
 W = math.pi
 place["men"] = [
