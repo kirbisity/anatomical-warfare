@@ -43,5 +43,15 @@ namespace Hacs.Sim.Tests
             Assert.That(han.Count(f => f.Mount != null), Is.InRange(0.4 * han.Count, 0.6 * han.Count));
             Assert.That(xiongnu.All(f => f.Mount != null), Is.True);
         }
+
+        /// <summary>The arquebusiers were drawn off to the flanks when the foot came on, and shot into it from there: no pikeman stands before a gun.</summary>
+        [Test]
+        public void AtCerignolaNoPikeStandsBeforeAGun()
+        {
+            List<Fighter> spanish = Side("cerignola", "blue"), guns = spanish.FindAll(Shoots), others = spanish.FindAll(f => !Shoots(f));
+            Assert.That(guns.Count(f => At(f)[1] > 0), Is.EqualTo(guns.Count / 2), "half on each side of the pikes");
+            foreach (Fighter gun in guns) // js-for-of
+                Assert.That(others.Any(f => At(f)[0] < At(gun)[0] && Math.Abs(At(f)[1] - At(gun)[1]) < 0.7), Is.False, "nobody of his own but another gunner before him, " + At(gun)[1].ToString("F1") + " m from the middle");
+        }
     }
 }
