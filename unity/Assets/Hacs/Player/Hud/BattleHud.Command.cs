@@ -212,7 +212,10 @@ namespace Hacs.Player
             if (r.TheirOrderNumber == _theirSeen) return;
             bool told = r.TheirOrderNumber > _theirSeen && !taken;
             _theirSeen = r.TheirOrderNumber;
-            if (told && r.TheirOrder != null && !r.TheirOrder.EndsWith(".free", System.StringComparison.Ordinal)) _desk.Add(r.Time, W(r.TheirOrder), 2);
+            if (!told || r.TheirOrder == null || r.TheirOrder.EndsWith(".free", System.StringComparison.Ordinal)) return;
+            // (an order there are no words for is not told: its bare key would be)
+            string said = W(r.TheirOrder);
+            if (said != r.TheirOrder) _desk.Add(r.Time, said, 2);
         }
 
         private int _refusedSeen, _refusedMan = -1;
