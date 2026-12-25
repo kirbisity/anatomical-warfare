@@ -10,6 +10,8 @@ namespace Hacs.Viewer
         public const int Plates = 10;
         /// <summary>A soldier's coarse cloth: hemp, its threads thick and uneven.</summary>
         public const int Hemp = 11;
+        /// <summary>A soldier's iron: black from the forge, rubbed bright on its rims, rusted in patches where rain stands.</summary>
+        public const int OldIron = 12;
         /// <summary>The colour a stud takes: gilt, or white metal by the man.</summary>
         public const int StudTint = 4;
         /// <summary>How much closer than its finish has it a pattern is set (0: as it has it).</summary>
@@ -70,9 +72,9 @@ namespace Hacs.Viewer
                 // ---- the brigandine family's (KitRecipes)
                 case "hemp": return Of(0, 1, 1, 1, 0, 0.95f, Hemp);
                 case "trim": return Of(3, 1, 1, 1, 0, 0.93f, Cloth);
-                case "iron": return Of(-1, 0.20f, 0.193f, 0.176f, 0.88f, 0.38f, Metal);
+                case "iron": return Of(-1, 0.20f, 0.193f, 0.176f, 0.88f, 0.40f, OldIron);
                 case "gilt_dull": return Of(-1, 0.42f, 0.27f, 0.075f, 0.9f, 0.45f, Metal);
-                case "lacquer_brown": return Of(-1, 0.075f, 0.022f, 0.013f, 0.1f, 0.3f, Lacquer);
+                case "lacquer_brown": return Of(-1, 0.048f, 0.016f, 0.011f, 0.1f, 0.3f, Lacquer);
                 case "lacquer_black": return Of(-1, 0.012f, 0.012f, 0.014f, 0.1f, 0.26f, Lacquer);
                 case "black": return Of(-1, 0.014f, 0.013f, 0.014f, 0, 0.93f, Cloth);
                 case "wrap": return Of(-1, 0.135f, 0.185f, 0.262f, 0, 0.93f, Hemp);

@@ -93,7 +93,8 @@ namespace Hacs.Viewer
             { "mingGarrison/0", "MingGarrison" }, { "mingGarrison/1", "MingGarrison" }, { "mingGarrison/2", "MingGarrison" }, { "mingGarrison/3", "MingGarrison" }, { "mingGarrison/4", "MingGarrison" },
             { "mingBrigandine/0", "MingBrigandine" }, { "mingBrigandine/1", "MingMusketeer" }, { "mingBrigandine/2", "MingBrigandine" },
             { "mingEliteInfantry/0", "MingEliteFoot" }, { "mingEliteInfantry/1", "MingEliteFoot" }, { "mingEliteInfantry/2", "MingEliteFoot" }, { "mingEliteInfantry/3", "MingEliteFoot" },
-            { "greenStandard/0", "GreenStandard" }, { "greenStandard/1", "GreenStandard" }, { "greenStandard/2", "GreenStandard" }, { "greenStandard/3", "GreenStandard" },
+            // (5 to 8: before 1750; the men of 1841, 0 to 3, in their cloth jackets, and the brave, have no kit)
+            { "greenStandard/5", "GreenStandard" }, { "greenStandard/6", "GreenStandard" }, { "greenStandard/7", "GreenStandard" }, { "greenStandard/8", "GreenStandard" },
             { "bannerArmour/0", "BannerArmour" }, { "bannerArmour/1", "BannerArmour" }, { "bannerArmour/2", "BannerArmour" }, { "bannerArmour/3", "BannerArmour" },
             { "bannerArmour/4", "BannerArmour" }, { "bannerArmour/5", "BannerArmour" }, { "bannerArmour/6", "BannerArmour" }, { "bannerArmour/7", "BannerArmour" },
             { "bayara/0", "Bayara" }, { "bayara/1", "Bayara" }, { "bayara/2", "Bayara" }, { "bayara/3", "Bayara" },

@@ -60,7 +60,7 @@ namespace Hacs.Sim.Tests
         [TestCase("mingBrigandine", 2)]
         [TestCase("mingEliteInfantry", 0)]
         [TestCase("mingElite", 0)]
-        [TestCase("greenStandard", 0)]
+        [TestCase("greenStandard", 5)]
         [TestCase("bannerArmour", 0)]
         [TestCase("bayara", 0)]
         public void AWardrobesManIsTheSumOfHisParts(string kit, double design)

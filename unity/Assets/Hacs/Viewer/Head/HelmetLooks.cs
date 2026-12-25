@@ -215,7 +215,9 @@ namespace Hacs.Viewer
         /// </summary>
         private static readonly Dictionary<string, string> BakedAs = new Dictionary<string, string> { ["knight.8"] = "knight.4", ["knight.9"] = "knight.4", ["knight.10"] = "knight.1",
             // (12-23, the owner's rule: the frontier horse wears the elite's spire helm; its own bakes are the old steppe helmet, and its fourth design has none)
-            ["mingIronLamellar.0"] = "mingElite.0", ["mingIronLamellar.1"] = "mingElite.0", ["mingIronLamellar.2"] = "mingElite.0", ["mingIronLamellar.3"] = "mingElite.0" };
+            ["mingIronLamellar.0"] = "mingElite.0", ["mingIronLamellar.1"] = "mingElite.0", ["mingIronLamellar.2"] = "mingElite.0", ["mingIronLamellar.3"] = "mingElite.0",
+            // (12-25, the owner's tiers: the Green Standard in the iron douli, the elite foot in the spire, the garrison in a cloth wrap; what they wear is their kits', this is what lies on the ground)
+            ["greenStandard.5"] = "mingBrigandine.0", ["greenStandard.6"] = "mingBrigandine.0", ["greenStandard.7"] = "mingBrigandine.0", ["greenStandard.8"] = "mingBrigandine.0", ["mingEliteInfantry.0"] = "mingElite.0", ["mingEliteInfantry.1"] = "mingElite.0", ["mingEliteInfantry.2"] = "mingElite.0", ["mingEliteInfantry.3"] = "mingElite.0", ["mingGarrison.0"] = "cantonVillager.2", ["mingGarrison.1"] = "cantonVillager.2", ["mingGarrison.2"] = "cantonVillager.2", ["mingGarrison.3"] = "cantonVillager.2", ["mingGarrison.4"] = "cantonVillager.2" };
 
         /// <summary>
         /// The man's colour for each role (0xRRGGBB; -1: his dress has none there, and the baked albedo stands): his helm as dressFor makes it (the look's head,

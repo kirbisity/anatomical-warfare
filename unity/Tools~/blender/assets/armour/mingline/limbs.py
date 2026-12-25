@@ -14,18 +14,23 @@ def sleeve_r(kit, t, y, az):
     out = 1 if t == 'l' else -1
     e = y - U.length
     full = .013 * smooth(.06, .20, y / k) * smooth(.150, .085, e / k) - .024 * smooth(.075, .025, y / k) - .006 * smooth(.10, .04, y / k) * np.clip(-np.sin(az) * out, 0, 1)
-    fold = (.0034 * np.sin(y * 95 + 3 * np.sin(az)) + .0024 * np.sin(y * 170 + az * 2)) * smooth(.10, .20, y) * smooth(.155, .10, e / k) if kit.near else 0
+    fold = (.0034 * np.sin(y * 62 + 2.2 * np.sin(az)) + .0020 * np.sin(y * 105 + az * 2)) * smooth(.10, .20, y) * smooth(.155, .10, e / k) if kit.near else 0
+    # (one line through the elbow: the two bones' outlines run into each other over a hand's breadth)
+    near = float(np.exp(-(e / (.045 * k)) ** 2)) * .5
     if y < U.length:
-        r = U.radius(at, az, wide=.01) + .034 * k * smooth(.06, -.03, y / k) * np.clip(np.sin(az) * out, 0, 1)
+        r = U.radius(at, az, wide=.01) * (1 - near) + np.mean(F.radius(np.full(len(az), .02), az, wide=.02)) * near + .034 * k * smooth(.06, -.03, y / k) * np.clip(np.sin(az) * out, 0, 1)
         return U, at, r + OUT + full + fold
-    return F, at - U.length, F.radius(at - U.length, az, wide=.01) + OUT + full + fold
+    return F, at - U.length, F.radius(at - U.length, az, wide=.01) * (1 - near) + np.mean(U.radius(np.full(len(az), U.length - .02), az, wide=.02)) * near + OUT + full + fold
 
 
 def arm(kit, t):
     k, U = kit.k, kit.of(t + 'UpperArm')
-    cols = kit.pick(16, 6, 4)
+    cols = kit.pick(20, 6, 4)
     az = np.arange(cols) * 2 * np.pi / cols
-    along = np.concatenate([np.linspace(-.045 * k, U.length - .012, kit.pick(13, 3, 2)), U.length + np.linspace(.012, .262 * k, kit.pick(13, 3, 2))])
+    if kit.near:               # (close where it folds, wide under the coat's sleeve and the wrist cloth)
+        along = np.concatenate([[-.045 * k, .02 * k, .07 * k, .11 * k], np.linspace(.145 * k, U.length - .008, 9), U.length + np.linspace(.008, .125 * k, 9), U.length + np.array([.17, .215, .262]) * k])
+    else:
+        along = np.concatenate([np.linspace(-.045 * k, U.length - .012, kit.pick(0, 3, 2)), U.length + np.linspace(.012, .262 * k, kit.pick(0, 3, 2))])
     g = np.array([L.world(at, az, r) for L, at, r in (sleeve_r(kit, t, y, az) for y in along)])
     way = unit(g - g.mean(1, keepdims=True)).reshape(-1, 3)
     parts = [face_out(sheet(g, len(along), cols, weigh(kit, t, along, cols), 'sleeve', wrap=True), way)]

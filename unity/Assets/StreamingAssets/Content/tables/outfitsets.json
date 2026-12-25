@@ -7,7 +7,27 @@
         {
           "key": "standard",
           "designs": [0, 1, 2, 3],
-          "name": "Green Standard",
+          "name": "Green Standard jacket, 1841",
+          "blurb": null,
+          "patch": {}
+        },
+        {
+          "key": "brave",
+          "designs": [4],
+          "name": "Guangxi braves",
+          "blurb": {
+            "en": "The jacket of the Cui Army, the braves Feng Zicai raised in the hills of Guangxi: his own men, lean hill farmers paid and drilled by him, with the breech-loader and the dao.\nMarch 1885. The French had taken Lang Son and blown up the gate of Zhennan Pass. In its ruins, so the story goes, they left a board: The gate of China no longer exists. Someone wrote beneath it that it would be rebuilt with French skulls.\nFeng, sixty-seven, walled the valley below the pass with earth and stone and waited behind it. When the French were on the wall he climbed over it, sword in hand, and led the braves down onto them.\nThe French fell back to Lang Son. In Paris the government of Jules Ferry fell.\nThe treaty that followed gave Vietnam to France anyway.",
+            "zh": "萃军的号褂。冯子材在广西山中募得这支勇营：都是他自家山里的清瘦农夫，由他发饷，由他亲手操练，使后膛枪，也使大刀。\n一八八五年三月。法军已占谅山，炸毁了镇南关的关门。据说他们在废墟里立了一块木牌：中国的门户已不复存在。有人在牌下写道：要用法国人的头颅重建此关。\n冯子材时年六十七，在关前隘筑起一道土石长墙，伏在墙后等候。法军攀上墙头时，他持刀跃出墙外，率勇营冲杀下去。\n法军退回谅山。巴黎的茹费理内阁随之倒台。\n此后订立的条约，还是把越南给了法国。"
+          },
+          "patch": {
+            "courage": 0.75,
+            "extraMass": 0.045
+          }
+        },
+        {
+          "key": "brigandine",
+          "designs": [5, 6, 7, 8],
+          "name": "Green Standard brigandine — iron hat",
           "blurb": null,
           "patch": {
             "extraMass": 0.159,
@@ -40,19 +60,6 @@
                 }
               }
             }
-          }
-        },
-        {
-          "key": "brave",
-          "designs": [4],
-          "name": "Guangxi braves",
-          "blurb": {
-            "en": "The jacket of the Cui Army, the braves Feng Zicai raised in the hills of Guangxi: his own men, lean hill farmers paid and drilled by him, with the breech-loader and the dao.\nMarch 1885. The French had taken Lang Son and blown up the gate of Zhennan Pass. In its ruins, so the story goes, they left a board: The gate of China no longer exists. Someone wrote beneath it that it would be rebuilt with French skulls.\nFeng, sixty-seven, walled the valley below the pass with earth and stone and waited behind it. When the French were on the wall he climbed over it, sword in hand, and led the braves down onto them.\nThe French fell back to Lang Son. In Paris the government of Jules Ferry fell.\nThe treaty that followed gave Vietnam to France anyway.",
-            "zh": "萃军的号褂。冯子材在广西山中募得这支勇营：都是他自家山里的清瘦农夫，由他发饷，由他亲手操练，使后膛枪，也使大刀。\n一八八五年三月。法军已占谅山，炸毁了镇南关的关门。据说他们在废墟里立了一块木牌：中国的门户已不复存在。有人在牌下写道：要用法国人的头颅重建此关。\n冯子材时年六十七，在关前隘筑起一道土石长墙，伏在墙后等候。法军攀上墙头时，他持刀跃出墙外，率勇营冲杀下去。\n法军退回谅山。巴黎的茹费理内阁随之倒台。\n此后订立的条约，还是把越南给了法国。"
-          },
-          "patch": {
-            "courage": 0.75,
-            "extraMass": 0.045
           }
         }
       ],

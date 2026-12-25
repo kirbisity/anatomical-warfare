@@ -5799,7 +5799,146 @@
         "courage": 0.25,
         "designs": [
           {
-            "label": "Blue jacket, red border",
+            "label": "Blue jacket, red border (1841)",
+            "top": {
+              "kind": "longsleeve",
+              "color": "#d6cbb2"
+            },
+            "bottom": {
+              "kind": "pants",
+              "color": "#1c1b1d"
+            },
+            "armor": {
+              "kind": "qingHaoyi",
+              "color": "#22356a",
+              "cloth": "#22356a",
+              "cloth2": "#9a1f1a",
+              "lace": "#ece8dc"
+            },
+            "head": {
+              "kind": "qingHat",
+              "color": "#c8a868",
+              "fringe": "#a8161a"
+            },
+            "feet": {
+              "kind": "clothBoot",
+              "color": "#141414"
+            },
+            "chosen": true
+          },
+          {
+            "label": "Red jacket, black border (1841)",
+            "top": {
+              "kind": "longsleeve",
+              "color": "#d6cbb2"
+            },
+            "bottom": {
+              "kind": "pants",
+              "color": "#1c1b1d"
+            },
+            "armor": {
+              "kind": "qingHaoyi",
+              "color": "#9a1f1a",
+              "cloth": "#9a1f1a",
+              "cloth2": "#1c1c20",
+              "lace": "#ece8dc"
+            },
+            "head": {
+              "kind": "qingHat",
+              "color": "#c8a868",
+              "fringe": "#a8161a"
+            },
+            "feet": {
+              "kind": "clothBoot",
+              "color": "#141414"
+            },
+            "chosen": true
+          },
+          {
+            "label": "Yellow jacket, red border (1841)",
+            "top": {
+              "kind": "longsleeve",
+              "color": "#d6cbb2"
+            },
+            "bottom": {
+              "kind": "pants",
+              "color": "#1c1b1d"
+            },
+            "armor": {
+              "kind": "qingHaoyi",
+              "color": "#b8922e",
+              "cloth": "#b8922e",
+              "cloth2": "#9a1f1a",
+              "lace": "#ece8dc"
+            },
+            "head": {
+              "kind": "qingHat",
+              "color": "#c8a868",
+              "fringe": "#a8161a"
+            },
+            "feet": {
+              "kind": "clothBoot",
+              "color": "#141414"
+            },
+            "chosen": true
+          },
+          {
+            "label": "Black jacket, red border (1841)",
+            "top": {
+              "kind": "longsleeve",
+              "color": "#d6cbb2"
+            },
+            "bottom": {
+              "kind": "pants",
+              "color": "#1c1b1d"
+            },
+            "armor": {
+              "kind": "qingHaoyi",
+              "color": "#1c1c20",
+              "cloth": "#1c1c20",
+              "cloth2": "#9a1f1a",
+              "lace": "#ece8dc"
+            },
+            "head": {
+              "kind": "qingHat",
+              "color": "#c8a868",
+              "fringe": "#a8161a"
+            },
+            "feet": {
+              "kind": "clothBoot",
+              "color": "#141414"
+            },
+            "chosen": true
+          },
+          {
+            "label": "Guangxi brave",
+            "top": {
+              "kind": "longsleeve",
+              "color": "#d6cbb2"
+            },
+            "bottom": {
+              "kind": "pants",
+              "color": "#1c1b1d"
+            },
+            "armor": {
+              "kind": "qingHaoyi",
+              "color": "#2a2a2e",
+              "cloth": "#2a2a2e",
+              "cloth2": "#c9a23a",
+              "lace": "#ece8dc"
+            },
+            "head": {
+              "kind": "qingHat",
+              "color": "#c8a868",
+              "fringe": "#a8161a"
+            },
+            "feet": {
+              "kind": "clothBoot",
+              "color": "#141414"
+            }
+          },
+          {
+            "label": "Blue brigandine, red border",
             "top": {
               "kind": "longsleeve",
               "color": "#d6cbb2"
@@ -5830,7 +5969,7 @@
             }
           },
           {
-            "label": "Red jacket, black border",
+            "label": "Red brigandine, black border",
             "top": {
               "kind": "longsleeve",
               "color": "#d6cbb2"
@@ -5861,7 +6000,7 @@
             }
           },
           {
-            "label": "Yellow jacket, red border",
+            "label": "Yellow brigandine, red border",
             "top": {
               "kind": "longsleeve",
               "color": "#d6cbb2"
@@ -5892,7 +6031,7 @@
             }
           },
           {
-            "label": "Black jacket, red border",
+            "label": "Black brigandine, red border",
             "top": {
               "kind": "longsleeve",
               "color": "#d6cbb2"
@@ -5916,33 +6055,6 @@
               "tassel": "#a8161a",
               "design": "douli",
               "finish": "steel"
-            },
-            "feet": {
-              "kind": "clothBoot",
-              "color": "#141414"
-            }
-          },
-          {
-            "label": "Guangxi brave",
-            "top": {
-              "kind": "longsleeve",
-              "color": "#d6cbb2"
-            },
-            "bottom": {
-              "kind": "pants",
-              "color": "#1c1b1d"
-            },
-            "armor": {
-              "kind": "qingHaoyi",
-              "color": "#2a2a2e",
-              "cloth": "#2a2a2e",
-              "cloth2": "#c9a23a",
-              "lace": "#ece8dc"
-            },
-            "head": {
-              "kind": "qingHat",
-              "color": "#c8a868",
-              "fringe": "#a8161a"
             },
             "feet": {
               "kind": "clothBoot",
@@ -6043,7 +6155,7 @@
             "label": "Indigo, red tunic",
             "top": {
               "kind": "mingRobe",
-              "color": "#8e2927"
+              "color": "#66272b"
             },
             "bottom": {
               "kind": "pants",
@@ -6121,7 +6233,7 @@
             "label": "Pale ochre, red tunic",
             "top": {
               "kind": "mingRobe",
-              "color": "#8e2927"
+              "color": "#66272b"
             },
             "bottom": {
               "kind": "pants",
@@ -6147,7 +6259,7 @@
             "label": "Ochre, red tunic",
             "top": {
               "kind": "mingRobe",
-              "color": "#8e2927"
+              "color": "#66272b"
             },
             "bottom": {
               "kind": "pants",
@@ -6263,7 +6375,7 @@
             "label": "Ochre, red robe",
             "top": {
               "kind": "mingRobe",
-              "color": "#8e2927"
+              "color": "#66272b"
             },
             "bottom": {
               "kind": "pants",
@@ -6426,7 +6538,7 @@
             "label": "Indigo, red robe",
             "top": {
               "kind": "mingRobe",
-              "color": "#8e2927"
+              "color": "#66272b"
             },
             "bottom": {
               "kind": "pants",
@@ -6459,7 +6571,7 @@
             "label": "Ochre, red robe",
             "top": {
               "kind": "mingRobe",
-              "color": "#8e2927"
+              "color": "#66272b"
             },
             "bottom": {
               "kind": "pants",

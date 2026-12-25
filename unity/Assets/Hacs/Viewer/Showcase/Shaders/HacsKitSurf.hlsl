@@ -101,6 +101,17 @@ void HacsSurface(Varyings i, inout HacsSurf s)
         s.occlusion = half(lerp(1.0, 0.72 + 0.28 * back, fade));
         s.sheen = 0.3;
     }
+    else if (finish == 12)
+    {
+        // a soldier's iron: clouded, a hair's dent here and there, rust in patches and freckles, more of it low on a piece
+        float cloud = HacsNoise(i.restOS * 23.0 + 3.0), fine = HacsNoise(i.restOS * 190.0 + 7.0), broad = HacsNoise(i.restOS * 9.0 + 11.0);
+        float rust = smoothstep(0.60, 0.86, 0.50 * broad + 0.28 * cloud + 0.34 * fine) * 0.75;
+        s.albedo = half3(lerp(s.albedo * (0.72 + 0.50 * cloud), float3(0.135, 0.058, 0.026), rust));
+        s.metallic *= half(1.0 - 0.85 * rust);
+        s.smoothness = half(lerp(s.smoothness * (0.80 + 0.34 * cloud), 0.18, rust));
+        normal.xy = float2(HacsNoise(i.restOS * 41.0) - 0.5, HacsNoise(i.restOS * 41.0 + 19.0) - 0.5) * 0.10 + (fine - 0.5) * 0.25 * rust;
+        s.occlusion = half(1.0 - 0.5 * KitRim(i.color.a, 0.004, pixel));
+    }
     else if (finish == 2)
     {
         // hide: a fine grain, rubbed smoother in patches

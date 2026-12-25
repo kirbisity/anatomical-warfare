@@ -288,7 +288,7 @@ def rounds(kit, n):
 def off(kit, y, phi):
     """The robe over the hips' own outline (m): the officer's panels', before and behind, run into one."""
     before = 1 - smooth(r_(75), r_(110), np.abs((phi + np.pi) % (2 * np.pi) - np.pi))
-    return .006 * before
+    return .006 * before - .008 * aside(phi) * smooth(.97 * kit.k, .90 * kit.k, np.asarray(y, float))
 
 
 def robe_fold(kit, Y, A):
@@ -300,7 +300,8 @@ def robe_fold(kit, Y, A):
     ridge = lambda t, p: (1 - np.abs(np.sin(t))) ** p
     side = np.exp(-((np.abs((A + np.pi) % (2 * np.pi) - np.pi) - 1.6) / .45) ** 2)
     lean = .35 * (1 - Y / k)
-    return low * (.0230 * ridge(A * 3 + .7 * np.sin(A + .5) + lean, 1.7) + .0130 * ridge(A * 5.5 + 1.2 - lean * 1.6 + .5 * np.sin(3 * A), 2.2) + .0030 * np.sin(A * 13 + 11 * Y)) * (1 - .9 * side)
+    uneven = .62 + .38 * np.sin(1.7 * A + 2.1) * np.cos(A * .9 + .4)      # (deep here, nearly flat there)
+    return low * uneven * (.0290 * ridge(A * 3 + .7 * np.sin(A + .5) + lean, 1.7) + .0130 * ridge(A * 5.5 + 1.2 - lean * 1.6 + .5 * np.sin(3 * A), 2.2) + .0030 * np.sin(A * 13 + 11 * Y)) * (1 - .9 * side)
 
 
 def robe(kit):
@@ -315,7 +316,7 @@ def robe(kit):
     # it falls in broad soft folds, deeper to the hem
     fold = robe_fold(kit, Y, A)
     p, nn = skirt.ring(kit, Y, A, off(kit, Y, A) + fold)
-    p[..., 1] += (.010 * np.sin(A * 2 + 1) * k * smooth(.55 * k, hem_, Y)) if kit.near else 0
+    p[..., 1] += ((.010 * np.sin(A * 2 + 1) + .006 * np.sin(A * 5 + .6) - .0045 * np.abs(np.sin(A * 5.5 + 1.2))) * k * smooth(.55 * k, hem_, Y)) if kit.near else 0
     q, m3 = p.reshape(-1, 3), nn.reshape(-1, 3)
     W = weigh(kit, q, A)
     sw = skirt.sway_at(kit, q[:, 1])
@@ -366,7 +367,7 @@ def hem(kit, plain):
     part = lo + r_(13) * smooth(.98 * k, HIPS * k, Y)
     A = np.where(phi <= np.pi, part + (phi - lo) * (np.pi - part) / (np.pi - lo), 2 * np.pi - (part + (2 * np.pi - phi - lo) * (np.pi - part) / (np.pi - lo)))
     slack = .0032 * np.sin(A * 9 + 1) * smooth(.98 * k, .86 * k, Y) + (.0010 * np.cos(2 * np.pi * Y / (.037 * k)) if not plain else quilt(A) * smooth(1.01 * k, .97 * k, Y)) if kit.near else 0
-    put = lambda y, a, o=0.0: skirt.ring(kit, y, a, off(kit, y, a) + HEM_OUT + robe_top(kit, y, a) + .009 * smooth(1.01 * k, .90 * k, y) * (1 - aside(a)) - .004 * aside(a) * smooth(1.0 * k, .93 * k, y) + (.010 if kit.far else .004 if kit.crowd else 0) + o)
+    put = lambda y, a, o=0.0: skirt.ring(kit, y, a, off(kit, y, a) + HEM_OUT + robe_top(kit, y, a) + .009 * smooth(1.01 * k, .90 * k, y) * (1 - aside(a)) - .0085 * aside(a) * smooth(1.0 * k, .93 * k, y) + (.010 if kit.far else .004 if kit.crowd else 0) + o)
     p, nn = put(Y, A, slack)
     if kit.near and not plain:
         P, N, F = [], [], []

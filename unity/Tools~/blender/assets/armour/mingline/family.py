@@ -103,7 +103,7 @@ THIGHS = [dict(zip(('bone', 'from', 'to', 'arcFrom', 'arcTo', 'hide'), c)) for c
 
 def covers():
     out = {c: TRUNK for c in ('coat', 'coat.padded', 'coat.plain', 'coat.dense')}
-    out.update({'sleeves': ARMS, 'robe.sleeves': ARMS, 'robe': [dict(zip(('bone', 'from', 'to', 'arcFrom', 'arcTo', 'hide'), c)) for c in (('lThigh', -.2, .74, -35, 125, 'all'), ('rThigh', -.2, .74, -125, 35, 'all'))], 'skirt.lining': THIGHS})
+    out.update({'sleeves': ARMS, 'robe.sleeves': ARMS, 'robe': [dict(zip(('bone', 'from', 'to', 'arcFrom', 'arcTo', 'hide'), c)) for c in (('lThigh', -.2, .88, -45, 140, 'all'), ('rThigh', -.2, .88, -140, 45, 'all'))], 'skirt.lining': THIGHS})
     for t in 'lr':
         out[t + 'Boot'] = R_((t + 'Shin', .34, 1.05), (t + 'Foot', -.4, 1.4))
         out[t + 'Leg'] = R_((t + 'Shin', .18, 1.05), (t + 'Foot', -.4, 1.4))

@@ -7,7 +7,7 @@ from helmet import HEAD, lathe, place, turnway
 from shapes import ball, face_out, sheet, studs, tube
 
 TALL = .173                      # the bowl's top over the head's middle (m on r = .1025)
-BRIM = .059                      # how far the brim stands out
+BRIM = .067                      # how far the brim stands out
 
 
 def rim_y(az):
@@ -28,6 +28,11 @@ def bowl_radius(kit, y, az):
 def around(kit, y, az, out=0.0):
     y, az = np.broadcast_arrays(np.asarray(y, float), np.asarray(az, float))
     r = bowl_radius(kit, y, az)
+    # (hammered by hand and knocked about)
+    dent = .0013 * np.sin(3 * az + 40 * y) * np.sin(2 * az + 1.3) + .0008 * np.sin(5 * az + 70 * y + 2)
+    for a0, y0, deep in ((2.1, .075, .0042), (-.9, .110, .0034), (.6, .045, .0026)):
+        dent = dent - deep * np.exp(-(((az - a0 + np.pi) % (2 * np.pi) - np.pi) / .17) ** 2 - ((y - y0) / .015) ** 2)
+    r = r + (dent if kit.near else 0) * np.clip(1.2 - y / (.17 * kit.k), 0, 1)
     e = 1e-3
     slope = (bowl_radius(kit, y + e, az) - bowl_radius(kit, y - e, az)) / (2 * e)
     n = unit(np.stack([np.cos(az), -slope, np.sin(az)], -1))
@@ -49,7 +54,7 @@ def bowl(kit, zone):
     foot, _ = around(kit, rim_y(az) * k, az, -.0005)
     for i, (q, h) in enumerate(lay):
         # (a hand's own work: not quite true)
-        wave = .0016 * np.sin(2 * az + .7) * q if kit.near else 0
+        wave = (.0030 * np.sin(2 * az + .7) + .0016 * np.sin(5 * az + 2)) * q if kit.near else 0
         out = np.stack([np.cos(az), 0 * az, np.sin(az)], 1) * (BRIM * k * q)
         G.append(foot + out + np.stack([0 * az, (h + wave) * k + 0 * az, 0 * az], 1))
         N.append(np.tile([0, 1.0 if i < 5 else -1.0, 0], (cols, 1)))

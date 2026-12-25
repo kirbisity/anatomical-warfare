@@ -1289,7 +1289,7 @@
             "to": "#b89758"
           }
         ],
-        "tunic": ["#8e2927", "#e6dec8"],
+        "tunic": ["#66272b", "#e6dec8"],
         "gear": {
           "helmet": null,
           "armGuards": null,
@@ -1318,7 +1318,7 @@
             "to": "#74262a"
           }
         ],
-        "tunic": ["#8e2927", "#e6dec8", "#33211d"],
+        "tunic": ["#66272b", "#e6dec8", "#33211d"],
         "gear": {
           "helmet": "douli",
           "armGuards": null,
@@ -1341,7 +1341,7 @@
             "to": "#b89758"
           }
         ],
-        "tunic": ["#8e2927", "#e6dec8"],
+        "tunic": ["#66272b", "#e6dec8"],
         "gear": {
           "helmet": "jiandingkui",
           "armGuards": null,
