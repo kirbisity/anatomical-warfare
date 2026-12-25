@@ -274,7 +274,7 @@ namespace Hacs.Story
             // (what a man carries, and what is done to a man, is at him: OnAMan)
             if (move.Kind == StoryMoveKind.Take && Level.Items.Find(i => i.Id == move.Id)?.Carrier != null) return false;
             if (move.Kind == StoryMoveKind.Act && Level.Actions.Find(a => a.Id == move.Id)?.Of != null) return false;
-            string kind = move.Kind == StoryMoveKind.Leave ? "leave" : move.Kind == StoryMoveKind.Take ? "take" : move.Kind == StoryMoveKind.Act ? "act" : move.Kind == StoryMoveKind.Rest ? "rest" : "open";
+            string kind = move.Kind == StoryMoveKind.Leave ? "leave" : move.Kind == StoryMoveKind.Look ? "look" : move.Kind == StoryMoveKind.Take ? "take" : move.Kind == StoryMoveKind.Act ? "act" : move.Kind == StoryMoveKind.Rest ? "rest" : "open";
             string id = move.Kind == StoryMoveKind.Walk ? move.Link.Key : move.Id;
             Fighter me = World.Fighters[0];
             double x = me.X[P.Pelvis * 3], z = me.X[P.Pelvis * 3 + 2];

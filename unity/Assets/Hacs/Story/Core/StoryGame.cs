@@ -47,6 +47,13 @@ namespace Hacs.Story
         /// <summary>The last save's text and its number (it rises with every save): the screen keeps the newest.</summary>
         public string Save;
         public int Saves;
+        /// <summary>The answer to StoryWire.RequestLeft: the night as it stands, to be kept in place of the last fire's save (null: not now, somebody is after him); and how many times it was asked for when this was made.</summary>
+        public string Left;
+        public int LeftAsked;
+        /// <summary>The ending's card, line by line (word keys; "{n}" in a line is how many times he fell); null before it.</summary>
+        public string[] Card;
+        /// <summary>What he has looked at and read (their names are "look." + each + ".name", their texts "look." + each), for the pause.</summary>
+        public string[] Found;
         /// <summary>How many bouts this story has begun (a rest or a waking begins one): the screen fades over the change.</summary>
         public int Bouts;
         /// <summary>Why the last bout began: "begin", "rest", "wake", or "clothes" (the same world shown anew: somebody in it is dressed otherwise now).</summary>
@@ -69,7 +76,7 @@ namespace Hacs.Story
     public sealed class StoryWire
     {
         private StoryView _current;
-        private int _acts, _steels;
+        private int _acts, _steels, _lefts;
         private double[] _ask;
 
         /// <summary>A question for the host's thread (the proof's): would the watch see the player at this point [x, z] now? null: none. Answered in the next card (AskedAt, Asked).</summary>
@@ -87,6 +94,11 @@ namespace Hacs.Story
 
         public int TakeSteels() => Interlocked.Exchange(ref _steels, 0);
 
+        /// <summary>The player is leaving the game: the night as it stands is asked for. The next card has it (StoryView.Left, and LeftAsked risen), or null where it is not kept now.</summary>
+        public void RequestLeft() => Interlocked.Increment(ref _lefts);
+
+        public int LeftsAsked => Volatile.Read(ref _lefts);
+
         /// <summary>Presses since the last call (the host's thread takes them).</summary>
         public int TakeActs() => Interlocked.Exchange(ref _acts, 0);
     }
@@ -103,7 +115,8 @@ namespace Hacs.Story
         private bool _again;
         private double _down;
         private int _saves, _bouts;
-        private string _saved, _why = "begin";
+        private string _saved, _why = "begin", _left;
+        private int _leftAsked;
 
         public StoryGame(Tables tables, DataFolder content, StoryWire link)
         {
@@ -201,6 +214,7 @@ namespace Hacs.Story
             if (move != null)
                 prompt = move.Kind == StoryMoveKind.Take ? new[] { move.Word, "item." + move.Id }
                     : move.Kind == StoryMoveKind.Walk ? new[] { move.Word, "area." + move.Id }
+                    : move.Kind == StoryMoveKind.Look ? new[] { run.Level.Looks.Find(l => l.Id == move.Id).Kind == "read" ? "act.read" : "act.look" }
                     : new[] { move.Word };
             const int keep = 12;
             int from = Math.Max(0, run.Told.Count - keep);
@@ -218,8 +232,11 @@ namespace Hacs.Story
                 double floor = Hacs.Sim.Physics.Terrain.FloorAt(run.Stage.World.Arena.Terrain, ask[0], ask[1], feet + 3);
                 asked = run.Stage.Minds.WouldSee(run.Stage.World, run.Level, run.Facts, ask[0], ask[1], double.IsInfinity(floor) || double.IsNaN(floor) ? feet : floor);
             }
+            int leftsAsked = _link.LeftsAsked;
+            if (leftsAsked != _leftAsked) { _leftAsked = leftsAsked; _left = run.Left(); }
             _link.Publish(new StoryView
             {
+                Left = _left, LeftAsked = _leftAsked, Card = run.Ended != null ? run.Card().ToArray() : null, Found = run.Seen().ToArray(),
                 Lanterns = run.Stage.Minds.Lanterns(run.Stage.World), AskedAt = ask, Asked = asked,
                 Why = _why, Steel = StageSteel.Out(me), Held = new List<string>(run.Facts.Held).ToArray(),
                 Story = run.Level.Id, Area = run.Facts.Area, Prompt = prompt, Told = told, ToldFrom = from + 1,

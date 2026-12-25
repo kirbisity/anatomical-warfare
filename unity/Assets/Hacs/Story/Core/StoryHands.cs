@@ -38,6 +38,13 @@ namespace Hacs.Story
                 if (Minds.Of(action.Of)?.State == "alert" && man.State != "down") continue;
                 return new StoryMove { Kind = StoryMoveKind.Act, Id = action.Id };
             }
+            for (int i = 0; i < Level.Looks.Count; i++)
+            {
+                StoryLook look = Level.Looks[i];
+                if (look.Of == null || facts.Marks.Contains("seen." + look.Id) || !look.Needs.Met(facts, StoryClock.Tide(Level, facts))) continue;
+                Fighter man = Man(look.Of);
+                if (man != null && Between(me, man, out double rise) <= ReachDown && rise <= 1.4) return new StoryMove { Kind = StoryMoveKind.Look, Id = look.Id };
+            }
             for (int i = 0; i < Level.Items.Count; i++)
             {
                 StoryItem item = Level.Items[i];

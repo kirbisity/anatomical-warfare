@@ -65,6 +65,78 @@ namespace Hacs.Story.Tests
             Assert.That(StoryRun.Load(Level, run.Save()).Ended, Is.Not.Null, "(the graph alone ends where it can)");
             run.Do(move);
             Assert.That(run.Ended?.Id, Is.EqualTo("branks"));
+            Assert.That(run.Card(), Is.EqualTo(new[] { "card.alone", "card.knew_not", "card.no_bread", "card.may" }));
+            run.Facts.Marks.UnionWith(new[] { "seen.his_face", "serves.cook" });
+            run.Facts.Deaths = 2;
+            Assert.That(run.Card(), Is.EqualTo(new[] { "card.alone", "card.knew", "card.served", "card.no_bread", "card.fell", "card.may" }), "told with what he knew, whom he harmed, how often he fell");
+        }
+
+        [Test]
+        public void EveryThingToLookAtIsFoundOnceWhereItLiesAndIsInTheList()
+        {
+            StoryRun run = Night(out StoryStage stage);
+            var faults = new List<string>();
+            foreach (StoryLook look in Level.Looks)
+            {
+                if (look.Of != null) continue;
+                List<StorySpot> spots = stage.Place.Spots.FindAll(s => s.Kind == "look" && s.Id == look.Id);
+                if (spots.Count != 1) { faults.Add(look.Id + " has " + spots.Count + " spots"); continue; }
+                StorySpot spot = spots[0];
+                double floor = Terrain.FloorAt(stage.World.Arena.Terrain, spot.At[0], spot.At[1], (spot.Y ?? 1000) + 0.3);
+                if (spot.Y != null && Math.Abs(floor - spot.Y.Value) > 0.12) faults.Add(look.Id + ": the floor there is " + floor.ToString("0.00") + ", not " + spot.Y);
+                string area = stage.Place.AreaAt(spot.At[0], spot.At[1], floor);
+                if (area != spot.Area) { faults.Add(look.Id + " lies in " + area + ", not in " + spot.Area + " (floor " + floor.ToString("0.00") + ")"); continue; }
+                var body = new[] { spot.At[0], spot.At[1] };
+                CfgWorldTerrain spec = StoryFiles.Tables.Config.World.Terrain;
+                Terrain.PushOut(StoryFiles.Tables.Config, stage.World.Arena.Terrain, body, spec.BodyRadius, floor + spec.Sag, floor + spec.Sag + spec.BodyHeight, spec.StepUp);
+                double pushed = Math.Abs(body[0] - spot.At[0]) + Math.Abs(body[1] - spot.At[1]);
+                if (pushed > 0.6) faults.Add(look.Id + " lies in the masonry, pushed " + pushed.ToString("0.0") + " m");
+                run.Facts.Area = spot.Area;
+                Fighters.PlaceOnFloor(stage.World.Fighters[0], body[0], body[1], floor, 0);
+                StoryMove move = run.Context();
+                for (int k = 0; k < 4 && move != null && move.Kind != StoryMoveKind.Look; k++)
+                {
+                    // (a door, a coat or a deed at the same place comes first: it is taken off here)
+                    if (move.Kind == StoryMoveKind.Rest || move.Kind == StoryMoveKind.Leave) break;
+                    StoryRules.Apply(Level, run.Facts, move);
+                    run.Facts.Area = spot.Area;
+                    move = run.Context();
+                }
+                if (move == null || move.Kind != StoryMoveKind.Look || move.Id != look.Id) { faults.Add(look.Id + " is not offered: " + move); continue; }
+                run.Do(move);
+                if (run.Context()?.Kind == StoryMoveKind.Look && run.Context().Id == look.Id) faults.Add(look.Id + " is offered again");
+            }
+            Assert.That(faults, Is.Empty, string.Join("\n", faults));
+            Assert.That(run.Seen().Count, Is.EqualTo(Level.Looks.Count - 1), "all but his face");
+            stage.Man("brother").State = "out";
+            Advance(run, 0.1);
+            Near(run, "brother", 1.2, 1);
+            Advance(run, 0.05);
+            Assert.That(run.Context()?.Id, Is.EqualTo("his_face"));
+        }
+
+        [Test]
+        public void LeavingTheGameKeepsTheNightAsItStandsAndAFallStillWakesAtTheLastFire()
+        {
+            StoryRun run = Night(out StoryStage stage);
+            At(run, "rest", "kitchen", 46);
+            Advance(run, 0.1);
+            run.Do(new StoryMove { Kind = StoryMoveKind.Rest, Id = "kitchen" });
+            At(run, "take", "bowl", 46);
+            Advance(run, 0.2);
+            run.Facts.Held.Add("bowl");
+            string left = run.Left();
+            Assert.That(left, Is.Not.Null);
+            var place = new StoryStage(StoryFiles.Tables, Level, StoryPlace.Load(StoryFiles.Content, "dunnottar"), StoryCast.Player(StoryFiles.Tables, Level.Settings), 1);
+            StoryRun back = StoryRun.Load(Level, left, place);
+            Assert.That(back.Facts.Held, Does.Contain("bowl"));
+            Assert.That(back.Stage.World.Fighters[0].X, Is.EqualTo(stage.World.Fighters[0].X), "he stands where he stood");
+            Assert.That(back.LastSave, Is.EqualTo(run.LastSave));
+            back.Die();
+            Assert.That(back.Facts.Held, Does.Not.Contain("bowl"), "the last fire's facts");
+            Assert.That(back.Facts.Fire, Is.EqualTo("kitchen"));
+            stage.Minds.Of("cook").State = "alert";
+            Assert.That(run.Left(), Is.Null, "not while somebody is after him");
         }
 
         [Test]

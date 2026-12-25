@@ -142,6 +142,11 @@ namespace Hacs.Story.Tests
             StoryWords words = StoryWords.Load(StoryFiles.Content, "dunnottar");
             foreach (string key in words.Keys())
             {
+                if ((key.StartsWith("look.", StringComparison.Ordinal) && !key.EndsWith(".name", StringComparison.Ordinal)) || key.StartsWith("card.", StringComparison.Ordinal))
+                {
+                    Assert.That(words.Say(key, "en").Length, Is.LessThanOrEqualTo(170), key);
+                    Assert.That(words.Say(key, "zh").Length, Is.LessThanOrEqualTo(80), key);
+                }
                 if (!key.StartsWith("say.", StringComparison.Ordinal)) continue;
                 Assert.That(words.Say(key, "en").Length, Is.LessThanOrEqualTo(90), key);
                 Assert.That(words.Say(key, "zh").Length, Is.LessThanOrEqualTo(40), key);
@@ -159,6 +164,9 @@ namespace Hacs.Story.Tests
             keys.AddRange(level.Triggers.Where(t => t.Say != null).Select(t => t.Say));
             if (level.Settings.StartSay != null) keys.Add(level.Settings.StartSay);
             keys.AddRange(level.Actions.Where(a => a.Say != null).Select(a => a.Say));
+            keys.AddRange(level.Looks.SelectMany(l => new[] { "look." + l.Id, "look." + l.Id + ".name" }));
+            if (level.Looks.Count > 0) keys.AddRange(new[] { "act.look", "act.read" });
+            keys.AddRange(level.Ends.SelectMany(e => e.Card.Select(c => c.Word)));
             if (level.Settings.TideSays) keys.AddRange(level.Tides.Select(t => "tide." + t));
             if (level.Settings.LeaveAsks) keys.AddRange(new[] { "act.leave", "say.not_with_you" });
             if (level.Items.Exists(i => i.Carrier != null)) keys.Add("say.locked_key");

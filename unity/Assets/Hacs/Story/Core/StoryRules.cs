@@ -7,7 +7,7 @@ using System.Collections.Generic;
 
 namespace Hacs.Story
 {
-    public enum StoryMoveKind { Walk, Take, Act, Rest, Wait, Leave }
+    public enum StoryMoveKind { Walk, Take, Act, Rest, Wait, Leave, Look }
 
     /// <summary>One thing the player can do now.</summary>
     public sealed class StoryMove
@@ -19,9 +19,9 @@ namespace Hacs.Story
         public StoryLink Link;
 
         /// <summary>The move's key in the words: "act.&lt;id&gt;" for a deed, "act.take", "act.open", "act.rest", "act.wait".</summary>
-        public string Word => Kind == StoryMoveKind.Act ? "act." + Id : Kind == StoryMoveKind.Take ? "act.take" : Kind == StoryMoveKind.Walk ? "act.open" : Kind == StoryMoveKind.Rest ? "act.rest" : Kind == StoryMoveKind.Leave ? "act.leave" : "act.wait";
+        public string Word => Kind == StoryMoveKind.Act ? "act." + Id : Kind == StoryMoveKind.Take ? "act.take" : Kind == StoryMoveKind.Walk ? "act.open" : Kind == StoryMoveKind.Rest ? "act.rest" : Kind == StoryMoveKind.Leave ? "act.leave" : Kind == StoryMoveKind.Look ? "act.look" : "act.wait";
 
-        public override string ToString() => Kind == StoryMoveKind.Walk ? Id : Kind == StoryMoveKind.Act ? "!" + Id : Kind == StoryMoveKind.Take ? "take " + Id : Kind == StoryMoveKind.Rest ? "rest" : Kind == StoryMoveKind.Leave ? "leave" : "wait";
+        public override string ToString() => Kind == StoryMoveKind.Walk ? Id : Kind == StoryMoveKind.Act ? "!" + Id : Kind == StoryMoveKind.Take ? "take " + Id : Kind == StoryMoveKind.Rest ? "rest" : Kind == StoryMoveKind.Leave ? "leave" : Kind == StoryMoveKind.Look ? "look " + Id : "wait";
     }
 
     /// <summary>Something the screen is to be told, in order: a line of the words, an ending, a death.</summary>
@@ -111,6 +111,10 @@ namespace Hacs.Story
                     facts.Fire = facts.Area;
                     told?.Add(new StoryTold { Type = "rested", Word = "say.rest", Id = facts.Area });
                     if (level.Settings.TideSays) told?.Add(new StoryTold { Type = "say", Word = "tide." + StoryClock.Tide(level, facts), Id = "tide" });
+                    break;
+                case StoryMoveKind.Look:
+                    facts.Marks.Add("seen." + move.Id);
+                    told?.Add(new StoryTold { Type = "look", Word = "look." + move.Id, Id = move.Id });
                     break;
                 case StoryMoveKind.Walk:
                     Open(move.Link, facts.Area, facts);
@@ -212,6 +216,11 @@ namespace Hacs.Story
         {
             List<StoryMove> moves = Moves(level, facts);
             if (level.Settings.LeaveAsks && Ending(level, facts) != null) moves.Add(new StoryMove { Kind = StoryMoveKind.Leave, Id = facts.Area });
+            // (what there is to look at is a thing of the world: the graph knows none of it, and a thing looked at once is in the list and offered no more)
+            if (atHand != null)
+                for (int i = 0; i < level.Looks.Count; i++)
+                    if (level.Looks[i].Of == null && !facts.Marks.Contains("seen." + level.Looks[i].Id) && level.Looks[i].Needs.Met(facts, StoryClock.Tide(level, facts)))
+                        moves.Add(new StoryMove { Kind = StoryMoveKind.Look, Id = level.Looks[i].Id });
             List<string> order = level.Settings.Context;
             for (int k = 0; k < order.Count; k++)
             {
@@ -231,7 +240,7 @@ namespace Hacs.Story
         }
 
         private static string KindWord(StoryMove move) =>
-            move.Kind == StoryMoveKind.Act ? "act" : move.Kind == StoryMoveKind.Take ? "take" : move.Kind == StoryMoveKind.Walk ? "open" : move.Kind == StoryMoveKind.Rest ? "rest" : move.Kind == StoryMoveKind.Leave ? "leave" : "wait";
+            move.Kind == StoryMoveKind.Act ? "act" : move.Kind == StoryMoveKind.Take ? "take" : move.Kind == StoryMoveKind.Walk ? "open" : move.Kind == StoryMoveKind.Rest ? "rest" : move.Kind == StoryMoveKind.Leave ? "leave" : move.Kind == StoryMoveKind.Look ? "look" : "wait";
 
         /// <summary>Whether a door is one the hand has still to open: it opens from a side and has not been, or it has a key and has not been unlocked.</summary>
         public static bool Shut(StoryLink link, StoryFacts facts) =>

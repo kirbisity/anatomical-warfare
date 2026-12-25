@@ -162,7 +162,7 @@ namespace Hacs.Story
         public readonly List<StoryMan> Men = new List<StoryMan>();
 
         /// <summary>The files a place may be written in after its first, place.json: each holds a part of the same ground in the same form (the top of the rock), without a start.</summary>
-        public static string[] Parts() => new[] { "place-top.json", "place-sea.json", "place-palace.json" };
+        public static string[] Parts() => new[] { "place-top.json", "place-sea.json", "place-palace.json", "place-looks.json" };
 
         public static StoryPlace Load(DataFolder content, string id)
         {
