@@ -38,7 +38,7 @@ namespace Hacs.Sim.AI
             command.PaceShare = 1;
             if (command.Paces.Count == 0) return;
             Js.StableSort(command.Paces, (a, b) => a - b);
-            int slow = command.Paces.Count < 4 ? 0 : System.Math.Max(1, command.Paces.Count / 10);
+            int slow = command.Paces.Count < 4 ? 0 : (int)Js.Max(1, command.Paces.Count / 10);
             command.PaceShare = Js.Min(1, command.Paces[slow] / d.Command.Command.March.Advance);
         }
     }
