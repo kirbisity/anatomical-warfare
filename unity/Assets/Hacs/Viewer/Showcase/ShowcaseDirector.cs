@@ -1694,7 +1694,7 @@ namespace Hacs.Viewer.Showcase
         public static int StormSeed = 0;
         public static double StormLength = 300, StormLeast = 0.5;
         /// <summary>A full flash's light in the key light's units, the height it strikes from (degrees), its colour. TO TUNE LIVE: first values, not seen.</summary>
-        public static float FlashGain = 6f, FlashHeight = 38f, FlashRed = 0.82f, FlashGreen = 0.88f, FlashBlue = 1f;
+        public static float FlashGain = 8f, FlashHeight = 38f, FlashRed = 0.82f, FlashGreen = 0.88f, FlashBlue = 1f;
         /// <summary>For tuning live only: a held flash of this strength (0: the course's own) from this bearing (rad).</summary>
         public static float FlashTest = 0f, FlashTestBearing = 0f;
         private Places.StormCourse _storm;
@@ -1744,12 +1744,14 @@ namespace Hacs.Viewer.Showcase
         {
             if (sun == null || !_begun) return;
             double light = 0, bearing = 0, sky = 0;
-            bool flash = _storm != null && _storm.Flash(seconds, out light, out bearing, out sky) && light * FlashGain > _sunIntensity;
+            bool flash = _storm != null && _storm.Flash(seconds, out light, out bearing, out sky) && light * FlashGain * Mathf.Pow(2f, -(_switchAdjust != null ? _switchAdjust.postExposure.value : 0f)) > _sunIntensity;
             if (FlashTest > 0f && _storm != null) { flash = true; light = FlashTest; bearing = FlashTestBearing; }
             if (flash)
             {
                 if (!_flashOn) { _flashTurn = sun.transform.rotation; _flashColour = sun.color; _flashOn = true; }
-                _flashIntensity = (float)light * FlashGain;
+                // (seen live 12-25: a flash of one strength was a bright day on the meadow and burnt Agincourt's night to white: the night's exposure is stops over the
+                // day's. The flash's height is what the lens sees: its light over the frame's exposure)
+                _flashIntensity = (float)light * FlashGain * Mathf.Pow(2f, -(_switchAdjust != null ? _switchAdjust.postExposure.value : 0f));
                 float rise = FlashHeight * Mathf.Deg2Rad;
                 // (the strike's bearing is from +x toward the JS's +z, Unity's -z: the light comes from it)
                 var from = new Vector3(Mathf.Cos((float)bearing) * Mathf.Cos(rise), Mathf.Sin(rise), -Mathf.Sin((float)bearing) * Mathf.Cos(rise));
