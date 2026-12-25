@@ -19,7 +19,7 @@ def surface(kit, side):
 
     def f(u, y):
         x = np.asarray(u, float) * kit.pick(WIDE, .068, WIDE) * (1 + .10 * (TOP - y) / (TOP - FOOT))
-        p = c + across * x[..., None] - out * (x ** 2 / kit.pick(.13, .16, .13))[..., None] + out * (.012 * (TOP - y) / (TOP - FOOT))[..., None]
+        p = c + across * x[..., None] - out * (x ** 2 / kit.pick(.17, .18, .13))[..., None] + out * (.012 * (TOP - y) / (TOP - FOOT))[..., None]
         p[..., 1] = y
         return p * [1, 1, side] * k
     return f, out * [1, 1, side], across * [1, 1, side]
@@ -39,7 +39,7 @@ def one(kit, side, t):
     else:
         J, E = point(TOP + .018), point(FOOT)
         down = unit(E - J)
-        stops = [[c for c in thigh_stops(kit, kit.pick(.027, .034, 0)) if c.bone[0] == t]]
+        stops = [[c for c in thigh_stops(kit, kit.pick(.030, .034, 0)) if c.bone[0] == t]]
         bone = hang.chain(kit, t + 'Tasset', kit.chains['fauld']['low2'], [J, E], axis=unit(np.cross(down, out)), limits=(16,), stops=stops, halves=(.07,), pushed=100, hang=1.0, slide=.02, ground=True)[0].index
 
     def g(u, v):

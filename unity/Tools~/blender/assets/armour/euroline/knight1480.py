@@ -10,8 +10,8 @@ NAMES = {'helmet.bowl': 'helmet.k80.bowl', 'helmet.visor': 'helmet.k80.visor', '
          'back': 'k80.back', 'collar': 'k80.collar', 'fauld': 'k80.fauld', 'belt': 'k80.belt', 'mail': 'k80.mail', 'sleeves': 'k80.doublet'}
 for t in 'lr':
     NAMES.update({t + 'Hand': t + 'Hand.k80', t + 'Shoulder': t + 'K80.pauldron', t + 'Tasset': t + 'K80.tasset', t + 'Arm': t + 'K80.arm', t + 'Leg': t + 'K80.leg', t + 'Boot': t + 'K80.sabaton'})
-OUTFIT = ['helmet.k80.bowl', 'helmet.k80.visor', 'helmet.k80.nape', 'helmet.k80.plume', 'lHand.k80', 'rHand.k80', 'lK80.pauldron', 'rK80.pauldron', 'lK80.tasset', 'rK80.tasset', 'k80.lanceRest', 'k80.bevor', 'lK80.arm', 'rK80.arm', 'lK80.leg',
-          'rK80.leg', 'lK80.sabaton', 'rK80.sabaton', 'k80.fauld', 'k80.belt', 'k80.mail', 'k80.breast', 'k80.back', 'k80.collar', 'k80.doublet']
+OUTFITS = {'knight1480': ['helmet.k80.bowl', 'helmet.k80.visor', 'helmet.k80.nape', 'helmet.k80.plume', 'lHand.k80', 'rHand.k80', 'lK80.pauldron', 'rK80.pauldron', 'lK80.tasset', 'rK80.tasset', 'k80.lanceRest', 'k80.bevor', 'lK80.arm', 'rK80.arm', 'lK80.leg',
+          'rK80.leg', 'lK80.sabaton', 'rK80.sabaton', 'k80.fauld', 'k80.belt', 'k80.mail', 'k80.breast', 'k80.back', 'k80.collar', 'k80.doublet']}
 
 
 def build(kit):

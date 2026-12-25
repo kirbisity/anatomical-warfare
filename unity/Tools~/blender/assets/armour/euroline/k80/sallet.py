@@ -178,22 +178,22 @@ def tail(kit):
     return parts
 
 
-def plume(kit):
-    """Three ostrich feathers in a small brass socket: up from the crown's back, over, and falling behind."""
-    P, N = at(kit, np.array([SOCKET[0]]), r_(np.array([SOCKET[1]])))
+def plume(kit, foot=None, way=None, name='helmet.plume'):
+    """Ostrich feathers in a small brass socket: up from the crown's back, over, and falling behind. `foot`, `way`: another place for them on the head, in the world, and the way out there."""
+    P, N = at(kit, np.array([SOCKET[0]]), r_(np.array([SOCKET[1]]))) if foot is None else (np.array([foot]), np.array([way]))
     M, k = kit.body.bind[B['head']], kit.body.head_r / .1025 * HEAD
     fwd, up, across = M[:3, 0], M[:3, 1], M[:3, 2]
     base = P[0] + N[0] * .004
     head = one(kit, B['head'])
     if kit.far:
         q = P[0] + (np.array([[0, .01, -.012], [0, .01, .012], [-.06, .20, .045], [-.06, .20, -.045], [-.21, .16, 0]]) * k) @ M[:3, :3].T
-        return [Mesh(q, [[0, 1, 2], [0, 2, 3], [3, 2, 4]], many(head, 5), 'tuft').named('helmet.plume')]
+        return [Mesh(q, [[0, 1, 2], [0, 2, 3], [3, 2, 4]], many(head, 5), 'tuft').named(name)]
     parts, chain = [], []
     if kit.near:
         line = np.array([base, base + (up * .085 - fwd * .025) * k, base + (up * .165 - fwd * .110) * k])
-        chain = hang.chain(kit, 'helmet.plume', 'head', line, limits=(9, 14), hang=(.35, .5))
+        chain = hang.chain(kit, name, 'head', line, limits=(9, 14), hang=(.35, .5))
         s = np.array([base - N[0] * .006, base + up * .020 * k, base + up * .034 * k])
-        parts.append(tube(s, np.array([.0085, .0070, .0082]) * k, many(head, 3), 'gilt', 7).named('helmet.bowl'))
+        parts.append(tube(s, np.array([.0085, .0070, .0082]) * k, many(head, 3), 'gilt', 7).named(name))
     for lean, size, back in ([(.10, 1.10, .004), (.62, .92, -.008), (-.62, .95, -.004), (-.16, .74, -.020)] if kit.near else [(0, 1.0, 0)]):
         t = np.linspace(0, 1, kit.pick(12, 6, 0))
         # its stem from the side: up, over, down behind
@@ -210,14 +210,14 @@ def plume(kit):
         sway = t ** 1.5
         along = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(stem, axis=0), axis=1))])
         if kit.near:
-            quill(kit, parts, stem, d, wide, n, half, along, chain, sway, seed=int(lean * 10))
+            quill(kit, parts, stem, d, wide, n, half, along, chain, sway, seed=int(lean * 10), name=name)
             continue
         g = np.stack([stem + wide * (c * half)[:, None] - n * (c ** 2 * half * .75)[:, None] + d * (abs(c) * half * .35)[:, None] for c in (-1, 0, 1)], 1).reshape(-1, 3)
-        parts.append(face_out(sheet(g, len(t), 3, many(head, len(g)), 'tuft', sway=np.repeat(sway, 3)), np.repeat(n, 3, 0)).named('helmet.plume'))
+        parts.append(face_out(sheet(g, len(t), 3, many(head, len(g)), 'tuft', sway=np.repeat(sway, 3)), np.repeat(n, 3, 0)).named(name))
     return parts
 
 
-def quill(kit, parts, stem, d, wide, n, half, along, chain, sway, seed):
+def quill(kit, parts, stem, d, wide, n, half, along, chain, sway, seed, name='helmet.plume'):
     """One feather close to: its vane as curled barbs, each a tapered leaf swept to the tip and drooping, over one another from the root up."""
     rng = np.random.default_rng(7 + seed)
     count = 8
@@ -243,8 +243,8 @@ def quill(kit, parts, stem, d, wide, n, half, along, chain, sway, seed):
             F += [f for j in range(0, 8, 2) for f in ([m + j, m + j + 1, m + j + 2], [m + j + 1, m + j + 3, m + j + 2])]
     V, N = np.array(V), np.array(N)
     W = hang.share_out(chain, many(one(kit, B['head']), len(V)), np.array(A), .025)
-    m = face_out(Mesh(V, F, W, 'tuft', np.stack([np.array(A), np.array(S)], 1), np.array(S)), N).named('helmet.plume')
-    parts += [m, Mesh(V - N * .0006, m.f[:, ::-1], W, 'tuft', m.uv, m.sway, np.ones(len(m.f), int), 'helmet.plume')]
+    m = face_out(Mesh(V, F, W, 'tuft', np.stack([np.array(A), np.array(S)], 1), np.array(S)), N).named(name)
+    parts += [m, Mesh(V - N * .0006, m.f[:, ::-1], W, 'tuft', m.uv, m.sway, np.ones(len(m.f), int), name)]
 
 
 def build(kit):

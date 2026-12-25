@@ -132,6 +132,7 @@ def build(body, level, shipped, only=None):
     trunk.shape(kit)
     skirt.ring(kit)
     out, covers = {}, dict(COVERS)
+    more = {}
     for name in only or MODULES:
         if not os.path.exists(os.path.join(HERE, name + '.py')):
             continue
@@ -140,8 +141,10 @@ def build(body, level, shipped, only=None):
             assert n not in out, n + ': made twice'
             out[n] = arrays_of(m, n)
         covers.update(getattr(module, 'COVERS', {}))
+        more.update(getattr(module, 'LIFTED', {}))                # (what a module takes from the bascinet knight for itself)
+        OUTFITS.update(getattr(module, 'OUTFITS', {}))
     for file, want in LIFT.items():
-        out.update(lifted('%s/%s.%s.kit.bytes' % (shipped, file, level), kit, want, LETTER[file]))
+        out.update(lifted('%s/%s.%s.kit.bytes' % (shipped, file, level), kit, {**want, **more} if file == 'KnightBascinet' else want, LETTER[file]))
     return out, kit, covers
 
 

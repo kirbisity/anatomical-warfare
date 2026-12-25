@@ -106,6 +106,9 @@ def fauld(kit):
                 at = np.array([(1.1, c) for c in (1.2, 10, 18.8)])
                 j = np.round(at[:, 1]).astype(int)
                 parts.append(border(studs(P.p[1, j] + P.n[1, j] * .0004, P.n[1, j], .0034, P.W.reshape(P.rows, P.cols, -1)[1, j], 'gilt', 5)))
+            if kit.near and not last:             # (its edge with the line of shadow under it)
+                p, n, W, _ = P.edge('foot')
+                parts.append(border(tube(p - [0, .0022, 0] - n * .0010, .0016, W, 'steel_dark', 3, up=n)))
             parts += P.parts
     return parts
 
@@ -233,8 +236,14 @@ def cover_straps(kit):
     return parts
 
 
+def plume(kit):
+    """The 1480 knight's feathers, in a socket behind the bascinet's point."""
+    from k80.sallet import plume as feathers
+    return feathers(kit, np.array([-.057, 1.8505, 0]) * kit.k, unit([-.35, .94, 0]), 'helmet.k00.plume')
+
+
 def build(kit):
-    out = {'k00.breast': breast(kit), 'k00.back': back(kit), 'k00.fauld': fauld(kit), 'k00.covered': covered(kit), 'k00.covered.straps': cover_straps(kit)}
+    out = {'helmet.k00.plume': plume(kit), 'k00.breast': breast(kit), 'k00.back': back(kit), 'k00.fauld': fauld(kit), 'k00.covered': covered(kit), 'k00.covered.straps': cover_straps(kit)}
     return {n: Mesh.join(p) for n, p in out.items() if p}
 
 
@@ -249,6 +258,6 @@ for t in 'lr':
     COVERS[t + 'K00.sabaton'] = [(t + 'Foot', -.5, 1.6, *_)]
 COVERS['helmet.k00.aventail'] = [('neck', -.4, 1.1, *_)]
 LIMBS = ['helmet.k00.bowl', 'helmet.k00.visor', 'helmet.k00.aventail', 'lHand.k00', 'rHand.k00', 'lK00.spaudler', 'rK00.spaudler', 'lK00.arm', 'rK00.arm', 'lK00.leg', 'rK00.leg', 'lK00.sabaton', 'rK00.sabaton', 'mail.skirt', 'k00.mail', 'mail.collar', 'k00.sleeves']
-OUTFITS = {'white1415': ['k00.breast', 'k00.back', 'k00.fauld'] + LIMBS, 'covered1415': ['k00.covered', 'k00.covered.straps'] + LIMBS}
+OUTFITS = {'white1415': ['helmet.k00.plume', 'k00.breast', 'k00.back', 'k00.fauld'] + LIMBS, 'covered1415': ['helmet.k00.plume', 'k00.covered', 'k00.covered.straps'] + LIMBS}
 # (for 1351 and 1381: the same without the pointed visor, his face open in the mail)
-OUTFITS['covered1351'] = [p for p in OUTFITS['covered1415'] if p != 'helmet.k00.visor']
+OUTFITS['covered1351'] = [p for p in OUTFITS['covered1415'] if p not in ('helmet.k00.visor', 'helmet.k00.plume')]

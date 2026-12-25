@@ -74,12 +74,12 @@ def upper(kit, side, t):
     S.drawn_in(S.limb.length, .07 * k, .12)
     bone = B[t + 'UpperArm']
     fan = lambda a, v: flutes((a - 95) / 24.0, .0058, .9) * smooth(.10, .30, v) * (1 - smooth(.72, .95, v)) * (np.abs(a - 95) < 100) if kit.near else 0 * a
-    foot = lambda a: L - .058 - .006 * np.clip(np.cos(r_(a)), 0, 1) - .010 * np.clip(-np.cos(r_(a)), 0, 1)
+    foot = lambda a: L - .066 - .004 * np.clip(np.cos(r_(a)), 0, 1) - .010 * np.clip(-np.cos(r_(a)), 0, 1)
     cols = np.concatenate([[-34, -25], np.arange(-13, 204, 12.0), [202]])
     P = tube_plate(kit, S, side, kit.pick(.108, .100, -.02), foot, -34, 202, .0042, bone, kit.pick(6, 2, 2), kit.pick(cols, 6, 4), fan, rims={'left': ('roll', .0018), 'right': ('roll', .0018), 'foot': ('roll', .0020)})
     parts = P.parts
     if kit.near:
-        Q = tube_plate(kit, S, side, lambda a: L - .100 - .012 * np.clip(np.cos(r_(a)), 0, 1), lambda a: foot(a) + .001, -37, 206, .0084, bone, 3, 17, rims={'left': ('roll', .0016), 'right': ('roll', .0016), 'top': ('roll', .0014), 'foot': ('roll', .0018)})
+        Q = tube_plate(kit, S, side, lambda a: L - .100 - .012 * np.clip(np.cos(r_(a)), 0, 1), lambda a: foot(a) + .001, -37, 206, .0068, bone, 3, 17, rims={'left': ('roll', .0016), 'right': ('roll', .0016), 'top': ('roll', .0014), 'foot': ('roll', .0018)})
         Q.rivets([(1, 1), (1, 15)], .0030)
         parts += Q.parts
         # the strap that holds it, round the inside of the arm
