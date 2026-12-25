@@ -41,7 +41,6 @@ Shader "Hacs/Hair"
             #pragma multi_compile_fragment _ _SHADOWS_SOFT
             #pragma multi_compile_fog
             #pragma multi_compile_fragment _ _ADDITIONAL_LIGHTS
-            #pragma multi_compile_fragment _ _ADDITIONAL_LIGHT_SHADOWS
             #include "../Showcase/Shaders/FlameLights.hlsl"
             #include "HacsHairStrands.hlsl"
 

@@ -157,9 +157,9 @@ void HairStrands(float4 uv4, float2 uv2, float4 col, float scalpCover, float see
             // (hair 2) Clumps, lying along the strands three times as long as wide: some 3 mm across and, combed, ridges of some 9 mm; each evened out
             // where it is under two pixels, so the shine is broken at every distance at which it can be without speckle
             float ca = bound > 0.5 ? clumpAcross : across;
-            float clumpN = 0.5 + (hhNoise(float2(ca * 0.12, run * 0.04) + seed * 1.3) - 0.5) * (1.0 - hhStep(0.45, 0.9, rate * 0.15))
-                + (hhNoise(float2(ca * 0.04, run * 0.013) + seed * 2.9) - 0.5) * 1.2 * (1.0 - hhStep(0.45, 0.9, rate * 0.05));
-            clumpN = saturate(clumpN);
+            float clumpN = 0.5;
+            if (bound > 0.5) clumpN = saturate(0.5 + (hhNoise(float2(ca * 0.12, run * 0.04) + seed * 1.3) - 0.5) * (1.0 - hhStep(0.45, 0.9, rate * 0.15))
+                + (hhNoise(float2(ca * 0.04, run * 0.013) + seed * 2.9) - 0.5) * 1.2 * (1.0 - hhStep(0.45, 0.9, rate * 0.05)));
             strand = hhShowcase > 0.5 && beard > 0.5 ? lerp(h, hhNoise(p * 0.15 + seed * 1.7), blur) : lerp(h, lerp(0.5, clumpN, bound), blur);
             shade = lerp(lerp(0.8, 1.0, h), 0.9, blur);
             // (showcase) a beard's inner layers lie in the shadow of the outer ones: the depth, not one flat tone
