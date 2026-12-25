@@ -11,7 +11,7 @@ namespace Hacs.Story
         /// <summary>How far coals are heard, a watch's open fire, paper in the wind, a black man's breath in his mask (m).</summary>
         public const double CoalReach = 9, FireReach = 16, PaperReach = 14;
 
-        private readonly Dictionary<int, double> _coals = new Dictionary<int, double>(), _creaks = new Dictionary<int, double>();
+        private readonly Dictionary<int, double> _coals = new Dictionary<int, double>(), _creaks = new Dictionary<int, double>(), _torches = new Dictionary<int, double>();
         private int _sounded;
         private double _breathing, _beat, _paper, _gustIn = 9, _gust = -1, _gustLong = 5;
         private bool _held;
@@ -36,13 +36,14 @@ namespace Hacs.Story
 
         private void Night(StoryView now, double dt, bool anew, List<StoryCue> into)
         {
-            if (anew) { _sounded = 0; _coals.Clear(); _creaks.Clear(); _breathing = 1; _beat = 0; _held = false; }
+            if (anew) { _sounded = 0; _coals.Clear(); _creaks.Clear(); _torches.Clear(); _breathing = 1; _beat = 0; _held = false; }
             if (now.Ear == null) return;
             bool broke = World(now, into);
             Body(now, dt, broke, into);
             if (now.Down) return;
             Coals(now, dt, into);
             Boards(now, dt, into);
+            Torches(now, dt, into);
             Wind(now, dt, into);
         }
 
@@ -63,6 +64,12 @@ namespace Hacs.Story
                 cue.Level = Edge + 20 * Math.Log10(Math.Max(1, sound.Near > 0.97 ? sound.Reach : Math.Min(sound.Reach, apart / (1 - sound.Near))));
                 cue.Counted = true;
                 into.Add(cue);
+                // (of two men who talk what is real is heard while their words are no recording: one shifts in his armour, now and then one coughs in the smoke)
+                if (sound.Kind == "talk" && sound.Id % 3 == 0)
+                {
+                    bool cough = sound.Id % 9 == 0;
+                    into.Add(new StoryCue { Set = cough ? "cough" : "lamellarstep", Better = cough ? "cough" : null, Cause = "his " + (cough ? "cough" : "armour"), At = at, Counted = true, Level = cue.Level - (cough ? 0 : 6), Speed = cough ? 1 : 0.85, Dull = double.NaN });
+                }
             }
             _sounded = last;
             return broke;
@@ -119,6 +126,25 @@ namespace Hacs.Story
                     next = coals ? 5 + 11 * Chance() : 1.5 + 3 * Chance();
                 }
                 _coals[i] = next;
+            }
+        }
+
+        // A carried torch flutters as it moves, quick in a gust: it is heard before its light is in the cracks.
+        private void Torches(StoryView now, double dt, List<StoryCue> into)
+        {
+            if (now.Lanterns == null) return;
+            for (int i = 0; i < now.Lanterns.Length; i++)
+            {
+                double[] torch = now.Lanterns[i];
+                if (torch.Length < 6 || torch[5] < 0.5 || Away(now.Ear, torch[0], torch[1], torch[2]) > FireReach) { _torches.Remove(i); continue; }
+                if (!_torches.TryGetValue(i, out double next)) next = 1.5 * Chance();
+                next -= dt;
+                if (next <= 0)
+                {
+                    into.Add(new StoryCue { Set = "torch-swing", Better = "torch-swing", Cause = "torch " + i, At = new[] { torch[0], torch[1], torch[2] }, Level = Edge + 20 * Math.Log10(FireReach) - 4 * Chance(), Speed = 1, Dull = double.NaN });
+                    next = (1.8 + 3.2 * Chance()) * (1 - 0.4 * Gust);
+                }
+                _torches[i] = next;
             }
         }
 
