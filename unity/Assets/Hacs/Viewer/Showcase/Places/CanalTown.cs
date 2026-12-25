@@ -305,7 +305,7 @@ namespace Hacs.Viewer.Showcase.Places
                 foreach (double[] w in new[] { new[] { 4.0, 6.4 }, new[] { 13.2, 7.0 }, new[] { 20.9, 6.2 } })
                 {
                     var foot = new P3(w[0], 0, -10.65);
-                    GiwaKit.Willow(M(foot.X, foot.Z), foot, w[1], house, 2, (int)(w[0] * 10) + 300, (x, z) => Math.Abs(x) < CourtX + 0.8 && Math.Abs(z) < CourtZ + 0.8 ? 3.3 : 0.6);
+                    GiwaKit.Willow(M(foot.X, foot.Z), foot, w[1], house, 2, (int)(w[0] * 10) + 300, (x, z) => Math.Abs(x) < CourtX + 0.35 && Math.Abs(z) < CourtZ + 0.35 ? 3.3 : 0.6);
                 }
                 foreach (double x in new[] { -27.2, 23.4 }) GiwaKit.Paifang(M(x, -9.05), new TownFrame(At0(x, -9.05), 90), 4.0, 5.0, house, D(x, -9.05), (int)x + 60);
                 // (the gutters under the north and south eaves' drip: a dark slot in the flags, green along it)

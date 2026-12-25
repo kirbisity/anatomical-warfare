@@ -210,8 +210,8 @@ namespace Hacs.Viewer.Showcase.Places
             /// (the canal town, round 5) Rain standing on stone flags, a finger or two of it: clear, the wet stone dark under it, no mud's colour and no wandering
             /// shore (the mud's fine noise drew dots across so shallow a sheet); it mirrors the sky and the walls even looked down into. FIRST VALUES, not yet judged in a still.
             /// </summary>
-            public static readonly WaterLook Flags = new WaterLook { Shallow = new Color(0.05f, 0.05f, 0.048f), Deep = new Color(0.03f, 0.032f, 0.034f), DeepAt = 0.02f, Clear = 0.02f, Shore = 0.004f, MinAlpha = 0.35f,
-                Ripple = 0.04f, RippleScale = 0.5f, Rough = 0.02f, SkyGain = 1f, Reflect = 1f, Glint = 0.6f, Mirror = 1f, MirrorFloor = 0.3f, Rings = 1f };
+            public static readonly WaterLook Flags = new WaterLook { Shallow = new Color(0.05f, 0.05f, 0.048f), Deep = new Color(0.03f, 0.032f, 0.034f), DeepAt = 0.02f, Clear = 0.02f, Shore = 0.004f, MinAlpha = 0.5f,
+                Ripple = 0.04f, RippleScale = 0.5f, Rough = 0.02f, SkyGain = 1f, Reflect = 1f, Glint = 0.6f, Mirror = 1f, MirrorFloor = 0.08f, Rings = 1f };   // (seen live: at a mirror floor of 0.3 the pools were white sheets from above)
             public static readonly WaterLook Paddy = new WaterLook { Shallow = new Color(0.07f, 0.08f, 0.05f), Deep = new Color(0.035f, 0.045f, 0.03f), DeepAt = 0.25f, Clear = 0.2f, Shore = 0.03f, MinAlpha = 0.55f, Ripple = 0.12f, RippleScale = 1.2f, Rough = 0.12f, SkyGain = 1.1f, Reflect = 0.2f };  // (next17: Reflect the web's own, paddyLook.water.userData.reflects 0.2: at 0.4 the sky's grey between the young rice read as bare sheets)
         }
 

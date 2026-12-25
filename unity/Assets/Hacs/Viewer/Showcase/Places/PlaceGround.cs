@@ -202,10 +202,11 @@ namespace Hacs.Viewer.Showcase.Places
                     float edge = (float)Math.Min(Math.Min(x - x0, x1 - x), Math.Min(z - z0, z1 - z)) + (Grain(u, v, 96, 3) - 0.5f) * 0.008f;
                     float a = Lattice(id, 1, 4096, 21), b = Lattice(id, 2, 4096, 22), c = Lattice(id, 3, 4096, 23);
                     // (the joints uneven, a tight one beside an open one, dirt lying along them and out over the slabs' worn edges)
-                    float open = 0.004f + 0.009f * Grain(u, v, 9, 8), dirt = Grain(u, v, 40, 9);
-                    float joint = 1f - Mathf.SmoothStep(open, open + 0.011f, edge), rim = (1f - Mathf.SmoothStep(0f, 0.05f + 0.1f * dirt, edge)) * (0.4f + 0.6f * dirt);
+                    float open = 0.007f + 0.007f * Grain(u, v, 9, 8), dirt = Grain(u, v, 40, 9);
+                    float joint = 1f - Mathf.SmoothStep(open, open + 0.014f, edge), rim = (1f - Mathf.SmoothStep(0f, 0.05f + 0.1f * dirt, edge)) * (0.4f + 0.6f * dirt);
                     float fine = Grain(u, v, 256, 5) * 0.45f + Grain(u, v, 512, 6) * 0.3f + Grain(u, v, 1024, 11) * 0.25f - 0.5f, broad = Grain(u, v, 24, 7) * 0.5f + Grain(u, v, 7, 10) * 0.5f - 0.5f;
-                    float tone = (1f + 0.13f * (a - 0.5f) + 0.07f * fine + 0.1f * broad - 0.12f * rim) * (1f - 0.55f * joint);
+                    // (seen live: at 0.07 and 0.1 the slabs drew as clean tiles, and most of the upright joints were lost)
+                    float tone = (1f + 0.16f * (a - 0.5f) + 0.14f * fine + 0.16f * broad - 0.16f * rim) * (1f - 0.65f * joint);
                     float warm = 0.03f * (b - 0.5f);
                     px[j * n + i] = new Color32((byte)Mathf.Clamp(168f * tone * (1f + warm), 0, 255), (byte)Mathf.Clamp(168f * tone, 0, 255), (byte)Mathf.Clamp(168f * tone * (1f - warm), 0, 255), 255);
                     // (m: the slab a few millimetres off level and tilted along its length, its edge rounded, the joint a centimetre down, the stone's grain)

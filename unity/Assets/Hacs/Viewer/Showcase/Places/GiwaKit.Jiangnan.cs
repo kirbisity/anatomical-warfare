@@ -455,9 +455,9 @@ namespace Hacs.Viewer.Showcase.Places
                                 leaf.Face(c, c + 1, c + 2, out_); leaf.Face(c, c + 2, c + 3, out_);
                                 last = p;
                             }
-                            double spin = turn + q * 2.4, length = R(0.15, 0.26);
+                            double spin = turn + q * 2.4, length = R(0.2, 0.32);
                             var fall = new P3(Math.Cos(spin) * 0.42, -0.9, Math.Sin(spin) * 0.42);
-                            P3 across = new P3(-Math.Sin(spin), 0, Math.Cos(spin)) * 0.028, tip = p + fall * length, facing = P3.Cross(across, fall).Unit;
+                            P3 across = new P3(-Math.Sin(spin), 0, Math.Cos(spin)) * 0.038, tip = p + fall * length, facing = P3.Cross(across, fall).Unit;
                             double tone = 0.7 + 0.3 * TownMesh.Hash(q, j, seed);
                             int i = leaf.Add(p, facing, 0, 0, tone * 0.85);
                             leaf.Add(p + fall * (length * 0.45) + across, facing, 0.03, length * 0.45, tone);
@@ -684,7 +684,8 @@ namespace Hacs.Viewer.Showcase.Places
                 }
                 double w = x1 - x0, d = z1 - z0;
                 double cx = x0 + w * (0.3 + 0.4 * TownMesh.Hash(seed, s, 52)), cz = z0 + d * (0.35 + 0.3 * TownMesh.Hash(seed, s, 53));
-                double rx = Math.Max(0.25, size * (0.35 + 0.3 * TownMesh.Hash(seed, s, 54))), rz = d * (0.45 + 0.5 * TownMesh.Hash(seed, s, 55));
+                // (seen live: a pool that filled its slab drew as a sheet of paper laid on the flags: it reaches a joint on a side or two, no more)
+                double rx = Math.Min(w * 0.42, Math.Max(0.2, size * (0.25 + 0.25 * TownMesh.Hash(seed, s, 54)))), rz = d * (0.3 + 0.3 * TownMesh.Hash(seed, s, 55));
                 var middle = new P3(cx, at.Y + 0.02, cz);
                 P3 last = default, first = default;
                 for (int k = 0; k <= n; k++)
