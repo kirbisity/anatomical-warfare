@@ -502,6 +502,18 @@ namespace Hacs.Viewer.Showcase.Places
                 case "sacks":
                     for (int k = 0; k < 6; k++) l.M.Lump("hemp", l.P(at[0] + (H(seed, k, 141) - 0.5) * size[0] * 0.7, y0 + 0.18 + 0.3 * (k / 3), at[1] + (H(seed, k, 142) - 0.5) * size[1] * 0.6), new P3(0.42, 0.2, 0.28), 90 * H(seed, k, 143), 0.1, 2, seed + k, 0.2, 8, 3);
                     break;
+                case "ladder":
+                {
+                    // (two poles and their rungs leant against a wall: its foot out by the piece's width, toward "lean" its head)
+                    double out_ = size != null ? size[0] : 1, half = (size != null ? size[1] : 0.45) / 2, dir = Text(n, "lean") == "west" ? -1 : 1;
+                    foreach (double s in new[] { -half, half }) l.Pole("log", at[0] - dir * out_, y0, at[1] + s, at[0], y1, at[1] + s, 0.035, 0.03, 5);
+                    for (double h = 0.35; h < y1 - y0 - 0.2; h += 0.32)
+                    {
+                        double x = at[0] - dir * out_ * (1 - h / (y1 - y0));
+                        l.Pole("log", x, y0 + h, at[1] - half - 0.05, x, y0 + h, at[1] + half + 0.05, 0.02, 0.02, 4);
+                    }
+                    break;
+                }
                 case "shoes": case "childshoes":
                 {
                     double s = kind == "childshoes" ? 0.6 : 1; int pairs = (int)Num(n, "pairs", 1);
