@@ -310,11 +310,19 @@ namespace Hacs.Game.Host
             {
                 ControlRequest request = _orders.Requests[_orders.Requests.Count - 1];
                 request.Held = true;
-                _heldAsks[key] = request;
+                request.HeldBy = key;
             }
         }
 
-        private readonly Dictionary<string, ControlRequest> _heldAsks = new Dictionary<string, ControlRequest>();
+        /// <summary>(duel-feel) The blows asked for by `key` (every key's, null) are no longer held: the key is up.</summary>
+        private void LetGo(string key)
+        {
+            for (int i = 0; i < _orders.Requests.Count; i++)
+            {
+                ControlRequest request = _orders.Requests[i];
+                if (request.Held && (key == null || request.HeldBy == key)) request.Held = false;
+            }
+        }
 
         private void KeyPressed(string key, double t)
         {
@@ -732,7 +740,7 @@ namespace Hacs.Game.Host
         /// <summary>main.js keyup 3250-3264.</summary>
         private void KeyUp(string key, double t)
         {
-            if (_heldAsks.TryGetValue(key, out ControlRequest asked)) { asked.Held = false; _heldAsks.Remove(key); }
+            LetGo(key);
             _walkHeld.Remove(key);
             _fightKeys.Remove(key);
             if (key == "shift") _walkRunning = false;
@@ -759,8 +767,7 @@ namespace Hacs.Game.Host
         {
             _walkHeld.Clear();
             _fightKeys.Clear();
-            foreach (KeyValuePair<string, ControlRequest> held in _heldAsks) held.Value.Held = false;
-            _heldAsks.Clear();
+            LetGo(null);
             _walkRunning = false;
             Fighter fighter = Me();
             if (fighter != null) Act("stop", fighter.Id);

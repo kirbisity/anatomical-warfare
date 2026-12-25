@@ -79,8 +79,8 @@ namespace Hacs.Game.Control
             if (orders.GuardOwed != null)
             {
                 bool newer = false;
-                foreach (ControlRequest request in orders.Requests) if (request.At > orders.GuardOwed.Value) newer = true;
-                if (newer || orders.Guard || world.Time - Js.Max(orders.GuardOwed.Value, orders.FreeSince) > k.C.Control.BufferSeconds) orders.GuardOwed = null;
+                for (int i = 0; i < orders.Requests.Count; i++) if (orders.Requests[i].At > orders.GuardOwed.Value) newer = true;
+                if (newer || world.Time - Js.Max(orders.GuardOwed.Value, orders.FreeSince) > k.C.Control.BufferSeconds) orders.GuardOwed = null;
             }
             bool owed = orders.GuardOwed != null && fighter.Punch == null;
             // (What it costs, held and per blow on it: physics.js, as anyone's guard.)
@@ -97,10 +97,10 @@ namespace Hacs.Game.Control
                 // (The port's own, duel-feel.) A guard held is not one guard that wears out and is then gone while the button stays down (WORLD.deflect
                 // holdFor: a second, after which the web's held guard stopped nothing, and 60 of 100 blows that reached a man who only held it
                 // landed). His body does with each blow what a computer man of his training does who has made up his mind to guard (ai.js
-                // decide): it sees the blow a reaction's time after it begins and puts the guard up for it anew. The player's own press stays the
-                // better guard: up at once, with the whole of his deflect window and the big deflect; what his body raises by itself has the
-                // computer's share of that window (WORLD.deflect aiShare), and comes a reaction late.
-                if (striker != null && orders.Guard && !pressed && Deflect.DeflectsWith(fighter))
+                // decide): it sees the blow a reaction's time after it begins, and from then until the blow is over the guard is whole for it,
+                // put where he reads the blow to come (blowRead, by his training). It is a block and no more: the deflect, which turns the
+                // blow and opens the man, belongs to the guard pressed as the blow comes, and a press's own window is left as it is.
+                if (striker != null && orders.Guard && Deflect.DeflectsWith(fighter))
                 {
                     Punch blow = striker.Punch;
                     if (fighter.SeenPunch != blow)
@@ -112,12 +112,16 @@ namespace Hacs.Game.Control
                         fighter.Reacted = false;
                         fighter.JsSet("reacted");
                     }
-                    if (fighter.Reacted != true && fighter.GuardUp == true && !blow.Landed && blow.Age >= fighter.ReactAt)
+                    if (fighter.Reacted != true && blow.Age >= fighter.ReactAt)
                     {
                         fighter.Reacted = true;
                         fighter.JsSet("reacted");
-                        double anew = world.Time - Deflect.DeflectWindow(world, fighter) * (1 - world.Tables.Config.World.Deflect.AiShare);
-                        if (anew > (fighter.GuardSince ?? double.NegativeInfinity)) fighter.GuardSince = anew;
+                    }
+                    // (Whole and past its deflect window: guardHold is 1 up to the window's end, deflect.js.)
+                    if (fighter.Reacted == true && fighter.GuardUp == true)
+                    {
+                        double whole = world.Time - Deflect.DeflectWindow(world, fighter) - 1e-6;
+                        if (whole > (fighter.GuardSince ?? double.NegativeInfinity)) fighter.GuardSince = whole;
                     }
                 }
                 IntentFns.HoldGuard(world, fighter, striker);

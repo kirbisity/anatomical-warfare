@@ -28,6 +28,8 @@ namespace Hacs.Game.Control
         public bool? Readied;
         /// <summary>(The port's own, duel-feel.) Its button still down (the pad's: HostPad lays it and takes it off as the key comes up): a button held counts as pressed, so it is not forgotten.</summary>
         public bool Held;
+        /// <summary>The key that holds it (the pad's own note; not kept in a recording).</summary>
+        public string HeldBy;
     }
 
     /// <summary>`orders.circle` (control.js:438): the ring the player's horse rides round his man.</summary>
