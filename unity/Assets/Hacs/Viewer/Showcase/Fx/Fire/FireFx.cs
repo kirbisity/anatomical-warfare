@@ -21,7 +21,7 @@ namespace Hacs.Viewer.Showcase.Fx
         private readonly GameObject _root;
         private readonly Material _flame, _ember, _smoke, _wood, _pitch;
         private readonly Mesh _poleMesh;
-        private readonly List<Fire> _torches = new List<Fire>(), _blazes = new List<Fire>(), _place = new List<Fire>();
+        private readonly List<Fire> _torches = new List<Fire>(), _blazes = new List<Fire>(), _place = new List<Fire>(), _carried = new List<Fire>();
         private FireSpec _spec = FireRules.For(LookQuality.High);
         private double _last = double.NaN;
         private readonly List<(float, int)> _rank = new List<(float, int)>();
@@ -57,6 +57,7 @@ namespace Hacs.Viewer.Showcase.Fx
                 int n = 0;
                 foreach (Fire f in _torches) n += Count(f);
                 foreach (Fire f in _blazes) n += Count(f);
+                foreach (Fire f in _carried) n += Count(f);
                 foreach (Fire f in _place) n += Count(f) + (f.Column != null ? f.Column.particleCount : 0);
                 return n;
             }
@@ -76,6 +77,7 @@ namespace Hacs.Viewer.Showcase.Fx
             _spec = FireRules.For(q);
             foreach (Fire f in _place) Rates(f);
             foreach (Fire f in _torches) Rates(f);
+            foreach (Fire f in _carried) Rates(f);
             foreach (Fire f in _blazes) Rates(f);
         }
 
@@ -196,6 +198,28 @@ namespace Hacs.Viewer.Showcase.Fx
         }
 
         public int PlaceFires => _place.Count;
+
+        /// <summary>
+        /// The torches men carry, now: a torch's flame, no pole and no light of its own, at each burning head. Call it whenever they have moved, with none to put them all
+        /// out; the flames are stepped with the rest, and what has left the head stays behind a man who runs.
+        /// </summary>
+        public void Carry(IReadOnlyList<Vector3> heads)
+        {
+            int n = heads == null ? 0 : heads.Count;
+            while (_carried.Count < n) { _carried.Add(Make("Carried torch " + _carried.Count, CarriedSize, false)); _carried[_carried.Count - 1].Root.gameObject.SetActive(false); }
+            for (int i = 0; i < _carried.Count; i++)
+            {
+                Transform root = _carried[i].Root;
+                bool lit = i < n && !root.gameObject.activeSelf;
+                if (root.gameObject.activeSelf != i < n) root.gameObject.SetActive(i < n);
+                if (i >= n) continue;
+                root.position = heads[i];
+                if (lit) Step(_carried[i], true, 0f);
+            }
+        }
+
+        /// <summary>A carried torch's flame against a planted one's (its head is 0.2 m of wrapped stave).</summary>
+        public const float CarriedSize = 0.8f;
 
         // a siege's smoke: slow, wide, leaning with the wind as it climbs and thinning into the haze
         private static void Rising(ParticleSystem s, float size, Color colour, float thick = 0f)
@@ -477,6 +501,7 @@ namespace Hacs.Viewer.Showcase.Fx
             bool seek = dt < 0 || dt > 0.5;
             for (int k = 0; k < t; k++) Step(_torches[k], seek, (float)dt);
             foreach (Fire f in _blazes) Step(f, seek, (float)dt);
+            foreach (Fire f in _carried) if (f.Root.gameObject.activeSelf) Step(f, seek, (float)dt);
             foreach (Fire f in _place)
             {
                 Step(f, seek, (float)dt);

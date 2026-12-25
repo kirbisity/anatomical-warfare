@@ -431,7 +431,7 @@ namespace Hacs.Story
             return lit;
         }
 
-        /// <summary>The lanterns carried now, for the screen: [x, y of the hand, z, reach, lit] each.</summary>
+        /// <summary>The lanterns and torches carried now, for the screen: [x, y, z, reach, lit, torch] each: a lantern's place in the hand, a lit torch's the middle of its burning head (torch 1).</summary>
         public double[][] Lanterns(World world)
         {
             var list = new List<double[]>();
@@ -439,7 +439,15 @@ namespace Hacs.Story
             {
                 if (mind.Lantern == null || mind.State == "dead" || mind.Fighter >= world.Fighters.Count) continue;
                 Fighter man = world.Fighters[mind.Fighter];
-                list.Add(new[] { X(man) + Math.Cos(man.Yaw) * 0.35, Feet(man) + 1.0, Z(man) - Math.Sin(man.Yaw) * 0.35, mind.Lantern[0], mind.Lantern[1] });
+                Weapon torch = Flame.LitTorch(man) ?? Flame.LitTorch(man, true);
+                if (torch != null)
+                {
+                    // (where it burns whoever it touches: the screen's flame stands there too)
+                    TorchFirePoints fire = Flame.TorchFire(world.Tables, man, torch, new TorchFirePoints());
+                    list.Add(new[] { (fire.Base[0] + fire.Tip[0]) / 2, (fire.Base[1] + fire.Tip[1]) / 2, (fire.Base[2] + fire.Tip[2]) / 2, mind.Lantern[0], mind.Lantern[1], 1 });
+                    continue;
+                }
+                list.Add(new[] { X(man) + Math.Cos(man.Yaw) * 0.35, Feet(man) + 1.0, Z(man) - Math.Sin(man.Yaw) * 0.35, mind.Lantern[0], mind.Lantern[1], 0 });
             }
             return list.ToArray();
         }
