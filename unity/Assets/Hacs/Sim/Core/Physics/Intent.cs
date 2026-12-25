@@ -335,6 +335,7 @@ namespace Hacs.Sim.Physics
             WeaponIntentFns.PairedGun(world, fighter, intent, dt);
             WeaveHead(world, fighter, intent, dt);
             StatesPose(world, fighter, intent, runPose, dt);
+            UnderLow(world, fighter, intent, dt);
             HipsAtLegSpeed(world, fighter, intent, dt);
             HandsAtHisSide(world, fighter, intent, room);
             fighter.Intent = intent;

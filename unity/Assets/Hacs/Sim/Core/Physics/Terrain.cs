@@ -77,6 +77,8 @@ namespace Hacs.Sim.Physics
         public double Stamp;
         public double[] Normal = new double[2];
         public bool Ceilings;
+        /// <summary>Something here hangs over a floor (a lintel, a beam, an upper floor): Unity's own, no key of the source's.</summary>
+        public bool Overhead { get; internal set; }
 
         private readonly List<Solid> _none = new List<Solid>();
 
@@ -328,11 +330,13 @@ namespace Hacs.Sim.Physics
         private static TerrainData OnGrid(List<Solid> parts, double cell, double margin, double sea)
         {
             var grid = new OrderedMap<double, List<Solid>>();
+            bool overhead = false;
             bool ceilings = false;
             for (int p = 0; p < parts.Count; p++)
             {
                 Solid part = parts[p];
                 if (part.Shape == SolidShape.Ceiling) ceilings = true;
+                if (part.Shape != SolidShape.Field && part.Bottom > 0.5) overhead = true;
                 double x0 = Math.Floor((part.Cx - part.Ex - margin) / cell);
                 double x1 = Math.Floor((part.Cx + part.Ex + margin) / cell);
                 double z0 = Math.Floor((part.Cz - part.Ez - margin) / cell);
@@ -347,7 +351,7 @@ namespace Hacs.Sim.Physics
                     }
                 }
             }
-            return new TerrainData { Solids = parts, Sea = sea, Cell = cell, Grid = grid, Stamp = 0, Normal = new double[] { 0, 0 }, Ceilings = ceilings };
+            return new TerrainData { Solids = parts, Sea = sea, Cell = cell, Grid = grid, Stamp = 0, Normal = new double[] { 0, 0 }, Ceilings = ceilings, Overhead = overhead };
         }
 
         private static List<Solid> CellOf(TerrainData terrain, double x, double z)

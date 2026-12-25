@@ -28,6 +28,11 @@ namespace Hacs.Sim.Engine
         internal double CrawlLow;
         // (Creeping: how high the lowest thing over him or close before him hangs over his floor, m.)
         internal double CrawlClear = double.PositiveInfinity;
+        /// <summary>How far he stoops under a low lintel, beam or ceiling: 0 as he walks, 1 as low as a man goes on his feet (Physics/Intent.LowOver.cs); and how high that hangs over his floor (m; Infinity: nothing).</summary>
+        public double Stoops { get; internal set; }
+        public double LowOver { get; internal set; } = double.PositiveInfinity;
+        // (When he next looks up.)
+        internal double LooksUp;
         internal double HipsDrop = double.NaN, HipsLean = double.NaN;
 
         /// <summary>He has no footing and swims (a stage's water, Game/Level/StageWade.cs, sets it each step; nobody in a battle): his arms stroke (IntentFns.SwimPose).</summary>
