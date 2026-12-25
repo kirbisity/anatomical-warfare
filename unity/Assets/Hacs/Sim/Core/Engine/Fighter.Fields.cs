@@ -203,6 +203,8 @@ namespace Hacs.Sim.Engine
         public double? AiTurned;
         /// <summary>(duel-feint) The stroke he has begun as a feint, itself: given up as its wind-up ends, forgotten if it is no longer his stroke or is past its wind-up. And where it was aimed: the true blow goes elsewhere.</summary>
         public Punch AiFeint;
+        /// <summary>(duel-feint) How far into itself that stroke was at his last think: its own pace is read from it.</summary>
+        public double AiFeintT;
         public string AiFeintZone;
         [Js(Undefined = true), JsAny(typeof(JumpState), typeof(Punch))] public IPunished AiPunished;
         [Js(Undefined = true)] public AiFelt AiFelt;

@@ -141,7 +141,10 @@ namespace Hacs.Sim.AI
                 Punch feint = fighter.AiFeint;
                 double windup = feint.Spec.Windup ?? 0;
                 if (!ReferenceEquals(fighter.Punch, feint) || feint.Landed || feint.T > windup) fighter.AiFeint = null;
-                else if (feint.T >= windup - dt)
+                // (By the stroke's own pace, the step it made since his last think: a quick hand's stroke goes more than a step's time in a step,
+                // and would be past its wind-up before he let it go.)
+                else if (feint.T + Js.Max(dt, feint.T - fighter.AiFeintT) < windup) fighter.AiFeintT = feint.T;
+                else
                 {
                     fighter.AiFeint = null;
                     fighter.Punch = null;
@@ -1020,6 +1023,7 @@ namespace Hacs.Sim.AI
                 if (feints)
                 {
                     fighter.AiFeint = fighter.Punch;
+                    fighter.AiFeintT = fighter.Punch.T;
                     fighter.AiFeintZone = zone;
                     combo = null;
                 }
