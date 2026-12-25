@@ -303,6 +303,21 @@ namespace Hacs.Game.Host
         /// <summary>main.js keydown 3166-3239 (its `typing` and `press.repeat` filters are Unity's: a key comes once, on its press).</summary>
         private void KeyDown(string key, double t)
         {
+            // (duel-feel) A blow asked for by a key that is still down counts as pressed until the key comes up (ControlRequest.Held).
+            int asked = _orders.Requests.Count;
+            KeyPressed(key, t);
+            if (_orders.Requests.Count > asked && _orders.Requests.Count > 0)
+            {
+                ControlRequest request = _orders.Requests[_orders.Requests.Count - 1];
+                request.Held = true;
+                _heldAsks[key] = request;
+            }
+        }
+
+        private readonly Dictionary<string, ControlRequest> _heldAsks = new Dictionary<string, ControlRequest>();
+
+        private void KeyPressed(string key, double t)
+        {
             Fighter fighter = Me();
             if (fighter == null) return;
             if (key == "v")
@@ -717,6 +732,7 @@ namespace Hacs.Game.Host
         /// <summary>main.js keyup 3250-3264.</summary>
         private void KeyUp(string key, double t)
         {
+            if (_heldAsks.TryGetValue(key, out ControlRequest asked)) { asked.Held = false; _heldAsks.Remove(key); }
             _walkHeld.Remove(key);
             _fightKeys.Remove(key);
             if (key == "shift") _walkRunning = false;
@@ -743,6 +759,8 @@ namespace Hacs.Game.Host
         {
             _walkHeld.Clear();
             _fightKeys.Clear();
+            foreach (KeyValuePair<string, ControlRequest> held in _heldAsks) held.Value.Held = false;
+            _heldAsks.Clear();
             _walkRunning = false;
             Fighter fighter = Me();
             if (fighter != null) Act("stop", fighter.Id);

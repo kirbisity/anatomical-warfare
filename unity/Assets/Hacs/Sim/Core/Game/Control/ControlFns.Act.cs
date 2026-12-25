@@ -59,9 +59,33 @@ namespace Hacs.Game.Control
         private static void Defend(ControlPlay k, World world, Fighter fighter, ControlOrders orders)
         {
             if (fighter.State != "up") return;
+            // (The port's own, duel-feel.) The guard pressed during a stroke of his own is not lost. Still in its wind-up, the stroke is given up
+            // for it (nothing of him is yet thrown into the blow; what it cost him is spent); past it, the guard is owed and comes up the moment
+            // the stroke is over, for a block's own time, though the button is no longer down. The last button pressed is the one he means: the
+            // guard's press forgets a blow asked for before it, and a blow asked for after it forgets the guard owed.
+            bool pressed = orders.Guard && !orders.GuardWas;
+            orders.GuardWas = orders.Guard;
+            if (pressed)
+            {
+                orders.Requests.Clear();
+                Punch stroke = fighter.Punch;
+                if (stroke != null)
+                {
+                    bool windingUp = !stroke.Landed && stroke.Spec.Path != "aim" && stroke.Spec.Art != true && stroke.Spec.Couched == null && stroke.Finisher == null && stroke.T < (stroke.Spec.Windup ?? 0);
+                    if (windingUp) { fighter.Punch = null; fighter.OrderCombo = null; fighter.JsSet("orderCombo"); }
+                    else orders.GuardOwed = world.Time;
+                }
+            }
+            if (orders.GuardOwed != null)
+            {
+                bool newer = false;
+                foreach (ControlRequest request in orders.Requests) if (request.At > orders.GuardOwed.Value) newer = true;
+                if (newer || orders.Guard || world.Time - Js.Max(orders.GuardOwed.Value, orders.FreeSince) > k.C.Control.BufferSeconds) orders.GuardOwed = null;
+            }
+            bool owed = orders.GuardOwed != null && fighter.Punch == null;
             // (What it costs, held and per blow on it: physics.js, as anyone's guard.)
-            fighter.GuardHeld = orders.Guard;
-            if (orders.Guard)
+            fighter.GuardHeld = orders.Guard || owed;
+            if (orders.Guard || owed)
             {
                 Fighter striker = null;
                 foreach (Fighter other in world.Fighters) // js-for-of (find: the predicate writes nothing)
@@ -70,7 +94,35 @@ namespace Hacs.Game.Control
                         striker = other;
                         break;
                     }
+                // (The port's own, duel-feel.) A guard held is not one guard that wears out and is then gone while the button stays down (WORLD.deflect
+                // holdFor: a second, after which the web's held guard stopped nothing, and 60 of 100 blows that reached a man who only held it
+                // landed). His body does with each blow what a computer man of his training does who has made up his mind to guard (ai.js
+                // decide): it sees the blow a reaction's time after it begins and puts the guard up for it anew. The player's own press stays the
+                // better guard: up at once, with the whole of his deflect window and the big deflect; what his body raises by itself has the
+                // computer's share of that window (WORLD.deflect aiShare), and comes a reaction late.
+                if (striker != null && orders.Guard && !pressed && Deflect.DeflectsWith(fighter))
+                {
+                    Punch blow = striker.Punch;
+                    if (fighter.SeenPunch != blow)
+                    {
+                        fighter.SeenPunch = blow;
+                        fighter.JsSet("seenPunch");
+                        fighter.ReactAt = AiFns.ReactionTime(k.Ai, world.Tables, fighter);
+                        fighter.JsSet("reactAt");
+                        fighter.Reacted = false;
+                        fighter.JsSet("reacted");
+                    }
+                    if (fighter.Reacted != true && fighter.GuardUp == true && !blow.Landed && blow.Age >= fighter.ReactAt)
+                    {
+                        fighter.Reacted = true;
+                        fighter.JsSet("reacted");
+                        double anew = world.Time - Deflect.DeflectWindow(world, fighter) * (1 - world.Tables.Config.World.Deflect.AiShare);
+                        if (anew > (fighter.GuardSince ?? double.NegativeInfinity)) fighter.GuardSince = anew;
+                    }
+                }
                 IntentFns.HoldGuard(world, fighter, striker);
+                // (The guard owed is up: the block lasts its own time, moves.js DEFENCES.)
+                if (owed && fighter.Defence != null) { orders.GuardOwed = null; orders.Requests.Clear(); }
             }
             if (orders.Evasions != null)
                 foreach (double request in orders.Evasions) // js-for-of
