@@ -39,7 +39,8 @@ namespace Hacs.Viewer.Showcase.Places
         /// <summary>A path's corners, east and north by turns (a ladder's foot and head: east, north, up by turns); a roof's chimneys, [east, north, top] by turns.</summary>
         public double[] Points, Chimneys;
         public double Width, Facing, Lit, Eave, Ridge, Spring, Crown, Out, Yaw, High;
-        public bool AlongX = true, Crowsteps, Low, Upright, House;
+        /// <summary>A crag stands in the sea, whose level is High.</summary>
+        public bool AlongX = true, Crowsteps, Low, Upright, House, Sea;
     }
 
     /// <summary>
@@ -293,7 +294,7 @@ namespace Hacs.Viewer.Showcase.Places
                 case "bones": Bones(l, st, x - hx, x + hx, z - hz, z + hz, y0); break;
                 case "burnt": Burnt(l, st, x - hx, x + hx, z - hz, z + hz, y0, p.High); break;
                 case "cart": Cart(l, st, x, z, y0, p.Yaw); break;
-                case "crag": Crag(l, st, p.Points, y0, y1, (int)Math.Floor(y1 * 3) + (p.Points == null ? 0 : (int)Math.Floor(p.Points[0] + p.Points[1]))); break;
+                case "crag": Crag(l, st, p.Points, y0, y1, (int)Math.Floor(y1 * 3) + (p.Points == null ? 0 : (int)Math.Floor(p.Points[0] + p.Points[1])), p.Sea ? p.High : double.NaN); break;
             }
         }
 
@@ -692,49 +693,78 @@ namespace Hacs.Viewer.Showcase.Places
         /// few great rounded buttresses bulging out and down from the lip, split by deep upright clefts where one buttress meets the next, turf
         /// hanging over the lip, lying in every hollow and on the easier slopes between. The big forms only; the cobbles are the surface's.
         /// <paramref name="points"/>: the face's line in the plan ([east, north] by turns), gone along with the rock on the left hand; the face
-        /// falls from <paramref name="y1"/> at that line to <paramref name="y0"/>, standing out further the lower it is.
+        /// falls from <paramref name="y1"/> at that line to <paramref name="y0"/>, standing out further the lower it is. Nothing of it is ruled:
+        /// the cliff's edge lies beyond the wall's foot on a shelf of turf of its own breadth and height everywhere, gullies bite back to the
+        /// wall, a slab has slipped off the face, boulders lie at the foot, and where it stands in the sea (<paramref name="sea"/>) the sea has undercut it.
         /// </summary>
-        private static void Crag(Lay l, ScotsStyle st, double[] points, double y0, double y1, int seed)
+        private static void Crag(Lay l, ScotsStyle st, double[] points, double y0, double y1, int seed, double sea = double.NaN)
         {
             if (points == null || points.Length < 4 || y1 - y0 < 1) return;
             TownMesh m = l.M;
-            double fall = y1 - y0;
+            bool surf = !double.IsNaN(sea) && y0 < sea + 0.5;
             for (int i = 0; i + 3 < points.Length; i += 2)
             {
                 double ax = points[i], az = points[i + 1], bx = points[i + 2], bz = points[i + 3], length = Math.Sqrt((bx - ax) * (bx - ax) + (bz - az) * (bz - az));
                 if (length < 1) continue;
                 double dx = (bx - ax) / length, dz = (bz - az) / length, ox = dz, oz = -dx;
-                // the buttresses: where each begins along the line (14 to 34 m broad), the last ending with the line
+                // the buttresses: where each begins along the line, 6 to 40 m broad (most of them narrow, a few great), the last ending with the line
                 var starts = new List<double> { 0 };
-                for (int k = 0; starts[starts.Count - 1] < length; k++) starts.Add(starts[starts.Count - 1] + 14 + 20 * TownMesh.Hash(k, i, seed));
-                if (starts.Count > 2 && length - starts[starts.Count - 2] < 9) starts.RemoveAt(starts.Count - 2);
+                for (int k = 0; starts[starts.Count - 1] < length; k++) { double h = TownMesh.Hash(k, i, seed); starts.Add(starts[starts.Count - 1] + 6 + 34 * h * h); }
+                if (starts.Count > 2 && length - starts[starts.Count - 2] < 5) starts.RemoveAt(starts.Count - 2);
                 starts[starts.Count - 1] = length;
-                int across = Math.Max(2, (int)Math.Ceiling(length / 1.6)), down = Math.Max(4, Math.Min(18, (int)Math.Ceiling(fall / 2.4)));
+                int count = starts.Count - 1;
+                // what each is: 0 a buttress, 1 a steep green slope lying back, 2 a gully biting back to the wall's foot (on a long face two or
+                // three, the first of them green to its foot)
+                var what = new int[count];
+                int gullies = 0;
+                for (int k = 0; k < count; k++)
+                {
+                    double h = TownMesh.Hash(k, i + 9, seed), wide = starts[k + 1] - starts[k];
+                    if (k > 0 && k < count - 1 && wide < 16 && what[k - 1] != 2 && h < 0.3 && gullies < 3) { what[k] = 2; gullies++; }
+                    else if (h > 0.8) what[k] = 1;
+                }
+                if (gullies == 0 && count >= 5) { what[count / 2] = 2; gullies = 1; }
+                int firstGully = Array.IndexOf(what, 2);
+                double top = y1 - y0;
+                int across = Math.Max(2, (int)Math.Ceiling(length / 2.2)), down = Math.Max(5, Math.Min(17, (int)Math.Ceiling(top / 2.6))) + 1;
                 var grid = new P3[down + 1, across + 1];
                 var deep = new double[across + 1];
+                var kind = new int[across + 1];
+                var footOut = new double[across + 1];
                 for (int c = 0; c <= across; c++)
                 {
                     double u = length * c / across;
                     int b = 0;
-                    while (b + 2 < starts.Count && u > starts[b + 1]) b++;
-                    // (how far through its buttress: 0 and 1 in the clefts on either side, where the rock stands back and the cleft cuts into the lip)
+                    while (b + 1 < count && u > starts[b + 1]) b++;
+                    // (how far through its buttress: 0 and 1 in the clefts on either side, where the rock stands back)
                     double t = (u - starts[b]) / (starts[b + 1] - starts[b]), round = Math.Pow(Math.Sin(Math.PI * Math.Max(0, Math.Min(1, t))), 0.38);
-                    // (no two alike: how far each stands out, where its belly is, which way it leans; one in three or four is no buttress but
-                    // a steep green slope lying back between two)
+                    // (no two alike: how far each stands out, where its belly is, which way it leans)
                     double big = 0.3 + 1.0 * TownMesh.Hash(b, i + 3, seed), peak = 0.55 + 0.6 * TownMesh.Hash(b, i + 5, seed), lean = 7 * (TownMesh.Hash(b, i + 7, seed) - 0.5);
-                    bool slope = TownMesh.Hash(b, i + 9, seed) < 0.28;
-                    deep[c] = round;
-                    for (int r = 0; r <= down; r++)
+                    bool gully = what[b] == 2, slope = what[b] == 1, green = gully && b == firstGully;
+                    kind[c] = green ? 2 : gully ? 1 : 0;
+                    deep[c] = gully ? 0.25 + 0.2 * Math.Sin(Math.PI * t) : round;
+                    // the lip: beyond the wall's foot the ground runs out on a shelf of turf, 1 to 8 m broad, and the cliff's own edge is where
+                    // the shelf ends, up to a metre over the wall's foot or as much as 5 m under it; in a gully there is no shelf, the break
+                    // is at the wall's foot (which stands there on its own made footing)
+                    double wx = ax + dx * u, wz = az + dz * u;
+                    double shelf = gully ? 0.35 : (1 + 7 * (0.5 + 0.5 * PlaceRelief.Noise(wx / 19, wz / 19, seed + 11)) * round) * (0.5 + 0.5 * big);
+                    double drop = gully ? 0.3 : Math.Max(-1, 2 + 3.4 * PlaceRelief.Noise(wx / 27 + 3.1, wz / 27, seed + 13) + 1.5 * PlaceRelief.Noise(wx / 8, wz / 8, seed + 17)) * Math.Min(1, shelf / 3);
+                    double lipY = y1 - drop, fall = lipY - y0;
+                    grid[0, c] = l.A(wx, y1 - 0.04, wz);
+                    for (int r = 1; r <= down; r++)
                     {
-                        double v = (double)r / down, y = y1 - fall * v;
-                        // the lip rolls over (turf), the belly bulges, the foot spreads; a cleft keeps the face nearly upright and a little behind the line
+                        double v = (double)(r - 1) / (down - 1), y = lipY - fall * v;
+                        // the lip rolls over (turf), the belly bulges, the foot spreads; a cleft keeps the face nearly upright and behind the others;
+                        // a gully is a steep chute straight down from the wall's foot; the sea has cut a notch under everything at its own line
                         double roll = 0.9 * Math.Sqrt(v), belly = Math.Sin(Math.PI * Math.Pow(v, peak)) * (3 + 0.14 * fall) * big, foot = 0.3 * fall * v * v;
-                        double hang = slope ? 0.8 * fall * v * (0.8 + 0.2 * round) : (belly + foot) * (0.12 + 0.88 * round);
-                        double outBy = -2.2 * (1 - round) * Math.Sin(Math.PI * Math.Min(1, v * 1.4) / 2) + roll + hang
-                            + 3 * v * PlaceRelief.Noise((ax + dx * u) / 26 + y / 31, (az + dz * u) / 26 - y / 23, seed + 31)
-                            + 1.1 * v * PlaceRelief.Noise((ax + dx * u) / 9 + y / 7, (az + dz * u) / 9 - y / 11, seed + 43) * round;
-                        double slip = lean * v * round + 1.6 * v * PlaceRelief.Noise(u / 14, y / 9, seed + 57);
-                        grid[r, c] = l.A(ax + dx * (u + slip) + ox * outBy, y - (r == 0 ? 0.04 : 0), az + dz * (u + slip) + oz * outBy);
+                        double hang = gully ? 0.42 * fall * v * (0.7 + 0.3 * Math.Sin(Math.PI * t)) : slope ? 0.8 * fall * v * (0.8 + 0.2 * round) : (belly + foot) * (0.12 + 0.88 * round);
+                        double outBy = shelf + (gully ? 0 : -2.2 * (1 - round) * Math.Sin(Math.PI * Math.Min(1, v * 1.4) / 2)) + roll + hang
+                            + 3 * v * PlaceRelief.Noise(wx / 26 + y / 31, wz / 26 - y / 23, seed + 31)
+                            + 1.1 * v * PlaceRelief.Noise(wx / 9 + y / 7, wz / 9 - y / 11, seed + 43) * round;
+                        if (surf && !gully && y < sea + 3.5) outBy -= 3.2 * Math.Sin(Math.PI * Math.Min(1, (sea + 3.5 - y) / 5)) * round;
+                        double slip = (gully ? 0 : lean * v * round) + 1.6 * v * PlaceRelief.Noise(u / 14, y / 9, seed + 57);
+                        grid[r, c] = l.A(wx + dx * slip + ox * outBy, y, wz + dz * slip + oz * outBy);
+                        if (r == down) footOut[c] = outBy;
                     }
                 }
                 P3 outward = l.Way(ox, 0.25, oz);
@@ -744,12 +774,44 @@ namespace Hacs.Viewer.Showcase.Places
                         P3 a = grid[r, c], b = grid[r, c + 1], cc = grid[r + 1, c + 1], d = grid[r + 1, c];
                         P3 n = P3.Cross(cc - a, d - b).Unit;
                         if (P3.Dot(n, outward) < 0) n = -n;
-                        // turf: over the lip, and wherever the rock lies back enough to hold it (more of it in the hollows)
+                        // turf: the shelf and the lip, the green gully to its foot, and wherever the rock lies back enough to hold it
                         double hollow = PlaceRelief.Noise((a.X + cc.X) / 16, (a.Y + cc.Y) / 12 + (a.Z + cc.Z) / 16, seed + 77);
-                        bool green = r == 0 || n.Y > 0.62 - 0.16 * hollow;
-                        double cleft = 0.5 * (deep[c] + deep[c + 1]), tone = (0.38 + 0.62 * cleft * cleft) * (0.9 + 0.1 * hollow);
-                        m.Quad(green ? st.Turf : st.Rock, a, b, cc, d, n, tone, tone * (green ? 1 : 0.88), c * 1.6, r * 2.4);
+                        bool wet = surf && Math.Min(cc.Y, d.Y) < sea + 2.2;
+                        bool green = !wet && (r <= 1 || (kind[c] == 2 && kind[c + 1] == 2) || n.Y > 0.62 - 0.16 * hollow);
+                        double cleft = 0.5 * (deep[c] + deep[c + 1]), tone = (0.38 + 0.62 * cleft * cleft) * (0.9 + 0.1 * hollow) * (wet ? 0.55 : 1);
+                        m.Quad(green ? st.Turf : st.Rock, a, b, cc, d, n, tone, tone * (green ? 1 : 0.88), c * 2.2, r * 2.6);
                     }
+                // what has come off the face: boulders and rubble at its foot (in the surf, where the sea is), thickest under the gullies
+                double total = y1 - y0;
+                int stones = (int)(length / 5);
+                for (int k = 0; k < stones; k++)
+                {
+                    int h = seed + k * 37 + i * 5, c = Math.Min(across, (int)(across * TownMesh.Hash(h, 1, 9)));
+                    double u = length * c / across, big = TownMesh.Hash(h, 2, 9), r = 0.6 + 3.2 * big * big * (kind[c] != 0 ? 1.3 : 1);
+                    double outBy = footOut[c] + r * 0.4 + (4 + 0.12 * total) * TownMesh.Hash(h, 3, 9) * (kind[c] != 0 ? 1.6 : 1);
+                    m.Lump(st.Rock, l.A(ax + dx * u + ox * outBy, y0 + r * 0.15, az + dz * u + oz * outBy), new P3(r * (1 + 0.5 * TownMesh.Hash(h, 4, 9)), r * (0.55 + 0.3 * TownMesh.Hash(h, 5, 9)), r),
+                        360 * TownMesh.Hash(h, 6, 9), 0.14, 1, h, 0.5, 9, 4, null, 0, 0.55, true);
+                }
+                // one great piece slipped and leaning off the face (on a long, high face): a slab as high as two thirds of the cliff, its head
+                // gone out from the wall and a dark gap behind it, turf still on its head
+                if (length > 60 && total > 18)
+                {
+                    int c = (int)(across * (0.25 + 0.5 * TownMesh.Hash(seed, i, 21)));
+                    for (int tries = 0; tries < across && kind[c] != 0; tries++) c = (c + 7) % across;
+                    double u = length * c / across, high = total * 0.66, wide = 7 + 5 * TownMesh.Hash(seed, i, 22), thick = 3.2, stand = footOut[c] * 0.55 + 4, tilt = 0.2 * high;
+                    Func<double, double, double, P3> at = (along, up, outBy) => l.A(ax + dx * (u + along) + ox * (stand + outBy + tilt * up / high), y0 + up, az + dz * (u + along) + oz * (stand + outBy + tilt * up / high));
+                    int rows = 6;
+                    for (int r = 0; r < rows; r++)
+                    {
+                        double u0 = high * r / rows, u1 = high * (r + 1) / rows, w0 = wide * (1 - 0.35 * r / rows) / 2, w1 = wide * (1 - 0.35 * (r + 1) / rows) / 2, t0 = thick * (1 - 0.3 * r / rows), t1 = thick * (1 - 0.3 * (r + 1) / rows);
+                        double j0 = 0.6 * PlaceRelief.Noise(r * 0.9, 1.3, seed + 91), j1 = 0.6 * PlaceRelief.Noise((r + 1) * 0.9, 1.3, seed + 91), tone = 0.7 + 0.3 * TownMesh.Hash(r, 3, seed + 23);
+                        m.Quad(st.Rock, at(-w0 + j0, u0, t0), at(w0 + j0, u0, t0), at(w1 + j1, u1, t1), at(-w1 + j1, u1, t1), l.Way(ox, 0.2, oz), tone, tone, 0, u0);
+                        m.Quad(st.Rock, at(-w0 + j0, u0, 0), at(w0 + j0, u0, 0), at(w1 + j1, u1, 0), at(-w1 + j1, u1, 0), l.Way(-ox, -0.2, -oz), 0.4, 0.4, 0, u0);
+                        m.Quad(st.Rock, at(-w0 + j0, u0, 0), at(-w0 + j0, u0, t0), at(-w1 + j1, u1, t1), at(-w1 + j1, u1, 0), l.Way(-dx, 0, -dz), tone * 0.8, tone * 0.8, 0, u0);
+                        m.Quad(st.Rock, at(w0 + j0, u0, 0), at(w0 + j0, u0, t0), at(w1 + j1, u1, t1), at(w1 + j1, u1, 0), l.Way(dx, 0, dz), tone * 0.8, tone * 0.8, 0, u0);
+                        if (r == rows - 1) m.Quad(st.Turf, at(-w1 + j1, u1, 0), at(w1 + j1, u1, 0), at(w1 + j1, u1, t1), at(-w1 + j1, u1, t1), P3.Up, 1, 1);
+                    }
+                }
             }
         }
 
