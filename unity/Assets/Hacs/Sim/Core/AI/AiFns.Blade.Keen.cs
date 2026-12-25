@@ -1,6 +1,6 @@
 // C8e (the lead's, 2026-12-07: in no lane's range, and decide cannot pass a foot fight without them): src/movefit.js:29 fitSense and
 // src/parrykeen.js:60 timedParryAt, line for line, under D1's seam signatures (DecidePending.cs FitSense, TimedParryAt). Tables: d.MoveFit
-// (MOVE_FIT), d.ParryKeen (PARRY_KEEN.timed). guardReading is A2's (AiFns.BladePending.cs); deflectWindow is ported (Physics/IntentDeflect.cs).
+// (MOVE_FIT), d.ParryKeen (PARRY_KEEN.timed). guardReading is A2's (Physics/WeaponIntent.cs); deflectWindow is ported (Physics/IntentDeflect.cs).
 using Hacs.Sim.Engine;
 using Hacs.Sim.Foundation;
 using Hacs.Sim.Physics;

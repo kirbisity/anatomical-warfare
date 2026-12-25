@@ -57,7 +57,7 @@ namespace Hacs.Sim.AI
         /// <summary>Whether `other` comes at him from within `within` m (AI.hesitation metAt): an enemy going in, not stalled, not walking up to stall.</summary>
         public static bool ComingAt(AiData d, World world, Fighter other, Fighter fighter, double within, Fighter opponent)
         {
-            if (!FoeOf(d, world.Tables, fighter, other) || other.State != "up" || other.Panicked == true || other.Hesitant?.Stalled == true) return false;
+            if (!FoeOf(d, world, fighter, other) || other.State != "up" || other.Panicked == true || other.Hesitant?.Stalled == true) return false;
             double toMeX = HipX(fighter) - HipX(other), toMeZ = HipZ(fighter) - HipZ(other);
             double apart = JsMath.Hypot(toMeX, toMeZ);
             if (apart > within) return false;

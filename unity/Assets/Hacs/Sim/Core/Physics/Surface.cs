@@ -3,10 +3,8 @@
 // arrow and a horse's hoof what they land on (ranged.js, mounted.js). The lookup is the engine's, beside FieldWorks (scratchpad
 // engine-review/REVIEW-1.md 3.2); its two tables are a game's: STYLE_SURFACE and PLACE_SURFACE, generated (Tools~/gen-surface.mjs,
 // SurfaceTables.g.cs) and read from world.Tables.Surface. Every function in the source's order, whole.
-// Module state: `watersOf` (:55, by the stage's def) and `stylesOf` (:56, by the terrain), two WeakMaps: the world's memo.Surface
-// (Engine/MemoTables.Surface.cs). The level's water (levelmode/water.js stageWaters, waterAt, waterDepth) is the stage's: it comes with IStage
-// (ENGINE-ARCHITECTURE.md "A mode's hooks"), and until then those three throw, so surfaceUnder throws for a world on a stage (`world.stage.def`
-// with a terrain, :105) and takes the source's other path for every other world. partTop, partStyles and floorPart are module-private in the
+// Module state: `stylesOf` (:56, by the terrain), a WeakMap: the world's memo.Surface (Engine/MemoTables.Surface.cs). The level's water
+// (levelmode/water.js stageWaters, waterAt, waterDepth) is the stage's: asked of its hooks (Engine/Stage.Hooks.cs AskWaterUnder). partTop, partStyles and floorPart are module-private in the
 // source and public here for Tests/SurfaceGoldenTests (the stage's dry floor, read past the water).
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
@@ -34,9 +32,6 @@ namespace Hacs.Sim.Physics
     /// </summary>
     public sealed class SurfaceMemo
     {
-        /// <summary>`watersOf`: per stage, its bodies of water (made once): the stage branch's, with IStage.</summary>
-        internal readonly ConditionalWeakTable<Def, List<Surface.StageWater>> WatersOf = new ConditionalWeakTable<Def, List<Surface.StageWater>>();
-
         /// <summary>`stylesOf`: per terrain (made again when a gate opens or a section wakes), each floor part's style.</summary>
         internal readonly ConditionalWeakTable<TerrainData, OrderedMap<Solid, string>> StylesOf = new ConditionalWeakTable<TerrainData, OrderedMap<Solid, string>>();
     }
@@ -145,8 +140,8 @@ namespace Hacs.Sim.Physics
 
         /// <summary>
         /// surfaceUnder (:102): the ground under a point [x, y, z] (world m, y up: a foot, or a body on the floor). Water is found for a point in
-        /// it, so ask with the foot, not the hips. On a stage (`world.stage.def` and a terrain) the level's water is asked first: that throws
-        /// until IStage brings levelmode/water.js.
+        /// it, so ask with the foot, not the hips. On a stage (`world.stage.def` and a terrain) the level's water is asked first (the
+        /// stage's hooks: StageHooks.AskWaterUnder).
         /// </summary>
         public static SurfaceSpot SurfaceUnder(World world, double x, double y, double z)
         {
@@ -154,13 +149,8 @@ namespace Hacs.Sim.Physics
             TerrainData terrain = world.Arena?.Terrain;
             if (run?.Def != null && terrain != null)
             {
-                if (!world.Memo.Surface.WatersOf.TryGetValue(run.Def, out List<StageWater> waters))
-                {
-                    waters = StageWaters(run.Def);
-                    world.Memo.Surface.WatersOf.AddOrUpdate(run.Def, waters);
-                }
-                StageWater water = waters.Count > 0 ? WaterAt(waters, x, y, z) : null;
-                if (water != null && WaterDepth(water) > WadeFrom) return new SurfaceSpot("water", WaterDepth(water));
+                double? water = StageHooks.AskWaterUnder(world, x, y, z);
+                if (water > WadeFrom) return new SurfaceSpot("water", water.Value);
                 Solid part = FloorPart(terrain, x, y, z);
                 return new SurfaceSpot(StyleOf(world, part) ?? "stone", 0);
             }
@@ -190,23 +180,5 @@ namespace Hacs.Sim.Physics
 
         /// <summary>surfaceAt (:130): the name of the ground under a point (surfaceUnder's `surface`).</summary>
         public static string SurfaceAt(World world, double x, double y, double z) => SurfaceUnder(world, x, y, z).Surface;
-
-        // ---- levelmode/water.js: the level's water, the stage's (IStage, with level mode): placeholders that throw ----
-
-        /// <summary>A body of water of a stage (levelmode/water.js stageWaters' item): no type until IStage.</summary>
-        internal sealed class StageWater
-        {
-        }
-
-        private const string StageHook = "the level's water, read under world.stage (surface.js:105): comes with IStage";
-
-        /// <summary>levelmode/water.js:67 stageWaters.</summary>
-        private static List<StageWater> StageWaters(Def stage) => throw new NotPortedException("levelmode/water.js:67 stageWaters (" + StageHook + ")");
-
-        /// <summary>levelmode/water.js:84 waterAt.</summary>
-        private static StageWater WaterAt(List<StageWater> waters, double x, double y, double z) => throw new NotPortedException("levelmode/water.js:84 waterAt (" + StageHook + ")");
-
-        /// <summary>levelmode/water.js:128 waterDepth.</summary>
-        private static double WaterDepth(StageWater water) => throw new NotPortedException("levelmode/water.js:128 waterDepth (" + StageHook + ")");
     }
 }

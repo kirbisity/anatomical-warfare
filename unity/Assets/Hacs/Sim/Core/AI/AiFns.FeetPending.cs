@@ -20,12 +20,5 @@ namespace Hacs.Sim.AI
 
         /// <summary>riding.js:207 reinFrom: RidingFns.ReinFrom (B10a).</summary>
         private static void ReinFrom(World world, Fighter fighter, double[] toward) => RidingFns.ReinFrom(world, fighter, toward);
-
-        /// <summary>
-        /// `world.stage?.escape?.(world, fighter, opponent)` (levelmode/awareness.js, a function the stage carries): none without a stage; with
-        /// one, not ported (a function is no census key).
-        /// </summary>
-        private static double[] StageEscape(World world, Fighter fighter, Fighter opponent) =>
-            world.Stage == null ? null : throw new NotPortedException("levelmode/awareness.js stage.escape (world.stage's escape, from ai.js:4420 escapePoint; no lane)");
     }
 }
