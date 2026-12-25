@@ -76,8 +76,9 @@ namespace Hacs.Sim.Tests
                         // (a step just begun, and no stride: a stride is aimed anew as it goes)
                         if (foot.Step == null || foot.Step.T > 0.2 || foot.Lifted == true || foot.Step.Retarget) continue;
                         double way = JsMath.Hypot(foot.Step.To[0] - foot.Step.From[0], foot.Step.To[2] - foot.Step.From[2]);
+                        // (a pace's time is his own leg's, Feet.Swung: told here for the leg of a man of 1.70 m)
                         if (way < 0.15) quick.Add(foot.Step.Seconds);
-                        else if (way > 0.35) walking.Add(foot.Step.Seconds);
+                        else if (way > 0.35) walking.Add(foot.Step.Seconds / System.Math.Sqrt((man.Body.Lengths.Thigh + man.Body.Lengths.Shank) / 0.835));
                     }
                 }
             }

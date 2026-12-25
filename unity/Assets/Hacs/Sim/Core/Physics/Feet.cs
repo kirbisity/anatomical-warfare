@@ -86,8 +86,8 @@ namespace Hacs.Sim.Physics
         private const double SwungLead = 1.5;
         /// <summary>How far behind his hips a walking swing leaves the foot he stands on at the most, of his leg (thigh and shank).</summary>
         private const double SwingBehind = 0.3;
-        private static readonly bool TEMP_NoLead = System.Environment.GetEnvironmentVariable("HACS_NOLEAD") == "1";
-        private static readonly bool TEMP_NoSwung = System.Environment.GetEnvironmentVariable("HACS_NOSWUNG") == "1";
+        /// <summary>The leg (thigh and shank, m) whose swing WORLD.step's times are: a man of 1.70 m. A longer leg swings slower, a shorter quicker, by the root of its length, as a pendulum.</summary>
+        private const double SwingLeg = 0.835;
 
         /// <summary>
         /// A step that is no stride (Unity's own; the motion lane), as long as its way: his leg swings the foot with the same push however far it has to go, so the time goes by the root of the
@@ -98,14 +98,16 @@ namespace Hacs.Sim.Physics
         {
             double ahead = spec.Lead * spec.Seconds;
             double way = JsMath.Hypot(foot.Desired[0] + fighter.RootVelocity[0] * ahead - foot.Planted[0], foot.Desired[2] + fighter.RootVelocity[1] * ahead - foot.Planted[2]);
-            if (!(way > spec.Threshold) || TEMP_NoSwung) return spec;
-            double seconds = Js.Min(SwingMost, spec.Seconds * JsMath.Sqrt(way / spec.Threshold));
+            if (!(way > spec.Threshold)) return spec;
+            double leg = fighter.Body.Lengths.Thigh + fighter.Body.Lengths.Shank;
+            // (His own leg's time: two men of one pace and unlike build do not keep step.)
+            double seconds = Js.Min(SwingMost, spec.Seconds * JsMath.Sqrt(way / spec.Threshold)) * JsMath.Sqrt(leg / SwingLeg);
             // (Going fast his legs hurry: the foot he stands on is left behind his hips by half a swing's way, and that is no more than his leg lets it be.)
             double speed = JsMath.Hypot(fighter.RootVelocity[0], fighter.RootVelocity[1]);
             if (speed * seconds > 2 * SwingBehind * (fighter.Body.Lengths.Thigh + fighter.Body.Lengths.Shank)) seconds = Js.Max(spec.Seconds, 2 * SwingBehind * (fighter.Body.Lengths.Thigh + fighter.Body.Lengths.Shank) / speed);
             // (And it comes down ahead of him by as much as it will be left behind, as a walker's: at WORLD.step's lead a foot lands where his stance was half a swing ago, which a
             // quick shift never shows and a long swing would: both feet trailing him by most of a metre, his hips past his base.)
-            double lead = TEMP_NoLead || !(SwingMost > spec.Seconds) ? spec.Lead : spec.Lead + (SwungLead - spec.Lead) * (seconds - spec.Seconds) / (SwingMost - spec.Seconds);
+            double lead = !(SwingMost > spec.Seconds) ? spec.Lead : spec.Lead + (SwungLead - spec.Lead) * Js.Max(0, Js.Min(1, (seconds - spec.Seconds) / (SwingMost - spec.Seconds)));
             return With(room, spec, seconds, lead);
         }
 

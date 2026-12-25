@@ -45,7 +45,6 @@ namespace Hacs.Sim.Physics
         {
             Stance rest = room.Copy(w.Walk.Stance);
             double load = LoadShare(fighter);
-            if (TEMP_OldStand) { rest.Stagger = RestStagger; rest.JsSet("stagger"); return rest; }
             rest.Width = rest.Width * (EaseNarrow + (EaseWide - EaseNarrow) * Own(fighter, 6)) * (1 + EaseWidePerLoad * load);
             rest.Stagger = RestStagger * (EaseSplitLeast + (EaseSplitMost - EaseSplitLeast) * Own(fighter, 5));
             rest.JsSet("stagger");
