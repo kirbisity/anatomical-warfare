@@ -181,6 +181,8 @@ namespace Hacs.Menu
             ["why.broke"] = ("{side} broke at {time}.", "{side}于 {time} 溃败。"),
             ["why.brokeAfter"] = ("{side} broke at {time}, {after} seconds after {general} went down.", "{general}倒下 {after} 秒后，{side}于 {time} 溃败。"),
             ["why.cutLast"] = ("{side} were killed to the last man.", "{side}全员战死。"),
+            ["why.spent"] = ("{side} were spent: {lost} of {men} men down.", "{side}力竭：{men} 人中倒下 {lost} 人。"),
+            ["why.spentHurt"] = ("{side} were spent: {lost} of {men} men down, {hurt} more badly hurt.", "{side}力竭：{men} 人中倒下 {lost} 人，另有 {hurt} 人重伤。"),
             ["why.cut"] = ("{side} were cut down before their line broke.", "{side}阵线未溃，人已被击倒。"),
             ["why.plain"] = ("{side} lost {lost} of {men} men.", "{side}共 {men} 人，折损 {lost} 人。"),
             ["why.rest"] = ("{dead} were killed and {fled} left the field.", "{dead} 人阵亡，{fled} 人逃离战场。"),

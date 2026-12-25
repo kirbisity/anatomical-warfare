@@ -19,6 +19,9 @@ namespace Hacs.Menu
         /// <summary>A general's fall is named beside a break that followed it within this long (s).</summary>
         public const double Follows = 90;
 
+        /// <summary>Under this share of its men still fighting a side is a remnant (battleend.js BATTLE_END.remnant); above it, beaten all the same, it was spent.</summary>
+        public const double Remnant = 0.15;
+
         private readonly List<Sample> _samples = new List<Sample>();
         private readonly List<Moment> _moments = new List<Moment>();
         private readonly bool[] _broke = new bool[2], _half = new bool[2], _general = new bool[2];
@@ -87,6 +90,10 @@ namespace Hacs.Menu
                 said = said.Replace("{time}", HudNames.Clock(broke));
             }
             else if (beaten.Fit == 0 && beaten.Dead == beaten.Start) said = Say(lang, "why.cutLast", name);
+            // (beaten with a good part of it still on its feet and its line unbroken: its strength was gone, battleend.js `spent`; "cut down" beside seventeen men standing said nothing)
+            else if (how == "collapsed" && beaten.Fit >= Remnant * beaten.Start)
+                said = Say(lang, beaten.Hurt > 0 ? "why.spentHurt" : "why.spent", name).Replace("{lost}", HudNames.Count(beaten.Lost, lang)).Replace("{men}", HudNames.Count(beaten.Start, lang))
+                    .Replace("{hurt}", HudNames.Count(beaten.Hurt, lang));
             else if (beaten.Dead * 2 >= beaten.Lost && beaten.Dead > 0) said = Say(lang, "why.cut", name);
             else said = Say(lang, "why.plain", name).Replace("{lost}", HudNames.Count(beaten.Lost, lang)).Replace("{men}", HudNames.Count(beaten.Start, lang));
             string rest = beaten.Fled > 0 && beaten.Dead > 0 ? "why.rest" : beaten.Dead > 0 ? "why.restDead" : beaten.Fled > 0 ? "why.restFled" : null;

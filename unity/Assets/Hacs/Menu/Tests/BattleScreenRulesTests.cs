@@ -63,7 +63,8 @@ namespace Hacs.Menu.Tests
             var plain = new BattleChronicle();
             plain.Read(0, Side(10, 10), Side(10, 10));
             plain.Read(50, Side(10, 2), Side(10, 9));
-            Assert.That(plain.Why(Lang.En, "The Reds", "The Blues", 1, "collapsed"), Is.EqualTo("The Reds lost eight of ten men."), "neither broken nor mostly killed: only the count");
+            Assert.That(plain.Why(Lang.En, "The Reds", "The Blues", 1, "collapsed"), Is.EqualTo("The Reds were spent: eight of ten men down."), "neither broken nor a mere remnant");
+            Assert.That(plain.Why(Lang.En, "The Reds", "The Blues", 1, "time"), Is.EqualTo("The Reds lost eight of ten men."), "judged by the clock: only the count");
         }
 
         [Test]
