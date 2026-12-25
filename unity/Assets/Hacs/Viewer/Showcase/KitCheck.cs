@@ -320,11 +320,47 @@ namespace Hacs.Viewer.Showcase
             }
             ShowcaseDirector director = Object.FindAnyObjectByType<ShowcaseDirector>();
             director.HoldAim = middle + Vector3.up * 0.15f;
-            director.HoldEye = middle + way * Mathf.Max(3.2f, wide * 2f + 1.6f) + Vector3.up * 0.55f;
+            // (from where nobody else stands before them: straight ahead first, then more and more to a side and from higher)
+            float far = Mathf.Max(3.2f, wide * 2f + 1.6f);
+            Vector3 eye = Vector3.zero;
+            int least = int.MaxValue;
+            foreach (float high in new[] { 0.55f, 1.4f })
+                foreach (float side in new[] { 0f, 18f, -18f, 36f, -36f, 54f, -54f })
+                {
+                    Vector3 from = middle + Quaternion.AngleAxis(side, Vector3.up) * way * far + Vector3.up * high;
+                    int before = Before(from, row);
+                    if (before < least) { least = before; eye = from; }
+                }
+            director.HoldEye = eye;
+            if (least > 0) Debug.Log("[kits] the row: " + least + " others still stand in the way");
             director.HoldFov = 40f;
             director.HoldFirst = true;
             director.Holding = true;
             Debug.Log("[kits] a row of " + string.Join(", ", row.ConvertAll(i => i + (KitRecipes.Second(i) ? " (red)" : ""))));
+        }
+
+        /// <summary>How many times another man, or a horse under him, stands between a place and one of these men (within 0.45 m of the line to his head or his hips, a rider's 1.1 m).</summary>
+        private static int Before(Vector3 eye, List<int> row)
+        {
+            FrameBuffer f = Viewer.Drawn;
+            int n = 0;
+            foreach (int i in row)
+                foreach (int at in new[] { P.Head, P.Pelvis })
+                {
+                    Vector3 to = f.Particle(i, at);
+                    for (int j = 0; j < Viewer.Source.FighterCount; j++)
+                    {
+                        if (row.Contains(j)) continue;
+                        bool rides = FrameFlags.Mounted(f.Flags[j]);
+                        Vector3 his = f.Particle(j, P.Pelvis);
+                        // (level: a man is as tall as the line is high, near enough, unless he lies)
+                        if (Lies(j) > 0 && !rides) continue;
+                        Vector2 a = new Vector2(eye.x, eye.z), b = new Vector2(to.x, to.z), c = new Vector2(his.x, his.z), d = b - a;
+                        float share = Mathf.Clamp01(Vector2.Dot(c - a, d) / d.sqrMagnitude);
+                        if (share < 0.97f && (a + d * share - c).magnitude < (rides ? 1.1f : 0.45f)) n++;
+                    }
+                }
+            return n;
         }
 
         /// <summary>The head of the man in red <see cref="HatRow"/> picked.</summary>
