@@ -177,6 +177,9 @@ namespace Hacs.Player
                 for (int n = 0; n < MingCards.Length; n += 2)
                 {
                     int first = n;
+                    // (-hacsCardsOnly NAME,NAME: only the pairs with one of these, to try the light)
+                    string[] only = Argument("-hacsCardsOnly")?.Split(',');
+                    if (only != null && Array.IndexOf(only, MingCards[n][0]) < 0 && Array.IndexOf(only, MingCards[n + 1][0]) < 0) continue;
                     yield return Step(MingCards[n][0] + ", " + MingCards[n + 1][0], CardPair(first), null);
                     Time.captureDeltaTime = 0f;
                     yield return Home();
@@ -195,7 +198,11 @@ namespace Hacs.Player
         private IEnumerator CardPair(int first)
         {
             GameContent content = Hacs.Menu.Setup.VersusFighters.Load(ReadSimData).Content;
-            var request = new GameRequest { Mode = GameModeKeys.Versus, Place = "field", Seed = 1, PlayAs = -1, Title = "cards", FightersJson = "{\"red\":[" + CardMan(content, MingCards[first]) + "],\"blue\":[" + CardMan(content, MingCards[first + 1]) + "]}" };
+            // (by a high sun: the field's own low one turned an indigo coat royal blue)
+            string place = Argument("-hacsCardPlace") ?? "field";
+            Hacs.Prefs.BattleSky.PickWeather(place, Argument("-hacsCardWeather"));
+            Hacs.Prefs.BattleSky.Pick(place, Argument("-hacsCardHour") ?? "noon");
+            var request = new GameRequest { Mode = GameModeKeys.Versus, Place = place, Seed = 1, PlayAs = -1, Title = "cards", FightersJson = "{\"red\":[" + CardMan(content, MingCards[first]) + "],\"blue\":[" + CardMan(content, MingCards[first + 1]) + "]}" };
             Expect(MenuRouter.StartGame(request), "the bout was refused");
             GameSession session = GameSession.Current;
             yield return Until(() => session.Phase != GamePhase.Loading && session.Phase != GamePhase.Menu, 240, "loading");
@@ -215,44 +222,79 @@ namespace Hacs.Player
             eye.backgroundColor = new Color(0.102f, 0.122f, 0.173f);
         }
 
+        /// <summary>A lamp of the pictures alone, its strength asked for on the command line (<paramref name="asked"/>) or <paramref name="usual"/>.</summary>
+        private static Light CardLight(string asked, float usual, Color colour)
+        {
+            var lamp = new GameObject("a card's light").AddComponent<Light>();
+            lamp.type = LightType.Point;
+            lamp.color = colour;
+            lamp.range = 6f;
+            lamp.shadows = LightShadows.None;
+            lamp.intensity = Argument(asked) is string given ? float.Parse(given, CultureInfo.InvariantCulture) : usual;
+            lamp.enabled = false;
+            return lamp;
+        }
+
+        /// <summary>Four pictures of each of the two, for the best to be picked: at two moments before the first blow, each from either side (card-NAME-plain, -plain2, 3, 4).</summary>
         private IEnumerator CardShots(int first)
         {
             BattleViewer v = Watched;
             Expect(v != null, "no bout to look at");
             // (a moment, for each to come to his guard; they are still out of reach)
             LiveWatch live = LiveGameFlow.Running.Watch;
-            Time.captureDeltaTime = live.FixedDt;
-            yield return Until(() => live.Shown != null && (live.Shown.FrameCount - 1) * (double)live.Shown.FrameSeconds >= 0.3, 120, "the first moment");
-            v.Playback.Playing = false;
-            Time.captureDeltaTime = 0f;
             Camera eye = v.ViewCamera;
             CameraClearFlags clear = eye.clearFlags;
             Color back = eye.backgroundColor;
             float near = eye.nearClipPlane, far = eye.farClipPlane;
+            Light fill = CardLight("-hacsCardFill", 6f, new Color(1f, 0.97f, 0.93f)), rim = CardLight("-hacsCardRim", 10f, new Color(0.9f, 0.95f, 1f));
             UnityEngine.Rendering.RenderPipelineManager.beginCameraRendering += CardPlanes;
             try
             {
                 Vector3 sun = RenderSettings.sun != null ? -RenderSettings.sun.transform.forward : Vector3.zero;
-                for (int man = 0; man < 2; man++)
+                int n = 0;
+                foreach (double when in new[] { 0.3, 0.8 })
                 {
-                    Vector3 aim = Vector3.Lerp(At(v, man, Hacs.Sim.P.Pelvis), At(v, man, Hacs.Sim.P.Head), 0.42f), ahead = Facing(v, man);
-                    Vector3 one = Quaternion.AngleAxis(32f, Vector3.up) * ahead, other = Quaternion.AngleAxis(-32f, Vector3.up) * ahead;
-                    // (from the side the light is on)
-                    Hold(aim + (Vector3.Dot(one, sun) >= Vector3.Dot(other, sun) ? one : other) * 3.1f + Vector3.up * 0.1f, aim, 33f);
-                    // (the light metered on the field as it is, then the rest cut away: metered on the dark ground he came out burnt)
-                    yield return new WaitForSecondsRealtime(1f);
-                    _cardAt = 3.1f;
-                    yield return null;
-                    yield return Shot("card-" + MingCards[first + man][0] + "-plain");
-                    _cardAt = -1f;
-                    eye.clearFlags = clear;
-                    eye.nearClipPlane = near;
-                    eye.farClipPlane = far;
+                    Time.captureDeltaTime = live.FixedDt;
+                    v.Playback.Playing = true;
+                    yield return Until(() => live.Shown != null && (live.Shown.FrameCount - 1) * (double)live.Shown.FrameSeconds >= when, 120, "the first moment");
+                    v.Playback.Playing = false;
+                    Time.captureDeltaTime = 0f;
+                    for (int side = 0; side < 2; side++)
+                    {
+                        n++;
+                        for (int man = 0; man < 2; man++)
+                        {
+                            Vector3 aim = Vector3.Lerp(At(v, man, Hacs.Sim.P.Pelvis), At(v, man, Hacs.Sim.P.Head), 0.42f), ahead = Facing(v, man);
+                            Vector3 one = Quaternion.AngleAxis(32f, Vector3.up) * ahead, other = Quaternion.AngleAxis(-32f, Vector3.up) * ahead;
+                            // (first from the side the light is on)
+                            bool lit = Vector3.Dot(one, sun) >= Vector3.Dot(other, sun);
+                            Vector3 from = lit == (side == 0) ? one : other, across = Vector3.Cross(Vector3.up, from);
+                            Hold(aim + from * 3.1f + Vector3.up * 0.1f, aim, 33f);
+                            // (a soft light by the camera, on the side away from the sun, and one behind him over the other shoulder, that a dark coat stands off the dark ground)
+                            float dark = Vector3.Dot(across, sun) > 0f ? -1f : 1f;
+                            fill.transform.position = aim + from * 2.6f + across * (dark * 1.1f) + Vector3.up * 0.7f;
+                            rim.transform.position = aim - from * 1.9f + across * (dark * 1.2f) + Vector3.up * 1.3f;
+                            fill.enabled = rim.enabled = true;
+                            // (the light metered on the field as it is, then the rest cut away: metered on the dark ground he came out burnt)
+                            yield return new WaitForSecondsRealtime(1f);
+                            _cardAt = 3.1f;
+                            yield return null;
+                            yield return Shot("card-" + MingCards[first + man][0] + "-plain" + (n == 1 ? "" : n.ToString(CultureInfo.InvariantCulture)));
+                            _cardAt = -1f;
+                            fill.enabled = rim.enabled = false;
+                            eye.clearFlags = clear;
+                            eye.nearClipPlane = near;
+                            eye.farClipPlane = far;
+                        }
+                    }
                 }
             }
             finally
             {
                 UnityEngine.Rendering.RenderPipelineManager.beginCameraRendering -= CardPlanes;
+                Destroy(fill.gameObject);
+                Destroy(rim.gameObject);
+                Time.captureDeltaTime = 0f;
                 _cardAt = -1f;
                 eye.clearFlags = clear;
                 eye.backgroundColor = back;
