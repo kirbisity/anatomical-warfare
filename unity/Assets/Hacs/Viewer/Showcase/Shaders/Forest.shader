@@ -166,6 +166,19 @@ Shader "Hacs/Showcase/Forest"
         }
 
         // (12-21) leaf cards (the island tree's leaves and twigs): the base map's alpha cut, only where the material has _HACS_CUT (the needles and the kit stay opaque)
+        // (12-25, Pavia: the camera behind the general stood inside a wood's bushes, the frame black leaves; Sekigahara's twigs pure white before the lens.) A plant
+        // at the lens fades out, dithered as one body fades into another (HacsUrp.hlsl): gone under _HacsLeafNear.x m of the eye's depth, whole from .y m beyond it.
+        // Unset (0, 0): no fade. Never in the shadow pass (its depth is the light's): the plant's shadow stays.
+        float4 _HacsLeafNear;
+        void NearCut(float4 positionCS)
+        {
+            float share = saturate((positionCS.w - _HacsLeafNear.x) / max(_HacsLeafNear.y, 1e-3));
+            if (share < 1.0)
+            {
+                float dither = frac(52.9829189 * frac(dot(floor(positionCS.xy), float2(0.06711056, 0.00583715))));
+                clip(share - dither - 1e-4);
+            }
+        }
         void Cut(float2 uv)
         {
         #if defined(_HACS_CUT)
@@ -234,6 +247,7 @@ Shader "Hacs/Showcase/Forest"
             half4 Frag(Varyings input, bool front : SV_IsFrontFace) : SV_Target
             {
                 UNITY_SETUP_INSTANCE_ID(input);
+                NearCut(input.positionCS);
                 half4 base = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv);
             #if defined(_HACS_CUT)
                 clip(base.a - _Cutoff);
@@ -362,7 +376,7 @@ Shader "Hacs/Showcase/Forest"
                 o.uv = TRANSFORM_TEX(input.uv, _BaseMap);
                 return o;
             }
-            half4 Frag(Varyings input) : SV_Target { Cut(input.uv); return input.positionCS.z; }
+            half4 Frag(Varyings input) : SV_Target { NearCut(input.positionCS); Cut(input.uv); return input.positionCS.z; }
             ENDHLSL
         }
 
@@ -389,6 +403,7 @@ Shader "Hacs/Showcase/Forest"
             }
             half4 Frag(Varyings input, bool front : SV_IsFrontFace) : SV_Target
             {
+                NearCut(input.positionCS);
                 Cut(input.uv);
                 half3 n = normalize(input.normalWS);
                 if (_Foliage > 0.0) n = normalize(lerp(front ? n : -n, half3(0, 1, 0), _Foliage));
