@@ -54,7 +54,8 @@ namespace Hacs.Sim.AI
             var spec = d.Command.Command.March;
             var places = new List<double[]>();
             var lags = new List<double>();
-            var ids = command.Kind == "fallback" ? new List<double>() : null;
+            List<double> ids = command.Marching;
+            ids.Clear();
             OrderGiven given = OrderGiven.Of(command);
             for (int i = 0; i < world.Fighters.Count; i++)
             {
@@ -63,7 +64,7 @@ namespace Hacs.Sim.AI
                 double[] place = MarchPlace(world, given, fighter);
                 if (place == null) continue;
                 places.Add(place);
-                ids?.Add(fighter.Id);
+                ids.Add(fighter.Id);
                 // (a man on the march who is before his place waits for it: the line does not wait for him)
                 double[] me = CommandAt(fighter);
                 bool before = fighter.MarchesAtEase && command.Heading != null && (place[0] - me[0]) * command.Heading[0] + (place[1] - me[1]) * command.Heading[1] < 0;
@@ -119,7 +120,8 @@ namespace Hacs.Sim.AI
         /// </summary>
         private static bool GoOnBack(AiData d, World world, Command command, List<double> ids, List<double[]> places, double[] heading)
         {
-            var going = new List<int>();
+            List<int> going = command.Going;
+            going.Clear();
             for (int i = 0; i < ids.Count; i++)
             {
                 if (command.Stopped != null && command.Stopped.ContainsKey(ids[i])) continue;
@@ -149,7 +151,7 @@ namespace Hacs.Sim.AI
             return going.Count > 0;
         }
 
-        private static void Stop(Command command, double id, double[] place) => (command.Stopped ??= new Dictionary<double, double[]>())[id] = (double[])place.Clone();
+        private static void Stop(Command command, double id, double[] place) => (command.Stopped ??= new OrderedMap<double, double[]>())[id] = (double[])place.Clone();
 
         /// <summary>
         /// Another order after a fall back in which some had stopped: the ranks' anchor comes forward by as much as the furthest of them stands before his slot, so that no slot lies where nobody can

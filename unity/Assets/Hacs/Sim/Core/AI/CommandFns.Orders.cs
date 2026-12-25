@@ -37,7 +37,7 @@ namespace Hacs.Sim.AI
         public double? Leash;
         public double? ShootWithin;
         /// <summary>Who has fallen back as far as he can, and where he stopped (Unity's own: Command.Stopped).</summary>
-        internal Dictionary<double, double[]> Stopped;
+        public OrderedMap<double, double[]> Stopped;
 
         public static OrderGiven Of(Command c) =>
             c == null ? null : new OrderGiven
@@ -293,7 +293,7 @@ namespace Hacs.Sim.AI
         /// </summary>
         private static double[] MarchPlace(World world, OrderGiven command, Fighter fighter)
         {
-            if (command.Stopped != null && command.Stopped.TryGetValue(fighter.Id, out double[] stopped)) return (double[])stopped.Clone();
+            if (command.Stopped != null && command.Stopped.TryGetValue(fighter.Id, out double[] stopped)) return stopped;
             Formation formation = command.Anchor != null && fighter.Slot != null ? FormationNamed(world, fighter.Formation) : null;
             if (formation != null && System.Array.IndexOf(formation.Members, fighter.Id) >= 0) return FormationFns.SlotAt(formation, fighter.Slot);
             double[] start = PlaceIn(command.Base, fighter) ?? (fighter.Order?.Serial == command.Serial ? JoinedOf(fighter.Order) : null);
