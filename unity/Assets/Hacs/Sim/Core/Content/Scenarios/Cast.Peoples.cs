@@ -96,6 +96,8 @@ namespace Hacs.Content
                 ? PickOne(new[] { "Dafydd", "Hywel", "Ieuan", "Gruffydd", "Rhys", "Madog", "Owain", "Llywelyn" }, random) + " ap " + PickOne(new[] { "Llywelyn", "Gwilym", "Rhys", "Ieuan", "Hywel", "Madog" }, random)
                 : PickOne(new[] { "John", "William", "Thomas", "Richard", "Robert", "Walter", "Hugh", "Roger", "Nicholas", "Simon" }, random) + " " + PickOne(new[] { "Fletcher", "Bowyer", "Archer", "Hayward", "Wode", "Lyttle", "Smyth", "Carter", "Baker", "Gamage" }, random);
             double design = Outfits.RandomDesign(_t, "archer", random);
+            // (the men of 1415: not the German sallet, a helmet of about 1450 on, but the kettle hat over the same red jack, design 5, on the same throw of the dice)
+            if (design == 3) design = 5;
             BodyLook look = BodyLook.JsWith(b.Look, ("skinTone", PickOne(new[] { "light", "light", "lightTan" }, random)), ("facialHair", PickOne(new[] { "none", "stubble", "beard", "mustache" }, random)));
             BodyInputs soldier = With(b, ("sex", "male"), ("name", name), ("style", style), ("outfit", Outfit(("kind", "archer"), ("design", design))), ("accessories", new string[0]), ("look", look));
             return BuiltLike(soldier, PeriodBuild("english", "archer"), random);
@@ -157,8 +159,8 @@ namespace Hacs.Content
             // (a third of the Gascons of 1503 in the quilted jack with puffed sleeves, footman design 9, and not in iron: the coordinator's word, 12-25, after reference photographs 57 to 60;
             // the retinues of Agincourt, who come from here too, are ninety years too early for it)
             if (year == "1503" && random.Next() < 1 / 3.0) b = With(b, ("outfit", Outfit(("kind", "footman"), ("design", 9.0))));
-            // (and in 1415 the brigandine with the Burgundian hat, a piece of the 1470s, gives way to a jack with a mail cape, design 10: on the same throw of the dice)
-            if (year == "1415" && b.Outfit.Design == 4) b = With(b, ("outfit", Outfit(("kind", "footman"), ("design", 10.0))));
+            // (and in 1415, on the same throw of the dice, not the pieces of two generations later: the brigandine with the Burgundian hat gives way to a jack with a mail cape, design 10; the one with the German sallet to the kettle hat, 0; the breastplate and sallet to a mail shirt, 2)
+            if (year == "1415" && b.Outfit.Design is 1 or 3 or 4) b = With(b, ("outfit", Outfit(("kind", "footman"), ("design", b.Outfit.Design == 4 ? 10.0 : b.Outfit.Design == 3 ? 2.0 : 0.0))));
             string name = PickOne(new[] { "Arnaud", "Bernard", "Guilhem", "Peyre", "Ramon", "Bertrand", "Sans", "Joan" }, random) + " "
                 + PickOne(new[] { "de Lescun", "Barrère", "Lafitte", "Cazaux", "Labat", "Pujol", "Darrigrand", "Lacoste" }, random);
             return BuiltLike(With(b, ("name", name)), PeriodBuild("french", "foot"), random);

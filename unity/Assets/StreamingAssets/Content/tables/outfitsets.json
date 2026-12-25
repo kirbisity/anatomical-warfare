@@ -680,7 +680,7 @@
       "archer": [
         {
           "key": "kettle",
-          "designs": [0, 2],
+          "designs": [0, 2, 5],
           "name": "Archer — jack and kettle hat",
           "blurb": {
             "en": "Padded jacket and kettle hat of an English longbowman, and a yew bow taller than he was. A commoner on a carpenter’s wage, who could kill a knight in a fortune of steel from two hundred paces.\nIt is said the French cut off the two drawing fingers of any archer they took. It is said the English archers waved those fingers at the French in reply, and kept shooting.\nTwo fingers were worth a knight.",

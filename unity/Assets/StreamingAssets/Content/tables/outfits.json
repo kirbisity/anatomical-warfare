@@ -11390,6 +11390,34 @@
               "kind": "turnshoe",
               "color": "#2a1d14"
             }
+          },
+          {
+            "label": "Red jack, kettle hat",
+            "chosen": true,
+            "top": {
+              "kind": "longsleeve",
+              "color": "#8a2a22"
+            },
+            "bottom": {
+              "kind": "tights",
+              "color": "#6b5a3c"
+            },
+            "armor": {
+              "kind": "jackArcher",
+              "color": "#9a3a2c",
+              "cloth": "#9a3a2c",
+              "cloth2": "#7a2a20"
+            },
+            "head": {
+              "kind": "kettleHat",
+              "design": "a",
+              "color": "#8a8e95",
+              "brim": 1.7
+            },
+            "feet": {
+              "kind": "turnshoe",
+              "color": "#2a1d14"
+            }
           }
         ]
       },
