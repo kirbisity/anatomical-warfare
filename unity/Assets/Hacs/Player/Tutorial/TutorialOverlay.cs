@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Text.RegularExpressions;
 using Hacs.Game.Tutorial;
 using Hacs.Menu;
+using Hacs.Prefs;
 using Hacs.Menu.UI;
 using Hacs.Viewer;
 using Hacs.Viewer.Showcase;
@@ -15,8 +16,8 @@ namespace Hacs.Player.Tutorial
     /// The tutorial's guidance on screen (slice S10, D61): a UI Toolkit card over the live game, for the run of a tutorial mode. It reads the card the bout's
     /// host publishes (<see cref="TutorialLink"/> on the sim's data: the step's words in both languages and hands, its place among the steps, the finish,
     /// the battle's mistake) and shows the step's title and instruction, a progress bar with its count, a Skip button (Next once the step is done), and at
-    /// the end a done card (Again: the part run afresh; after the yard, Next: the battle tutorial; Back to menu). The yard's finish is kept as the menu's
-    /// tutorial-done preference, which moves the Levels screen on to the battle part. A Skip tutorial button is on screen all through, and a battle mistake offers
+    /// the end a done card (Again: the part run afresh; Next: the battle after the basics, a first battle after that; Back to menu). Each lesson finished is kept
+    /// (NewcomerPath), which moves the Levels screen's card on to the next. A Skip tutorial button is on screen all through, and a battle mistake offers
     /// Try again (the host's: the fire held again, or the part begun again at the fire step for a late volley). The card is made when the live scene loads for a tutorial run (a hook on <see cref="SceneManager.sceneLoaded"/>, as
     /// <see cref="LiveGameFlow"/>'s: no scene is edited); only its buttons take the pointer, so the game's own controls are untouched. The ground's guides
     /// (rings, arrows) are the viewer's.
@@ -242,36 +243,42 @@ namespace Hacs.Player.Tutorial
             _dismiss.text = Say("tryAgain");
             _skipAll.text = Say("skipAll");
             _again.text = Say("tutAgain");
-            _next.text = Say("nextBattle");
             _finish.Q<Label>("finish-title").text = Say("doneTitle");
             _finish.Q<Button>("finish-back").text = Say("backToMenu");
         }
 
-        /// <summary>The yard's first steps, to the guard and the step out of a blow: with them behind him a player is no newcomer, wherever he leaves the yard.</summary>
-        public const int Basics = 8;
+        private static NewcomerPath Newcomer => MenuRouter.Newcomer;
 
-        private void KeepDone()
+        private string _lesson;
+
+        private void KeepDone(string lesson)
         {
-            if (!_kept)
-            {
-                PlayerPrefs.SetInt(Hacs.Prefs.PrefKeys.TutorialDone, 1);
-                PlayerPrefs.Save();
-            }
+            if (_kept) return;
             _kept = true;
+            Newcomer.Finish(lesson);
+            PlayerPrefs.Save();
+        }
+
+        /// <summary>What comes after the lesson: the battle's after the basics, a first battle after that, the second lesson once a battle is fought; null: nothing more.</summary>
+        private static string After(string lesson)
+        {
+            if (lesson == TutorialGuide.Basics) return NewcomerPath.BattleLesson;
+            if (lesson != TutorialGuide.Battle) return null;
+            return !Newcomer.Fought ? NewcomerPath.FirstBattle : !Newcomer.Done(NewcomerPath.Arms) ? NewcomerPath.Arms : null;
         }
 
         private void Show(TutorialView view)
         {
             Retext();
-            if (view.Part == TutorialGuide.Yard && view.Index >= Basics) KeepDone();
+            _lesson = view.Part;
             string lang = _lang == Lang.Zh ? "zh" : "en";
             if (view.Finished)
             {
-                bool yard = view.Part == TutorialGuide.Yard;
-                _next.style.display = yard ? DisplayStyle.Flex : DisplayStyle.None; // (only the yard has a next part)
-                _finish.Q<Label>("finish-line").text = Say(yard ? "yardDone" : "battleDone");
-                // (the yard's finish is the menu's tutorial-done: its Levels screen opens at the battle part next time)
-                if (yard) KeepDone();
+                KeepDone(view.Part);
+                string after = After(view.Part);
+                _next.style.display = after != null ? DisplayStyle.Flex : DisplayStyle.None;
+                _next.text = Say(after == NewcomerPath.FirstBattle ? "nextFirst" : after == NewcomerPath.Arms ? "nextArms" : "nextBattle");
+                _finish.Q<Label>("finish-line").text = Say(view.Part == TutorialGuide.Basics ? "yardDone" : view.Part != TutorialGuide.Battle ? "armsDone" : after == NewcomerPath.FirstBattle ? "battleDone" : "battleDoneAgain");
                 return;
             }
             _count.text = Say("step") + " " + (view.Index + 1) + " / " + view.Count;
@@ -311,7 +318,9 @@ namespace Hacs.Player.Tutorial
         /// <summary>Next, after the yard: the battle tutorial begun.</summary>
         private void NextPart()
         {
-            if (LiveGameFlow.Running != null) LiveGameFlow.Running.Replace(GameRequest.Tutorial("battle"));
+            string after = After(_lesson);
+            if (LiveGameFlow.Running != null && after != null)
+                LiveGameFlow.Running.Replace(after == NewcomerPath.FirstBattle ? MenuRouter.OfferedBattle(after, LiveLaunch.Catalog, LiveLaunch.Words) : GameRequest.Tutorial(after));
             else BackToMenu();
         }
 

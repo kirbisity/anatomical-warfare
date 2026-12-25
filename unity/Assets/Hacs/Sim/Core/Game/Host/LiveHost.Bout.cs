@@ -314,7 +314,7 @@ namespace Hacs.Game.Host
                 _resumeAt = null;
                 bout.Guide = entry.Key == "battle"
                     ? new TutorialGuide(_data.Ai, world, command != null && command.Has("player") && command["player"].IsNumber ? command["player"].Int() : -1, resume)
-                    : new TutorialGuide(_data.T, world, host.Orders.Orders, resume);
+                    : new TutorialGuide(_data.T, world, host.Orders.Orders, resume, entry.Key);
                 _data.Tutorial.Publish(bout.Guide.View);
                 // (the yard's partner and his swings are the steps' hooks; what the controls ask goes to the guide: the look, the blows, the shove)
                 TutorialGuide guide = bout.Guide;

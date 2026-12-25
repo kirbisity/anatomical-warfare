@@ -104,6 +104,23 @@ namespace Hacs.Game.Tutorial
 
     public static class TutorialSteps
     {
+        /// <summary>Where the yard is cut in two: the basics up to here (look, move, lock, strike, combo, shove, guard, evade), the second lesson from it on.</summary>
+        public const string SecondFrom = "pickUp";
+
+        /// <summary>
+        /// A lesson's steps, in the yard's order: "basics" its first eight, "arms" the rest (the sword taken up again, jump and run, the bow, wrestling, armour, the knight and the
+        /// deflect); any other key the whole yard, as the web has it.
+        /// </summary>
+        public static IReadOnlyList<TutorialStep> Of(string lesson)
+        {
+            IReadOnlyList<TutorialStep> all = All;
+            if (lesson != TutorialGuide.Basics && lesson != TutorialGuide.Arms) return all;
+            int cut = IndexOf(all, SecondFrom);
+            var steps = new List<TutorialStep>();
+            for (int i = lesson == TutorialGuide.Basics ? 0 : cut; i < (lesson == TutorialGuide.Basics ? cut : all.Count); i++) steps.Add(all[i]);
+            return steps;
+        }
+
         /// <summary>tutorial.js:93 TUTORIAL_STEPS with :226 TUTORIAL_STEPS_ZH: the steps, in order.</summary>
         public static IReadOnlyList<TutorialStep> All => new List<TutorialStep>
         {

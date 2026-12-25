@@ -526,8 +526,21 @@ namespace Hacs.Menu
             ["skipAll"] = ("Skip tutorial ›", "跳过教学 ›"),
             ["tutAgain"] = ("Again", "再来一遍"),
             ["nextBattle"] = ("Next: the battle ›", "下一步：战阵 ›"),
-            ["yardDone"] = ("You have done the yard. The battle tutorial is next.", "训练场学完了。接下来是战场教学。"),
-            ["battleDone"] = ("You have led your first battle. On to the real ones.", "你带兵打完了第一仗。接下来是真正的战场。"),
+            ["yardDone"] = ("You know how to fight. Now lead a company.", "你会打了。接下来带一队人。"),
+            ["battleDone"] = ("You have led a company. Now a real battle: Qi Jiguang's army against the pirates.", "你带兵打过一仗了。接下来是真正的战场：戚家军对倭寇。"),
+            ["battleDoneAgain"] = ("You have led a company.", "你带兵打过一仗了。"),
+            ["armsDone"] = ("That is every control there is.", "所有操作都学完了。"),
+            ["nextFirst"] = ("Next: a first battle ›", "下一步：第一场战役 ›"),
+            ["nextArms"] = ("Second lesson: bow, armour, deflect ›", "第二课：弓、铠甲、弹反 ›"),
+            ["lesson.basics"] = ("Basics", "基础"),
+            ["lesson.battle"] = ("The battle", "战阵"),
+            ["lesson.arms"] = ("Second lesson", "第二课"),
+            ["lesson.basics.text"] = ("Eight short steps with a knight who stands to be struck.", "八个小步骤，对手是站着任你打的骑士。"),
+            ["lesson.arms.kicker"] = ("Bow, wrestling, armour, deflect", "弓、角力、铠甲、弹反"),
+            ["lesson.arms.text"] = ("The rest of the controls, and a knight who fights back.", "其余的操作，最后是一名会还手的骑士。"),
+            ["battle.first"] = ("A good first battle", "适合第一次上阵"),
+            ["battle.harder"] = ("Next: a harder one", "下一场：更难的"),
+            ["nextHarder"] = ("Next: a harder one ›", "下一场：更难的 ›"),
         };
 
         /// <summary>The word <paramref name="key"/> in <paramref name="lang"/> (the key itself where there is none).</summary>
