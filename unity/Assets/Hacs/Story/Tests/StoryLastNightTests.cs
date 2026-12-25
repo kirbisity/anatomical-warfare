@@ -54,7 +54,7 @@ namespace Hacs.Story.Tests
                 for (; logged < log.Count; logged++) tale.Add("   " + log[logged]);
                 for (; minded < stage.Minds.Log.Count; minded++) if (stage.Minds.Log[minded].Contains(" a1 ") || stage.Minds.Log[minded].Contains(" a2 ") || stage.Minds.Log[minded].Contains("alert") || stage.Minds.Log[minded].Contains("black1")) tale.Add("   . " + stage.Minds.Log[minded]);
                 if (w.Time >= chilled) { chilled += 30; tale.Add(w.Time.ToString("0") + " s: air " + (w.Climate?.Air ?? 0).ToString("0") + ", on " + me.Cold?.Ground + ", chill " + (stage.Minds.Breath?.Chill ?? 0).ToString("0.00") + ", breath to " + (stage.Minds.Breath?.Reach ?? 0).ToString("0.0") + " m, at " + At(me) + ", root " + Plan(me.Root[0], me.Root[1]) + " going " + me.RootVelocity[0].ToString("0.000") + "," + me.RootVelocity[1].ToString("0.000") + " yaw " + me.Yaw.ToString("0.00") + " strafe " + me.Strafe + " flat " + Hacs.Sim.Physics.Roots.LowOver(w, me)); }
-                lit = Math.Max(lit, stage.Minds.LitAt(w, run.Level, me.X[P.Pelvis * 3], me.X[P.Pelvis * 3 + 2], me.X[P.Pelvis * 3 + 1]));
+                lit = Math.Max(lit, stage.Minds.LitOn(w, run.Level, me));
                 reach = Math.Max(reach, stage.Minds.Breath.Reach);
                 for (int i = 1; i < w.Fighters.Count; i++)
                 {
@@ -147,6 +147,38 @@ namespace Hacs.Story.Tests
             Assert.That(low, Is.GreaterThan(0.2), "and from above");
             Assert.That(me.State, Is.EqualTo("up"));
             Assert.That(stage.Minds.Log.Exists(l => l.Contains(">alert")), Is.False, "who lies still under the boards is not found");
+        }
+
+        [Test]
+        public void NoLightComesThroughAWallAndALowOneLeavesHisHeadInIt()
+        {
+            StoryRun run = Night("father", 1, out StoryStage stage);
+            foreach (StoryMind mind in stage.Minds.Minds) mind.Lantern = null;
+            stage.Place.Lights.Clear();
+            double Lit(double lx, double lz, double ly, double x, double z, double y, double tall = 0)
+            {
+                stage.Place.Lights.Clear();
+                stage.Place.Lights.Add(new StoryLight { At = StorySpace.Ground(lx, lz), Reach = 10, Lit = 1, Y = ly, Show = "lantern" });
+                double[] at = StorySpace.Ground(x, z);
+                return stage.Minds.LitAt(stage.World, run.Level, at[0], at[1], y, tall);
+            }
+            // The lane, and in it past nothing; from the family's yard through its east wall, and through the breach in that wall (z 27.9).
+            double open = Lit(33, 12, 1, 33, 16, 0.6), wall = Lit(29, 20, 1, 33, 20, 0.6), breach = Lit(29.5, 27.9, 1, 33, 27.9, 0.6);
+            TestContext.Out.WriteLine("light: open " + open.ToString("0.00") + ", through the yard's wall " + wall.ToString("0.00") + ", through the breach " + breach.ToString("0.00"));
+            Assert.That(open, Is.EqualTo(0.6).Within(0.02));
+            Assert.That(wall, Is.Zero, "a wall stops it");
+            Assert.That(breach, Is.EqualTo(0.65).Within(0.02), "a gap lets it by");
+            // A wall 1.1 m high put across the lane between: his knees are dark, his chest and his head are not.
+            StoryPlace place = StoryPlace.Load(DataFolder.Content(), "lastnight");
+            place.Ground.Add(new SectionTerrain { Kind = "wall", At = StorySpace.Ground(33, 14), Size = new double[] { 6, 0.3 }, Bottom = -0.5, Top = 1.1 });
+            StoryLevel level = StoryLevel.Load(DataFolder.Content(), "lastnight");
+            stage = new StoryStage(StoryFiles.Tables, level, place, StoryCast.Player(StoryFiles.Tables, level.Settings), 1);
+            run = StoryRun.Begin(level, stage, "father");
+            foreach (StoryMind mind in stage.Minds.Minds) mind.Lantern = null;
+            double low = Lit(33, 12, 1, 33, 16, 0.5), whole = Lit(33, 12, 1, 33, 16, 0.5, 1.1);
+            TestContext.Out.WriteLine("light: over a low wall his knees " + low.ToString("0.00") + ", all of him " + whole.ToString("0.00"));
+            Assert.That(low, Is.Zero);
+            Assert.That(whole, Is.InRange(0.15, 0.45), "a part of him");
         }
     }
 }

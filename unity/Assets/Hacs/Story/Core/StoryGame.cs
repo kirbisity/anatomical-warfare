@@ -354,7 +354,7 @@ namespace Hacs.Story
                 Bell = StoryClock.BellOfDay(run.Level, run.Facts), Bells = run.Level.Settings.Bells, Tide = StoryClock.Tide(run.Level, run.Facts),
                 WaterLevel = run.Stage.WaterLevel, Down = run.Down, Cause = run.Down && run.Stage != null ? StoryDeath.Cause(run.Stage.World) : null, Deaths = run.Facts.Deaths, Ended = run.Ended?.Id, Hunted = run.Stage.Minds.AnyAlert(),
                 Save = _saved, Saves = _saves, Bouts = _bouts, Open = open.ToArray(), Surf = run.Stage.Minds.Surf(me), Roofed = run.Stage.Minds.Roofed(me), Seen = run.Stage.Minds.InSight(run.Stage.World, run.Level).ToArray(), Steps = run.Stage.Minds.Steps(run.Stage.World).ToArray(), Own = run.Stage.Minds.Own(run.Stage.World, run.Facts),
-                Lit = run.Stage.Minds.LitAt(run.Stage.World, run.Level, me.X[Hacs.Sim.P.Pelvis * 3], me.X[Hacs.Sim.P.Pelvis * 3 + 2], me.X[Hacs.Sim.P.Pelvis * 3 + 1] - 0.4),
+                Lit = run.Stage.Minds.LitOn(run.Stage.World, run.Level, me),
             });
         }
     }

@@ -114,8 +114,8 @@ namespace Hacs.Story
         public bool Chase;
         /// <summary>What a second of the chase costs him of his breath, under what he stops running and from what he runs again.</summary>
         public double ChaseBreath = 0.02, ChaseSpent = 0.12, ChaseRested = 0.4;
-        /// <summary>A carried light does not go through a wall (minds.lamp_walls).</summary>
-        public bool LampWalls;
+        /// <summary>No light goes through a wall, a carried one or the place's own (minds.lamp_walls; false: as it was once).</summary>
+        public bool LampWalls = true;
         /// <summary>How far the talk of a search is heard (m), and its rummaging.</summary>
         public double Talk = 18, Rummage = 12;
         /// <summary>How many times as far a man hears who stands and listens (minds.listens).</summary>
@@ -456,11 +456,44 @@ namespace Hacs.Story
             return Config.Near + Math.Max(0, range - Config.Near) * share;
         }
 
-        /// <summary>The light at a point now: the place's (the area's own and its lights), lifted by every lantern a living man carries near it.</summary>
-        public double LitAt(World world, StoryLevel level, double x, double z, double y)
+        /// <summary>
+        /// How much of a light at a height over (ax, az) comes to somebody at (x, z), from his height `y` to `tall` over it: the share of him that no wall stands before, so that a low one leaves his
+        /// head and shoulders in the light. By the line the searchers' eyes go by. (Not from the first hand's breadth of it: a lamp on a wall, coals in their bed.)
+        /// </summary>
+        private static double Reaches(World world, double ax, double az, double high, double x, double z, double y, double tall)
+        {
+            double dx = x - ax, dz = z - az, apart = Math.Sqrt(dx * dx + dz * dz);
+            if (apart <= 0.4 || world.Arena?.Terrain == null) return 1;
+            var from = new[] { ax + dx * 0.4 / apart, az + dz * 0.4 / apart };
+            var to = new[] { x, z };
+            int parts = tall > 0.3 ? 3 : 1, seen = 0;
+            for (int i = 0; i < parts; i++) if (!Terrain.RayBlocked(world.Arena.Terrain, from, to, high, y + (parts > 1 ? tall * i / (parts - 1) : 0))) seen++;
+            return (double)seen / parts;
+        }
+
+        // How high one of the place's lights burns: where it is said to, a little over its bed; else as high as a man holds one, over the ground it stands on.
+        private static double Burns(World world, StoryLight light)
+        {
+            if (light.Y.HasValue) return light.Y.Value + 0.25;
+            double land = world.Arena?.Terrain == null ? 0 : Terrain.TerrainLand(world.Arena.Terrain, light.At[0], light.At[1]);
+            return (double.IsInfinity(land) ? 0 : land) + 1.5;
+        }
+
+        /// <summary>The light on a man now, over all of him that stands in it: from his knees to his eyes on his feet, from his hips where he lies or creeps.</summary>
+        public double LitOn(World world, StoryLevel level, Fighter man)
+        {
+            double y = man.State != "up" || man.Crawling == true ? man.X[P.Pelvis * 3 + 1] : Feet(man) + 0.5;
+            return LitAt(world, level, X(man), Z(man), y, Math.Max(0, Eye(man) - y));
+        }
+
+        /// <summary>
+        /// The light at a point now: the place's (the area's own and its lights), lifted by every lantern a living man carries near it; none of them through a wall. `tall`: how far over that height
+        /// whoever is asked for stands (a low wall leaves the rest of him lit); 0: that point alone.
+        /// </summary>
+        public double LitAt(World world, StoryLevel level, double x, double z, double y, double tall = 0)
         {
             _now = world.Time;
-            double lit = Math.Max(Place == null ? 1 : Place.LitAt(level, x, z, y), FlashAt(x, z, y));
+            double lit = Math.Max(Place == null ? 1 : Place.LitAt(level, x, z, y, Config.LampWalls ? light => Reaches(world, light.At[0], light.At[1], Burns(world, light), x, z, y, tall) : (Func<StoryLight, double>)null), FlashAt(x, z, y));
             for (int i = 0; i < Minds.Count; i++)
             {
                 StoryMind mind = Minds[i];
@@ -470,8 +503,8 @@ namespace Hacs.Story
                 double apart = Math.Sqrt((x - X(man)) * (x - X(man)) + (z - Z(man)) * (z - Z(man)));
                 double cast = mind.Lantern[1] * (1 - apart / mind.Lantern[0]);
                 if (apart >= mind.Lantern[0] || cast <= lit) continue;
-                if (Config.LampWalls && apart > 0.4 && Terrain.RayBlocked(world.Arena.Terrain, new[] { X(man), Z(man) }, new[] { x, z }, Feet(man) + (mind.Kneels ? 0.45 : 1.2), y)) continue;
-                lit = cast;
+                if (Config.LampWalls) cast *= Reaches(world, X(man), Z(man), Feet(man) + (mind.Kneels ? 0.45 : 1.2), x, z, y, tall);
+                lit = Math.Max(lit, cast);
             }
             return lit;
         }
@@ -504,7 +537,7 @@ namespace Hacs.Story
         public string WouldSee(World world, StoryLevel level, StoryFacts facts, double x, double z, double feet)
         {
             StorySigns signs = Signs(world, facts);
-            double lit = signs.Lit ? 1 : LitAt(world, level, x, z, feet + 0.5);
+            double lit = signs.Lit ? 1 : LitAt(world, level, x, z, feet + 0.5, signs.Low ? 0 : 1.1);
             foreach (StoryMind mind in Minds)
             {
                 if (mind.State == "dead" || mind.State == "free" || Grey(mind) || mind.Fighter >= world.Fighters.Count) continue;
@@ -513,7 +546,7 @@ namespace Hacs.Story
                 double dx = x - X(fighter), dz = z - Z(fighter), apart = Math.Sqrt(dx * dx + dz * dz);
                 if (apart > Config.Near)
                 {
-                    if (apart > SightRange(mind, fighter, lit, signs, LitAt(world, level, X(fighter), Z(fighter), Feet(fighter) + 0.5))) continue;
+                    if (apart > SightRange(mind, fighter, lit, signs, LitOn(world, level, fighter))) continue;
                     double cone = mind.State == "alert" ? 360 : Slit(fighter, mind) ? Config.HelmetCone : mind.State == "search" ? Config.SearchCone : Config.Cone;
                     if (cone < 360 && (Math.Cos(fighter.Yaw) * dx - Math.Sin(fighter.Yaw) * dz) / apart < Math.Cos(cone * Math.PI / 360)) continue;
                 }
@@ -577,12 +610,12 @@ namespace Hacs.Story
             if (BowlPasses(mind, signs) && mind.State != "alert") return false;
             double dx = X(me) - X(fighter), dz = Z(me) - Z(fighter);
             double apart = Math.Sqrt(dx * dx + dz * dz);
-            double lit = signs.Lit ? 1 : LitAt(world, level, X(me), Z(me), Feet(me) + 0.5);
+            double lit = signs.Lit ? 1 : LitOn(world, level, me);
             // (the man in the iron knows that coat: it is his gaolers')
             if (mind.Kind != "thing" && CoatWorks(signs) && mind.State != "alert" && !(apart <= Config.CoatClose && lit >= Config.CoatLit)) return false;
             if (apart > Config.Near)
             {
-                if (apart > SightRange(mind, fighter, lit, signs, Config.Glare > 0 ? LitAt(world, level, X(fighter), Z(fighter), Feet(fighter) + 0.5) : 0)) return false;
+                if (apart > SightRange(mind, fighter, lit, signs, Config.Glare > 0 ? LitOn(world, level, fighter) : 0)) return false;
                 double cone = mind.State == "alert" ? 360 : Slit(fighter, mind) ? Config.HelmetCone : mind.State == "search" ? Config.SearchCone : Config.Cone;
                 if (cone < 360)
                 {
@@ -756,7 +789,7 @@ namespace Hacs.Story
                 if (mind.Fighter >= world.Fighters.Count) continue;
                 Fighter man = world.Fighters[mind.Fighter];
                 double apart = Apart(me, man);
-                double lit = LitAt(world, level, X(man), Z(man), Feet(man) + 0.5);
+                double lit = LitOn(world, level, man);
                 if (apart <= PlayerDark + (Config.Range * 1.5 - PlayerDark) * Math.Min(1, lit / 0.5) && Line(world, me, man)) seen.Add(mind.Fighter);
             }
             return seen;

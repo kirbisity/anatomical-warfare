@@ -505,7 +505,8 @@ namespace Hacs.Story
             return false;
         }
 
-        public double LitAt(StoryLevel level, double x, double z, double y)
+        /// <summary>The light at a point: the area's own, and the place's lights by how near they are. `reaches`: how much of each comes there past the walls (0 to 1), asked only for a light that would count; null: all.</summary>
+        public double LitAt(StoryLevel level, double x, double z, double y, Func<StoryLight, double> reaches = null)
         {
             string area = AreaAt(x, z, y);
             double lit = area != null && level.HasArea(area) ? level.Area(area).Lit : 0;
@@ -514,7 +515,8 @@ namespace Hacs.Story
                 StoryLight light = Lights[i];
                 double apart = Math.Sqrt((x - light.At[0]) * (x - light.At[0]) + (z - light.At[1]) * (z - light.At[1]));
                 if (light.Y.HasValue && Math.Abs(y - light.Y.Value) > 3) continue;
-                if (apart < light.Reach) lit = Math.Max(lit, light.Lit * (1 - apart / light.Reach));
+                double cast = light.Lit * (1 - apart / light.Reach);
+                if (apart < light.Reach && cast > lit) lit = Math.Max(lit, cast * (reaches?.Invoke(light) ?? 1));
             }
             return lit;
         }
