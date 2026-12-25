@@ -42,6 +42,21 @@ namespace Hacs.Story
             return man == null ? LevelPresets.Preset(_tables, key) : Dressed(LevelPresets.Preset(_tables, man.Preset), man.Outfit, man.Design, man.Style, man.Name);
         }
 
+        /// <summary>The player's body as the level has him: the preset in his own clothes, name, age and looks.</summary>
+        public static BodyInputs Player(Tables tables, StorySettings settings)
+        {
+            BodyInputs body = Dressed(LevelPresets.Preset(tables, settings.Player), settings.PlayerOutfit, settings.PlayerDesign, null, settings.PlayerName);
+            var own = new List<(string, object)>();
+            if (settings.PlayerAge != null) own.Add(("age", settings.PlayerAge.Value));
+            if (settings.PlayerLook.Count > 0)
+            {
+                var look = new (string, object)[settings.PlayerLook.Count];
+                for (int i = 0; i < look.Length; i++) look[i] = (settings.PlayerLook[i].Key, settings.PlayerLook[i].Value);
+                own.Add(("look", BodyLook.JsWith(body.Look, look)));
+            }
+            return own.Count > 0 ? BodyInputs.JsWith(body, own.ToArray()) : body;
+        }
+
         /// <summary>A body of the cast in clothes of its own (an outfit's kind and design, the tables' outfits) and, where given, with a weapon of its own (a style).</summary>
         public static BodyInputs Dressed(BodyInputs body, string outfit, int design, string style, string name = null)
         {
