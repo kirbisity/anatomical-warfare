@@ -266,6 +266,7 @@ namespace Hacs.Viewer.Showcase
             ShaderLookup.Override = null;
             Shader.SetGlobalFloat(Hacs.Viewer.Env.EnvGlobals.HacsLook, _hacsLookBefore);
             Shader.SetGlobalVector("_HacsAirTone", Vector4.zero);
+            Shader.SetGlobalVector(SkyFlashId, Vector4.zero);   // (the hunt, 12-25: a battle left in a flash left the next sky lit)
             Hacs.Viewer.Env.Plants.PlantField.TreesCast = false;
             RenderPipelineManager.beginContextRendering -= OnBeginRendering;
             RenderPipelineManager.beginCameraRendering -= OnBeginCamera;
@@ -1757,11 +1758,14 @@ namespace Hacs.Viewer.Showcase
 
         private void Lightning(double seconds)
         {
-            if (sun == null || !_begun) return;
+            if (sun == null || !_begun) { Shader.SetGlobalVector(SkyFlashId, Vector4.zero); return; }
             // (the thunder after its flash by the strike's distance; a jump in the time, a still or a waking, claps nothing)
             if (_storm != null && seconds > _thunderAt && seconds - _thunderAt < 1.0)
-                foreach (Places.StormCourse.Strike k in _storm.Heard(_thunderAt, seconds))
+                for (int i = 0; i < _storm.Strikes.Count; i++)
                 {
+                    // (the hunt, 12-25: StormCourse.Heard is an iterator, an object each frame of a storm; the same window read from the list)
+                    Places.StormCourse.Strike k = _storm.Strikes[i];
+                    if (!(k.Heard > _thunderAt && k.Heard <= seconds)) continue;
                     Camera ear = Camera.main; Vector3 right = ear != null ? ear.transform.right : Vector3.right;
                     float pan = right.x * Mathf.Cos((float)k.Bearing) - right.z * Mathf.Sin((float)k.Bearing);
                     Hacs.Viewer.Audio.HacsAudio.Thunder(k.Distance > 2500, (float)(k.Power * ThunderGain / (1.0 + k.Distance / ThunderHalf)), pan);
