@@ -183,6 +183,7 @@ namespace Hacs.Story
             Minds = StoryMinds.Make(Level, Place, World);
             Flood(facts);
             LayDead(facts);
+            LaySleepers();
             KeepDoors(facts);
         }
 
@@ -210,6 +211,17 @@ namespace Hacs.Story
         {
             int index = Place.Men.FindIndex(m => m.Id == id);
             return index < 0 ? null : World.Fighters[index + 1];
+        }
+
+        // Who sleeps lies on his bed from the start, his head behind him as he faces: some on the back, some on a side, by their order.
+        private void LaySleepers()
+        {
+            for (int i = 0; i < Place.Men.Count; i++)
+            {
+                StoryMan man = Place.Men[i];
+                if (!man.Sleeps || Minds.Minds[i].State != "sleep") continue;
+                StageBed.Lay(World, World.Fighters[i + 1], man.Post, new[] { -Math.Cos(man.Facing), Math.Sin(man.Facing) }, new[] { 0, 1, -1 }[i % 3]);
+            }
         }
 
         // The dead of the facts lie where they fell (where a world knew it; else at their posts): out, and no mind's any more.

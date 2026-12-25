@@ -26,6 +26,9 @@ namespace Hacs.Sim.Engine
         // both at his legs' speed. NaN: not yet asked.
         internal double HipsDrop = double.NaN, HipsLean = double.NaN;
 
+        /// <summary>He has no footing and swims (a stage's water, Game/Level/StageWade.cs, sets it each step; nobody in a battle): his arms stroke (IntentFns.SwimPose).</summary>
+        internal bool Swims;
+
         // The bodies a limp man lay on in his last step awake (Contacts.PushApart: another's trunk, shoulders or head under his), two at most,
         // and how long he has been awake since he was woken out of being gone (Solver.Rouse; s, NaN: never woken): asleep, he is held still
         // only while what holds him up is.

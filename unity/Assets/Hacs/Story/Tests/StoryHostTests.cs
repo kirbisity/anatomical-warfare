@@ -208,7 +208,7 @@ namespace Hacs.Story.Tests
             Assert.That(world.Rules.Rain, Is.True, "the night's rain is the world's rule: wet powder by the simulation's own chances");
             Assert.That(played.Game.Run.Stage.Place.Men.FindAll(m => m.Preset == "dunnottarMatchlock").Count, Is.EqualTo(19), "the gunners are back at the gate and the loops");
             Assert.That(world.Fighters[0].X[P.Pelvis * 3 + 1], Is.EqualTo(48 + 0.95).Within(0.35), "he stands on the hill");
-            for (int i = 1; i < world.Fighters.Count; i++) Assert.That(world.Fighters[i].State, Is.EqualTo("up"), "man " + i);
+            for (int i = 1; i < world.Fighters.Count; i++) Assert.That(world.Fighters[i].State, Is.EqualTo(played.Game.Run.Stage.Place.Men[i - 1].Sleeps ? "down" : "up"), "man " + i);
         }
 
         [Test]

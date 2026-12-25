@@ -255,6 +255,18 @@ namespace Hacs.Story.Tests
             TestContext.Out.WriteLine("the swimmer: head " + Over(P.Head).ToString("0.00") + ", neck " + Over(P.Neck).ToString("0.00") + ", hips " + Over(P.Pelvis).ToString("0.00") + " m over the water, over a bottom " + Depth("high", new[] { me.X[P.Pelvis * 3], Terrain.FloorAt(stage.World.Arena.Terrain, me.X[P.Pelvis * 3], me.X[P.Pelvis * 3 + 2]), me.X[P.Pelvis * 3 + 2] }).ToString("0.00") + " m down");
             Assert.That(Over(P.Head), Is.InRange(0.02, 0.45), "his head is out of the water");
             Assert.That(Over(P.Pelvis), Is.LessThan(-0.2), "and his hips are in it");
+            // A slow stroke: the hands go wide and come together again, near the water's face.
+            double widest = 0, closest = 9, highest = -9, lowest = 9;
+            for (int k = 0; k < 30; k++)
+            {
+                Advance(run, 0.1);
+                double wide = Math.Sqrt(Math.Pow(me.X[P.LHand * 3] - me.X[P.RHand * 3], 2) + Math.Pow(me.X[P.LHand * 3 + 2] - me.X[P.RHand * 3 + 2], 2));
+                widest = Math.Max(widest, wide); closest = Math.Min(closest, wide);
+                highest = Math.Max(highest, Over(P.LHand)); lowest = Math.Min(lowest, Over(P.LHand));
+            }
+            TestContext.Out.WriteLine("the swimmer's hands: " + closest.ToString("0.00") + " to " + widest.ToString("0.00") + " m apart, " + lowest.ToString("0.00") + " to " + highest.ToString("0.00") + " m over the water");
+            Assert.That(widest - closest, Is.GreaterThan(0.35), "his arms stroke");
+            Assert.That(highest, Is.GreaterThan(-0.03), "and his hands come to the surface");
             Assert.That(stage.Wade.Swimming, Has.No.Member(pike.Id));
             Assert.That(me.Stamina, Is.LessThan(1));
             Assert.That(stage.Wade.Wet, Has.Member(wet.Id), "to the chest: his powder is under");

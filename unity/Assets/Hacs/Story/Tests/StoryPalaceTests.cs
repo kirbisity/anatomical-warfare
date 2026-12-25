@@ -165,5 +165,66 @@ namespace Hacs.Story.Tests
             Assert.That(sleeper.State, Is.EqualTo("sleep"), "a man standing still beside him");
             Assert.That(stage.Minds.Minds.Count(m => m.State == "sleep"), Is.EqualTo(10));
         }
+
+        [Test]
+        public void SleepersLieOnTheirBedsAndGetUpWhenWoken()
+        {
+            StoryRun run = Night(out StoryStage stage);
+            World world = stage.World;
+            Advance(run, 6);
+            foreach (StoryMan man in stage.Place.Men.Where(m => m.Sleeps))
+            {
+                Fighter he = stage.Man(man.Id);
+                double High(int part) => he.X[part * 3 + 1] - man.Post[1];
+                double off = Math.Sqrt(Math.Pow(he.X[P.Pelvis * 3] - man.Post[0], 2) + Math.Pow(he.X[P.Pelvis * 3 + 2] - man.Post[2], 2));
+                string how = man.Id + ": hips " + High(P.Pelvis).ToString("0.00") + ", head " + High(P.Head).ToString("0.00") + ", feet " + High(P.LFoot).ToString("0.00") + " " + High(P.RFoot).ToString("0.00") + " m over the bed, " + off.ToString("0.00") + " m off its middle, left hip " + (High(P.LHip) - High(P.RHip)).ToString("0.00") + " over the right";
+                TestContext.Out.WriteLine(how);
+                Assert.That(he.State, Is.EqualTo("down"), how);
+                Assert.That(Math.Max(High(P.Pelvis), High(P.Head)), Is.LessThan(0.35), how);
+                Assert.That(off, Is.LessThan(0.3), how);
+                double over = High(P.LHip) - High(P.RHip);
+                Assert.That(Math.Abs(over), int.Parse(man.Id.Substring(8)) % 3 == 1 ? Is.LessThan(0.06) : (NUnit.Framework.Constraints.IResolveConstraint)Is.GreaterThan(0.1), how);
+                Assert.That(Solver.Asleep(world.Tables, he), Is.True, how + ": he costs nothing");
+                Assert.That(StageBed.Own(world, he), Is.Not.Null, how + ": his weapon by him");
+            }
+            // Three of them, one on his back and one on each side, are woken by a noise at the door; each gets up by himself and first looks that way.
+            foreach (string id in new[] { "sleeper-1", "sleeper-2", "sleeper-3" })
+            {
+                Fighter he = stage.Man(id);
+                StoryMind mind = stage.Minds.Of(id);
+                mind.Last = new[] { 185.8, he.X[P.Pelvis * 3 + 2] };
+                double t = 0, up = -1, armed = -1;
+                stage.Minds.Rouse(world, mind, mind.Last, "a noise");
+                Assert.That(he.State, Is.EqualTo("down"), "he lies a moment first");
+                bool looked = false;
+                while (t < 25 && !(up >= 0 && armed >= 0 && t > up + 2))
+                {
+                    Advance(run, 0.1);
+                    t += 0.1;
+                    if (up < 0 && he.State == "up") up = t;
+                    if (armed < 0 && he.Weapon != null && he.Weapon.Held) armed = t;
+                    looked |= up >= 0 && t < up + 2.4 && Math.Cos(he.Yaw) > 0.7;
+                }
+                TestContext.Out.WriteLine(id + " is up after " + up.ToString("0.0") + " s, armed after " + armed.ToString("0.0") + " s, looked to the door: " + looked + ", hurt " + he.Hurt + ", state " + he.State + "/" + mind.State);
+                Assert.That(up, Is.InRange(2.5, 14), id + " gets up, and not at once");
+                Assert.That(looked, Is.True, id + " looks where the noise was");
+                Assert.That(armed, Is.GreaterThan(0), id + " takes up his weapon");
+            }
+        }
+
+        [Test]
+        public void ASaveKeepsTheSleepersAsleep()
+        {
+            StoryRun run = Night(out StoryStage stage);
+            Advance(run, 2);
+            var save = StorySave.Of(run.Save());
+            var again = new StoryStage(StoryFiles.Tables, Level, StoryPlace.Load(StoryFiles.Content, "dunnottar"), StoryCast.Player(StoryFiles.Tables, Level.Settings), 1);
+            again.Load(save, save.Facts);
+            foreach (StoryMind mind in again.Minds.Minds.Where(m => m.State == "sleep"))
+            {
+                Assert.That(mind.Lies, Is.True);
+                Assert.That(again.World.Fighters[mind.Fighter].State, Is.EqualTo("down"));
+            }
+        }
     }
 }
