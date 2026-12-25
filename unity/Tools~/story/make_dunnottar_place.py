@@ -97,7 +97,8 @@ steps("pend-1", 46, 0, 76, 0, 26, 36, 4)
 slab("guardroom", 76, 86, -5, 5, 36)
 steps("pend-2", 81, 5, 81, 29, 36, 44, 4)
 slab("pend-head", 74, 88, 29, 37, 44)
-wall("pend-1-south", 46, 86.6, -5.6, -5, 20, 47); wall("pend-1-north-a", 46, 54, 2, 5, 20, 39); wall("pend-1-north-a", 56, 76, 2, 5, 20, 39); wall("pend-1-north-lintel", 54, 56, 2, 5, 31.4, 39); wall("guard-east", 86, 86.6, -5, 31, 20, 47); wall("guard-east-n", 86, 86.6, 35, 37, 20, 47); wall("guard-east-sill", 86, 86.6, 31, 35, 20, 44)
+# (the cliff's face over the pends, no higher than a breast wall over the rock behind it, which steps 38, 43, 46: as one wall to 47 its west end stood 9 m over the rock, a thin spike seen from the road)
+wall("pend-1-south", 46, 58, -5.6, -5, 20, 39.1); wall("pend-1-south", 58, 72, -5.6, -5, 20, 44.1); wall("pend-1-south", 72, 86.6, -5.6, -5, 20, 47); wall("pend-1-north-a", 46, 54, 2, 5, 20, 39); wall("pend-1-north-a", 56, 76, 2, 5, 20, 39); wall("pend-1-north-lintel", 54, 56, 2, 5, 31.4, 39); wall("guard-east", 86, 86.6, -5, 31, 20, 47); wall("guard-east-n", 86, 86.6, 35, 37, 20, 47); wall("guard-east-sill", 86, 86.6, 31, 35, 20, 44)
 wall("pend-1-south-cheek", 46, 76, -5, -2, 20, 39)
 wall("pend-2-west", 76, 79, 5, 29, 20, 47); wall("pend-2-east", 83, 86, 5, 29, 20, 47)
 wall("head-north", 74, 88, 37, 37.6, 30, 47); wall("head-west", 73.4, 74, 29, 37.6, 30, 47); wall("head-south-w", 74, 79, 28.4, 29, 30, 47)
@@ -143,22 +144,26 @@ place["noise"] = [O(name="wet turf", at=[-117.5, 0], size=[187, 82], loud=0.8),
                   O(name="wet cobbles", at=[37.2, 0], size=[17.6, 10], y=[25, 28], loud=1.3)]
 place["covered"] = [O(at=[34.7, 9.5], size=[9.4, 9], y=[25, 36]), O(at=[81, 0], size=[10, 10], y=[35, 40])]
 # The lights: the fire on the hill; the lantern outside the Gate; a brazier under the Gate's arch and one in the guardroom's corner, each with
+# (the corporals' rounds are set by Tools~/story/rounds.py: a careless man crossing at a walk is caught in about one try of three, gate 0.29, guardroom 0.34;
+# before, one in seven and one in four.) Each brazier with
 # two men at it; a torch half-way up the first pend. The court and the pends have no light of their own (the level's 0.1 and 0.05): what is
 # not near a flame is dark, and the corporals' lanterns go where they go (a man's "lantern": reach, lit).
 place["lights"] = [O(at=[-152, 0], reach=10, lit=0.7), O(at=[24, 0], reach=16, lit=0.8), O(at=[31, 2.6], reach=6, lit=0.85, y=26, show="brazier"),
-                   O(at=[76.9, -4.1], reach=4, lit=0.8, y=36, show="brazier"), O(at=[60, 0], reach=6, lit=0.6)]
+                   O(at=[76.9, -4.1], reach=4, lit=0.8, y=36, show="brazier"), O(at=[60, 0], reach=6, lit=0.6),
+                   # (a cresset burnt low on the east wall by the chains: the windlass is seen by it, and so is the man who stands at it)
+                   O(at=[85.7, 2.2], reach=3.5, lit=0.35, y=36, show="cresset")]
 W = math.pi
 place["men"] = [
     # The Gate, three men on a wet March night: the corporal walks his round with the lantern (out to the pend's stair, along Benholm's wall, to
     # the Gate and back); two keep to the arch's shelter by the brazier, facing the Gate and the warmth, half blind beyond it (minds.glare).
-    O(id="gate-corporal", area="gate", preset="dunnottarGuard", post=[35, 26, -1], facing=W, lantern=[7, 0.8], patrol=[[35, -1], [44.5, 0], [44.5, 3.6], [36.6, 3.8], [31, -3]]),
+    O(id="gate-corporal", area="gate", preset="dunnottarGuard", post=[35, 26, -1], facing=W, lantern=[7, 0.8], patrol=[[40, -1], [44.5, -2], [44.5, 3], [38, 3.4]]),
     O(id="gate-1", area="gate", preset="dunnottarMatchlock", post=[32.7, 26, 2.0], facing=W), O(id="gate-2", area="gate", preset="dunnottarMatchlock", post=[32.4, 26, 4.0], facing=W),
     O(id="gunner-1", area="benholm", preset="dunnottarMatchlock", post=[32.2, floors[0], 9.5], facing=W), O(id="gunner-2", area="benholm", preset="dunnottarMatchlock", post=[32.2, floors[1], 9.5], facing=W),
     O(id="gunner-3", area="benholm", preset="dunnottarMatchlock", post=[32.2, floors[2], 9.5], facing=W),
     # The guardroom: two at the brazier in the corner behind the stair's cheek, their backs to the room; the corporal's round goes up the second
     # pend and down again with the lantern. The windlass stands in the far corner, in the dark while he is up the stair.
     O(id="pend-1", area="pends", preset="dunnottarSoldier", post=[78.8, 36, -4.1], facing=W), O(id="pend-2", area="pends", preset="dunnottarSoldier", post=[77.2, 36, -3.2], facing=-W / 2),
-    O(id="pend-3", area="pends", preset="dunnottarGuard", post=[81, 36, 0], facing=W / 2, lantern=[7, 0.8], patrol=[[81, 0], [81, 6], [81, 28], [81, 6]]), O(id="pend-4", area="pends", preset="dunnottarSoldier", post=[81, 44, 33], facing=W / 2, patrol=[[81, 33], [76, 33]])]
+    O(id="pend-3", area="pends", preset="dunnottarGuard", post=[81, 36, 0], facing=W / 2, lantern=[7, 0.8], patrol=[[81, 0], [81, 6], [81, 20], [81, 6]]), O(id="pend-4", area="pends", preset="dunnottarSoldier", post=[81, 44, 33], facing=W / 2, patrol=[[81, 33], [76, 33]])]
 # The clothes of 1652 (tables/outfits.json: kind, design) and the weapon each carries, over the old cast's bodies: musketeers at the gate,
 # gunners at the loops, pikes in the Pends, the corporals in buff with halberds.
 DRESS = {"gate-corporal": ("scotsBuff", 0, "halberd"), "gate-1": ("scotsGarrison", 0, None), "gate-2": ("scotsGarrison", 1, None),

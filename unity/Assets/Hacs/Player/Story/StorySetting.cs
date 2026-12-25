@@ -1,0 +1,25 @@
+// A story's setting on the screen: what the viewer puts round its ground while it is played. One row a story (StoryHost.Settings).
+using System;
+using Hacs.Viewer.Showcase.Places;
+
+namespace Hacs.Player
+{
+    public sealed class StorySetting
+    {
+        /// <summary>The viewer's place the story is dressed as (its hours, weathers, sky, far land): a place's key. The story's own ground is its place.json.</summary>
+        public string Place;
+        /// <summary>The hour and the weather it is played under (the shared system's names).</summary>
+        public string Hour = "night", Weather = "rain";
+        /// <summary>Its own night's finish over the place's, and its own ground's dress; null: the place's.</summary>
+        public PlaceWeatherLook Night;
+        public PlaceDress Ground;
+        /// <summary>The coast its ground stands on, where the place is a coast; null: none.</summary>
+        public Func<CoastGround> Coast;
+        /// <summary>How bright the rain's streaks are at night (1: the battles').</summary>
+        public float RainNight = 1f;
+        /// <summary>Whether the place file's solids are drawn by the story's own ground (rock, masonry, stairs: StoryGround); false where the viewer's place draws its own town.</summary>
+        public bool Solids = true;
+        /// <summary>The loading card's words in English where the words file has none.</summary>
+        public string Title, Kicker = "Story \u00b7 In the making", Line;
+    }
+}

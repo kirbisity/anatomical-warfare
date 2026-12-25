@@ -3165,11 +3165,16 @@ namespace Hacs.Viewer.Showcase
 
         /// <summary>
         /// What stands in the camera's way (slice LS3, camerarig.js): the wood's trees as posts (occluders.js), the Colosseum's oval (followcam.js cameraRoom: the podium wall,
-        /// the camera 0.4 m inside it). JS axes. Null where the place has neither.
+        /// the camera 0.4 m inside it). JS axes. Null where the place has neither. <see cref="PlaceCameraWorld"/>: what a mode's own ground adds (a story's
+        /// rock, walls and vaults: StoryCameraWorld), asked each time a bout is stood.
         /// </summary>
+        public static System.Func<ICameraWorld> PlaceCameraWorld;
+
         public ICameraWorld CameraWorld()
         {
             var worlds = new System.Collections.Generic.List<ICameraWorld>();
+            ICameraWorld own = PlaceCameraWorld?.Invoke();
+            if (own != null) worlds.Add(own);
             System.Collections.Generic.List<double[]> posts = ScenePosts();
             if (posts.Count > 0)
             {

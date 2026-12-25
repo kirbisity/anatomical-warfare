@@ -115,6 +115,7 @@ namespace Hacs.Player
             }
             while (_lines.Count > 0 && (now > _until[0] || _lines.Count > 2)) { _lines.RemoveAt(0); _until.RemoveAt(0); }
 
+            StoryHost.Wire.Quiet = BattleHud.QuietHeld;
             // the hand: Enter, or A on a pad
             Keyboard keys = Keyboard.current;
             Gamepad pad = Gamepad.current;

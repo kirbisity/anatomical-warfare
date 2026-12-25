@@ -190,8 +190,7 @@ namespace Hacs.Player
                     }
                     double from = Time.realtimeSinceStartupAsDouble, far = double.MaxValue, movedAt = from;
                     double[] was = null;
-                    if (pace == "creep" && !crept) { live.Pad.Keys.PressAction(Hacs.Game.Host.FightAction.WalkMode, live.Now); crept = true; yield return null; live.Pad.Keys.ReleaseAction(Hacs.Game.Host.FightAction.WalkMode, live.Now); }
-                    if (pace != "creep" && crept) { live.Pad.Keys.PressAction(Hacs.Game.Host.FightAction.WalkMode, live.Now); crept = false; yield return null; live.Pad.Keys.ReleaseAction(Hacs.Game.Host.FightAction.WalkMode, live.Now); }
+                    BattleHud.QuietAsked = crept = pace == "creep";
                     live.Pad.Keys.Press("w", live.Now);
                     if (pace == "run") live.Pad.Keys.Press("shift", live.Now); else live.Pad.Keys.Release("shift", live.Now);
                     while (true)
