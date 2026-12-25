@@ -1120,6 +1120,11 @@ namespace Hacs.Viewer.Showcase
         public static float NightFloorKnob = 1f, NightFillKnob = 1f, NightAerial = 1f, NightFogGain = 1f;
         /// <summary>A night's fog in its own sky's horizon colour (off: the page's ring, as before 12-25). NOT SEEN YET; the Edo mansion's night to be checked with it.</summary>
         public static bool NightFogOfSky = true;
+        /// <summary>(12-25, the coordinator: the camera stood in the wood's edge at Agincourt's end, half the picture dark leaf; Pavia's hedge the same) Plants at
+        /// the lens fade out, soft and dithered (Forest.shader NearCut: trees, bushes, large leaves, at every place; their shadows stay): gone under LeafNear m
+        /// of the eye's depth, whole from LeafNearOver m beyond it, so from 2.5 m. The old way: -hacsKnob ShowcaseDirector.LeafNear=0,ShowcaseDirector.LeafNearOver=0.
+        /// Seen once at 1 to 1.5 m from inside Pavia's hedge (pale ghosts of the leaves in the fade's band, the lens not cleared); at these values UNSEEN.</summary>
+        public static float LeafNear = 1.5f, LeafNearOver = 1f;
         private bool NightNow => Shown != null && (Places.PlaceLookApplier.Resolve(Shown)?.Data?.Night ?? false);
         private float NightFill => NightNow ? Places.PlaceDress.For(Shown).NightFill * NightFillKnob : 1f;
         private float FinishFill => OpenAir && Places.PlaceLookApplier.WeatherLook(Shown) is Places.PlaceWeatherLook f ? f.FillGain * NightFill * (Places.PlaceLookApplier.Resolve(Shown)?.Data?.WeatherName == "mist" ? f.MistFill : 1f) : 1f;
@@ -1669,6 +1674,7 @@ namespace Hacs.Viewer.Showcase
             // that meter, blew Carrhae's sand to white. Its own stop down)
             float bare = _stage == null && !OpenAir && string.IsNullOrEmpty(Shown) ? BareExposure : 0f;
             _switchAdjust.postExposure.Override(_exposureBase + _meter + _key + bare + (_stage == null ? 0f : Places.PlaceDress.For(_stage.Key).Indoor ? HallExposure : StageExposure));
+            Shader.SetGlobalVector("_HacsLeafNear", new Vector4(LeafNear, LeafNearOver, 0f, 0f));
             ExposureNow = _switchAdjust.postExposure.value;
             Shader.SetGlobalVector("_HacsSkinRoll", new Vector4(SkinKnee, SkinMost, 0f, 0f) * (SkinAsBefore ? 0f : Mathf.Pow(2f, -_switchAdjust.postExposure.value)));
             _stage?.Dressing?.HoldLamps(_switchAdjust.postExposure.value, _lyingSnow);
