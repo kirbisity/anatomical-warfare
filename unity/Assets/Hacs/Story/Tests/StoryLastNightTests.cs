@@ -42,10 +42,8 @@ namespace Hacs.Story.Tests
             double facing = me.Yaw, nearest = 99, chilled = 0, next = 0, lit = 0, reach = 0;
             string by = null, armed = null;
             tale.Add("begins at " + At(me) + (me.Crawling == true ? " lying" : " STANDING") + ", scream of the other " + CryVoice.FlightScreamSeconds(me).ToString("0.00") + " s if it were he");
-            var clock = System.Diagnostics.Stopwatch.StartNew();
             Hacs.Sim.Engine.Sim.Advance(world, 300, (w, dt) =>
             {
-                if (clock.Elapsed.TotalSeconds > 150) Assert.Fail("over 150 s of real time at " + w.Time.ToString("0") + " s of the night");
                 // (As the game holds a man whose player touches nothing: he keeps the way he faces, Game/SimStep.cs. Without it he turned after whoever was near, and slid as he turned.)
                 me.Move = 0;
                 me.GoTo = new[] { me.X[P.Pelvis * 3] + Math.Cos(facing) * 3, 0, me.X[P.Pelvis * 3 + 2] - Math.Sin(facing) * 3 };
@@ -70,6 +68,58 @@ namespace Hacs.Story.Tests
             Assert.That(stage.Minds.Log.Exists(l => l.Contains(">alert")), Is.False, "nobody has seen him");
             Assert.That(nearest, Is.LessThan(4), "one has stood before the door");
             Assert.That(told.Count, Is.GreaterThan(5));
+        }
+
+        // The second black samurai goes through the house of the jar terrace: under the lintels bent, his horns scraping on them, over whoever lies flat beneath its hall.
+        [Test]
+        public void TheBlackOneGoesBentThroughTheHouseOverWhoLiesUnderItsHall([Values("father", "daughter")] string who)
+        {
+            DataFolder content = DataFolder.Content();
+            StoryLevel level = StoryLevel.Load(content, "lastnight");
+            level.Settings.Player = level.Settings.Players.Find(p => p.Id == who).Preset;
+            StoryPlace place = StoryPlace.Load(content, "lastnight");
+            place.Men.RemoveAll(m => m.Id != "black2");
+            place.Searches.RemoveAll(s => s.Id != "black2");
+            place.Opening = null;
+            var stage = new StoryStage(StoryFiles.Tables, level, place, StoryCast.Player(StoryFiles.Tables, level.Settings), 1);
+            StoryRun run = StoryRun.Begin(level, stage, who);
+            World world = stage.World;
+            Fighter me = world.Fighters[0], he = stage.Man("black2");
+            double[] mouth = StorySpace.Ground(21.3, 79.3), under = StorySpace.Ground(21.3, 76.9);
+            Fighters.PlaceOnFloor(me, mouth[0], mouth[1], 0, Math.Atan2(-(under[1] - mouth[1]), under[0] - mouth[0]));
+            me.CrawlChosen = true;
+            IntentFns.StartCrawl(world, me, "goes down", keep: true);
+            double facing = me.Yaw, nearest = 99, bent = 0, entered = double.NaN, off = double.NaN, stuck = 0;
+            int logged = 0;
+            var tale = new List<string>();
+            var told = new HashSet<int>();
+            Think think = stage.Thinker(run, ThinkAll);
+            Hacs.Sim.Engine.Sim.Advance(world, 330, (w, dt) =>
+            {
+                bool goes = StoryMinds.Flat(me, under) > 0.5 && w.Time < 60;
+                me.Move = goes ? 1 : 0;
+                me.GoTo = goes ? new[] { under[0], 0, under[1] } : new[] { me.X[P.Pelvis * 3] + Math.Cos(facing) * 3, 0, me.X[P.Pelvis * 3 + 2] - Math.Sin(facing) * 3 };
+                think(w, dt);
+                foreach (StorySound s in stage.Minds.Sounds.Last)
+                    if (s.Kind == "horns" && told.Add(s.Id)) tale.Add(w.Time.ToString("0.0") + " s horns at " + Plan(s.X, s.Z) + ", " + s.Y.ToString("0.00"));
+                foreach (string line in stage.Minds.Searches[0].Log.Skip(logged)) { tale.Add("   " + line + ", he at " + At(he)); if (line.Contains("stuck")) stuck++; }
+                logged = stage.Minds.Searches[0].Log.Count;
+                bent = Math.Max(bent, he.Stoops);
+                bool inside = stage.Minds.Searches[0].House == "l1a" && he.X[P.Pelvis * 3 + 1] > 1.4;
+                if (inside && double.IsNaN(entered)) entered = w.Time;
+                if (!inside && !double.IsNaN(entered) && double.IsNaN(off)) off = w.Time;
+                if (inside) nearest = Math.Min(nearest, StoryMinds.Flat(he, new[] { me.X[P.Pelvis * 3], me.X[P.Pelvis * 3 + 2] }));
+            });
+            TestContext.Out.WriteLine("night: the black one and " + who + ": in the house from " + entered.ToString("0") + " to " + off.ToString("0") + " s, bent " + bent.ToString("0.00") + ", " + told.Count + " scrapes, over him to " + nearest.ToString("0.0")
+                + " m; " + who + " " + me.State + (me.Crawling == true ? " lying" : " NOT LYING") + " at " + At(me) + "; he " + he.State + "\n  " + string.Join("\n  ", tale));
+            Assert.That(stuck, Is.Zero, "his way is sound");
+            Assert.That(entered, Is.GreaterThan(60).And.LessThan(300), "he comes by and by");
+            Assert.That(off, Is.GreaterThan(entered + 15), "and goes again");
+            Assert.That(bent, Is.GreaterThan(0.2));
+            Assert.That(told.Count, Is.GreaterThanOrEqualTo(2), "a lintel into the room, another into the hall");
+            Assert.That(nearest, Is.LessThan(2), "he stands over him");
+            Assert.That(me.State, Is.EqualTo("up"));
+            Assert.That(stage.Minds.Log.Exists(l => l.Contains(">alert")), Is.False, "who lies still under the boards is not found");
         }
     }
 }

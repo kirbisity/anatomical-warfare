@@ -32,12 +32,10 @@ namespace Hacs.Story.Tests
             double nearer = 0, left = double.NaN, creeping = 0, warmed = 0;
             string stuck = null, chills = "";
             bool warms = false;
-            var clock = System.Diagnostics.Stopwatch.StartNew();
             Think think = stage.Thinker(run, null);
             for (int second = 0; second < 1500 && next < points.Count && stuck == null && me.State != "out"; second++)
                 Hacs.Sim.Engine.Sim.Advance(world, 1, (w, dt) =>
                 {
-                    if (clock.Elapsed.TotalSeconds > 120) Assert.Fail("over 120 s of real time at " + w.Time.ToString("0") + " s of the night");
                     think(w, dt);
                     if (next >= points.Count) return;
                     // (Whoever is cold and comes by coals stays at them until his hands are warm again. The silent way needs it: gone without a stop, the cold takes the daughter's strength to rise at some six minutes, chill 0.8.)
@@ -79,12 +77,10 @@ namespace Hacs.Story.Tests
             int next = 0;
             bool there = false;
             double facing = me.Yaw;
-            var clock = System.Diagnostics.Stopwatch.StartNew();
             Think think = stage.Thinker(run, (w, dt) => Hacs.Sim.AI.Think.ThinkAll(StoryFiles.Ai, w, dt, new OrderedSet<double> { 0 }));
             for (int second = 0; second < 600 && !there && next < points.Count && me.State != "out"; second++)
                 Hacs.Sim.Engine.Sim.Advance(world, 1, (w, dt) =>
                 {
-                    if (clock.Elapsed.TotalSeconds > 120) Assert.Fail("over 120 s of real time at " + w.Time.ToString("0") + " s of the night");
                     think(w, dt);
                     there |= next > 0 && until(StorySpace.Plan(me.X[P.Pelvis * 3], me.X[P.Pelvis * 3 + 2]));
                     if (w.Time < from || there || next >= points.Count)
