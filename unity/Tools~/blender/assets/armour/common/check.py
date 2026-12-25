@@ -100,8 +100,39 @@ def hidden(body, mesh, covers):
     return out
 
 
+def cords(mesh, thin=.006):
+    """Its faces that are a cord, a strap, a rolled edge or a boss: pieces closed in themselves and thin (volume over surface under `thin`, m). The maker marks them (side 2), but a written kit
+    file knows only outer and inner, and there a cord's back looks inward like the outside of nothing: a thigh 8 cm under a tasset was nearest to it and read as 81 mm through."""
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    # (points of one place are one: a file splits them at every hard edge)
+    p, f = np.unique(np.round(mesh.v, 5), axis=0, return_inverse=True)
+    f = f.ravel()[mesh.f]
+    e = np.sort(np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]), 1)
+    _, part = connected_components(coo_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), shape=(len(p), len(p))), directed=False)
+    whose = part[f[:, 0]]
+    n = part.max() + 1
+    real = e[:, 0] != e[:, 1]
+    one, at, count = np.unique(e[real], axis=0, return_inverse=True, return_counts=True)
+    open_ = np.bincount(part[one[:, 0]], weights=count != 2, minlength=n)
+    edges = np.bincount(part[one[:, 0]], minlength=n)
+    a, b, c = (p[f[:, i]] for i in range(3))
+    mid = np.stack([np.bincount(whose, weights=a[:, i], minlength=n) for i in range(3)], 1) / np.maximum(np.bincount(whose, minlength=n), 1)[:, None]
+    a, b, c = (x - mid[whose] for x in (a, b, c))
+    x = np.cross(b - a, c - a)
+    area = np.bincount(whose, weights=np.linalg.norm(x, axis=1) / 2, minlength=n)
+    volume = np.abs(np.bincount(whose, weights=np.einsum('ij,ij->i', a, np.cross(b, c)) / 6, minlength=n))
+    return ((open_ <= .02 * edges) & (volume < thin * area))[whose]
+
+
 def outside(mesh, zones=None, borders=False):
     """Only the broad outer faces: what a layer covers with (no studs, cords, walls or linings). `borders`: with its rolled edges, which may poke."""
+    if (mesh.side != 2).all() and (mesh.side == 0).any():          # (read from a file, or it has no borders)
+        out = np.nonzero(mesh.side == 0)[0]
+        side = mesh.side.copy()
+        side[out[cords(mesh.keep(mesh.side == 0))]] = 2
+        mesh = mesh.copy()
+        mesh.side = side
     ok = (mesh.side == 0) | (borders & (mesh.side == 2))
     if zones:
         ok &= np.isin(mesh.zone.astype(str), zones)
