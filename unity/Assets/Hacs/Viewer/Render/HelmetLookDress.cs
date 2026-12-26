@@ -142,9 +142,10 @@ namespace Hacs.Viewer
 
         /// <summary>
         /// The straw hat: the pad ring it rests by drawn in on the head (a hand wider than it, it stood out before the forehead as a black slab), and its stitches near the straw's own colour,
-        /// a hairline each: dark, a few metres off they broke up into rows of holes. Its chin cords are laid on each man's own head by the fit (<see cref="ChinCord"/>).
+        /// a hairline each: dark, a few metres off they broke up into rows of holes. Its chin cords are cut out into a piece of their own, laid on each man's own head
+        /// by the fit (<see cref="ChinCord.Split"/>); <paramref name="radius"/> the head it was baked on.
         /// </summary>
-        public static void Straw(HelmetPiece p)
+        public static void Straw(HelmetPiece p, double radius = 0)
         {
             for (int v = 0; v < p.Vertices; v++)
             {
@@ -153,6 +154,7 @@ namespace Hacs.Viewer
                 else if (r == 124 && g == 104) { p.Rgba[v * 4] = 178; p.Rgba[v * 4 + 1] = 149; p.Rgba[v * 4 + 2] = 92; }
             }
             p.Exact = null;
+            ChinCord.Split(p, radius > 0 ? radius : 0.098);
         }
 
         /// <summary>Whether piece <paramref name="index"/> of the looks takes a finish.</summary>
@@ -177,7 +179,7 @@ namespace Hacs.Viewer
             {
                 if (Riot(look) && first) RiotShell(looks, p);
                 else if (piece.FitKind == "hachimaki") HeadBand(piece);
-                else if (piece.FitKind == "kasa") Straw(piece);
+                else if (piece.FitKind == "kasa") Straw(piece, looks.RadiusOf(LookOf(piece.Key, piece.Group)));
                 else if (YongHelmet(look) && first) { Yong(looks, p); MingDrawn[piece.Key] = "yong"; }
                 else if (Douli(look) && first) { DouliShell(looks, p); MingDrawn[piece.Key] = "douli"; }
                 else if (MingWrap(look) && first) { HeadWrap.Shell(looks, p, MingHead(look).Color); MingDrawn[piece.Key] = "wrap"; }

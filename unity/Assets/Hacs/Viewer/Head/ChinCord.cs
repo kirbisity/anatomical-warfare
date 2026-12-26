@@ -39,6 +39,172 @@ namespace Hacs.Viewer
         }
 
         private static readonly ConditionalWeakTable<HelmetPiece, Parts> Cache = new ConditionalWeakTable<HelmetPiece, Parts>();
+        private static readonly ConditionalWeakTable<HelmetPiece, HelmetPiece> Cut = new ConditionalWeakTable<HelmetPiece, HelmetPiece>();
+
+        /// <summary>A tied hat's cords and knot as a piece of their own (<see cref="Split"/>), or null.</summary>
+        public static HelmetPiece CordOf(HelmetPiece hat)
+        {
+            lock (Cut) return Cut.TryGetValue(hat, out HelmetPiece cord) ? cord : null;
+        }
+
+        /// <summary>
+        /// Cut a tied hat's cords and knot out into a piece of their own, once, as the looks are loaded (the hat's finish, HelmetLookDress.Straw): the hat keeps its points and
+        /// loses their triangles, so it is one mesh for every man, fitted by its matrix; the cords' small piece (the same group, anchor, look and paint) is laid on each head
+        /// (<see cref="HelmetFit"/>). <paramref name="r"/> the head radius the hat was baked on. Null: no cords.
+        /// </summary>
+        public static HelmetPiece Split(HelmetPiece hat, double r)
+        {
+            lock (Cut)
+            {
+                if (Cut.TryGetValue(hat, out HelmetPiece had)) return had;
+                Parts parts = Find(hat, r);
+                if (!parts.Any) return null;
+                int[] indices = hat.Indices;
+                var keep = new List<int>(indices.Length);
+                var cut = new List<int>();
+                for (int t = 0; t + 2 < indices.Length; t += 3)
+                {
+                    List<int> into = parts.Triangles.Contains(t) ? cut : keep;
+                    into.Add(indices[t]); into.Add(indices[t + 1]); into.Add(indices[t + 2]);
+                }
+                // (its points in their own order: a tube's rings stay ring by ring)
+                var used = new SortedSet<int>(cut);
+                var map = new Dictionary<int, int>();
+                foreach (int v in used) map[v] = map.Count;
+                int n = map.Count;
+                var cord = new HelmetPiece
+                {
+                    Key = hat.Key + ":cords", Group = hat.Group, Sheet = hat.Sheet, Anchor = hat.Anchor, Mode = hat.Mode, Relief = hat.Relief, Flags = hat.Flags, FitKind = hat.FitKind,
+                    Origin = hat.Origin, Span = hat.Span, MaskPoint = hat.MaskPoint, MaskAxis = hat.MaskAxis, Breadth = hat.Breadth, MaskTint = hat.MaskTint,
+                    Positions = new float[n * 3], Normals = new float[n * 3], Uv = new float[n * 2], Rgba = new byte[n * 4], Rough = new byte[n], Metal = new byte[n],
+                };
+                cord.Vertices = n;
+                foreach (KeyValuePair<int, int> pair in map)
+                {
+                    int o = pair.Key, v = pair.Value;
+                    Array.Copy(hat.Positions, o * 3, cord.Positions, v * 3, 3);
+                    Array.Copy(hat.Normals, o * 3, cord.Normals, v * 3, 3);
+                    Array.Copy(hat.Uv, o * 2, cord.Uv, v * 2, 2);
+                    Array.Copy(hat.Rgba, o * 4, cord.Rgba, v * 4, 4);
+                    cord.Rough[v] = hat.Rough[o];
+                    cord.Metal[v] = hat.Metal[o];
+                }
+                var cordIndices = new int[cut.Count];
+                for (int k = 0; k < cut.Count; k++) cordIndices[k] = map[cut[k]];
+                cord.Indices = cordIndices;
+                hat.Indices = keep.ToArray();
+                Cut.Add(hat, cord);
+                return cord;
+            }
+        }
+
+        /// <summary>
+        /// A hat's chin cord made from a few numbers, where no cord is baked into the hat (a kit's iron hat, the ashigaru's jingasa): where the cord leaves the hat on
+        /// each side, its colour and thickness. <see cref="Make"/> turns it into a cord piece laid as the kasa's are (<see cref="HelmetFit.Cord"/>).
+        /// </summary>
+        public sealed class Spec
+        {
+            /// <summary>Where the cord leaves the hat: degrees round from the front to each side, the height over the head's middle and the reach out from its
+            /// upright axis (head radii; the laying puts the top on the skin there, so the reach need only be about right).</summary>
+            public double Angle = 82, Height = 0.5, Reach = 0.95;
+            /// <summary>The tube's radius (metres) and the knot's (head radii), the tube's rings along it and points round each.</summary>
+            public double Tube = 0.0032, Knot = 0.07;
+            public int Rings = 11, Sides = 6;
+            /// <summary>0xRRGGBB; the fourth colour byte, roughness (0 to 100) and metal (0 to 255) of every point.</summary>
+            public uint Colour = 0xd8d0bc;
+            public byte Alpha, Rough = 85, Metal;
+        }
+
+        /// <summary>
+        /// A cord pair and knot made from <paramref name="spec"/> for a head of radius <paramref name="r"/>, in the head's frame: two tubes straight from where they
+        /// leave the hat down to a knot under the chin, which <see cref="Lay"/> then lays taut over each man's own head. Its parts are known as made, not found.
+        /// </summary>
+        public static HelmetPiece Make(Spec spec, double r, string key, string group, int anchor = HelmetMeshFile.AnchorHead)
+        {
+            int around = spec.Sides + 1, rings = Math.Max(3, spec.Rings);
+            int ball = 8, ballAround = 9;
+            int n = 2 * rings * around + (ball + 1) * ballAround;
+            var piece = new HelmetPiece
+            {
+                Key = key, Group = group, Anchor = anchor, FitKind = "",
+                Positions = new float[n * 3], Normals = new float[n * 3], Uv = new float[n * 2], Rgba = new byte[n * 4], Rough = new byte[n], Metal = new byte[n],
+            };
+            piece.Vertices = n;
+            var parts = new Parts();
+            var indices = new List<int>();
+            double[] knot = { 0.55 * r, -0.8 * r, 0 };
+            int v = 0;
+            void Put(double x, double y, double z, double nx, double ny, double nz)
+            {
+                piece.Positions[v * 3] = (float)x; piece.Positions[v * 3 + 1] = (float)y; piece.Positions[v * 3 + 2] = (float)z;
+                piece.Normals[v * 3] = (float)nx; piece.Normals[v * 3 + 1] = (float)ny; piece.Normals[v * 3 + 2] = (float)nz;
+                piece.Rgba[v * 4] = (byte)(spec.Colour >> 16); piece.Rgba[v * 4 + 1] = (byte)(spec.Colour >> 8); piece.Rgba[v * 4 + 2] = (byte)spec.Colour; piece.Rgba[v * 4 + 3] = spec.Alpha;
+                piece.Rough[v] = spec.Rough; piece.Metal[v] = spec.Metal;
+                v++;
+            }
+            void Grid(int start, int down, int round)
+            {
+                for (int i = 0; i + 1 < down; i++)
+                    for (int j = 0; j + 1 < round; j++)
+                    {
+                        int a = start + i * round + j, b = a + round;
+                        indices.Add(a); indices.Add(b); indices.Add(a + 1);
+                        indices.Add(b); indices.Add(b + 1); indices.Add(a + 1);
+                    }
+            }
+            double angle = spec.Angle * Math.PI / 180;
+            foreach (double side in new[] { 1.0, -1.0 })
+            {
+                double[] top = { Math.Cos(angle) * spec.Reach * r, spec.Height * r, side * Math.Sin(angle) * spec.Reach * r };
+                double[] along = Unit(knot[0] - top[0], knot[1] - top[1], knot[2] - top[2]);
+                double[] across = Cross(along, new[] { 0.0, 0.0, 1.0 });
+                double[] u = Unit(across[0], across[1], across[2]);
+                double[] w = Cross(along, u);
+                int start = v;
+                var cord = new int[rings][];
+                for (int k = 0; k < rings; k++)
+                {
+                    double share = k / (double)(rings - 1);
+                    cord[k] = new int[around];
+                    for (int j = 0; j < around; j++)
+                    {
+                        double turn = 2 * Math.PI * j / spec.Sides, c = Math.Cos(turn), s = Math.Sin(turn);
+                        double nx = c * u[0] + s * w[0], ny = c * u[1] + s * w[1], nz = c * u[2] + s * w[2];
+                        cord[k][j] = v;
+                        Put(top[0] + (knot[0] - top[0]) * share + nx * spec.Tube, top[1] + (knot[1] - top[1]) * share + ny * spec.Tube, top[2] + (knot[2] - top[2]) * share + nz * spec.Tube, nx, ny, nz);
+                    }
+                }
+                Grid(start, rings, around);
+                parts.Cords.Add(cord);
+            }
+            {
+                int start = v;
+                var points = new int[(ball + 1) * ballAround];
+                for (int i = 0; i <= ball; i++)
+                    for (int j = 0; j < ballAround; j++)
+                    {
+                        double up = Math.PI * i / ball, turn = 2 * Math.PI * j / (ballAround - 1);
+                        double nx = Math.Sin(up) * Math.Cos(turn), ny = Math.Cos(up), nz = Math.Sin(up) * Math.Sin(turn);
+                        points[i * ballAround + j] = v;
+                        Put(knot[0] + nx * spec.Knot * r, knot[1] + ny * spec.Knot * r, knot[2] + nz * spec.Knot * r, nx, ny, nz);
+                    }
+                Grid(start, ball + 1, ballAround);
+                parts.Knots.Add(points);
+            }
+            // (each triangle wound counter-clockwise seen from outside, as three.js winds its tubes and spheres)
+            float[] at = piece.Positions, nn = piece.Normals;
+            for (int t = 0; t + 2 < indices.Count; t += 3)
+            {
+                int a = indices[t] * 3, b = indices[t + 1] * 3, c = indices[t + 2] * 3;
+                double ex = at[b] - at[a], ey = at[b + 1] - at[a + 1], ez = at[b + 2] - at[a + 2], fx = at[c] - at[a], fy = at[c + 1] - at[a + 1], fz = at[c + 2] - at[a + 2];
+                double dot = (ey * fz - ez * fy) * (nn[a] + nn[b] + nn[c]) + (ez * fx - ex * fz) * (nn[a + 1] + nn[b + 1] + nn[c + 1]) + (ex * fy - ey * fx) * (nn[a + 2] + nn[b + 2] + nn[c + 2]);
+                if (dot < 0) { int keep = indices[t + 1]; indices[t + 1] = indices[t + 2]; indices[t + 2] = keep; }
+            }
+            piece.Indices = indices.ToArray();
+            for (int t = 0; t < piece.Indices.Length; t += 3) parts.Triangles.Add(t);
+            lock (Cache) Cache.Add(piece, parts);
+            return piece;
+        }
 
         /// <summary>The cords and knot of a piece (found once a piece, from its own geometry: the connected parts that reach under the face).</summary>
         public static Parts Of(HelmetPiece piece, double r)

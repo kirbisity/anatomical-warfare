@@ -47,6 +47,8 @@ namespace Hacs.Viewer
         public double[][] Adjust;
         /// <summary>Per piece: where its vertices are once the fit has laid them over the head (head frame, before <see cref="Adjust"/>'s mask step); null: not laid.</summary>
         public float[][] Laid, LaidNormals;
+        /// <summary>Per piece: where its chin cords are laid on the head (<see cref="ChinCord"/>: a tied hat's cords and knot, a piece of their own, <see cref="ChinCord.CordOf"/>), and their normals; null: none.</summary>
+        public float[][] CordLaid, CordNormals;
         public readonly List<string> Groups = new List<string>();
         public readonly List<FitResult> Results = new List<FitResult>();
         public readonly List<double> Widens = new List<double>();
@@ -107,8 +109,6 @@ namespace Hacs.Viewer
             public float[][] Laid;
             public float[][] LaidNormals;
             public bool Soft;
-            /// <summary>Per piece: its chin cords and knot (a hat tied on, <see cref="ChinCord"/>), or null.</summary>
-            public ChinCord.Parts[] Cords;
 
             public double Wx => Fx;
             public double Wz => Widen * Fz;
@@ -131,23 +131,11 @@ namespace Hacs.Viewer
             return list.ToArray();
         }
 
-        private static Group GroupOf(HelmetPiece[] pieces, string kind, double widen, double r)
+        private static Group GroupOf(HelmetPiece[] pieces, string kind, double widen)
         {
             var group = new Group { Pieces = pieces, Front = new int[pieces.Length][], Kind = kind, Widen = widen, Soft = SoftKinds.Contains(kind), Laid = new float[pieces.Length][], LaidNormals = new float[pieces.Length][] };
             group.Origin = new double[] { pieces[0].Origin[0], pieces[0].Origin[1], pieces[0].Origin[2] };
             for (int i = 0; i < pieces.Length; i++) group.Front[i] = FrontTriangles(pieces[i]);
-            // (a hat tied on: its cords and knot are laid on the head after the fit, ChinCord; the hat's own fit, its seat and size, leaves them out, as it does a hanging piece)
-            if (ChinCord.Tied.Contains(kind))
-            {
-                group.Cords = new ChinCord.Parts[pieces.Length];
-                for (int i = 0; i < pieces.Length; i++)
-                {
-                    ChinCord.Parts parts = ChinCord.Of(pieces[i], r);
-                    if (!parts.Any) continue;
-                    group.Cords[i] = parts;
-                    group.Front[i] = Array.FindAll(group.Front[i], t => !parts.Triangles.Contains(t));
-                }
-            }
             return group;
         }
 
@@ -363,7 +351,7 @@ namespace Hacs.Viewer
             // 2. the size, or the cloth's lie
             if (g.Soft)
             {
-                done.Laid = Lay(head, g, points, r, false) + Tie(head, g, points, normals, r);
+                done.Laid = Lay(head, g, points, r, false);
                 done.Lift = g.Lift;
                 done.WidenX = g.Fx; done.WidenZ = g.Fz;
                 return done;
@@ -420,26 +408,8 @@ namespace Hacs.Viewer
                 };
                 grid = GridOf(g);
             }
-            done.Laid = Lay(head, g, points, r, true) + Tie(head, g, points, normals, r);
+            done.Laid = Lay(head, g, points, r, true);
             return done;
-        }
-
-        /// <summary>A tied hat's chin cords and knot laid on the head where the fit has put the hat (<see cref="ChinCord.Lay"/>): the piece laid, its other points where the fit's matrix puts them. Returns the points moved.</summary>
-        private static int Tie(FitHead head, Group g, float[] points, float[] normals, double r)
-        {
-            if (g.Cords == null) return 0;
-            int moved = 0;
-            for (int i = 0; i < g.Pieces.Length; i++)
-            {
-                if (g.Cords[i] == null) continue;
-                HelmetPiece piece = g.Pieces[i];
-                float[] laid = g.Laid[i] ?? CurrentPositions(g, piece);
-                float[] laidNormals = NormalsOf(piece, g);
-                moved += ChinCord.Lay(head, points, normals, r, g.Cords[i], piece, laid, laidNormals);
-                g.Laid[i] = laid;
-                g.LaidNormals[i] = laidNormals;
-            }
-            return moved;
         }
 
         // ---- headfit.js layHeadgear
@@ -631,7 +601,7 @@ namespace Hacs.Viewer
                 for (int i = 0; i < members.Length; i++) members[i] = file.Pieces[pieces[slots[i]]];
                 bool helmet = name == "headgear";
                 double widen = helmet && members[0].Fitted && head.Breadth > members[0].Breadth ? head.Breadth / members[0].Breadth : 1;
-                Group g = GroupOf(members, members[0].FitKind, widen, r);
+                Group g = GroupOf(members, members[0].FitKind, widen);
                 // (a cage stands clear of the head all round and is locked on it: it is not lifted off the eyes nor drawn in, as a hat is)
                 FitResult done = members[0].FitKind == "branks" ? new FitResult() : FitGroup(head, g, r);
                 fit.Groups.Add(name);
@@ -648,14 +618,87 @@ namespace Hacs.Viewer
                     if (g.Laid[i] != null)
                     {
                         fit.Laid[slots[i]] = g.Laid[i];
-                        fit.LaidNormals[slots[i]] = g.LaidNormals[i] ?? NormalsOf(p, g);
+                        fit.LaidNormals[slots[i]] = NormalsOf(p, g);
                         m = Identity();
                     }
                     if (maskScale > 1 && (p.WarMask || p.MaskPiece)) m = Multiply(MaskMatrix(g, maskScale, p.MaskPoint, p.MaskAxis), m);
                     fit.Adjust[slots[i]] = m;
+                    // (a tied hat's cords: from where the hat's fit puts their top, laid on the head)
+                    p.Read();
+                    HelmetPiece cord = ChinCord.CordOf(p);
+                    if (cord != null) Tie(fit, slots[i], cord, g, head);
                 }
             }
             return fit;
+        }
+
+        /// <summary>
+        /// Only the chin cords of a man's tied hats laid on his head, his hats left as baked (a crowd's template, its hats not fitted: <see cref="ChinCord"/> alone, a few
+        /// milliseconds, no seat nor size). Null when none of the pieces has cords.
+        /// </summary>
+        public static ManFit Cords(HelmetMeshFile file, int[] pieces, FitHead head)
+        {
+            ManFit fit = null;
+            for (int k = 0; k < pieces.Length; k++)
+            {
+                HelmetPiece p = file.Pieces[pieces[k]];
+                if (p.Anchor != HelmetMeshFile.AnchorHead || !ChinCord.Tied.Contains(p.FitKind)) continue;
+                p.Read();
+                HelmetPiece cord = ChinCord.CordOf(p);
+                if (cord == null) continue;
+                fit ??= new ManFit { Adjust = new double[pieces.Length][], Laid = new float[pieces.Length][], LaidNormals = new float[pieces.Length][] };
+                Tie(fit, k, cord, null, head);
+            }
+            return fit;
+        }
+
+        /// <summary>Lay one piece's chin cords on the head into the fit's slot: their points where the hat's group puts them (<paramref name="g"/>; null: as baked), then <see cref="ChinCord.Lay"/>.</summary>
+        private static void Tie(ManFit fit, int slot, HelmetPiece cord, Group g, FitHead head)
+        {
+            if (!Laid(cord, g, head, out float[] laid, out float[] normals)) return;
+            fit.CordLaid ??= new float[fit.Adjust.Length][];
+            fit.CordNormals ??= new float[fit.Adjust.Length][];
+            fit.CordLaid[slot] = laid;
+            fit.CordNormals[slot] = normals;
+        }
+
+        /// <summary>
+        /// A cord piece (a hat's cut out, <see cref="ChinCord.Split"/>, or one made, <see cref="ChinCord.Make"/>) laid on a man's head in the head's frame: once a lead, or
+        /// once a crowd template on its coarse head (its points divided by the template's ratio, as <see cref="Cords"/>'s caller does), the laid mesh drawn on the head's
+        /// matrix. False: no knot place found under the chin (nothing laid; draw no cord).
+        /// </summary>
+        public static bool Cord(HelmetPiece cord, FitHead head, out float[] laid, out float[] normals) => Laid(cord, null, head, out laid, out normals);
+
+        private static bool Laid(HelmetPiece cord, Group g, FitHead head, out float[] laid, out float[] normals)
+        {
+            laid = normals = null;
+            double r = head.Radius;
+            ChinCord.Parts parts = ChinCord.Of(cord, r);
+            if (!parts.Any) return false;
+            int n = cord.Vertices;
+            laid = new float[n * 3];
+            normals = new float[n * 3];
+            double[] exact = cord.Exact;
+            for (int v = 0; v < n; v++)
+            {
+                double x = exact[v * 3], y = exact[v * 3 + 1], z = exact[v * 3 + 2];
+                double nx = cord.Normals[v * 3], ny = cord.Normals[v * 3 + 1], nz = cord.Normals[v * 3 + 2];
+                if (g != null) { g.Position(x, y, z, out x, out y, out z); nx /= g.Wx; nz /= g.Wz; }
+                laid[v * 3] = (float)x; laid[v * 3 + 1] = (float)y; laid[v * 3 + 2] = (float)z;
+                double length = Math.Sqrt(nx * nx + ny * ny + nz * nz);
+                if (length == 0) length = 1;
+                normals[v * 3] = (float)(nx / length); normals[v * 3 + 1] = (float)(ny / length); normals[v * 3 + 2] = (float)(nz / length);
+            }
+            var headNormals = new float[head.Count * 3];
+            for (int i = 0; i < head.Count; i++)
+            {
+                double x = head.Normals[i * 3], y = head.Normals[i * 3 + 1], z = head.Normals[i * 3 + 2];
+                double length = Math.Sqrt(x * x + y * y + z * z);
+                if (length == 0) length = 1;
+                headNormals[i * 3] = (float)(x / length); headNormals[i * 3 + 1] = (float)(y / length); headNormals[i * 3 + 2] = (float)(z / length);
+            }
+            if (ChinCord.Lay(head, head.Points, headNormals, r, parts, cord, laid, normals) == 0) { laid = normals = null; return false; }
+            return true;
         }
 
         /// <summary>The baked normals of a laid piece turned by the fit's scaling (the page leaves a laid vertex's normal as it was and turns it with the mesh).</summary>

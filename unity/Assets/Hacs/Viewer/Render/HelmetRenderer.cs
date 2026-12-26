@@ -18,6 +18,9 @@ namespace Hacs.Viewer
         // (round 11: keyed by value, not by a string made a piece a man a frame: 500 men made 90 KB of keys a frame)
         private readonly Dictionary<(string Man, int K, bool Open), InstanceBatch> _laid = new Dictionary<(string, int, bool), InstanceBatch>();
         private readonly Dictionary<(string Man, int K, bool Open), Mesh> _laidMeshes = new Dictionary<(string, int, bool), Mesh>();
+        // (a tied hat's chin cords laid on a man's head, or on a crowd template's: their own small mesh, one a laid name and piece)
+        private readonly Dictionary<(string Man, int K), InstanceBatch> _cords = new Dictionary<(string, int), InstanceBatch>();
+        private readonly Dictionary<(string Man, int K), Mesh> _cordMeshes = new Dictionary<(string, int), Mesh>();
         private readonly Dictionary<(int Piece, string Paint), InstanceBatch> _painted = new Dictionary<(int, string), InstanceBatch>();
         // (a fitted piece's matrix, the head's times its fit, made into this each time)
         private readonly double[] _fitted = new double[16];
@@ -85,9 +88,10 @@ namespace Hacs.Viewer
         /// Add a man by the pieces he wears (<paramref name="pieces"/>: indices into the file; the fit's slots follow their order), as <see cref="Add(string, in Matrix4x4, in Matrix4x4, ulong, ManFit, double[], bool)"/>.
         /// <paramref name="laidId"/> names his laid meshes (one man's: a look is worn by many). <paramref name="looks"/>, <paramref name="colours"/>: a look's pieces painted in his
         /// role colours (GV-UNITS N1: <see cref="HelmetLooks.Paint"/>), the meshes kept by <paramref name="paintKey"/> so men of the same colours share them.
+        /// <paramref name="cords"/>: a tied hat's chin cords drawn where the fit laid them (<see cref="ManFit.CordLaid"/>); false, a man too far off for a cord of 3 mm to be seen.
         /// </summary>
         public void AddPieces(int[] pieces, string laidId, in Matrix4x4 head, in Matrix4x4 hips, ulong hidden, ManFit fit, double[] headJs, bool headOnly = false,
-            HelmetLooks looks = null, int[] colours = null, string paintKey = null, bool openTop = false)
+            HelmetLooks looks = null, int[] colours = null, string paintKey = null, bool openTop = false, bool cords = true)
         {
             for (int k = 0; k < pieces.Length; k++)
             {
@@ -103,7 +107,22 @@ namespace Hacs.Viewer
                     ? Laid(laidId, k, piece, fit, painted ? looks.Paint(piece, colours) : null, openTop)
                     : painted ? Painted(piece, looks, colours, paintKey) : Batch(piece);
                 batch.Add(at, White);
+                // (its chin cords: laid in the head's frame, so on the head's own matrix)
+                if (cords && onHead && fit?.CordLaid != null && k < fit.CordLaid.Length && fit.CordLaid[k] != null) Cords(laidId, k, piece, fit).Add(head, White);
             }
+        }
+
+        private InstanceBatch Cords(string man, int k, int piece, ManFit fit)
+        {
+            var key = (man, k);
+            if (_cords.TryGetValue(key, out InstanceBatch batch)) return batch;
+            HelmetPiece cord = ChinCord.CordOf(_meshes.File.Pieces[piece]);
+            Mesh mesh = HelmetMeshes.Make(cord, fit.CordLaid[k], fit.CordNormals[k]);
+            batch = new InstanceBatch(mesh, _meshes.MaterialOf(piece), _shadows);
+            _cords[key] = batch;
+            _cordMeshes[key] = mesh;
+            _used.Add(batch);
+            return batch;
         }
 
         private InstanceBatch Painted(int piece, HelmetLooks looks, int[] colours, string paintKey)
@@ -123,6 +142,9 @@ namespace Hacs.Viewer
             foreach (KeyValuePair<(string Man, int K, bool Open), InstanceBatch> pair in _laid) { _used.Remove(pair.Value); if (_laidMeshes.TryGetValue(pair.Key, out Mesh mesh)) UnityEngine.Object.DestroyImmediate(mesh); }
             _laid.Clear();
             _laidMeshes.Clear();
+            foreach (KeyValuePair<(string Man, int K), InstanceBatch> pair in _cords) { _used.Remove(pair.Value); if (_cordMeshes.TryGetValue(pair.Key, out Mesh mesh)) UnityEngine.Object.DestroyImmediate(mesh); }
+            _cords.Clear();
+            _cordMeshes.Clear();
         }
 
         private InstanceBatch Laid(string man, int k, int piece, ManFit fit, HelmetPiece painted = null, bool openTop = false)
