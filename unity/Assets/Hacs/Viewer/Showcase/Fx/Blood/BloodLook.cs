@@ -26,7 +26,9 @@ namespace Hacs.Viewer.Showcase.Blood
             double r = Mix(lr, sr, soak) * k, g = Mix(lg, sg, soak) * k, b = Mix(lb, sb, soak) * k;
             // (the wet stain, off by default: blood lying wet is dark because the light goes into it and does not come out: an eighth as bright as the page's 0.42, which
             // glowed pink on wet stone under a bright sky, and darker than a wet flagstone. What shines on it is the sky, in the sky's colour: see Rough)
-            if (WetStain) { double dim = Mix(1.0, 0.13, wet); r *= dim; g *= dim * 0.8; b *= dim * 0.6; }
+            // (and dried it is a dark brown, no brighter than it was wet: left at the page's dry red, the drying rim of a pool and of every drop stood round its dark middle
+            // as a bright red ring, an outline drawn round a hole)
+            if (WetStain) { r *= Mix(0.20, 0.13, wet); g *= Mix(0.50, 0.104, wet); b *= Mix(0.30, 0.078, wet); }
             // (a place's own ground under blood, whichever way the sim holds it (the arena's sand is a hard floor to it): darker as the ground drinks it, browner as it dries;
             // 1 and 0 leave the page's tone)
             double shade = SoakShade, brown = SoakBrown * (1 - 0.6 * wet);
