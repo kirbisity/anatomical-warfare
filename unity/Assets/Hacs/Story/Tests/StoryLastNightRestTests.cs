@@ -346,6 +346,7 @@ namespace Hacs.Story.Tests
                     me.CrawlChosen = true;
                     IntentFns.StartCrawl(world, me, "goes down", keep: true);
                 }
+                if (seed == 1) Assert.That(stage.Minds.Searches.Find(s => s.Pair.Id == "errand").Stops.TrueForAll(s => StorySpace.Plan(s.At[0], s.At[1])[1] < 21), Is.True, "on the game's first night (StoryHost: seed 1, no death) he turns back half way");
                 double word = double.NaN, steps = double.NaN, close = double.NaN, nearest = 99, nearestAt = 0;
                 double facing = me.Yaw;
                 Think think = stage.Thinker(run, (w, dt) => Hacs.Sim.AI.Think.ThinkAll(StoryFiles.Ai, w, dt, new OrderedSet<double> { 0 }));
@@ -367,6 +368,56 @@ namespace Hacs.Story.Tests
                 if (!double.IsNaN(close) && place.Name != "bed") Assert.That(close - (double.IsNaN(steps) ? word : Math.Min(double.IsNaN(word) ? steps : word, steps)), Is.GreaterThan(8), "heard in time to go to another dark place");
                 if (place.Name == "bed" || place.Name == "yard" || place.Name == "in the drain") Assert.That(stage.Minds.Log.Exists(l => l.Contains("tracker") && (l.Contains(">alert") || l.Contains("startled"))), Is.False, "he is not found in " + place.Name);
             }
+        }
+
+
+        // How high he stands, and how high the ground is at a point near there: the bank under the wall and the ice lie at other heights than the town.
+        private static double Up(Fighter f) => f.Lift ?? 0;
+        private static double On(World w, double[] at, double near) { double floor = Terrain.FloorAt(w.Arena.Terrain, at[0], at[1], near + 1); return double.IsNaN(floor) || double.IsInfinity(floor) ? near : floor; }
+
+        // On how many of eight sides a wall stands within three metres of a man who lies there.
+        private static int Walls(World w, double[] at, double floor)
+        {
+            int walls = 0;
+            for (int k = 0; k < 8; k++) if (Terrain.RayBlocked(w.Arena.Terrain, at, new[] { at[0] + Math.Cos(k * Math.PI / 4) * 3, at[1] + Math.Sin(k * Math.PI / 4) * 3 }, floor + 0.5, floor + 0.5)) walls++;
+            return walls;
+        }
+
+        // The best nook near by and the way to it: from here, or from a point of his way behind or before him, two steps and more off to the side of it; null: none better than the open.
+        private static List<Point> Nook(World w, Fighter me, List<Point> points, int next, Func<double, double, double, bool> dark)
+        {
+            List<Point> best = null;
+            double most = 0;
+            foreach (int way in new[] { -1, 1 })
+            {
+                var path = new List<Point>();
+                var at = new Point { At = new[] { me.X[P.Pelvis * 3], me.X[P.Pelvis * 3 + 2] }, Floor = me.X[P.Pelvis * 3 + 1] - 0.85 };
+                double gone = 0;
+                for (int i = way < 0 ? next - 1 : next; ; i += way)
+                {
+                    for (int k = -1; k < 48; k++)
+                    {
+                        double r = k < 0 ? 0 : 0.8 * (1 + k / 12), turn = k * Math.PI / 6, x = at.At[0] + Math.Cos(turn) * r, z = at.At[1] + Math.Sin(turn) * r;
+                        double floor = Terrain.FloorAt(w.Arena.Terrain, x, z, at.Floor + 0.5);
+                        if (double.IsNaN(floor) || double.IsInfinity(floor) || Math.Abs(floor - at.Floor) > 0.4 || gone + r > 6) continue;
+                        // (room for his shoulders on the straight way there)
+                        if (k >= 0 && (Terrain.RayBlocked(w.Arena.Terrain, at.At, new[] { x, z }, at.Floor + 0.6, floor + 0.6)
+                            || new[] { 0, Math.PI / 2, Math.PI, Math.PI * 1.5 }.Any(a => Terrain.RayBlocked(w.Arena.Terrain, new[] { x, z }, new[] { x + Math.Cos(a) * 0.4, z + Math.Sin(a) * 0.4 }, floor + 0.6, floor + 0.6)))) continue;
+                        if (!dark(x, z, floor + 0.5)) continue;
+                        int walls = Walls(w, new[] { x, z }, floor);
+                        double worth = walls - (gone + r) * 0.3;
+                        if (walls < 5 || worth <= most) continue;
+                        most = worth;
+                        best = path.Concat(new[] { new Point { At = new[] { x, z }, Floor = floor, Low = true, Close = true, Plan = "a nook at " + string.Join(",", StorySpace.Plan(x, z).Select(v => v.ToString("0.0"))) + ", " + walls + " walls" } }).ToList();
+                    }
+                    if (i < 0 || i >= points.Count) break;
+                    gone += Math.Sqrt(Math.Pow(points[i].At[0] - at.At[0], 2) + Math.Pow(points[i].At[1] - at.At[1], 2));
+                    if (gone > 6) break;
+                    at = points[i];
+                    path.Add(at);
+                }
+            }
+            return best;
         }
 
         // One careful man on one way: he acts on what he sees and hears from where he is, a breath after he notices it. He hides from whom he sees coming, chooses again when that place lies in the man's sight, goes
@@ -403,6 +454,11 @@ namespace Hacs.Story.Tests
             double nearAt = -99;
             var bed = new Point { At = new[] { me.X[P.Pelvis * 3], me.X[P.Pelvis * 3 + 2] }, Low = true, Close = true, Floor = 0.85, Plan = "his bed" };
             Walker toBed = null;
+            // (off his way he goes back as he came, step by step: his own trail since he left it, without its loops)
+            var crumbs = new List<Point>();
+            List<Point> Back() { var home = Enumerable.Reverse(crumbs).ToList(); if (home.Count > 0) home[home.Count - 1].Close = true; return home; }
+            void Leaves() { if (cameFrom != null) return; cameFrom = new Point { At = new[] { X(me), Z(me) }, Floor = me.X[P.Pelvis * 3 + 1] - (me.Crawling == true ? 0.4 : 0.85), Low = me.Crawling == true, Plan = "where he left his way" }; crumbs.Clear(); crumbs.Add(cameFrom); }
+            double nookAt = -99;
             double[] noticed = null, sawAt = null;
             double choseAt = -9, onUntil = -9;
             (double At, double Loud, bool Stops) ear = (0, 0, false);
@@ -424,7 +480,7 @@ namespace Hacs.Story.Tests
                             Fighter f = w.Fighters[i];
                             double px = X(f), pz = Z(f), looks = Math.Atan2(-(Z(me) - pz), X(me) - px) - f.Yaw;
                             return stage.Place.Men[i - 1].Id + " " + string.Join(",", StorySpace.Plan(px, pz).Select(v => v.ToString("0"))) + " " + StoryMinds.Flat(f, new[] { X(me), Z(me) }).ToString("0") + "m " + (Math.Abs(Math.Atan2(Math.Sin(looks), Math.Cos(looks))) * 180 / Math.PI).ToString("0") + "deg"
-                                + (Terrain.RayBlocked(w.Arena.Terrain, new[] { px, pz }, new[] { X(me), Z(me) }, 1.5, me.X[P.Pelvis * 3 + 1] + 0.3) ? "" : " OPEN");
+                                + (Terrain.RayBlocked(w.Arena.Terrain, new[] { px, pz }, new[] { X(me), Z(me) }, Up(f) + 1.5, me.X[P.Pelvis * 3 + 1] + 0.3) ? "" : " OPEN");
                         }
                         last.Add(w.Time.ToString("0") + " s at " + Where(me) + (me.Crawling == true ? " low" : "") + (hidAt >= 0 ? " HID" : "") + " to " + walker.Next + " lit " + stage.Minds.LitOn(w, level, me).ToString("0.00") + ": "
                             + string.Join("; ", Enumerable.Range(1, n - 1).Where(i => !stage.Place.Men[i - 1].LiesDead && StoryMinds.Flat(w.Fighters[i], new[] { X(me), Z(me) }) < 25).Select(Of)));
@@ -445,6 +501,12 @@ namespace Hacs.Story.Tests
                         }
                         pastAt = w.Time;
                     }
+                    if (cameFrom != null)
+                    {
+                        int was = crumbs.FindIndex(c => StoryMinds.Flat(me, c.At) < 0.3);
+                        if (was >= 0) crumbs.RemoveRange(was + 1, crumbs.Count - was - 1);
+                        else if (StoryMinds.Flat(me, crumbs[crumbs.Count - 1].At) > 0.45) crumbs.Add(new Point { At = new[] { X(me), Z(me) }, Floor = me.X[P.Pelvis * 3 + 1] - (me.Crawling == true ? 0.4 : 0.85), Low = me.Crawling == true, Plan = "his own trail" });
+                    }
                     int near = 0, comer = -1;
                     bool anybody = false, stirring = false;
                     double comerFar = double.MaxValue;
@@ -457,7 +519,7 @@ namespace Hacs.Story.Tests
                         if (far <= 40) near++;
                         if (far > 35) continue;
                         bool light = Flame.LitTorch(f) != null || man.Lantern != null;
-                        bool free = !Terrain.RayBlocked(w.Arena.Terrain, new[] { X(f), Z(f) }, new[] { X(me), Z(me) }, 1.5, me.X[P.Pelvis * 3 + 1] + 0.3);
+                        bool free = !Terrain.RayBlocked(w.Arena.Terrain, new[] { X(f), Z(f) }, new[] { X(me), Z(me) }, Up(f) + 1.5, me.X[P.Pelvis * 3 + 1] + 0.3);
                         bool moves = Math.Abs(toward[i]) > 0.2 || (past[i] != null && Math.Sqrt(Math.Pow(X(f) - past[i][0], 2) + Math.Pow(Z(f) - past[i][1], 2)) > 0.2);
                         // (a light he does not see himself he sees on what it lights: the ground three and six metres round its bearer, where that is open both to the light and to him)
                         bool glow = false;
@@ -466,7 +528,7 @@ namespace Hacs.Story.Tests
                             {
                                 double r = k < 8 ? 3 : 6, turn = k * Math.PI / 4;
                                 double[] lit = { X(f) + Math.Cos(turn) * r, Z(f) + Math.Sin(turn) * r };
-                                glow = !Terrain.RayBlocked(w.Arena.Terrain, new[] { X(f), Z(f) }, lit, 1.5, 0.3) && !Terrain.RayBlocked(w.Arena.Terrain, new[] { X(me), Z(me) }, lit, me.X[P.Pelvis * 3 + 1] + 0.3, 0.3);
+                                glow = !Terrain.RayBlocked(w.Arena.Terrain, new[] { X(f), Z(f) }, lit, Up(f) + 1.5, On(w, lit, Up(f)) + 0.3) && !Terrain.RayBlocked(w.Arena.Terrain, new[] { X(me), Z(me) }, lit, me.X[P.Pelvis * 3 + 1] + 0.3, On(w, lit, Up(f)) + 0.3);
                             }
                         if (sounds.Exists(o => o.Fighter == i)) heardAt[i] = w.Time;
                         bool seen = sight.Contains(i) || glow, heard = w.Time - heardAt[i] < 3;
@@ -491,12 +553,12 @@ namespace Hacs.Story.Tests
                     // he lies hidden, or is on his way back to where he will
                     if (hidAt >= 0 && comer >= 0 && w.Time - choseAt > 2 && comerFar > 4
                         && (stage.Place.Men[comer - 1].Lantern != null || stage.Minds.LitOn(w, level, me) > 0.1 || (comerFar < 7 && me.Crawling != true))
-                        && !Terrain.RayBlocked(w.Arena.Terrain, new[] { X(w.Fighters[comer]), Z(w.Fighters[comer]) }, new[] { X(me), Z(me) }, 1.5, me.X[P.Pelvis * 3 + 1] + 0.3))
+                        && !Terrain.RayBlocked(w.Arena.Terrain, new[] { X(w.Fighters[comer]), Z(w.Fighters[comer]) }, new[] { X(me), Z(me) }, Up(w.Fighters[comer]) + 1.5, me.X[P.Pelvis * 3 + 1] + 0.3))
                     {
                         // (his place is in the sight of a man with a light, or he himself is lit or upright: another. Flat in the dark he may as well stay)
                         rhythm.Add(hidAt.ToString("0") + " s: " + (w.Time - hidAt).ToString("0") + " s at " + hidWhere + ", in sight of " + hidFrom);
                         if (refuge >= 0) walker.Next = Math.Min(walker.Next, refuge + 1);
-                        if (refuge == -2 && cameFrom != null) { returning = new List<Point> { cameFrom }; returner = new Walker(); }
+                        if (refuge == -2 && cameFrom != null) { returning = Back(); returner = new Walker(); }
                         hidAt = -1; back = null; backWay = null; refuge = -1; clearFor = 0;
                     }
                     if (hidAt >= 0)
@@ -513,7 +575,7 @@ namespace Hacs.Story.Tests
                         {
                             rhythm.Add(hidAt.ToString("0") + " s: " + (w.Time - hidAt).ToString("0") + " s at " + hidWhere + " for " + hidFrom);
                             if (refuge >= 0) walker.Next = Math.Min(walker.Next, refuge + 1);
-                            if (refuge == -2 && cameFrom != null) { returning = new List<Point> { cameFrom }; returner = new Walker(); }
+                            if (refuge == -2 && cameFrom != null) { returning = Back(); returner = new Walker(); }
                             walker.Left = double.NaN; walker.Nearer = w.Time;
                             hidAt = -1; back = null; backWay = null; refuge = -1; clearFor = 0;
                         }
@@ -532,8 +594,8 @@ namespace Hacs.Story.Tests
                             for (int k = 0; k <= 16; k++)
                             {
                                 double[] there = { here[0] + Math.Cos(f.Yaw) * k, here[1] - Math.Sin(f.Yaw) * k };
-                                if (k > 0 && Terrain.RayBlocked(w.Arena.Terrain, here, there, 1.0, 1.0)) break;
-                                if (!Terrain.RayBlocked(w.Arena.Terrain, there, at, 1.5, floor + 0.5)) return false;
+                                if (k > 0 && Terrain.RayBlocked(w.Arena.Terrain, here, there, Up(f) + 1.0, Up(f) + 1.0)) break;
+                                if (!Terrain.RayBlocked(w.Arena.Terrain, there, at, Up(f) + 1.5, floor + 0.5)) return false;
                             }
                             return true;
                         }
@@ -563,13 +625,14 @@ namespace Hacs.Story.Tests
                             // (there, and afterwards back to where he left his way)
                             backWay = new List<Point> { off };
                             back = new Walker();
-                            if (returner == null || cameFrom == null) cameFrom = new Point { At = new[] { X(me), Z(me) }, Floor = off.Floor, Plan = "where he left his way" };
+                            Leaves();
                             refuge = -2;
                             hidWhere = off.Plan;
                         }
                         else if (refuge >= 0)
                         {
-                            backWay = new List<Point>();
+                            backWay = cameFrom != null ? Back() : new List<Point>();
+                            cameFrom = null; returner = null; returning = null;
                             for (int i = walker.Next - 1; i > refuge; i--) backWay.Add(points[i]);
                             // (into the dark place itself, not to within half a metre of it)
                             backWay.Add(new Point { At = points[refuge].At, Floor = points[refuge].Floor, Plan = points[refuge].Plan, Low = true, Close = true });
@@ -585,6 +648,26 @@ namespace Hacs.Story.Tests
                         else { back = null; backWay = null; hidWhere = Where(me) + " (no dark place behind him: where he is)"; }
                         if (hidAt >= 0) return;
                     }
+                    // (the patient man in the open, and a voice near by or steps that grow: he does not wait for them where he stands. He looks about him for a nook within some six metres, on his way or beside it,
+                    // walled on most sides, and goes and lies in it. Where the man comes from he does not know, nor that he comes here.)
+                    if (ears && comer < 0 && still < 0 && w.Time >= onUntil && w.Time - nookAt > 3)
+                    {
+                        double voice = 0;
+                        foreach (StorySound o in sounds) if (o.Kind == "talk") voice = Math.Max(voice, 25 + 20 * Math.Log10(Math.Max(1e-3, o.Reach / Math.Max(1, Math.Sqrt(Math.Pow(o.X - X(me), 2) + Math.Pow(o.Z - Z(me), 2))))));
+                        bool steps = ear.Stops && w.Time - ear.At < 2;
+                        if ((voice > 35 || steps) && Walls(w, new[] { X(me), Z(me) }, me.X[P.Pelvis * 3 + 1] - 0.85) < 5)
+                        {
+                            nookAt = w.Time;
+                            List<Point> nook = Nook(w, me, points, walker.Next, (x, z, y) => stage.Minds.LitAt(w, level, x, z, y) <= 0.3);
+                            if (nook != null)
+                            {
+                                Leaves();
+                                backWay = nook; back = new Walker(); refuge = -2;
+                                hidAt = w.Time; choseAt = w.Time; clearFor = 0; hidFrom = voice > 35 ? "a voice" : "steps"; hidWhere = nook[nook.Count - 1].Plan;
+                                return;
+                            }
+                        }
+                    }
                     // (whom he only hears he lies still for; from whom he sees coming he goes away, above)
                     if (ears && comer < 0)
                     {
@@ -593,7 +676,7 @@ namespace Hacs.Story.Tests
                         foreach (StoryStep step in stage.Minds.Steps(w)) loud = Math.Max(loud, 25 - 20 * Math.Log10(Math.Max(1e-3, 1 - step.Near)));
                         if (w.Time - ear.At >= 2) ear = (w.Time, loud, loud > 25.5 && loud > ear.Loud + 0.5 || loud > 34);
                         // (his bed is two steps behind him, and he knows how dark it is there: he does not lie down where he happens to stand)
-                        if (ear.Stops && still < 0 && StoryMinds.Flat(me, bed.At) > 0.35 && StoryMinds.Flat(me, bed.At) < 2.5 && me.X[P.Pelvis * 3 + 1] > 1) toBed = new Walker();
+                        if (ear.Stops && still < 0 && StoryMinds.Flat(me, bed.At) > 0.35 && StoryMinds.Flat(me, bed.At) < 2.5 && me.X[P.Pelvis * 3 + 1] > 1 && cameFrom == null) { toBed = new Walker(); walker.Next = Math.Min(walker.Next, 1); }
                         if (ear.Stops) { still = still < 0 ? w.Time : still; calm = 0; loudest = Math.Max(loudest, loud); }
                         else if (still >= 0) calm += dt;
                         if (still >= 0 && (calm >= 5 || w.Time - still > 120))

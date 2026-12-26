@@ -458,23 +458,25 @@ round_of("tracker", "burnt", "yari", [[33.3, 4.4], [33, 27.6], [27.5, 24.4], [33
 # Till then his fire burns down, and he is a man with nothing to do in the cold: some nights he goes down the lane and behind the family's yard, for burnt wood from the gap in its wall or to make water out of the wind by the
 # drain. He looks for nobody, carries no light, and may walk into whoever lies there. He calls a word to the others as he goes and one before he turns into the dark lane. When, where to, and whether he turns back half way is
 # the night's (its seed, its deaths). The scream takes him from his fire to the street; he is back at it after a minute and a half (92 s), cold, and it has burnt down meanwhile: the seconds are counted from there.
-WOOD, WATER, HALF = [18.9, 32.6], [24.0, 34.6], [33, 19.5]
+# (The courses go by seed and deaths, and the game's own first night is seed 1 with no death, the second of the list: then he turns back half way, so that the first fright says he is there and does not kill. Once he takes
+# his wood from the neighbour's fallen wall at the lane's end, by the family's breach: heard, and seen from the dark lane, and he does not come round the corner.)
+WOOD, WATER, HALF, NEXT = [18.9, 32.6], [24.0, 34.6], [33, 19.5], [33.6, 28.6]
 def errand(after, to, seconds, facing):
     if to is None: return []
     fire, mouth = [33.3, 4.4], [32.6, 26.0]
     row, at = [{"do": "pass", "at": fire, "seconds": after, "to": [33.3, 3.0]}, {"do": "talk", "at": fire, "seconds": 2, "to": [27, 6]}], fire
-    legs = [(HALF, "pass", 5, [33, 30]), (fire, "pass", 1, [33.3, 3.0])] if to is HALF else [(mouth, "talk", 2, [36.4, 28.5]), (to, "lift" if to is WOOD else "pass", seconds, facing), (fire, "pass", 1, [33.3, 3.0])]
+    legs = [(HALF, "pass", 5, [33, 30]), (fire, "pass", 1, [33.3, 3.0])] if to is HALF else [(mouth, "talk", 2, [36.4, 28.5]), (to, "lift" if to in (WOOD, NEXT) else "pass", seconds, facing), (fire, "pass", 1, [33.3, 3.0])]
     for spot, do, wait, look in legs:
         way = land.way(at, spot, near=0.6, round=30)
         if way is None: raise SystemExit("the errand: no way from %s to %s" % (at, spot))
         row += [{"do": "pass", "at": p} for p in flat(way[1:-1])]
-        row.append(dict({"do": do, "at": way[-1][:2], "seconds": wait, "to": look}, **(dict(box={"at": [18.65, 31.7], "size": [0.9, 1.0], "y": [0, 0.6]}) if do == "lift" else {})))
+        row.append(dict({"do": do, "at": way[-1][:2], "seconds": wait, "to": look}, **(dict(box={"at": facing, "size": [0.9, 1.0], "y": [0, 0.6]}) if do == "lift" else {})))
         at = way[-1][:2]
     return row
 
 
 searches.append({"id": "errand", "men": ["tracker"], "after": 0, "again": False, "wakes": {"hide1": 999, "hide2": 999},
-                 "courses": [errand(*e) for e in ((35, WOOD, 14, [18.65, 31.4]), (0, None, 0, None), (12, HALF, 0, None), (55, WATER, 22, [24.0, 36.2]), (8, WOOD, 14, [18.65, 31.4]), (80, HALF, 0, None), (95, WATER, 22, [24.0, 36.2]))]})
+                 "courses": [errand(*e) for e in ((35, NEXT, 14, [35.3, 29.4]), (35, HALF, 0, None), (0, None, 0, None), (55, WATER, 22, [24.0, 36.2]), (80, WOOD, 14, [18.65, 31.4]), (80, HALF, 0, None), (95, WATER, 22, [24.0, 36.2]))]})
 man("ice1", "bank", "samurai", (30, 190), PI, y=-1.6, **SAMURAI)
 man("ice2", "bank", "yari", (33, 191), PI, y=-1.6, **FOOT)
 man("ice3", "bank", "yari", (50, 190), PI, y=-1.6, patrol=[[50, 190], [22, 190]], **FOOT)

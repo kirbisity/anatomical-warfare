@@ -914,7 +914,10 @@ namespace Hacs.Story
                 Fighter man = world.Fighters[mind.Fighter];
                 double apart = Apart(me, man);
                 double lit = LitOn(world, level, man);
-                if (apart <= PlayerDark + (Config.Range * 1.5 - PlayerDark) * Math.Min(1, lit / 0.5) && Line(world, me, man)) seen.Add(mind.Fighter);
+                // (both have the same eyes: a man on the move is made out in the dark from as far as the watch makes out the player)
+                double vx = man.RootVelocity[0], vz = man.RootVelocity[1], pace = Math.Sqrt(vx * vx + vz * vz);
+                double dark = Config.Stance == null ? PlayerDark : Config.Stance[pace < Config.Still ? 2 : pace >= Config.RunSpeed ? 0 : 1];
+                if (apart <= dark + (Config.Range * 1.5 - dark) * Math.Min(1, lit / 0.5) && Line(world, me, man)) seen.Add(mind.Fighter);
             }
             return seen;
         }
