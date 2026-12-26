@@ -325,7 +325,7 @@ namespace Hacs.Player
                     row.Value.EnableInClassList("on", row.Key == _shape);
                 }
             HudKit.Show(_wheelFinal, r.CanFinalCharge);
-            HudKit.Set(_wheelHint, PadDevice.Say(W(shapes ? _onPad ? "wheel.turnPad" : _sticky ? "wheel.turnTouch" : "wheel.turn" : _onPad ? "wheel.givePad" : _sticky ? "wheel.giveTouch" : "wheel.give") + (_onPad && _read != null && _read.CanFinalCharge ? "   ·   " + W("pad.finalCharge") : ""), _lang));
+            HudKit.Set(_wheelHint, PadDevice.Say(W(shapes ? _onPad ? "wheel.turnPad" : _sticky || Touch ? "wheel.turnTouch" : "wheel.turn" : _onPad ? "wheel.givePad" : _sticky || Touch ? "wheel.giveTouch" : "wheel.give") + (_onPad && _read != null && _read.CanFinalCharge ? "   ·   " + W("pad.finalCharge") : ""), _lang));
             Preview(watch, bout, r, arm, sector);
         }
 
