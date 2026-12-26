@@ -91,6 +91,8 @@ namespace Hacs.Viewer
         }
         /// <summary>A crowd man's: what his close hands wear in the place of his kit's (null: his kit has none), and whether they are drawn now, so that his kit's are not.</summary>
         public string KitHandsOf(int i) => i < _men.Length && _men[i]?.Kit != null ? KitShelf.HandsOf(_men[i].Kit.Set.Name) : null;
+        /// <summary>His harness's borders, 0xRRGGBB, where its steel is in his own finish (<see cref="KitRecipe.Finished"/>); -1: he has no such harness.</summary>
+        public int KitEdge(int i) => i < _men.Length && _men[i]?.Kit != null && KitRecipes.All.TryGetValue(_men[i].Kit.Set.Name, out KitRecipe recipe) && recipe.Finished ? (int)_men[i].Kit.Edge : -1;
         public void KitHandsOff(int i, bool off) { if (i < _men.Length && _men[i]?.Kit != null) _men[i].Kit.HandsOff = off; }
         /// <summary>Whether his kit's own hands are drawn (a crowd man's: gauntlets, or fists in its sleeves).</summary>
         public bool KitFists(int i) => i < _men.Length && _men[i]?.Kit != null && !_men[i].Kit.HandsOff && _men[i].Kit.Set.Levels[_men[i].Kit.Level].HandBits != 0;

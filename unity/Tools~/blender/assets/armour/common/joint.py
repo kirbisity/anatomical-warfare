@@ -55,7 +55,7 @@ class Round:
         a0, a1 = R[0, 0], R[-1, 0]
         whole = a1 - a0 >= 359
         u = np.linspace(a0, a1, spokes, endpoint=not whole)
-        return Plate(self.kit, f, u[None], np.linspace(0, 1, rings)[:, None], lambda p: np.broadcast_to(self.across * side, p.shape), bone, relief=relief, wrap=whole, step=(.5, .01), **more)
+        return Plate(self.kit, f, u[None], (np.linspace(0, 1, rings) if np.ndim(rings) == 0 else np.asarray(rings, float))[:, None], lambda p: np.broadcast_to(self.across * side, p.shape), bone, relief=relief, wrap=whole, step=(.5, .01), **more)
 
 
 class Sleeve:

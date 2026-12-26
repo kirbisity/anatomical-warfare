@@ -244,8 +244,7 @@ namespace Hacs.Viewer
                 D3[] bind = BaseBody.BindJointsOf(rigs[body.Has(BodyRecord.Female) ? 1 : 0], Rig.BindPoints(body), body.HeightM, body.Base.Apart, body.Base.WristToFist).Bind;
                 string kitHands = man.Hands ? bodies.KitHands(i) : null;
                 if (kitHands != null) dress.Cover = kitHands;
-                // (the knights' gauntlets of their kits' own bright steel, whatever the outfit's is)
-                if (kitHands == "gothic" || kitHands == "hourglass") dress.SteelHex = 0xb7bcc4;
+                Gauntlets(dress, kitHands, bodies, i);
                 for (int s = 0; s < 2; s++)
                 {
                     char side = s == 0 ? 'l' : 'r';
@@ -291,7 +290,7 @@ namespace Hacs.Viewer
         /// <summary>What a hand's meshes hang on besides its posture: men of one share them.</summary>
         private int DressId(HandsFeetDress dress, char side, Hand hand)
         {
-            string key = dress.Cover + "|" + side + "|" + dress.Heel.ToString("R") + "|" + dress.Face.ToString("R") + "|" + dress.Girth.ToString("R") + "|" + dress.GloveHex + "|" + dress.SteelHex + "|" + dress.SkinHex
+            string key = dress.Cover + "|" + side + "|" + dress.Heel.ToString("R") + "|" + dress.Face.ToString("R") + "|" + dress.Girth.ToString("R") + "|" + dress.GloveHex + "|" + dress.SteelHex + "|" + dress.EdgeHex + "|" + dress.SkinHex
                         + "|" + (hand.Fit == null ? "nofit" : hand.Fit.FarA + "," + hand.Fit.FarB + "," + hand.Fit.FarX + "," + hand.Fit.FarZ + "," + hand.Fit.NearA + "," + hand.Fit.NearB + "," + hand.Fit.NearX + "," + hand.Fit.NearZ + "," + hand.Fit.Sleeved + "," + hand.Fit.OuterA + "," + hand.Fit.OuterB);
             if (!_dresses.TryGetValue(key, out int id)) _dresses[key] = id = _dresses.Count;
             return id;
@@ -300,6 +299,18 @@ namespace Hacs.Viewer
         // (each outfit's two wrists, met once: its men's hands are one build, so that they share their meshes)
         private readonly Dictionary<int, HandForm.WristFitResult[]> _closeWrists = new Dictionary<int, HandForm.WristFitResult[]>();
 
+        /// <summary>
+        /// The knights' gauntlets of their kits' own bright steel, whatever the outfit's is; but where the harness is in its wearer's finish and that is a dark or a coloured one (blackened, blued,
+        /// russet), of that; and with its borders.
+        /// </summary>
+        private static void Gauntlets(HandsFeetDress dress, string kitHands, BodyRenderer bodies, int i)
+        {
+            if (kitHands != "gothic" && kitHands != "hourglass") return;
+            dress.EdgeHex = bodies.KitEdge(i);
+            int own = dress.SteelHex;
+            if (dress.EdgeHex < 0 || Mathf.Max(own >> 16 & 255, Mathf.Max(own >> 8 & 255, own & 255)) >= 0x78) dress.SteelHex = 0xb7bcc4;
+        }
+
         /// <summary>A crowd man's hands, made when he is first close (<see cref="CloseMen"/>): a lead's, met to his outfit's close body; none where it has none.</summary>
         private void FitClose(Man man, int i, BodyRenderer bodies)
         {
@@ -307,7 +318,7 @@ namespace Hacs.Viewer
             HandsFeetDress dress = man.Dress;
             string kitHands = bodies.KitHandsOf(i);
             if (kitHands != null) dress.Cover = kitHands;
-            if (kitHands == "gothic" || kitHands == "hourglass") dress.SteelHex = 0xb7bcc4;
+            Gauntlets(dress, kitHands, bodies, i);
             // (the outfit's body at rest: his own bones are stretched from it)
             dress.Girth = 1;
             dress.Heel = HandForm.Round(body.Base.WristToFist / (body.HeightM / HandForm.HandStature) * 500) / 500;
@@ -846,6 +857,7 @@ namespace Hacs.Viewer
                 case "cloth": return new Surface { Colour = Hex(Cloth), Smooth = Gloss("cloth") };
                 case "foil": return new Surface { Colour = Hex(0xc9ccd1), Smooth = 0.7f, Metal = 0.85f };
                 case "metal": return new Surface { Colour = Hex(d.SteelHex), Smooth = SteelSmooth, Metal = SteelMetal };
+                case "edge": return new Surface { Colour = Hex(d.EdgeHex >= 0 ? d.EdgeHex : d.SteelHex), Smooth = SteelSmooth, Metal = SteelMetal };
                 case "mail": return new Surface { Colour = Hex(Dim(d.SteelHex, 0.8)), Smooth = 0.45f, Metal = SteelMetal };
                 case "lacquer": return new Surface { Colour = Hex(Lacquer), Smooth = Gloss("lacquer", 0.85), Metal = 0.35f };
                 default: return new Surface { Colour = Hex(d.SkinHex), Smooth = 0.38f, Skin = true };
