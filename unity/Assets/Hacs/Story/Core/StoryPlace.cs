@@ -228,6 +228,8 @@ namespace Hacs.Story
         public readonly List<KeyValuePair<StoryBox, double>> Warm = new List<KeyValuePair<StoryBox, double>>();
         /// <summary>Where the garrison has trodden the snow so hard that no one man's print shows (the place's `trodden`: boxes; StoryPrints).</summary>
         public readonly List<StoryBox> Trodden = new List<StoryBox>();
+        /// <summary>What is soft and stops nobody (quilts in a heap), but fills the picture of an eye put into it or right behind it: the camera keeps out of these as of a wall (StoryEye).</summary>
+        public readonly List<StoryBox> Soft = new List<StoryBox>();
         /// <summary>Whether a foot set down at that height leaves a print there: in the snow of the open ground, and not on any floor laid over it, nor where it is trodden hard.</summary>
         public bool KeepsPrint(double x, double z, double y)
         {
@@ -352,6 +354,7 @@ namespace Hacs.Story
             if (root.Has("start") && root["start"].Has("low")) place.StartLow = root["start"]["low"].Bool();
             if (root.Has("warm")) for (int i = 0; i < root["warm"].Count; i++) place.Warm.Add(new KeyValuePair<StoryBox, double>(Box(root["warm"][i]), root["warm"][i]["air"].Number()));
             if (root.Has("trodden")) for (int i = 0; i < root["trodden"].Count; i++) place.Trodden.Add(Box(root["trodden"][i]));
+            if (root.Has("soft")) for (int i = 0; i < root["soft"].Count; i++) place.Soft.Add(Box(root["soft"][i]));
             if (root.Has("smoke")) for (int i = 0; i < root["smoke"].Count; i++) place.Smoke.Add(StorySmoke.Of(root["smoke"][i]));
             if (root.Has("men"))
                 for (int i = 0; i < root["men"].Count; i++)
@@ -426,6 +429,7 @@ namespace Hacs.Story
             for (int i = 0; i < Noise.Count; i++) Noise[i].At = StorySpace.Ground(Noise[i].At[0], Noise[i].At[1]);
             if (Water != null) foreach (List<StoryBox> boxes in new[] { Water.Boxes, Water.Ledges }) for (int i = 0; i < boxes.Count; i++) boxes[i].At = StorySpace.Ground(boxes[i].At[0], boxes[i].At[1]);
             if (Hung != null) { double[] hangs = StorySpace.Ground(Hung[0], Hung[2]); Hung = new[] { hangs[0], Hung[1], hangs[1] }; }
+            for (int i = 0; i < Soft.Count; i++) Soft[i].At = StorySpace.Ground(Soft[i].At[0], Soft[i].At[1]);
             for (int i = 0; i < Pools.Count; i++) Pools[i].At = StorySpace.Ground(Pools[i].At[0], Pools[i].At[1]);
             for (int i = 0; i < Covered.Count; i++) Covered[i].At = StorySpace.Ground(Covered[i].At[0], Covered[i].At[1]);
             for (int i = 0; i < Ground.Count; i++)

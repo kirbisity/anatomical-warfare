@@ -286,10 +286,14 @@ namespace Hacs.Viewer
             _target = null;
             _targetV = new double[3];
             _first = Now.First != null && Hypot(Now.First[0] - input.Me[0], Now.First[1] - input.Me[2]) < Now.FirstWithin;
+            _stood = (double[])input.Me.Clone();
             _ready = true;
         }
 
         private bool _first;
+        private double[] _stood;
+        /// <summary>How far he must have gone from where he was stood for his first move (m): his body settles by less as he lies there.</summary>
+        private const double FirstStep = 0.35;
 
         /// <summary>He has not moved yet since he was stood here, and the first picture is composed for him (Stand.First).</summary>
         public bool AtFirst => _first;
@@ -304,7 +308,8 @@ namespace Hacs.Viewer
                 if (first != null && Hypot(first[0] - input.Me[0], first[1] - input.Me[2]) < Now.FirstWithin) input.Facing = Math.Atan2(-(first[1] - input.Me[2]), first[0] - input.Me[0]);
                 Place(input);
             }
-            if (_first && (input.Moving || Now.First == null)) _first = false;
+            // (by the way he has gone: a man whose pace is set to a walk counts as moving while he lies still, and the first picture was over before it was seen)
+            if (_first && (Now.First == null || Hypot(input.Me[0] - _stood[0], input.Me[2] - _stood[2]) > FirstStep)) _first = false;
             if (_first) input.Facing = Math.Atan2(-(Now.First[1] - input.Me[2]), Now.First[0] - input.Me[0]);
             dt = Math.Max(0, Math.Min(0.1, dt));
             double[] me = input.Me;

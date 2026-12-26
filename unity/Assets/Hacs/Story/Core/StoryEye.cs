@@ -22,10 +22,15 @@ namespace Hacs.Story
 
         private readonly StoryPlace _place;
         private readonly List<SectionTerrain> _near = new List<SectionTerrain>();
+        private readonly List<SectionTerrain> _soft = new List<SectionTerrain>();
         private double[] _offset;
         private int _way;
 
-        public StoryEye(StoryPlace place) { _place = place; }
+        public StoryEye(StoryPlace place)
+        {
+            _place = place;
+            foreach (StoryBox s in place.Soft) _soft.Add(new SectionTerrain { Kind = "wall", Id = "soft", At = s.At, Size = s.Size, Bottom = s.Y?[0], Top = s.Y?[1] ?? 0 });
+        }
 
         /// <summary>Begin anew: the next eye stands at once where it should.</summary>
         public void Reset() { _offset = null; _way = 0; }
@@ -103,6 +108,11 @@ namespace Hacs.Story
         private void Gather(double[] him)
         {
             _near.Clear();
+            for (int i = 0; i < _soft.Count; i++)
+            {
+                double dx = _soft[i].At[0] - him[0], dz = _soft[i].At[1] - him[2];
+                if (dx * dx + dz * dz < 36) _near.Add(_soft[i]);
+            }
             for (int i = 0; i < _place.Ground.Count; i++)
             {
                 SectionTerrain s = _place.Ground[i];
