@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Hacs.Sim.Armour;
 using Hacs.Sim.Body;
-using Hacs.Sim.Content;
+using Hacs.Content;
 using Hacs.Sim.Engine;
 using Hacs.Sim.Foundation;
 using NUnit.Framework;
@@ -30,7 +30,7 @@ namespace Hacs.Sim.Tests
                     if (man.Outfit.Design >= 5) bare++;
                 }
             }
-            Assert.That(ashigaru, Is.GreaterThan(2 * samurai));
+            Assert.That(ashigaru, Is.GreaterThan(samurai), "most of them ashigaru (Nagashino 45 to 25, Sekigahara 57 to 12)");
             Assert.That(samurai, Is.GreaterThan(0));
             Assert.That((double)bare / ashigaru, Is.InRange(0.08, 0.3), "a headband now and then");
         }
