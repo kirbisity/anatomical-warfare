@@ -41,11 +41,28 @@ namespace Hacs.Viewer.Env.Plants
         /// <summary>The scene of <paramref name="spec"/>'s place for the day's <paramref name="sun"/> (the JS's axes, EnvRig.Air.Sun); null where the place has no land and plants to make.</summary>
         public static PlantScene Build(PlaceSpec spec, double[] sun)
         {
-            if (spec == null || !Has(spec.Place)) return null;
-            var scene = new PlantScene();
-            scene.Make(spec, sun);
+            PlantScene scene = null;
+            LoadSteps.Drain(BuildSteps(spec, sun, made => scene = made));
             return scene;
         }
+
+        /// <summary>The same in steps (LoadSteps): the planting on a worker, its buffers here. <paramref name="made"/> is given the scene whole, or nothing.</summary>
+        public static System.Collections.IEnumerator BuildSteps(PlaceSpec spec, double[] sun, Action<PlantScene> made)
+        {
+            if (spec == null || !Has(spec.Place)) yield break;
+            var scene = new PlantScene();
+            // (the lies are kept in a table made as they are asked for: this thread's)
+            EnvLie.Of(LandPlaces.Find(spec.Place), LieArena.Of(spec.HalfX, spec.HalfZ));
+            yield return System.Threading.Tasks.Task.Run(() => scene.Make(spec, sun));
+            scene.Load();
+            made(scene);
+        }
+
+        private PlantPlace _place;
+        private byte[] _skylineMade;
+        private List<TreeBand> _bands;
+        private RockMesh _rockMesh;
+        private GrassRing[] _grass;
 
         private void Make(PlaceSpec spec, double[] sun)
         {
@@ -70,17 +87,24 @@ namespace Hacs.Viewer.Env.Plants
             Shadows = shadows.ToArray();
             Footprints = footprints;
 
-            byte[] skyline = Planting.BuildSkyline(Trees, prints);
+            _place = place;
+            _skylineMade = Planting.BuildSkyline(Trees, prints);
+            _bands = PlantBuild.BuildTrees(place, Trees);
+            _rockMesh = PlantBuild.BuildRocks(place, Rocks, height);
+            _grass = PlantBuild.BuildGrass(place);
+        }
+
+        /// <summary>Its texture and buffers, of what <see cref="Make"/> made (the main thread).</summary>
+        private void Load()
+        {
             _skyline = new Texture2D(PlantTables.Skyline, 1, TextureFormat.RGBA32, false, true) { name = "uEnvSkyline", wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Bilinear, hideFlags = HideFlags.HideAndDontSave };
-            _skyline.SetPixelData(skyline, 0);
+            _skyline.SetPixelData(_skylineMade, 0);
             _skyline.Apply(false, false);
             Shader.SetGlobalTexture("uEnvSkyline", _skyline);
 
-            List<TreeBand> bands = PlantBuild.BuildTrees(place, Trees);
-            RockMesh rockMesh = PlantBuild.BuildRocks(place, Rocks, height);
-            GrassRing[] grass = PlantBuild.BuildGrass(place);
             Field = new PlantField();
-            Field.Load(place, bands, rockMesh, grass, null);
+            Field.Load(_place, _bands, _rockMesh, _grass, null);
+            _skylineMade = null; _bands = null; _rockMesh = null; _grass = null;
         }
 
         private static NearShadow Near(MapShadow s) => new NearShadow

@@ -99,18 +99,43 @@ namespace Hacs.Viewer
         /// (round 23) A battle opened: its men's looks bound and the pieces they wear read and finished now, on worker threads (HelmetLooks.Warm), not in
         /// its first frames; then the inflated files let go.
         /// </summary>
-        public void Open(IFrameSource source)
+        public void Open(IFrameSource source) => LoadSteps.Drain(OpenSteps(source));
+
+        /// <summary>The same in steps (LoadSteps).</summary>
+        public System.Collections.IEnumerator OpenSteps(IFrameSource source)
         {
-            if (source == null) return;
+            if (source == null) yield break;
             long t = LoadLap.Now;
             Bind(source);
-            t = LoadLap.Add("open: helmet dresser: the men's looks bound", t);
-            if (_looks == null || !_looks.Lazy) return;
+            LoadLap.Add("open: helmet dresser: the men's looks bound", t);
+            yield return "helmets: the looks bound";
+            t = LoadLap.Now;
+            if (_looks == null || !_looks.Lazy) yield break;
             var used = new HashSet<int>();
             foreach (int[] pieces in _lookPieces) if (pieces != null) used.UnionWith(pieces);
-            _looks.Warm(used);
+            yield return _looks.WarmAhead(used);
             _looks.Settle();
             LoadLap.Add("open: helmet dresser: the looks' pieces the men wear read and finished (" + used.Count + " of " + _looks.File.Pieces.Length + ")", t);
+            yield return "helmets: their pieces";
+        }
+
+        /// <summary>What the first draw would make of the men's looks (the leads' fits, the pieces' painted meshes), some a step (LoadSteps), their heads there.</summary>
+        public System.Collections.IEnumerator ReadySteps(IFrameSource source, BodyRenderer bodies, HeadRenderer heads)
+        {
+            if (source == null || _lookRenderer == null || Hidden) yield break;
+            Bind(source);
+            long since = LoadLap.Now;
+            for (int i = 0; i < _keys.Length; i++)
+            {
+                if (_lookPieces[i] == null || bodies.KitHead(i) || _renderer.Has(KeyOf(source, i, bodies))) continue;
+                bool crowdMan = bodies.CrowdMan(i);
+                double ratio = _lookRadius[i] > 0 ? source.Fighter(i).Body.Lengths[BodyRecord.HeadRadius] / _lookRadius[i] : 1;
+                ManFit fit = crowdMan ? CrowdLookFitOf(source, i, heads) : LookFitOf(source, i, heads, ratio);
+                string laidId = crowdMan && fit != null ? _crowdLaidIds[i] : _lookNames[i] ??= "look#" + i;
+                _lookRenderer.Ready(_lookPieces[i], laidId, fit, _looks, _colours[i], _paintKeys[i], OpenTop(source, i));
+                if (LoadLap.MsSince(since) > 20) { yield return "helmets: some fitted and painted"; since = LoadLap.Now; }
+            }
+            yield return "helmets: fitted and painted";
         }
 
         /// <summary>(v14 REBUILT) Forget the bound source: the men's helmets and looks are bound again from their latest records at the next draw.</summary>
