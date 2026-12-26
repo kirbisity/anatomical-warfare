@@ -57,7 +57,15 @@ namespace Hacs.Viewer
         public bool ClockFree;
         public ILiveHost Sim { get; private set; }
         /// <summary>The bout the viewer shows.</summary>
-        public LiveJsFrames Shown { get; private set; }
+        public LiveJsFrames Shown { get => _putting != null && !LoadSteps.Stepping ? null : _shown; private set => _shown = value; }
+        private LiveJsFrames _shown;
+        // (the open under way in steps, while a card is watched: the bout is nobody's yet but its builders')
+        private LoadSteps _putting;
+        private int _seen;
+        private bool _blind;
+        private void SeeAgain() { if (_blind && Viewer != null && Viewer.ViewCamera != null) Viewer.ViewCamera.cullingMask = _seen; _blind = false; }
+        /// <summary>A bout is being put on the screen, a piece a frame (LoadSteps.BudgetMs).</summary>
+        public bool Putting => _putting != null;
         /// <summary>Raised when the viewer has opened a bout (the first, or a new one).</summary>
         public event Action<LiveWatch> Opened;
         /// <summary>(U-WEATHER) Raised just before the viewer opens a bout, with <see cref="Shown"/> already the bout: the showcase sets PlaceLookApplier.WeatherKey from <c>Shown.WeatherKey</c> here, so the place's look is applied under it.</summary>
@@ -99,18 +107,34 @@ namespace Hacs.Viewer
             Sim.Pump();
             FrameCost.Lap("live pump");
             LiveJsFrames bout = Sim.Frames;
-            if (bout != null && bout != Shown && bout.Opened && bout.Failure == null)
+            if (_putting != null || bout != null && bout != Shown && bout.Opened && bout.Failure == null)
             {
-                Shown = bout;
                 // (U-WEATHER: raised with Shown set, before Open: Open raises the viewer's Opened, where the showcase stands the place and applies its look)
                 try
                 {
-                    Opening?.Invoke(this);
-                    Viewer.Open(bout);
+                    if (_putting == null)
+                    {
+                        Shown = bout;
+                        Opening?.Invoke(this);
+                        var steps = new LoadSteps(Viewer.OpenSteps(bout));
+                        _putting = steps;
+                        // (behind the card nothing half built is drawn: the frames are the load's)
+                        if (LoadSteps.BudgetMs > 0 && Viewer.ViewCamera != null) { _seen = Viewer.ViewCamera.cullingMask; Viewer.ViewCamera.cullingMask = 0; _blind = true; }
+                    }
+                    // (a card is watched: some of it a frame, and nothing else of the fight moves meanwhile; else all of it now)
+                    if (!(LoadSteps.BudgetMs > 0)) _putting.Finish();
+                    else if (!_putting.Run(LoadSteps.BudgetMs)) { FrameCost.Lap("live open"); return; }
+                    UnityEngine.Debug.Log("[load] opened in " + _putting.Summary());
+                    _putting = null;
+                    SeeAgain();
                 }
                 catch (Exception e)
                 {
                     // (thrown out of the loading itself: this fight will not stand, whoever waits for it is told)
+                    if (_putting != null) UnityEngine.Debug.LogError("[load] failed " + _putting.Where());
+                    _putting?.Abandon();
+                    _putting = null;
+                    SeeAgain();
                     _startFailure = "live: the fight could not be put on the screen: " + e.Message;
                     UnityEngine.Debug.LogException(e);
                     return;
@@ -280,6 +304,8 @@ namespace Hacs.Viewer
         private void Close()
         {
             if (Viewer != null) { Viewer.LiveRestart = null; Viewer.Played = false; }
+            // (left while the bout was still being put up: what stands of it is the viewer's and the showcase's to take down, as with a whole one)
+            if (_putting != null) { _putting.Abandon(); _putting = null; SeeAgain(); if (Viewer != null) Viewer.LeaveOff(); }
             Sim?.Dispose();
             Sim = null;
             Shown = null;

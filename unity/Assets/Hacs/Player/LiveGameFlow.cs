@@ -85,6 +85,21 @@ namespace Hacs.Player
             using var hacsMarker = HacsUpdateMarker.Auto();   // (round 36 probe: RenderProbe reads it in a development player)
             GameSession session = GameSession.Current;
             if (_leaving) return;
+            // (the load as the player waits through it: how long the card stood and its longest single frame, for the log)
+            // (by the clock, not Unity's own frame time, which is held under a most; the frame that draws the first picture is the load's too: the card goes after it)
+            if (session.Phase == GamePhase.Loading || _loadOver)
+            {
+                float now = Time.realtimeSinceStartup;
+                if (_loadFrames++ == 0) _loadBegan = now;
+                else { _loadLongest = Mathf.Max(_loadLongest, now - _loadAt); if (now - _loadAt > 0.1f) _loadLong++; }
+                _loadAt = now;
+                if (_loadOver)
+                {
+                    _loadOver = false;
+                    Debug.Log("[load] the card stood " + (now - _loadBegan).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + " s in " + _loadFrames + " frames, the longest "
+                        + (_loadLongest * 1000f).ToString("0", System.Globalization.CultureInfo.InvariantCulture) + " ms, " + _loadLong + " over 100 ms");
+                }
+            }
             // (Esc and the pad's Menu are the battle screen's once a fight stands on it; before that, and when none ever will, they lead back to the menu)
             // (a story that plays has a screen of its own, and asks before it is left)
             // (the moment between two bouts is not one of them: "Fight again", and Esc a little early)
@@ -122,6 +137,7 @@ namespace Hacs.Player
                     if (_watch.Shown != null && _watch.Shown.Status != null && Time.realtimeSinceStartup >= HoldLoadingUntil)
                     {
                         session.Loaded();
+                        _loadOver = true;
                         Debug.Log("[game] " + session.Request?.Title + ": playing");
                     }
                     break;
@@ -146,24 +162,29 @@ namespace Hacs.Player
         public static float HoldLoadingUntil;
 
         private bool _leaving;
+        private int _loadFrames, _loadLong;
+        private float _loadBegan, _loadLongest, _loadAt;
+        private bool _loadOver;
         private float _stood, _still;
         private int _stage = -1;
 
         /// <summary>Seconds a load may stand at one stage without going on before it counts as failed. (What is thrown out of the loading itself is the watch's Failure at once; any other
         /// error is the log's alone.)</summary>
         public const float StillFor = 180f;
+        private int _pieces;
 
         /// <summary>How far the loading is: 0 the scene, 1 the fight made, 2 its men dressed and its ground laid, 3 the first picture.</summary>
-        private int StageNow() => _watch == null ? 0 : _watch.Shown == null ? 1 : _watch.Shown.Status == null ? 2 : 3;
+        private int StageNow() => _watch == null ? 0 : _watch.Putting ? 2 : _watch.Shown == null ? 1 : _watch.Shown.Status == null ? 2 : 3;
 
         /// <summary>Why a fight that still loads will not come any more, or null while it may.</summary>
         private string Stuck()
         {
             int stage = StageNow();
-            if (stage != _stage) { _stage = stage; _still = 0; }
+            // (the stepped load is one stage and may be a long one on a slow machine: each piece of it done is progress)
+            if (stage != _stage || LoadSteps.Pieces != _pieces) { _stage = stage; _pieces = LoadSteps.Pieces; _still = 0; }
             // (one long frame is work, not standing still: it counts as a second at most)
             _still += Mathf.Min(1f, Time.unscaledDeltaTime);
-            return _still > StillFor ? "no progress for " + StillFor + " s at stage " + stage + " of the loading" : null;
+            return _still > StillFor ? "no progress for " + StillFor + " s at stage " + stage + " of the loading" + (stage == 2 ? ", after its piece " + LoadSteps.Pieces : "") : null;
         }
 
         private static bool LeaveAsked(bool loading)

@@ -17,6 +17,7 @@ namespace Hacs.Player
         private VisualElement _root, _fill, _way;
         private Label _doing;
         private float _shown;
+        private int _vsync;
         private int _stage = -1;
         private bool _onPad;
         private Lang _lang;
@@ -29,10 +30,20 @@ namespace Hacs.Player
             // (a panel of its own: it is the panel's order that puts it over the battle's screens, not the document's)
             _doc.panelSettings.sortingOrder = 100;
             Build();
+            // (while it stands the fight is put up some of it a frame, so that the bar goes on and Esc is heard)
+            LoadSteps.BudgetMs = FrameMs;
+            // (no frame of the card waits for the display: a sixtieth lost after each piece would make the load a fifth longer)
+            _vsync = QualitySettings.vSyncCount;
+            QualitySettings.vSyncCount = 0;
         }
+
+        /// <summary>How long a frame may build while the card stands (ms): a step begun just within it still ends by about a tenth of a second.</summary>
+        public static double FrameMs = 50;
 
         private void OnDestroy()
         {
+            LoadSteps.BudgetMs = 0;
+            if (QualitySettings.vSyncCount == 0) QualitySettings.vSyncCount = _vsync;
             if (_doc != null && _doc.panelSettings != null) Destroy(_doc.panelSettings);
         }
 
@@ -104,7 +115,9 @@ namespace Hacs.Player
             if (stage != _stage) { _stage = stage; HudKit.Set(_doing, W(Doing[stage])); }
             float from = stage == 0 ? 0f : Reach[stage - 1];
             _shown = Mathf.Max(_shown, from);
-            _shown += (Reach[stage] - _shown) * Mathf.Min(0.5f, Time.unscaledDeltaTime * 0.35f);
+            // (the men and the ground, the long part, by what is done of it: LoadSteps; the others, waited for, creep)
+            if (stage == 2) _shown = Mathf.Max(_shown, Mathf.Lerp(from, Reach[stage], LoadSteps.Share));
+            else _shown += (Reach[stage] - _shown) * Mathf.Min(0.5f, Time.unscaledDeltaTime * 0.35f);
             _fill.style.width = Length.Percent(_shown * 100f);
         }
     }
