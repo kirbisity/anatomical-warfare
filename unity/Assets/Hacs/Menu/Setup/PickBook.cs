@@ -125,7 +125,7 @@ namespace Hacs.Menu.Setup
         public PickList Weapons(Func<string, bool> offered = null) => Only(_weapons, _weaponById, offered);
 
         /// <summary>The units a side may field, by the people each is of.</summary>
-        internal PickList Side(IReadOnlyList<SetupUnit> units)
+        public PickList Side(IReadOnlyList<SetupUnit> units)
         {
             var entries = new List<PickEntry>();
             foreach (SetupUnit unit in units)
