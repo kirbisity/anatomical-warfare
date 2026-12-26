@@ -194,6 +194,23 @@ namespace Hacs.Story
                 World.Fighters[0].CrawlChosen = true;
                 Hacs.Sim.Physics.IntentFns.StartCrawl(World, World.Fighters[0], "lies on the floor", keep: true);
             }
+            // (who wakes where he cannot stand, in a cellar or under a floor, wakes lying: put there on his feet, he was pushed out by what hangs over him, metres from his place, among the men)
+            else if (at != null && Low(World, World.Fighters[0]))
+            {
+                // (laid on his side first, his whole length under it: from his feet his head and shoulders began in the ceiling and came out above it)
+                Fighter me = World.Fighters[0];
+                if (me.Weapon?.Held != true && me.OffWeapon?.Held != true)
+                {
+                    StageBed.Lay(World, me, at, new[] { -Math.Cos(me.Yaw), Math.Sin(me.Yaw) }, 1);
+                    me.State = "up";
+                    me.MotorScale = 1;
+                    me.DownTimer = 0;
+                    me.TriedRise = false;
+                    me.StillFor = 0;
+                }
+                me.CrawlChosen = true;
+                Hacs.Sim.Physics.IntentFns.StartCrawl(World, me, "wakes under a low roof", keep: true);
+            }
             Flood(facts);
             LayDead(facts);
             LaySleepers();
@@ -202,6 +219,16 @@ namespace Hacs.Story
             if (facts.Marks.Contains("steel_up")) SimStep.WalkMode(World, World.Fighters[0], true);
             Freed(facts);
             KeepDoors(facts);
+        }
+
+        // Whether there is no room over a man where he is to stand up in (Roots asks it of one who is down).
+        private static bool Low(World world, Fighter man)
+        {
+            bool? was = man.Crawling;
+            man.Crawling = true;
+            bool low = Hacs.Sim.Physics.Roots.LowOver(world, man);
+            man.Crawling = was;
+            return low;
         }
 
         /// <summary>The world of a save put back: loaded, its hooks bound again, the minds as the save has them.</summary>

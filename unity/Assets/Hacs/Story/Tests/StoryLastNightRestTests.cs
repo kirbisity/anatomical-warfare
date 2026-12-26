@@ -420,6 +420,34 @@ namespace Hacs.Story.Tests
             return best;
         }
 
+        // Whoever died wakes where he rested, and lies there until he moves: nothing pushes him out of it, for the father and for the daughter.
+        [Test]
+        public void WhoWakesAtAHidingPlaceStaysInIt([Values("hide1", "hide2")] string rest, [Values("father", "daughter")] string who)
+        {
+            StoryRun run = Night(who, 1, false, out StoryStage stage, out StoryLevel _);
+            run.Facts.Fire = rest; run.Facts.Area = rest; run.Facts.Deaths = 1;
+            double[] at = stage.FireAt(rest);
+            stage.Make(run.Facts, at, 7919);
+            World world = stage.World;
+            Fighter me = world.Fighters[0];
+            Think think = stage.Thinker(run, (w, dt) => Hacs.Sim.AI.Think.ThinkAll(StoryFiles.Ai, w, dt, new OrderedSet<double> { 0 }));
+            double next = 0, off = 0, high = 0;
+            Hacs.Sim.Engine.Sim.Advance(world, 20, (w, dt) =>
+            {
+                think(w, dt);
+                me.Move = 0;
+                off = Math.Max(off, StoryMinds.Flat(me, new[] { at[0], at[2] }));
+                high = Math.Max(high, me.X[P.Pelvis * 3 + 1] - at[1]);
+                if (w.Time < next) return;
+                next = w.Time + (w.Time < 2 ? 0.25 : 5);
+                TestContext.Out.WriteLine("wake: " + rest + " " + who + " " + w.Time.ToString("0.00") + " s " + Where(me) + " " + me.State + (me.Crawling == true ? " down" : " on his feet"));
+            });
+            TestContext.Out.WriteLine("wake: " + rest + " " + who + ": put at " + string.Join(",", StorySpace.Plan(at[0], at[2]).Select(v => v.ToString("0.00"))) + " floor " + at[1].ToString("0.00") + ", at most " + off.ToString("0.00") + " m from it in 20 s, his hips at most " + high.ToString("0.00") + " m over its floor; health " + (me.State == "up" ? "up" : Last(world)));
+            Assert.That(off, Is.LessThan(0.8), "he stays where he woke");
+            Assert.That(high, Is.LessThan(0.9), "and under its roof, not on top of it");
+            Assert.That(me.State, Is.EqualTo("up"));
+        }
+
         // One careful man on one way: he acts on what he sees and hears from where he is, a breath after he notices it. He hides from whom he sees coming, chooses again when that place lies in the man's sight, goes
         // on before him where there is none, and lies still for whom he only hears. He may choose badly.
         private static (bool Through, bool Quiet, int Most, string Tale, double[] Died) Careful(string name, uint seed, double from, bool ears, double[] died = null, double until = double.NaN)
