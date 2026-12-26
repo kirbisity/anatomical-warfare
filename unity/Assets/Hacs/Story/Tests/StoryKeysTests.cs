@@ -210,8 +210,15 @@ namespace Hacs.Story.Tests
             Assert.That(Open(), Is.False, "nobody stands before it");
             Assert.That(Walk(run, at[0] - 3.5, at[1], 0.8, 15, Open), Is.True, "the watch lets him in");
             Assert.That(Walk(run, at[0] + 1.5, at[1], 0.8, 15, () => run.Facts.Area == "gate"), Is.True, "and he walks through");
-            Walk(run, at[0] + 5.5, at[1] - 3, 0.8, 8, () => !Open());
+            // (past the men at the brazier, who let him in, and the corporal on his round, and on up the pend)
+            Assert.That(new[] { "gate-corporal", "gate-1", "gate-2" }.All(id => stage.Minds.Of(id).Expected), Is.True, "they know whom they let in");
+            Assert.That(Walk(run, at[0] + 8.2, at[1], 0.8, 14, () => stage.World.Fighters[0].X[P.Pelvis * 3] > gate.At[0] + 7.6), Is.True);
             Assert.That(Open(), Is.False, "it shuts behind him");
+            Assert.That(Walk(run, at[0] + 20, at[1], 0.8, 20, () => run.Facts.Area == "pends"), Is.True);
+            Assert.That(new[] { "gate-corporal", "gate-1", "gate-2" }.Select(id => stage.Minds.Of(id).State), Has.None.EqualTo("alert").And.None.EqualTo("search"), "by their light and within their reach");
+            Assert.That(stage.Minds.Of("pend-1").Expected, Is.False, "the men up the pend did not");
+            stage.Minds.Rise(stage.World, "gate-1");
+            Assert.That(stage.Minds.Of("gate-1").Expected, Is.False, "and it is over with the first wrong thing");
             // And the time after a bell runs out.
             run.Do(new StoryMove { Kind = StoryMoveKind.Rest, Id = "moor" });
             run.Facts.Marks.Add("steel_up");
@@ -246,6 +253,87 @@ namespace Hacs.Story.Tests
         }
 
         [Test]
+        public void TheHeldMenLetOutGoToTheKitchenAndDrawTheWatchAfterThem()
+        {
+            StoryRun run = Night(out StoryStage stage);
+            string[] held = Enumerable.Range(1, 6).Select(i => "held-" + i).ToArray();
+            Put(run, 218, 44, 31);
+            Advance(run, 0.3);
+            Assert.That(run.Context()?.Id, Is.Not.EqualTo("let_out"), "without the keys he can do nothing for them");
+            run.Facts.Held.Add("ring");
+            Assert.That(run.Context()?.Id, Is.EqualTo("let_out"));
+            Assert.That(StoryRules.Moves(Level, run.Facts).Exists(m => m.Id == "let_out"), Is.False, "the story does not hang on it");
+            run.Do(run.Context());
+            Assert.That(run.Told.Any(t => t.Word == "say.let_out"), Is.True);
+            // (he is out of the way himself, down the trapdoor)
+            Fighters.PlaceOnFloor(stage.World.Fighters[0], StorySpace.Ground(212.5, 29.2)[0], StorySpace.Ground(212.5, 29.2)[1], 39, 0);
+            bool cost = false, drawn = false;
+            int there = 0;
+            double seconds = 0;
+            for (; seconds < 150 && there < 6; seconds += 1)
+            {
+                Advance(run, 1);
+                cost |= new[] { "sergeant", "ropes-end", "brewhouse-1" }.Any(id => stage.Minds.Of(id).State == "search");
+                Fighter sergeant = stage.Man("sergeant");
+                drawn |= stage.Place.AreaAt(sergeant.X[P.Pelvis * 3], sergeant.X[P.Pelvis * 3 + 2], sergeant.X[P.Pelvis * 3 + 1] - 0.9) == "kitchen" || StorySpace.Plan(sergeant.X[P.Pelvis * 3], sergeant.X[P.Pelvis * 3 + 2])[1] > 34;
+                there = held.Count(id => { Fighter man = stage.Man(id); return stage.Place.AreaAt(man.X[P.Pelvis * 3], man.X[P.Pelvis * 3 + 2], man.X[P.Pelvis * 3 + 1] - 0.9) == "kitchen"; });
+                if (seconds == 30)
+                {
+                    // (saved on his way, he goes on from where he is)
+                    StoryMind was = stage.Minds.Of("held-1");
+                    Assert.That(was.Leg, Is.GreaterThan(1));
+                    var place = new StoryStage(StoryFiles.Tables, Level, StoryPlace.Load(StoryFiles.Content, "dunnottar"), StoryCast.Player(StoryFiles.Tables, Level.Settings), 1);
+                    StoryRun loaded = StoryRun.Load(Level, run.Save(), place);
+                    Assert.That(loaded.Remade, Is.False);
+                    Assert.That(place.Minds.Of("held-1").State + place.Minds.Of("held-1").Leg, Is.EqualTo("goes" + was.Leg));
+                    Advance(loaded, 6);
+                    Assert.That(place.Minds.Of("held-1").Leg, Is.GreaterThanOrEqualTo(was.Leg));
+                    Assert.That(place.Minds.Of("held-1").State, Is.EqualTo("goes"));
+                }
+                if (seconds % 10 < 0.5) TestContext.Out.WriteLine(seconds + " s: " + there + " in the kitchen; " + string.Join(" ", held.Select(id => { double[] at = StorySpace.Plan(stage.Man(id).X[P.Pelvis * 3], stage.Man(id).X[P.Pelvis * 3 + 2]); return at[0].ToString("0.0") + "," + at[1].ToString("0.0"); })) + "; the Sergeant " + stage.Minds.Of("sergeant").State);
+            }
+            TestContext.Out.WriteLine("in the kitchen after " + seconds + " s: " + there + "; " + string.Join(" | ", stage.Minds.Log.Take(30)));
+            Assert.That(there, Is.EqualTo(6));
+            Assert.That(cost, Is.True, "the watch hears it");
+            Assert.That(drawn, Is.True, "and goes after them, away from the long cellar");
+            Assert.That(stage.Minds.AnyAlert(), Is.False);
+            // They stay there: after a rest, and in a save.
+            run.Do(new StoryMove { Kind = StoryMoveKind.Rest, Id = "moor" });
+            foreach (string id in held) Assert.That(stage.Place.Men.Find(m => m.Id == id).Area, Is.EqualTo("kitchen"), id);
+            Advance(run, 2);
+            foreach (string id in held) Assert.That(stage.Man(id).State, Is.EqualTo("up"), id);
+            StoryRun other = Night(out StoryStage fresh);
+            Assert.That(fresh.Place.Men.Find(m => m.Id == "held-1").Area, Is.EqualTo("whigs"), "another night begins with them held");
+        }
+
+        [Test]
+        public void WhoRestsInTheUndercroftHearsTheRoundComeAndIsFoundIfHeStays()
+        {
+            StoryRun run = Night(out StoryStage stage);
+            run.Facts.Area = "crypt";
+            run.Do(new StoryMove { Kind = StoryMoveKind.Rest, Id = "crypt" });
+            StoryMind man = stage.Minds.Of("under-1");
+            double heard = -1, light = -1, found = -1;
+            for (double t = 0; t < 150 && found < 0; t += 0.25)
+            {
+                Advance(run, 0.25);
+                if (heard < 0 && stage.Minds.Steps(stage.World).Exists(s => s.Id == "under-1")) heard = t;
+                if (light < 0 && Apart(stage.World.Fighters[0], stage.Man("under-1")) < man.Lantern[0]) light = t;
+                if (man.State == "alert") found = t;
+            }
+            TestContext.Out.WriteLine("heard at " + heard + " s, his light there at " + light + " s, found at " + found + " s: " + string.Join(" | ", stage.Minds.Log));
+            Assert.That(found, Is.GreaterThan(25), "time to be gone");
+            Assert.That(heard, Is.InRange(0, found - 4), "he is heard before he sees");
+        }
+
+        [Test]
+        public void TheMusterAgreesWithWhoStandsOnTheRock()
+        {
+            // (its text: 43 of the commission, eleven since, six struck out)
+            Assert.That(StoryPlace.Load(StoryFiles.Content, "dunnottar").Men.Count(m => m.Kind == "guard"), Is.EqualTo(43 + 11 - 6));
+        }
+
+        [Test]
         public void AHiddenDoorIsFoundByItsSignAlone()
         {
             var facts = new StoryFacts();
@@ -263,6 +351,19 @@ namespace Hacs.Story.Tests
                 checked_++;
             }
             Assert.That(checked_, Is.EqualTo(5));
+            // The hidden ways with no sign of their own are openings that are walked, with nothing in them: the hand is offered none of them, from either side, nor the trap from under it.
+            foreach (StoryLink link in Level.Links.Where(l => l.Hidden))
+                foreach (string side in new[] { link.A, link.B })
+                {
+                    if (link.Sign != null && (link.SignAt == side || link.OpensFrom == StoryLink.EitherSide)) continue;
+                    foreach (string tide in Level.Tides)
+                    {
+                        var bare = new StoryFacts { Area = side };
+                        if (StoryClock.Tide(Level, bare) != tide) StoryClock.Pass(bare, 1);
+                        StoryMove offered = StoryRules.Context(Level, bare, move => move.Kind == StoryMoveKind.Walk);
+                        Assert.That(offered == null || offered.Link.Key != link.Key, Is.True, link.Key + " from " + side);
+                    }
+                }
             StoryRun run = Night(out StoryStage stage);
             StorySpot slab = stage.Place.Spots.Find(s => s.Kind == "open" && s.Id == "chapel-crypt" && s.Area == "chapel");
             void Stand(StorySpot spot) { Fighters.PlaceOnFloor(stage.World.Fighters[0], spot.At[0], spot.At[1], 47, 0); Advance(run, 0.3); }

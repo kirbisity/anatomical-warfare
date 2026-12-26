@@ -274,16 +274,18 @@ place["doors"] = [O(link="watergate-postern", at=[148.25, 51.9], size=[0.5, 1.4]
                   O(link="lowvault-drain", at=[214.0, 29.25], size=[0.4, 1.5], bottom=39, top=41.2, stone="flags")]
 def spot(kind, id, x, z, y, **more): s = O(kind=kind, id=id, at=[x, z], y=y); s.update(more); return s
 place["spots"] = [spot("rest", "kitchen", 195.4, 45.6, KY), spot("take", "bowl", 192.6, 43, KY, area="kitchen")] + \
-                 [spot("act", k, TX - 3, TZ, HY, reach=2.2) for k in ("leave_branks",)] + \
+                 [spot("act", k, TX - 3, TZ, HY, reach=2.2) for k in ("leave_branks",)] + [O(spot("act", "let_out", 218.0, 31.0, KY, reach=2.6), loud=16)] + \
                  [spot("open", "watergate-postern", 149.4, 51.9, 38, area="watergate"), spot("open", "eastrange-whigs", 217.2, 23.0, QY, area="eastrange"), spot("open", "eastrange-whigs", 217.2, 26.0, KY, area="whigs"),
                   spot("open", "greatchamber-litroom", 213.2, 47.8, UP, area="greatchamber"), spot("open", "greatchamber-litroom", 213.2, 50.4, UP, area="litroom"), spot("open", "lowvault-drain", 215.4, 29.25, 39, area="lowvault")]
 # (the ring hangs at the Sergeant's belt, the lock is on the man in the Hole: level.json names them, the hand finds them)
 # How it sounds under a foot. The household's boards talk, the gallery's most of all, but for a strip along its joists' ends; straw and turf keep quiet.
-place["noise"] = [box(186.2, 213, -3, 40, 44.5, 46.5, name="wet cobble stone", loud=1.2), box(158, 178.5, 4, 50, 46, 48.5, name="lawn grass", loud=0.6),
+# (under the ground a step rings in the vault, and a long narrow passage carries it like a pipe: the round is heard coming, and so is he)
+place["noise"] = [box(185.8, 202, -11.3, -5.8, 41.5, 43.8, name="flagstones under the vault", loud=2.2), box(195.8, 197.4, -6, 14.7, 41.5, 44, name="stone passage", loud=4.5), box(197.3, 208.2, 12.5, 20.2, 40.5, 44, name="stone passage", loud=4.5),
+                  box(186.2, 213, -3, 40, 44.5, 46.5, name="wet cobble stone", loud=1.2), box(158, 178.5, 4, 50, 46, 48.5, name="lawn grass", loud=0.6),
                   box(179.4, 185.3, 2.9, 39.1, 49.7, 51, name="gallery boards", loud=2.0), box(179.4, 180.3, 2.9, 39.1, 49.7, 51, name="gallery boards over the wall's head", loud=0.9),
                   box(179.4, 185.3, 2.9, 39.1, 44.5, 46, name="soft straw", loud=0.6), box(187, 209.6, 41, 48, 49.7, 51, name="boards", loud=1.4), box(191, 209.6, 41, 48, 43.5, 45, name="kitchen flags stone", loud=1.0),
                   box(178.5, 222, 1, 57, 55.6, 57.5, name="wet slate stone", loud=1.5), box(196, 211, 49, 56, 50, 56, name="wet slate stone", loud=1.3), box(215.8, 220.4, 25.2, 41, 43.5, 45, name="soft straw", loud=0.7),
-                  box(186, 215, -3, 37, 9, 44, name="wet stone, water going down", loud=1.1), box(193, 210, 19.5, 36.5, 9.5, 11.5, name="soft straw", loud=0.5), box(211.8, 218.2, 49.6, 56, 49.7, 51, name="boards", loud=1.6), box(179.4, 188, -2.3, 2, 49.7, 51, name="boards", loud=1.5)]
+                  box(186, 215, -3, 37, 9, 40.4, name="wet stone, water going down", loud=1.1), box(193, 210, 19.5, 36.5, 9.5, 11.5, name="soft straw", loud=0.5), box(211.8, 218.2, 49.6, 56, 49.7, 51, name="boards", loud=1.6), box(179.4, 188, -2.3, 2, 49.7, 51, name="boards", loud=1.5)]
 place["covered"] = [box(178.5, 222, 2, 49, 49.6, 55.4), box(211, 222, 42, 57, 49.6, 55.4), box(178.5, 186.2, 2, 40, 42, 49.6), box(186.2, 211.2, 40, 49, 43, 49.6), box(213, 222, -3, 42, 43, 49.6), box(211.2, 222, 24.2, 48.5, 44, 48),
                     box(178.5, 188.5, -3, 2, 44, 53.4), box(178.5, 222, -3, 46.5, 3, 44.4)]
 # Every light has an owner and a reason. The gallery's candles stand in its windows; the lamp in the wing is trimmed each night to be seen.
@@ -325,11 +327,17 @@ for i, (k, s) in enumerate([(k, s) for k in (0, 1, 2, 4, 5) for s in (0, 1)]):
 man("cook", "kitchen", SV, 197.4, KY, 46.4, N, "scotsFolk", 9, "Bessie the cook", kind="servant"); man("scullion", "kitchen", SV, 206.5, KY, 46, W, "scotsFolk", 7, "Marion", kind="servant"); man("turnspit", "kitchen", PR, 193.2, KY, 46.8, E, "scotsFolk", 3, "Wee Alec", kind="servant")
 for i, (z, o, d, n) in enumerate([(28.5, "scotsGarrison", 9, "An unpaid soldier"), (30.4, "scotsFolk", 1, "An unpaid soldier"), (32.2, "scotsFolk", 3, "An unpaid soldier"), (38.2, "scotsFolk", 2, "An unpaid soldier"), (39.6, "scotsFolk", 4, "A fisher of the haven"), (36.6, "scotsFolk", 1, "A one-eyed trooper")]):
     man("held-%d" % (i + 1), "whigs", PR, 219.4, KY, z, W, o, d, n, kind="servant")
+    # (let out, they make for the kitchen: up the steps into the east range, along it to its north end, and by the brewhouse door to the hearths)
+    M[-1]["goes"] = O(when="held_out", after=0.6 + 1.3 * i, way=[[219, 27.5], [217.4, 26.2], [217.2, 22.8], [214.3, 21.6], [214.2, 26], [214.1, 38], [213.5, 41], [213.5, 47], [207.5, 47], [206, 44.9]],
+                      post=[r4(205.0 - 1.2 * i), KY, 45.9], area="kitchen")
 man("brother", "sump", "noname", TX - 3.4, HY, TZ, E, "scotsBranks", 0, "A man in the branks", "unskilled", kind="thing")
 # At the feeding bell (low water, one bell in four) the Sergeant is down in the Hole with the bowl, a lantern by him.
 [m for m in M if m["id"] == "sergeant"][0].update(hours=[O(bells=[1, 5], area="sump", post=[TX - 0.6, HY, TZ + 3.4], facing=-2.4)])
 # The man in the branks is John Mill of the garrison: freed, he is seen to be.
 [m for m in M if m["id"] == "brother"][0].update(freed=O(outfit=["scotsFolk", 3], name="John Mill"))
+# One man of the watch goes his round under the ground, by the drain's chamber to the undercroft and back: who rests by the tomb's lamp hears him come, and must be elsewhere.
+man("under-1", "drain", G_, 206, MEET, 16, N, "scotsBuff", 1, "Dod Lamont", "halberd", patrol=[[206, 16], [205, 13.7], [199, 13.6], [196.6, 13.6], [196.6, -6.6], [194.4, -8.4], [188.4, -8.6], [194.4, -8.4], [196.6, -6.6], [196.6, 13.6], [199, 13.6], [205, 13.7]])
+M[-1]["lantern"] = [7, 0.8]
 place["men"] = M
 place["dress"], place["ladders"] = DRESS, LADDERS
 D = lambda k: r4(mid[k] - 0.6)
