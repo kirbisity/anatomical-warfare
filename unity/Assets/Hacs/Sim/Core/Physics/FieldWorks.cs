@@ -545,11 +545,14 @@ namespace Hacs.Sim.Physics
         }
 
         /// <summary>faceOutside (:440): a point inside a face, `height` m up: the nearest place out of its side, and the face's way up; or null.</summary>
-        public static FaceExit FaceOutside(GridWorks works, double x, double z, double height)
+        public static FaceExit FaceOutside(GridWorks works, double x, double z, double height) => FaceOutside(works, x, z, height, out _, out _);
+
+        /// <summary>The same, and the ground's grade there as it read it (for the slope under a face's steepness: OutOfSlope, with no second reading).</summary>
+        public static FaceExit FaceOutside(GridWorks works, double x, double z, double height, out double gx, out double gz)
         {
             const double e = 0.02;
-            double gx = (ReliefAt(works, x + e, z) - ReliefAt(works, x - e, z)) / (2 * e);
-            double gz = (ReliefAt(works, x, z + e) - ReliefAt(works, x, z - e)) / (2 * e);
+            gx = (ReliefAt(works, x + e, z) - ReliefAt(works, x - e, z)) / (2 * e);
+            gz = (ReliefAt(works, x, z + e) - ReliefAt(works, x, z - e)) / (2 * e);
             double grade = JsMath.Hypot(gx, gz);
             if (grade <= FieldWorksSpec.Face.Steepest) return null;
             double[] up = { gx / grade, gz / grade };
