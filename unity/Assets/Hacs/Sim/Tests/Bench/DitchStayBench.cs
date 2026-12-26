@@ -96,8 +96,7 @@ namespace Hacs.Sim.Tests.Bench
                             rode[i] = false;
                             string how = man.State == "out" ? "he is out" : man.Mount == null ? "off his horse" : man.Mount.State != "up" ? "his horse is down" : man.Mount.At[0] >= 4.3 ? "over it" : "back out of it";
                             Add("riders: ends " + how, 1);
-                            men.Append("s").Append(seed).Append(" rider ").Append(i).Append(man.Id == general ? " THE GENERAL" : "").Append(" till ").Append(F(now)).Append(" for ").Append(F(rodeFor[i])).Append(" s, on his horse in the ditch: ").Append(how).Append('
-');
+                            men.Append("s").Append(seed).Append(" rider ").Append(i).Append(man.Id == general ? " THE GENERAL" : "").Append(" till ").Append(F(now)).Append(" for ").Append(F(rodeFor[i])).Append(" s, on his horse in the ditch: ").Append(how).Append('\n');
                             rodeFor[i] = 0;
                         }
                         if (man.Mount != null) continue;
