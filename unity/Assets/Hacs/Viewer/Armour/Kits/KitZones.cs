@@ -99,6 +99,9 @@ namespace Hacs.Viewer
                 case "gourd": return Of(-1, 0.50f, 0.235f, 0.050f, 0, 0.42f, Hide);
                 case "tuft_red": return Of(-1, 0.33f, 0.014f, 0.012f, 0, 0.8f, Tuft);
                 case "hair_black": return Of(-1, 0.010f, 0.009f, 0.009f, 0, 0.7f, Tuft);
+                // ---- the samurai family's: plaited straw; a bare foot in it, tanned and dusty, one tone for all of them
+                case "straw": return Of(-1, 0.42f, 0.29f, 0.12f, 0, 0.92f, Hemp);
+                case "foot": return Of(-1, 0.33f, 0.185f, 0.112f, 0, 0.62f, Hide);
                 case "felt": return Of(-1, 0.6f, 0.57f, 0.5f, 0, 0.95f, Cloth);
                 default: return Of(0, 1, 1, 1, 0, 0.9f, Cloth);
             }

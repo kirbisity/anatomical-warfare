@@ -1492,6 +1492,43 @@
           }
         }
       ],
+      "ashigaru": [
+        {
+          "key": "jingasa",
+          "designs": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ],
+          "name": "Ashigaru — jingasa",
+          "blurb": null,
+          "patch": {}
+        },
+        {
+          "key": "headband",
+          "designs": [
+            5,
+            6
+          ],
+          "name": "Ashigaru — headband",
+          "blurb": null,
+          "patch": {
+            "extraMass": 0.098,
+            "protection": {
+              "regions": {
+                "head": {
+                  "blunt": 0.05,
+                  "cut": 0.1,
+                  "pierce": 0.02,
+                  "deflects": false
+                }
+              }
+            }
+          }
+        }
+      ],
       "wokouArmoured": [
         {
           "key": "do",

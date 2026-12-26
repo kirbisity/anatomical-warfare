@@ -118,6 +118,15 @@ namespace Hacs.Viewer
             { "samuraiTosei/1@pyongyang", "SamuraiTosei-helmet.crest" },
             { "samuraiTosei/1@byeokjegwan", "SamuraiTosei-helmet.crest" },
             { "samuraiTosei/1@sekigahara", "SamuraiTosei-helmet.crest" },
+            // (the other samurai of those battles, KitRecipes.Japan; his duel cards wear what they wore)
+            { "samuraiTosei/0@nagashino", "SamuraiSuji" }, { "samuraiTosei/3@nagashino", "SamuraiZunari" }, { "samuraiTosei/4@nagashino", "SamuraiAntlers" },
+            { "samuraiTosei/0@pyongyang", "SamuraiSuji" }, { "samuraiTosei/3@pyongyang", "SamuraiZunari" }, { "samuraiTosei/4@pyongyang", "SamuraiAntlers" },
+            { "samuraiTosei/0@byeokjegwan", "SamuraiSuji" }, { "samuraiTosei/3@byeokjegwan", "SamuraiZunari" }, { "samuraiTosei/4@byeokjegwan", "SamuraiAntlers" },
+            { "samuraiTosei/0@sekigahara", "SamuraiSuji" }, { "samuraiTosei/3@sekigahara", "SamuraiZunari" }, { "samuraiTosei/4@sekigahara", "SamuraiAntlers" },
+            { "samuraiTosei/1@nagashino", "SamuraiZunari-helmet.crest.sun" }, { "samuraiTosei/2@nagashino", "SamuraiSuji" },
+            // (the ashigaru, the same way as the rest of the foot: KitRecipes.Japan; what hangs on him by the weapon he has, KitRecipes.Armed)
+            { "ashigaru/0", "AshigaruSpear" }, { "ashigaru/1", "AshigaruSpear" }, { "ashigaru/2", "AshigaruSpear" }, { "ashigaru/3", "AshigaruSpear" }, { "ashigaru/4", "AshigaruSpear" },
+            { "ashigaru/5", "AshigaruBare" }, { "ashigaru/6", "AshigaruBare" },
         };
         private static readonly KitWearers Worn = new KitWearers(Wearers);
         // (each duellist's corner by his dress record: the shelf is asked with that alone)
@@ -151,7 +160,7 @@ namespace Hacs.Viewer
         /// harness, whichever his outfit's design has.
         /// </summary>
         private static readonly Dictionary<string, string> Hands = new Dictionary<string, string> { { "KnightGothic", "gothic" }, { "SamuraiTosei", "tekko" }, { "KnightBascinet", "hourglass" }, { "KnightHarness", "gothic" }, { "KnightWhite", "hourglass" }, { "KnightCovered", "hourglass" } };
-        public static string HandsOf(string kit) => Hands.TryGetValue(kit, out string worn) ? worn : null;
+        public static string HandsOf(string kit) => Hands.TryGetValue(kit, out string worn) ? worn : KitRecipes.IsSamurai(kit) ? "tekko" : null;
 
         /// <summary>
         /// Stretches a kit covers past what its file says: the knight's fauld comes down to a sixth of the pelvis, and the hose of a big man stood out through its hoops; the officer's
@@ -188,7 +197,7 @@ namespace Hacs.Viewer
             new[] { new KitTuck { Bone = left, From = from, To = to, By = by, Whole = whole }, new KitTuck { Bone = right, From = from, To = to, By = by, Whole = whole } };
 
         /// <summary>How much brighter (linear) than his dye a kit's first tint is worn: the samurai's lacing, narrow cords over dark lacquer, was lost in shade.</summary>
-        public static float LiftOf(string kit) => kit == "SamuraiTosei" ? 2.2f : 1f;
+        public static float LiftOf(string kit) => kit == "SamuraiTosei" ? 2.2f : KitRecipes.All.TryGetValue(kit, out KitRecipe recipe) && recipe.Lift > 0 ? recipe.Lift : 1f;
 
         /// <summary>The parts a side's badge is worn on, laid in the surface itself (HacsBadge.hlsl).</summary>
         private static readonly string[] BadgeParts = { "surcoat", "breast", "back", "coat", "coat.padded", "coat.plain", "coat.boxed", "coat.dense", "coat.vest", "cuirass", "brigandine", "jack", "mail.coat", "k80.breast", "k80.back", "k00.breast", "k00.back", "k00.covered" };
@@ -215,7 +224,7 @@ namespace Hacs.Viewer
             return set;
         }
 
-        private static string NameOf(DressInputs dress) => Worn.Of(dress.Kind, (int)dress.Design, Carded.TryGetValue(dress, out int corner) ? corner : -1) ?? StandIn(dress);
+        private static string NameOf(DressInputs dress) => KitRecipes.Armed(Worn.Of(dress.Kind, (int)dress.Design, Carded.TryGetValue(dress, out int corner) ? corner : -1), dress.Inputs.Get("style").AsString()) ?? StandIn(dress);
 
         private static string NameOfMan(DressInputs dress) => dress.Raw("name").AsString("");
 
@@ -230,7 +239,8 @@ namespace Hacs.Viewer
             if (less >= 0) return name.Substring(less + 1).Split('-');
             // (a plume on the man who has one, and on nobody else)
             if (name == "KnightHarness" || name == "KnightWhite" || name == "KnightCovered") return dress.HasAccessory("plume") ? null : new[] { name == "KnightHarness" ? "helmet.k80.plume" : "helmet.k00.plume" };
-            return name != null && KitRecipes.All.TryGetValue(name, out KitRecipe recipe) ? KitRecipes.LeftOff(recipe, NameOfMan(dress)) : null;
+            if (name == null || !KitRecipes.All.TryGetValue(name, out KitRecipe recipe)) return null;
+            return KitRecipes.LeftOff(recipe, NameOfMan(dress)) ?? KitRecipes.MarksOff(recipe, dress.Crest.Get("mark").AsString(), NameOfMan(dress), dress.Inputs.Get("leads").AsBool());
         }
 
         /// <summary>
@@ -289,7 +299,7 @@ namespace Hacs.Viewer
                 catch (InvalidDataException e) { Debug.LogError("[kits] " + e.Message); }
             }
             if (!any) return null;
-            KitCover[] more = Hidden.TryGetValue(MadeAs(name), out KitCover[] his) ? his : MadeAs(name) == name && KitRecipes.All.ContainsKey(name) ? FamilyHidden : null;
+            KitCover[] more = KitRecipes.IsSamurai(name) ? Hidden["SamuraiTosei"] : Hidden.TryGetValue(MadeAs(name), out KitCover[] his) ? his : MadeAs(name) == name && KitRecipes.All.ContainsKey(name) ? FamilyHidden : null;
             if (more != null)
             {
                 var covers = new List<KitCover>(set.Covers);
