@@ -347,6 +347,30 @@ namespace Hacs.Story.Tests
             const double Breath = 0.7;
             double[] noticed = null, sawAt = null;
             double choseAt = -9, onUntil = -9;
+            // Whether he gets along these points before that man is at any place of them: he at `mine` m/s, the other straight at it at `his`, with so many metres left between them.
+            bool First(IEnumerable<double[]> way, Fighter f, double mine, double his, double left)
+            {
+                double fx = f.X[P.Pelvis * 3], fz = f.X[P.Pelvis * 3 + 2], gone = 0;
+                double[] was = { world.Fighters[0].X[P.Pelvis * 3], world.Fighters[0].X[P.Pelvis * 3 + 2] };
+                foreach (double[] to in way)
+                {
+                    double leg = Math.Sqrt((to[0] - was[0]) * (to[0] - was[0]) + (to[1] - was[1]) * (to[1] - was[1]));
+                    for (double s = 1; s < leg + 1; s += 1)
+                    {
+                        double k = leg < 0.01 ? 1 : Math.Min(1, s / leg), x = was[0] + (to[0] - was[0]) * k, z = was[1] + (to[1] - was[1]) * k;
+                        double his_ = Math.Sqrt((x - fx) * (x - fx) + (z - fz) * (z - fz)) - his * (gone + leg * k) / mine;
+                        if (his_ < left) return false;
+                    }
+                    gone += leg; was = to;
+                }
+                return true;
+            }
+            // The points between where he is on his way and another of them, in the order he goes.
+            IEnumerable<double[]> Along(int next, int to)
+            {
+                if (to >= next) for (int i = next; i <= to; i++) yield return points[i].At;
+                else for (int i = next - 1; i >= to; i--) yield return points[i].At;
+            }
             // (seen: he runs. `turn`: which way along the way he knows, back or on)
             int hunts = 0, away = 0, turn = 0, run_ = -1;
             double huntedAt = -9, turnedAt = -9, huntFrom = -1;
@@ -463,11 +487,16 @@ namespace Hacs.Story.Tests
                                 {
                                     length += Math.Sqrt(Math.Pow(points[i].At[0] - was[0], 2) + Math.Pow(points[i].At[1] - was[1], 2));
                                     was = points[i].At;
-                                    if (StoryMinds.Flat(f, was) < 2.5) { length += 40; break; }
+                                    if (!First(Along(walker.Next, i), f, 4, 5, 1.5)) break;
                                     if (Terrain.RayBlocked(w.Arena.Terrain, new[] { X(f), Z(f) }, was, 1.5, points[i].Floor + 1)) { if (length < least) { least = length; best = side; at = i; } break; }
                                 }
                             }
-                            if (best == 0) best = walker.Next < points.Count && StoryMinds.Flat(f, points[walker.Next].At) > hunterFar ? 1 : -1;
+                            if (best == 0)
+                            {
+                                // (no wall he comes to in time: whichever way leads away from him)
+                                double on = walker.Next < points.Count ? StoryMinds.Flat(f, points[Math.Min(points.Count - 1, walker.Next + 1)].At) : 0, off__ = walker.Next > 1 ? StoryMinds.Flat(f, points[walker.Next - 2].At) : 0;
+                                best = on >= off__ ? 1 : -1;
+                            }
                             turn = best; turnedAt = w.Time;
                             run_ = turn < 0 ? walker.Next - 1 : walker.Next;
                         }
@@ -511,7 +540,7 @@ namespace Hacs.Story.Tests
                     {
                         // (his place is in the sight of a man with a light, or he himself is lit or upright: another. Flat in the dark he may as well stay)
                         rhythm.Add(hidAt.ToString("0") + " s: " + (w.Time - hidAt).ToString("0") + " s at " + hidWhere + ", in sight of " + hidFrom);
-                        if (refuge >= 0) walker.Next = Math.Min(walker.Next, refuge + 1);
+                        if (refuge >= 0) walker.Next = refuge >= walker.Next ? Math.Min(points.Count - 1, back != null && back.Next >= backWay.Count ? refuge + 1 : walker.Next + (back?.Next ?? 0)) : back != null && back.Next < backWay.Count ? Math.Max(refuge + 1, walker.Next - back.Next) : refuge + 1;
                         if (refuge == -2 && cameFrom != null) { returning = new List<Point> { cameFrom }; returner = new Walker(); }
                         hidAt = -1; back = null; backWay = null; refuge = -1; clearFor = 0;
                     }
@@ -528,7 +557,7 @@ namespace Hacs.Story.Tests
                         if (clearFor >= 5)
                         {
                             rhythm.Add(hidAt.ToString("0") + " s: " + (w.Time - hidAt).ToString("0") + " s at " + hidWhere + " for " + hidFrom);
-                            if (refuge >= 0) walker.Next = Math.Min(walker.Next, refuge + 1);
+                            if (refuge >= 0) walker.Next = refuge >= walker.Next ? Math.Min(points.Count - 1, back != null && back.Next >= backWay.Count ? refuge + 1 : walker.Next + (back?.Next ?? 0)) : back != null && back.Next < backWay.Count ? Math.Max(refuge + 1, walker.Next - back.Next) : refuge + 1;
                             if (refuge == -2 && cameFrom != null) { returning = new List<Point> { cameFrom }; returner = new Walker(); }
                             walker.Left = double.NaN; walker.Nearer = w.Time;
                             hidAt = -1; back = null; backWay = null; refuge = -1; clearFor = 0;
@@ -541,13 +570,16 @@ namespace Hacs.Story.Tests
                         Fighter f = w.Fighters[comer];
                         choseAt = w.Time;
                         refuge = -1;
-                        for (int i = walker.Next - 1; i >= Math.Max(0, walker.Next - 40); i--)
+                        double nearest = double.MaxValue;
+                        foreach (int i in Enumerable.Range(Math.Max(0, walker.Next - 40), Math.Min(points.Count, walker.Next + 10) - Math.Max(0, walker.Next - 40)))
                         {
                             Point at = points[i];
+                            double off_ = StoryMinds.Flat(me, at.At);
+                            if (off_ >= nearest || !First(Along(walker.Next, i), f, at.Low ? 0.4 : 1.2, 0.8, 3)) continue;
                             if (StoryMinds.Flat(f, at.At) < 5) continue;
                             if (stage.Minds.LitAt(w, level, at.At[0], at.At[1], at.Floor + 0.5) > 0.3) continue;
                             if (!Terrain.RayBlocked(w.Arena.Terrain, new[] { X(f), Z(f) }, at.At, 1.5, at.Floor + 0.5)) continue;
-                            refuge = i; break;
+                            refuge = i; nearest = off_;
                         }
                         hidAt = w.Time; hidFrom = stage.Place.Men[comer - 1].Id + " at " + comerFar.ToString("0") + " m"; clearFor = 0;
                         // (a cellar, the underside of a hall, a dark corner of a yard within 12 m that he can walk straight to on his own level, out of that man's sight: nearer than the way back)
@@ -560,6 +592,7 @@ namespace Hacs.Story.Tests
                             if (stage.Minds.LitAt(w, level, hide.At[0], hide.At[1], hide.Floor + 0.5) > 0.3) continue;
                             if (Terrain.RayBlocked(w.Arena.Terrain, new[] { X(me), Z(me) }, hide.At, 0.4, hide.Floor + 0.4)) continue;
                             if (!Terrain.RayBlocked(w.Arena.Terrain, new[] { X(f), Z(f) }, hide.At, 1.5, hide.Floor + 0.5)) continue;
+                            if (!First(new[] { hide.At }, f, 1.2, 0.8, 3)) continue;
                             best = far; off = hide;
                         }
                         if (off != null)
@@ -574,7 +607,8 @@ namespace Hacs.Story.Tests
                         else if (refuge >= 0)
                         {
                             backWay = new List<Point>();
-                            for (int i = walker.Next - 1; i >= refuge; i--) backWay.Add(points[i]);
+                            if (refuge >= walker.Next) for (int i = walker.Next; i <= refuge; i++) backWay.Add(points[i]);
+                            else for (int i = walker.Next - 1; i >= refuge; i--) backWay.Add(points[i]);
                             back = new Walker();
                             hidWhere = points[refuge].Plan;
                         }
