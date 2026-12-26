@@ -82,5 +82,36 @@ namespace Hacs.Sim.Tests
             Assert.That(asked, Is.GreaterThan(300), "they shoot");
             Assert.That(loosed, Is.GreaterThanOrEqualTo(asked * 0.95), "a rank behind its own looses over it");
         }
+
+        [Test]
+        public void ZzTimes()
+        {
+            var askedAt = new int[15]; var loosedAt = new int[15];
+            for (int seed = 1; seed <= 24; seed++)
+            {
+                World world = BodyDumpBench.Started("agincourt", seed, out ControlPlay play, out SimHost sim);
+                var came = new HashSet<Punch>(); int read = 0;
+                while (world.Time < 30)
+                {
+                    SimStep.StepSim(play, world, sim.Command, sim.Orders.Orders, null, sim.Hooks);
+                    int b = Math.Min(14, (int)(world.Time / 2));
+                    foreach (Fighter f in world.Fighters) if (f.Corner == "blue" && f.Punch != null && f.Punch.Fired == true && f.Weapon?.Spec.Bow == true && came.Add(f.Punch)) askedAt[b]++;
+                    if (read > world.Events.Count) read = 0;
+                    for (; read < world.Events.Count; read++) if (world.Events[read].Kind == "loosed") loosedAt[b]++;
+                }
+                TestContext.Out.WriteLine("SEED " + seed + " " + string.Join(" ", askedAt) + " | " + string.Join(" ", loosedAt));
+            }
+        }
+
+        [Test]
+        public void ZzCasts([Values("agincourt", "cerignola", "thirty", "rebellion", "hattin", "pavia", "mohi", "malta", "rhodes", "otumba", "cajamarca", "zeelandia")] string battle)
+        {
+            World world;
+            try { world = BodyDumpBench.Started(battle, 1, out ControlPlay play, out SimHost sim); } catch (Exception e) { TestContext.Out.WriteLine("CAST " + battle + " none: " + e.Message); return; }
+            var n = new SortedDictionary<string, int>();
+            foreach (Fighter f in world.Fighters) { string k = f.Corner + " " + f.Body.Inputs.Outfit?.Kind + "/" + f.Body.Inputs.Outfit?.Design; n[k] = n.TryGetValue(k, out int c) ? c + 1 : 1; }
+            var parts = new List<string>(); foreach (KeyValuePair<string, int> k in n) parts.Add(k.Key + " x" + k.Value);
+            TestContext.Out.WriteLine("CAST " + battle + " : " + string.Join("; ", parts));
+        }
     }
 }
