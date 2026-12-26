@@ -147,7 +147,7 @@ namespace Hacs.Viewer.Showcase
                 }
             }
             // (on its side, and wherever the web's place runs into the battle screen's own buttons at the top right, Hud: under those)
-            float under = HudRow(w, h) + Least + 4f;
+            float under = HudRow(w, h) + Least + (shortSide ? 8f : 4f);
             if (!at.ContainsKey(TouchPart.Swap) || at[TouchPart.Swap].yMin < safe.Top + under || at[TouchPart.Horse].yMin < safe.Top + under)
             {
                 at[TouchPart.Swap] = TopRight(shortSide ? 4f : 12f, under, Least);

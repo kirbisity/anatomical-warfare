@@ -226,6 +226,9 @@ namespace Hacs.Player
         /// <summary>The Conclude button shown with none beaten (the walk that tries every button).</summary>
         public static bool EveryButton;
 
+        /// <summary>The end's card is on the screen.</summary>
+        public bool EndOpen => _end != null && _end.style.display == DisplayStyle.Flex;
+
         /// <summary>The list of what happened is open.</summary>
         public bool LogOpen { get => _logOpen; set => _logOpen = value; }
 
@@ -370,6 +373,9 @@ namespace Hacs.Player
                 _strength.style.width = StyleKeyword.Auto;
                 _strength.style.translate = new Translate(0, 0);
             }
+            // (turned upright again: the sheet's own)
+            else _strength.style.left = _strength.style.right = _strength.style.width = StyleKeyword.Null;
+            if (!Low) _strength.style.translate = StyleKeyword.Null;
         }
 
         // ---- the strength bar -----------------------------------------------------------------------------------------------------

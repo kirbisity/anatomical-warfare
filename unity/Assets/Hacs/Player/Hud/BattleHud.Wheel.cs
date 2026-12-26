@@ -233,8 +233,10 @@ namespace Hacs.Player
             ground = default;
             LiveWatch watch = Watch;
             Camera cam = watch != null && watch.Viewer != null ? watch.Viewer.ViewCamera : null;
-            Rect panel = _root.layout;
+            // (on a phone this screen stands inside the safe area, and the picture fills the glass)
+            Rect panel = _root.parent.layout;
             if (cam == null || !(panel.width > 0) || !(panel.height > 0)) return false;
+            at += _root.layout.position;
             Ray ray = cam.ScreenPointToRay(new Vector3(at.x / panel.width * cam.pixelWidth, (1f - at.y / panel.height) * cam.pixelHeight, 0f));
             for (float t = 1f; t < 120f; t += 0.4f)
             {

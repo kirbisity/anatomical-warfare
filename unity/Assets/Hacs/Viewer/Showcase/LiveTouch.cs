@@ -67,6 +67,9 @@ namespace Hacs.Viewer.Showcase
         /// <summary>fightui/target.js FIGHT_UI_TAP.litFor; kit.js FIGHT_UI_KIT.callSeconds and afterOutcome.</summary>
         public const float LitFor = 0.9f, CallSeconds = 0.9f, AfterOutcome = 0.6f;
 
+        // (a button of no use now: under this its word was lost on bright ground)
+        private const float Idle = 0.6f;
+
         /// <summary>Every button shown, whatever the man can do now (the walk that tries them all).</summary>
         public static bool EveryPart;
 
@@ -871,13 +874,13 @@ namespace Hacs.Viewer.Showcase
                 bool crawling = me.Is(LivePlayer.Crawling);
                 _words[TouchPart.Crawl].text = HudCase.Upper(HudWords.Of(lang, crawling ? "touch.stand" : "touch.crawl"));
                 SetOn(TouchPart.Crawl, crawling, new Color(127 / 255f, 224 / 255f, 192 / 255f, 0.42f));
-                _parts[TouchPart.Crawl].style.opacity = status != null && status.Lock >= 0 && !crawling ? 0.4f : 1f;
-                _parts[TouchPart.Jump].style.opacity = me.Can(LivePlayer.Jump) ? 1f : 0.4f;
-                _parts[TouchPart.StepOut].style.opacity = me.Can(LivePlayer.StepOut) ? 1f : 0.45f;
+                _parts[TouchPart.Crawl].style.opacity = status != null && status.Lock >= 0 && !crawling ? Idle : 1f;
+                _parts[TouchPart.Jump].style.opacity = me.Can(LivePlayer.Jump) ? 1f : Idle;
+                _parts[TouchPart.StepOut].style.opacity = me.Can(LivePlayer.StepOut) ? 1f : Idle;
                 bool action = !string.IsNullOrEmpty(me.Action);
                 if (action && (me.Action != _actionOf || lang != _actionIn)) { _actionOf = me.Action; _actionIn = lang; _actionSaid = ActionWords(me.Action, lang).ToUpperInvariant(); }
                 _words[TouchPart.Action].text = action ? _actionSaid : HudCase.Upper(HudWords.Of(lang, "touch.action"));
-                _parts[TouchPart.Action].style.opacity = action ? 1f : 0.3f;
+                _parts[TouchPart.Action].style.opacity = action ? 1f : Idle;
                 Border(_parts[TouchPart.Action], 2f, action ? Gold : new Color(1f, 1f, 1f, 0.35f));
                 Show(TouchPart.Art, me.Can(LivePlayer.Art));
                 Show(TouchPart.Swap, me.Can(LivePlayer.Swap));

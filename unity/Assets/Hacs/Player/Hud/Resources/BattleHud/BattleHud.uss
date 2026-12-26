@@ -171,6 +171,8 @@
 .touch .conclude { padding: 7px 4px; }
 .touch .log-panel { left: 12px; right: 12px; width: auto; bottom: auto; top: 136px; max-height: 30%; }
 .touch.low .log-panel { top: 60px; right: auto; width: 400px; max-height: 112px; }
+/* on its side the bar is its two names and the track: the counts under it lay on the horse's button */
+.touch.low .counts { display: none; }
 /* on its side the pause has two columns: one ran off the foot */
 .touch.low .pause-menu { left: 24px; right: 24px; width: auto; flex-direction: row; flex-wrap: wrap; justify-content: space-between; }
 .touch.low .pause-menu .gold, .touch.low .pause-menu .name { width: 100%; }
