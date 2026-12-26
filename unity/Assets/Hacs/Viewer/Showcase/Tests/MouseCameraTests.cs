@@ -63,6 +63,21 @@ namespace Hacs.Viewer.Showcase.Tests
         }
 
         [Test]
+        public void TwoFingersZoomWithoutTurningAndTheOneLeftDragsOnWithoutAJump()
+        {
+            MouseCamera.Pointer Two(float apart) => new MouseCamera.Pointer { Down = true, Position = new Vector2(100, 100), Apart = apart };
+            var m = new MouseCamera();
+            m.Step(Down(100, 100), 0f);
+            Assert.That(m.Step(Two(100), 0.02f).Any, Is.False);
+            MouseCamera.Gesture g = m.Step(Two(200), 0.04f);
+            Assert.That(g.Zoom, Is.EqualTo(0.5f));
+            Assert.That(g.Yaw, Is.EqualTo(0f));
+            Assert.That(m.Step(Down(300, 100), 0.06f).Any, Is.False, "the other finger is left: no jump");
+            Assert.That(m.Step(Down(310, 100), 0.08f).Yaw, Is.EqualTo(-10 * MouseCamera.YawPerPixel).Within(1e-6f));
+            Assert.That(m.Step(Up(310, 100), 0.1f).Tap, Is.EqualTo(0));
+        }
+
+        [Test]
         public void TheRightButtonTurnsFromTheFirstMoveAndIsNeverATap()
         {
             var m = new MouseCamera();

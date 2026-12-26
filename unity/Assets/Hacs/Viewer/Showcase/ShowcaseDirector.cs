@@ -4113,6 +4113,7 @@ namespace Hacs.Viewer.Showcase
                 _padDrag += new Vector2(pad.x, pad.y);
                 return new MouseCamera.Pointer { View = pad.x != 0f || pad.y != 0f, Position = _padDrag, Wheel = pad.z };
             }
+            if (ReadGlass(out MouseCamera.Pointer glass)) return glass;
             var mouse = UnityEngine.InputSystem.Mouse.current;
             if (mouse == null) return default;
             var keys = UnityEngine.InputSystem.Keyboard.current;
@@ -4133,6 +4134,43 @@ namespace Hacs.Viewer.Showcase
         }
 
         private bool _pressSeen, _hudPress;
+
+        // (the fingers on the glass, each with whether it came down on the HUD, whose it then is until it lifts)
+        private readonly System.Collections.Generic.Dictionary<int, bool> _fingers = new System.Collections.Generic.Dictionary<int, bool>();
+        private bool _glassHeld;
+        private Vector2 _glassAt;
+
+        /// <summary>
+        /// The fingers as the watching camera's pointer (main.js's canvas takes a finger as it takes the mouse): one drags or taps, two pinch. False with no finger
+        /// on the glass, and while he plays, when the touch controls have them (LiveTouch). The lift is given once, where the finger was, for the tap.
+        /// </summary>
+        private bool ReadGlass(out MouseCamera.Pointer pointer)
+        {
+            pointer = default;
+            var screen = UnityEngine.InputSystem.Touchscreen.current;
+            if (screen == null || Live != null && Live.Played) { _fingers.Clear(); _glassHeld = false; return false; }
+            int down = 0, ours = 0;
+            Vector2 first = default, second = default;
+            var touches = screen.touches;
+            for (int i = 0; i < touches.Count; i++)
+            {
+                var touch = touches[i];
+                if (!touch.isInProgress) continue;
+                down++;
+                int id = touch.touchId.ReadValue();
+                if (!_fingers.TryGetValue(id, out bool hud)) _fingers[id] = hud = OverHud(touch.startPosition.ReadValue());
+                if (hud) continue;
+                ours++;
+                if (ours == 1) first = touch.position.ReadValue(); else if (ours == 2) second = touch.position.ReadValue();
+            }
+            if (down == 0) _fingers.Clear();
+            if (ours == 0 && !_glassHeld) return down > 0;
+            _mouse.PagePixel = Mathf.Max(1e-3f, HudPanelScale.WebScale(Screen.dpi, HudPanelScale.Phone));
+            if (ours > 0) _glassAt = first;
+            _glassHeld = ours > 0;
+            pointer = new MouseCamera.Pointer { Down = ours > 0, Position = _glassAt, Apart = ours >= 2 ? Mathf.Max(1f, (second - first).magnitude) : 0f };
+            return true;
+        }
 
         /// <summary>Round 21: whether a screen point (pixels, y up) is over one of the HUD's own elements.</summary>
         private bool OverHud(Vector2 at) => OverUi(new Vector2(at.x, Screen.height - at.y));

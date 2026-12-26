@@ -12,7 +12,7 @@ namespace Hacs.Viewer.Showcase
     /// </summary>
     public sealed class MouseCamera
     {
-        public const float YawPerPixel = 0.008f, PitchPerPixel = 0.006f, PitchLeast = -0.05f, PitchMost = 1.3f;
+        public const float YawPerPixel = TouchLook.WatchYawPerPixel, PitchPerPixel = TouchLook.WatchPitchPerPixel, PitchLeast = -0.05f, PitchMost = 1.3f;
         public const float WheelRate = 0.002f, PinchRate = 0.015f;
         /// <summary>The played man's follow camera nearest and farthest (m: main.js zoomView's play clamp).</summary>
         public const float PlayNearest = 1.6f, PlayFarthest = 12f;
@@ -37,6 +37,8 @@ namespace Hacs.Viewer.Showcase
             public bool Down, View, Ctrl;
             public Vector2 Position;
             public float Wheel;
+            /// <summary>Two fingers on the glass: how far apart (px); 0 with one or none.</summary>
+            public float Apart;
         }
 
         /// <summary>What the frame's pointer made: the orbit's turn (rad), the zoom (the distance times this), a tap (1) or a double tap (2) and where.</summary>
@@ -55,7 +57,7 @@ namespace Hacs.Viewer.Showcase
         private bool _down, _dragging, _hadTap, _viewDown;
         private Vector2 _viewLast;
         private Vector2 _pressAt, _last, _tapAt;
-        private float _pressTime, _tapTime;
+        private float _pressTime, _tapTime, _apart;
 
         /// <summary>Whether a press moved from <paramref name="from"/> to <paramref name="to"/> (screen px) is a drag on this display: LiveMouse's
         /// <see cref="LiveMouse.DragFromPx"/>, the web's 14 CSS px times the display's scale.</summary>
@@ -68,11 +70,21 @@ namespace Hacs.Viewer.Showcase
         public bool Dragging => _dragging || _viewDown;
 
         /// <summary>The press and the tap forgotten (the camera taken away: a hold while he dies, a cut).</summary>
-        public void Cancel() { _down = false; _dragging = false; _hadTap = false; _viewDown = false; }
+        public void Cancel() { _down = false; _dragging = false; _hadTap = false; _viewDown = false; _apart = 0f; }
 
         public Gesture Step(Pointer p, float now)
         {
             var g = new Gesture { Zoom = 1f };
+            // (two fingers zoom and do not turn, and are never a tap; the one left on the glass takes the drag up from where it is)
+            if (p.Down && (p.Apart > 0f || _apart > 0f))
+            {
+                if (p.Apart > 0f && _apart > 0f) g.Zoom = TouchLook.Pinch(_apart, p.Apart);
+                _apart = p.Apart;
+                _down = _dragging = g.Dragging = true; _hadTap = false;
+                _last = p.Position;
+                return g;
+            }
+            _apart = 0f;
             if (p.Down && !_down)
             {
                 _down = true; _dragging = false;
@@ -86,9 +98,8 @@ namespace Hacs.Viewer.Showcase
                 if (_dragging)
                 {
                     Vector2 d = (p.Position - _last) / Mathf.Max(1e-3f, PagePixel);
-                    g.Yaw = -d.x * YawPerPixel;
                     // (the page's y runs down the screen, Unity's up: a drag down raises the pitch, the camera looking down more)
-                    g.Pitch = -d.y * PitchPerPixel;
+                    (g.Yaw, g.Pitch) = TouchLook.Watch(d.x, -d.y);
                     _last = p.Position;
                 }
             }
