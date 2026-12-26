@@ -69,12 +69,12 @@ namespace Hacs.Viewer
                 double arm = (own ? 1 - blend : 0) + (other ? blend : 0);
                 notArm[v] = 1 - arm;
             }
-            Shoulders(placed, n, notArm, joints, s, armRadius);
+            Shoulders(placed, n, joints, s, armRadius);
             Waist(placed, n, notArm, height, s);
             Legs(placed, rig, joints);
         }
 
-        private static void Shoulders(float[] placed, int n, double[] notArm, D3[] joints, double s, double armRadius)
+        private static void Shoulders(float[] placed, int n, D3[] joints, double s, double armRadius)
         {
             for (int side = 0; side < 2; side++)
             {
@@ -98,8 +98,9 @@ namespace Hacs.Viewer
                     if (Math.Abs(placed[v * 3] - joint.X) >= near) continue;
                     double l = sign * (placed[v * 3 + 2] - joint.Z), u = placed[v * 3 + 1] - joint.Y;
                     if (l <= 0) continue;
-                    // (eased out before and behind, and under the joint the arm's own points only: on a very broad trunk the flank lies out past the joint)
-                    double own = (1 - Smooth(0.09 * s, near, Math.Abs(placed[v * 3] - joint.X))) * (1 - notArm[v] * (1 - Smooth(-CapFull * s, 0, u)));
+                    // (eased out before and behind, so nothing steps at the limit; down the arm it fades by `CapDown` as it did. Told apart by the mesh's parts it
+                    // was not: the deltoid's lower half is the trunk's part there, and left out it kept the shoulders 3 cm wide of their measure)
+                    double own = 1 - Smooth(0.09 * s, near, Math.Abs(placed[v * 3] - joint.X));
                     double w = Smooth(-CapDown * s, -CapFull * s, u) * own;
                     l *= 1 - w * (1 - keep);
                     if (u > 0)

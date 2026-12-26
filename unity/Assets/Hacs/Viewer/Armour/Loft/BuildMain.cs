@@ -60,6 +60,8 @@ namespace Hacs.Viewer
         /// <summary>The skin's samples' spacing in the fit (LOFT.fit.sampling) times this: 2, half as many along an edge.</summary>
         public double Sampling = 1;
         /// <summary>A side count at this share: an even count, as the page's are (the pieces split at the middle front and back), at least 6.</summary>
+        /// <summary>A skirt at least this long (thigh lengths) keeps all its sides in the crowd: a point stands before each thigh.</summary>
+        public const double HalfThigh = 0.5;
         public int Fewer(int n) => Math.Max(6, 2 * (int)Math.Round(n * Sides / 2));
     }
 
@@ -679,7 +681,7 @@ namespace Hacs.Viewer
             }
             bool skirted = Js2.Truthy(bottom.Get("skirt")) && female;
             // :5427 a skirt: hung from the waist to most of the way down the thighs, of the kit's cloth
-            if (skirted) Loft(mesh, HungSkirt(SkirtRings(SkirtTo(0.85), Count(8), 0.5)), sides, color: "kit", inflate: 1.16, capStart: false, capEnd: false, bones: (ring, front) => hanging3);
+            if (skirted) Loft(mesh, HungSkirt(SkirtRings(SkirtTo(0.85), Count(8), 0.5)), (int)LOFT.Get("sides").Number, color: "kit", inflate: 1.16, capStart: false, capEnd: false, bones: (ring, front) => hanging3);
             // :5429-5455 hakama worn long (LOFT.hakama): over the hips one piece from the waist to the crotch, pleated across the front, open at each side;
             // its cords tied round the waist over it, knotted in front (the board behind is laid with the robe, below)
             bool longHakama = bottom.Get("kind").AsString() == "hakama" && Js2.Truthy(bottom.Get("long"));
@@ -774,6 +776,8 @@ namespace Hacs.Viewer
                 if (drapedSkirt) foreach (ArmourRing ring in topSkirt) ring.Limb = LooseCloth.Skirt;
                 // (Unity: `skirtLegs`, a close robe weighed to the shins too, so below the knee it follows each leg rather than riding the thigh's line out)
                 int[] robeBones = Js2.Truthy(topShape.Get("skirtLegs")) ? new[] { Rig.Pelvis, Rig.LThigh, Rig.RThigh, Rig.LShin, Rig.RShin } : hanging3;
+                // (Unity: so does every skirt that reaches half way down the thigh, `HalfThigh`: with six sides it has a point before the middle and one at each
+                // flank and none before a thigh, and a thigh raised in a stride came through its front whole.)
                 // (on skirt bones a crowd man's long robe keeps all its sides: with half of them none of its points behind go with a leg stretched back, which stands out of it whole)
                 mesh.Tube |= Js2.Num(topShape.Get("skirt"), 0) >= 1;
                 // (Unity: a long robe falls in between his legs, before and behind, the more the nearer its hem: round all the way down it hung about him like a bell)
@@ -783,7 +787,7 @@ namespace Hacs.Viewer
                     double front = Math.Atan2(Math.Sin(angle), Math.Cos(angle)) / 0.42, back = Math.Atan2(Math.Sin(angle - Math.PI), Math.Cos(angle - Math.PI)) / 0.42;
                     return 1 - 0.24 * (double.IsNaN(ring.Hung) ? 0 : ring.Hung) * (Math.Exp(-front * front) + 0.75 * Math.Exp(-back * back));
                 }
-                Loft(mesh, topSkirt, LoftSkirts.On && drapedSkirt && detail == null ? 2 * sides : Js2.Num(topShape.Get("skirt"), 0) >= 1 ? (int)LOFT.Get("sides").Number : sides, color: "top", inflate: Js2.Num(topShape.Get("skirtLoose"), 1.2), capStart: false, capEnd: false, bones: (ring, front) => robeBones, shape: longRobe ? Between : (ShapeFunc)null);
+                Loft(mesh, topSkirt, LoftSkirts.On && drapedSkirt && detail == null ? 2 * sides : Js2.Num(topShape.Get("skirt"), 0) >= LoftDetail.HalfThigh ? (int)LOFT.Get("sides").Number : sides, color: "top", inflate: Js2.Num(topShape.Get("skirtLoose"), 1.2), capStart: false, capEnd: false, bones: (ring, front) => robeBones, shape: longRobe ? Between : (ShapeFunc)null);
                 // (Unity: `skirtWeighAt`, a long robe weighed no lower than this far down the thigh (thigh lengths): below it every point takes the
                 // bones of the ring there at its angle, so it hangs from the hips and is carried part way with the thighs, not swung out along them)
                 DressValue weighTo = topShape.Get("skirtWeighAt");
