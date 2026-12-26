@@ -80,7 +80,8 @@ level["settings"] = collections.OrderedDict([
     ("player_look", collections.OrderedDict(skinColor="#85593f", faceColor="#85593f", hairColor="#33241a", facialHair="shortBeard", eyeColor="grey")),
     ("rain", True),                      # the first night is wet: the world's own rule (a matchlock fails most pulls, as in a battle in rain)
     ("place", "hospitallerFort"),             # the place the viewer dresses round the story's own ground
-    ("start_say", "say.begin"),         # the one line of the opening scene
+    ("start_say", "say.begin"),         # the opening scene: what the captain wants in there
+    ("start_then", ["say.begin_fear"]),  # and what he fears
     ("start", D["meta"]["start"]), ("start_tide", D["meta"]["start_tide"]),
     ("bells", 8), ("start_bell", 6), ("rest_bells", 1), ("tide_every", 1),
     ("men_most", 72),                    # the whole rock: 51 under arms on paper, the held, those who only serve, the one in the Hole; never more than ten armed in one place
@@ -140,6 +141,7 @@ level["triggers"] = [
     collections.OrderedDict(id="read_cell", enter="deep", once=True, say="say.read_cell"),
     collections.OrderedDict(id="empty_branks", enter="sump", needs={"flags": ["branks_left"]}, once=True, say="say.empty_branks")]
 word("say.begin", "“Your brother John sent word he would sell where the Honours lie, and then no word. He has your face. Bring him out and your bairns eat.”", "“你兄弟约翰捎出话来，说肯卖王权之器的下落，后来再没有信。他长着你的脸。把他带出来，你的孩子就有饭吃。”")
+word("say.begin_fear", "“The great guns are coming. When they open, I take a ruin, and no crown in it.”", "“大炮就要到了。炮一响，我攻下的只是一座没有王冠的废墟。”")
 word("say.see_rock", "One window is lit, high on the north-east cliff. Every man on the rock faces it.", "东北崖高处，只有一扇窗亮着。礁岩上人人都朝着它。")
 word("say.hear_hole", "A chest. A lamp. A groan comes up the chute.", "一只箱子。一盏灯。呻吟声顺着滑道传上来。")
 word("say.read_cell", "A cave, and the sea in it. Somebody has worked here by candlelight, and gone.", "一个洞，海在里面。有人在这里点着蜡烛做过活，已经走了。")

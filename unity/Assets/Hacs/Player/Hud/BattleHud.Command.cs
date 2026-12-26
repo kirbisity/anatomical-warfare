@@ -16,6 +16,7 @@ namespace Hacs.Player
         private VisualElement _me, _army, _orders, _cards, _shapes;
         private Label _meName, _meBadge, _meTag, _meLine, _barred;
         private BodyFigure _body;
+        private float _meNeeded;
         private HealthFill _health;
         private VisualElement _stamina, _debt, _adrenaline, _nauseaBar, _nausea, _chillBar, _chill;
         private readonly Dictionary<string, Button> _order = new Dictionary<string, Button>();
@@ -142,7 +143,13 @@ namespace Hacs.Player
         {
             int man = watch.Pad.Player;
             bool played = watch.Played && man >= 0 && man < bout.Status.Men.Length && man < bout.FighterCount;
-            HudKit.Show(_me, played && !over && !PauseOpen && !Touch);
+            // (in a story his plate is away while he is whole and has his breath, and stays some seconds after he is so again)
+            if (played && InStory)
+            {
+                LiveMan me = bout.Status.Men[man];
+                if (me.Health < 0.995f || me.Stamina < 0.85f || Told?.Hunted == true || Tag(me) != null) _meNeeded = Time.unscaledTime + 4f;
+            }
+            HudKit.Show(_me, played && !over && !PauseOpen && !Touch && (!InStory || Time.unscaledTime < _meNeeded));
             if (played) DrawMe(bout, bout.Status.Men[man], man, r);
             bool army = played && !over && !PauseOpen && r != null && r.Battle && (r.CanCommand || r.Barred != null);
             HudKit.Show(_army, army && !WheelOpen);

@@ -248,6 +248,8 @@ namespace Hacs.Story
         public string Start;
         /// <summary>The line said as the story begins (a key of the words); null for none.</summary>
         public string StartSay;
+        /// <summary>What is said after it as the night begins, one line after the other ("start_then").</summary>
+        public readonly List<string> StartThen = new List<string>();
         /// <summary>The player's body: a preset of the cast (Content LevelPresets).</summary>
         public string Player = "forger";
         /// <summary>The people it can be played as, where there is a choice (the first where nobody has chosen); none: `Player`.</summary>
@@ -343,6 +345,7 @@ namespace Hacs.Story
             set.Start = s["start"].Text();
             set.StartTide = s["start_tide"].Text();
             if (s.Has("start_say")) set.StartSay = s["start_say"].Text();
+            if (s.Has("start_then")) for (int i = 0; i < s["start_then"].Count; i++) set.StartThen.Add(s["start_then"][i].Text());
             if (s.Has("player")) set.Player = s["player"].Text();
             if (s.Has("players")) for (int i = 0; i < s["players"].Count; i++) set.Players.Add(StoryPerson.Of(s["players"][i]));
             if (set.Players.Count > 0) set.Player = set.Players[0].Preset;
