@@ -94,7 +94,7 @@ namespace Hacs.Viewer.Showcase.Places
         }
 
         /// <summary>The town's house style for a burnt winter night: thin snow, nothing lit.</summary>
-        public static TownStyle Burnt() { TownStyle st = TownStyle.House(); st.Snow = 0.6; st.Lit = 0; return st; }
+        public static TownStyle Burnt() { TownStyle st = TownStyle.House(); st.Snow = 0.6; st.Lit = 0; st.SnowRope = true; return st; }
 
         private sealed class Lay
         {
@@ -414,24 +414,24 @@ namespace Hacs.Viewer.Showcase.Places
                     l.Box("dark", at[0] - 0.45, at[0] + 0.45, 0.3, 0.32, at[1] - 0.45, at[1] + 0.45);
                     break;
                 case "tree":
-                {
-                    string burnt = Text(n, "burnt");
-                    l.Pole(burnt != null ? Charred : "pinebark", at[0], -0.3, at[1], at[0] + 0.15, y1 * 0.55, at[1], 0.22, 0.14, 7, false);
-                    for (int k = 0; k < 7; k++)
-                    {
-                        double ang = 2 * Math.PI * H(seed, k, 101), from = y1 * (0.35 + 0.07 * k), reach = 1.2 + 1.6 * H(seed, k, 102);
-                        l.Pole(burnt != null && k % 2 == 0 ? Charred : "pinebark", at[0] + 0.1, from, at[1], at[0] + Math.Cos(ang) * reach, from + reach * (0.5 + 0.5 * H(seed, k, 103)), at[1] + Math.Sin(ang) * reach, 0.07, 0.015, 5, false);
-                    }
-                    l.Pole(burnt != null ? Charred : "pinebark", at[0] + 0.15, y1 * 0.55, at[1], at[0] + 0.3, y1, at[1] + 0.2, 0.14, 0.02, 6, false);
+                    // (12-26, the coordinator: a trunk with straight spikes. The town's own winter tree, bare: it forks, bends and carries snow on its boughs)
+                    GiwaKit.RustTree(l.M, l.Along(at[0], 0, at[1], true).P(0, 0, 0), y1, st, 2, seed, 0, null, "rustleaf", Text(n, "burnt") != null ? Charred : "bark");
                     break;
-                }
                 case "rack":
                 {
                     bool alongX = size[0] >= size[1]; double h = Math.Max(size[0], size[1]) / 2;
                     TownFrame f = l.Along(at[0], 0, at[1], alongX);
                     foreach (double x in new[] { -h, 0, h }) l.M.Pole("log", f.P(x, 0, 0), f.P(x, y1, 0), 0.04, 0.035, 5, true);
                     foreach (double y in new[] { y1 - 0.05, y1 * 0.6 }) l.M.Pole("log", f.P(-h - 0.1, y, 0), f.P(h + 0.1, y, 0), 0.025, 0.025, 5, true);
-                    for (int k = 0; k < 3; k++) if (H(seed, k, 111) < 0.7) { double x = -h + 0.3 + (2 * h - 1.2) * k / 2; l.M.Box(H(seed, k, 112) < 0.5 ? "palecloth" : "hemp", f, x, x + 0.7, y1 * 0.6 - 0.75 - 0.3 * H(seed, k, 113), y1 * 0.6, -0.012, 0.012, 0.9, true); }
+                    // (12-26, the coordinator: the washing a stiff board. Cloth now, hung over the lower rail by its top edge, in the place's wind and frost: HungFlags)
+                    for (int k = 0; k < 3; k++)
+                    {
+                        if (H(seed, k, 111) >= 0.7) continue;
+                        double x = -h + 0.3 + (2 * h - 1.2) * k / 2, drop = 0.75 + 0.3 * H(seed, k, 113); string cloth = H(seed, k, 112) < 0.5 ? "palecloth" : "hemp";
+                        if (!TownMesh.ClothFlags) { l.M.Box(cloth, f, x, x + 0.7, y1 * 0.6 - drop, y1 * 0.6, -0.012, 0.012, 0.9); continue; }
+                        l.M.Box(cloth, f, x, x + 0.7, y1 * 0.6 - 0.03, y1 * 0.6 + 0.032, -0.032, 0.032, 0.9);
+                        l.M.Flags.Add(new TownMesh.Hung { Top = f.P(x, y1 * 0.6 - 0.02, 0.03), Out = f.Way(1, 0, 0), W = 0.7, H = drop, Line = true, Field = cloth, Stuff = "linen" });
+                    }
                     break;
                 }
                 case "cart":
@@ -650,7 +650,7 @@ namespace Hacs.Viewer.Showcase.Places
                         // (the round tile's row down the slope, and the snow lying between the rows, thinner by the ridge and gone round a hole)
                         P3 r0 = At((a + b) / 2, f0, 0.035), r1 = At((a + b) / 2, f1, 0.035);
                         l.M.Pole(st.Tile, r0, r1, 0.05, 0.05, 4, false, 0.85);
-                        if (st.Snow > 0.2 && !hole && H(seed, k * 40 + i, 173) < 0.82) l.M.Quad(st.White, At(a + 0.02, f0 + 0.04, 0.05), At(b - 0.02, f0 + 0.04, 0.05), At(b - 0.02, f1 * (0.9 + 0.1 * H(seed, i, 174)), 0.05), At(a + 0.02, f1 * (0.86 + 0.14 * H(seed, i, 175)), 0.05), up);
+                        if (st.Snow > 0.2 && !hole && H(seed, k * 40 + i, 173) < 0.82) l.M.Quad(st.White, At(a, f0 + 0.04, 0.095), At(b, f0 + 0.04, 0.095), At(b, f1 * (0.86 + 0.14 * H(seed, k * 40 + i + 1, 175)), 0.095), At(a, f1 * (0.86 + 0.14 * H(seed, k * 40 + i, 175)), 0.095), up);
                     }
                     if (t0 <= 0) Strip(0, 1); else { Strip(0, t0); Strip(t1, 1); l.M.Pole(Charred, At(a, t0 - 0.03, -0.06), At(a + 0.05, t1 + 0.03, -0.06), 0.05, 0.04, 5); }
                 }

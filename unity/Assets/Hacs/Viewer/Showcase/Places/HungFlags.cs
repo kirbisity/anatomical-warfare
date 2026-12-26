@@ -44,7 +44,7 @@ namespace Hacs.Viewer.Showcase.Places
             var kinds = new Dictionary<string, FlagKind>();
             foreach (TownMesh.Hung h in hung)
             {
-                string key = h.W + " " + h.H + " " + h.Taper + " " + h.Bar + " " + h.Field + " " + h.Cross + " " + h.Stuff + (h.Torn != null ? " torn " + string.Join(",", h.Torn) : "");
+                string key = h.W + " " + h.H + " " + h.Taper + " " + h.Bar + (h.Line ? " line " : " ") + h.Field + " " + h.Cross + " " + h.Stuff + (h.Torn != null ? " torn " + string.Join(",", h.Torn) : "");
                 float[] torn = null;
                 if (h.Torn != null && h.Torn.Length >= 2) { torn = new float[h.Torn.Length]; for (int k = 0; k < torn.Length; k++) torn[k] = (float)h.Torn[k]; }
                 List<(float[] ring, Color32 colour)> pieces = null;
@@ -63,7 +63,10 @@ namespace Hacs.Viewer.Showcase.Places
                     }
                 }
                 if (!kinds.TryGetValue(key, out FlagKind kind))
+                {
                     kinds[key] = kind = FlagCloths.Plain((float)h.W, (float)h.H, (float)h.Taper, h.Bar, FlagStuff.Named(h.Stuff), picture != null ? new Color32(255, 255, 255, 255) : Colour(h.Field), h.Cross != null && picture == null ? Colour(h.Cross) : (Color32?)null, pieces, torn, picture == null ? h.Layers : null);
+                    if (h.Line) { kind.Hold = FlagHold.Bar; kind.Slack = 0; }
+                }
                 flags._ids.Add(h.Id);
                 flags._down.Add(0f);
                 flags._names.Add("a place's flag" + (h.Id != null ? " '" + h.Id + "'" : "") + ", " + h.W.ToString("F1", System.Globalization.CultureInfo.InvariantCulture) + " by " + h.H.ToString("F1", System.Globalization.CultureInfo.InvariantCulture) + " m" + (h.Taper > 0 ? ", tapered" : "") + (h.Bar ? ", on a bar" : "") + ", " + h.Field + (h.Cross != null ? " with " + h.Cross : "") + " (" + h.Stuff + ")" + (h.Picture != null ? ", picture " + h.Picture : "") + (h.Torn != null ? ", torn" : ""));

@@ -188,7 +188,7 @@ namespace Hacs.Viewer.Showcase.Places
                         m.Disc(st.RidgeTile, f.P(x, Y(x) + 0.03, s * (half + 0.03)), out_, 0.078, 7);
                     }
                 }
-                if (st.Snow <= 0) continue;
+                if (st.Snow <= 0 || st.SnowRope) continue;
                 int n = Math.Max(1, (int)Math.Round((x1 - x0) / (stone ? 0.8 : detail >= 2 ? st.RowEvery : 0.9)));
                 for (int k = 0; k < n; k++)
                 {
@@ -198,6 +198,26 @@ namespace Hacs.Viewer.Showcase.Places
                     double low = 0.12 + 0.5 * TownMesh.Hash(k, s, seed);
                     P3 S(double x, double t) => f.P(x, Y(x) + rise * t + 0.03, s * half * (1 - t));
                     m.Quad(st.White, S(a, low), S(b, low * 0.7), S(b, 1), S(a, 1), up);
+                }
+            }
+            if (st.Snow > 0 && st.SnowRope)
+            {
+                // (the rope: runs of it along the ridge, each of its own width and height, its line a little off the ridge's and up and down, a gap where the wind took it)
+                double over = stone ? 0.02 : 0.11, x = x0 + 0.05;
+                int run = 0;
+                while (x < x1 - 0.3)
+                {
+                    double length = Math.Min(x1 - 0.05 - x, 1.2 + 3.4 * TownMesh.Hash(run, seed, 31)), wide = 0.26 + 0.12 * TownMesh.Hash(run, seed, 32), high = 0.05 + 0.07 * st.Snow * (0.6 + 0.8 * TownMesh.Hash(run, seed, 33));
+                    int steps = Math.Max(2, (int)Math.Round(length / 0.4));
+                    var rope = new List<P3>();
+                    for (int k = 0; k <= steps; k++)
+                    {
+                        double u = x + length * k / steps, end = Math.Min(k, steps - k) == 0 ? -0.04 : 0;
+                        rope.Add(f.P(u, Y(u) + rise + over - 0.03 + end + 0.03 * TownMesh.Hash(run * 37 + k, seed, 34), 0.05 * (TownMesh.Hash(run * 37 + k, seed, 35) - 0.5)));
+                    }
+                    m.Bar(st.White, rope, wide, high, 0.09);
+                    x += length + (TownMesh.Hash(run, seed, 36) < 0.45 ? 0.25 + 0.9 * TownMesh.Hash(run, seed, 37) : -0.08);
+                    run++;
                 }
             }
             m.Tri(surface, f.P(x0, y0 - 0.07, -half), f.P(x0, y0 - 0.07, half), f.P(x0, y0 + rise, 0), f.Way(-1, 0, 0), 0.85);

@@ -1129,6 +1129,9 @@ namespace Hacs.Viewer.Showcase
         /// <summary>(12-26, The Last Night) By night the most light the open sky and the haze looked through may have, in the sky's own units before the exposure
         /// (HacsSkyEnv.shader uHacsNightMost): 0, every place's, no cap. A closed night with a strong light low in it sets one, so that no hole in its cloud stands white.</summary>
         public static float NightSkyMost = 0f;
+        /// <summary>(12-26, The Last Night; UNSEEN) Under that cap: the share of it kept overhead (0, every place's: all), the height (sine) that share is reached by, and
+        /// the share of the clouds' colour near the horizon taken from the night's low hue (HacsSkyEnv.shader uHacsNightFall): a town burning under its own smoke.</summary>
+        public static float NightSkyOver = 0f, NightSkyOverAt = 0.64f, NightCloudLow = 0f;
         /// <summary>(12-25, the coordinator: the camera stood in the wood's edge at Agincourt's end, half the picture dark leaf; Pavia's hedge the same) Plants at
         /// the lens fade out, soft and dithered (Forest.shader NearCut: trees, bushes, large leaves, at every place; their shadows stay): gone under LeafNear m
         /// of the eye's depth, whole from LeafNearOver m beyond it, so from 2.5 m. The old way: -hacsKnob ShowcaseDirector.LeafNear=0,ShowcaseDirector.LeafNearOver=0.
@@ -1690,6 +1693,7 @@ namespace Hacs.Viewer.Showcase
             Shader.SetGlobalFloat("uHacsSkyGlareOff", Mathf.Clamp01(NightGlareOff));
             float made = _switchAdjust.postExposure.value;   // (what the lamps, the leaves and the skin are held to: the picture as it is made)
             Shader.SetGlobalFloat("uHacsNightMost", Mathf.Max(0f, NightSkyMost));
+            Shader.SetGlobalVector("uHacsNightFall", new Vector4(Mathf.Clamp01(NightSkyOver), NightSkyOverAt, Mathf.Clamp01(NightCloudLow), 0f));
             Shader.SetGlobalVector("_HacsLeafNear", new Vector4(LeafNear, LeafNearOver, 0f, 0f));
             ExposureNow = made;
             Shader.SetGlobalVector("_HacsSkinRoll", new Vector4(SkinKnee, SkinMost, 0f, 0f) * (SkinAsBefore ? 0f : Mathf.Pow(2f, -made)));
