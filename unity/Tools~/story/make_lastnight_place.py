@@ -514,7 +514,7 @@ place = {
         "burnt": {"at": [52, 18], "size": [90, 48.2]}, "market": {"at": [52, 71], "size": [90, 57.6]},
         "river": {"at": [50, 113], "size": [100, 27]}, "bank": {"at": [-20, 162], "size": [170, 71]}, "ice": {"at": [-44, 361], "size": [210, 327]}, "far": {"at": [-44, 582], "size": [210, 114]},
     },
-    "ground": solids, "lights": lights, "warm": warm, "sounds": sounds, "men": men, "searched": list(searched.values()), "searches": searches,
+    "ground": solids, "lights": lights, "warm": warm, "soft": [{"at": h["at"], "size": [1.2, 1.1], "y": [h["y"][0], round(h["y"][1] + 0.25, 2)]} for h in ground["hides"] if h["kind"] == "quilts"], "sounds": sounds, "men": men, "searched": list(searched.values()), "searches": searches,
     "spots": [{"kind": "rest", "id": "hide1", "area": "hide1", "at": [47.4, 48.6], "reach": 1.8, "y": 0}, {"kind": "rest", "id": "hide2", "area": "hide2", "at": [42.7, 113.2], "reach": 1.8, "y": 0}],
 }
 
