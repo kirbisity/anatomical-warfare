@@ -67,6 +67,9 @@ namespace Hacs.Viewer.Showcase
         /// <summary>fightui/target.js FIGHT_UI_TAP.litFor; kit.js FIGHT_UI_KIT.callSeconds and afterOutcome.</summary>
         public const float LitFor = 0.9f, CallSeconds = 0.9f, AfterOutcome = 0.6f;
 
+        /// <summary>Every button shown, whatever the man can do now (the walk that tries them all).</summary>
+        public static bool EveryPart;
+
         /// <summary>The safe area's insets in the panel's units, instead of the screen's (a proof at a phone's size); null: the screen's.</summary>
         public static TouchLayout.Insets? SafeOverride;
 
@@ -136,7 +139,9 @@ namespace Hacs.Viewer.Showcase
             _doc = gameObject.GetComponent<UIDocument>() ?? gameObject.AddComponent<UIDocument>();
             // (mac/phone-controls: the panel at the web's CSS px, so the web's layouts apply as they are)
             _doc.panelSettings = HudPanelScale.Load(gameObject, LeastTarget, web: true);
-            _doc.sortingOrder = 11;
+            // (each of the fight's screens has a panel of its own: it is the panel's order that says who gets a finger first, not the document's. The battle screen's buttons, 12, lie over
+            // these controls, whose surface takes every finger that no button takes)
+            _doc.panelSettings.sortingOrder = 11;
             Build(KeptScheme());
         }
 
@@ -1002,7 +1007,7 @@ namespace Hacs.Viewer.Showcase
 
         private void Show(TouchPart part, bool on)
         {
-            if (_parts.TryGetValue(part, out VisualElement b)) b.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
+            if (_parts.TryGetValue(part, out VisualElement b)) b.style.display = on || EveryPart ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
         private static void Fill(VisualElement fill, float share, bool health)

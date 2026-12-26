@@ -157,14 +157,24 @@
 .narrow .army, .low .army { bottom: auto; }
 
 /* on a touch screen: the arms small at the top left, the orders in the wheel, clear of the thumbs */
-.touch .army { left: 12px; top: 10px; bottom: auto; translate: 0 0; align-items: flex-start; }
-.touch.narrow .army { top: 84px; }
+.touch .army { bottom: auto; translate: 0 0; align-items: flex-start; }
 .touch .orders { display: none; }
 .touch .bh-button.arm { width: 62px; padding: 4px 5px; margin: 0 2px 0 0; min-height: 44px; font-size: 12px; }
 .touch .bh-button.arm.chosen { padding: 3px 4px; }
 .touch .arm-men { font-size: 14px; }
 .touch .arm-icon { display: none; }
 .touch .arm-foot { display: none; }
+
+/* a finger's width, whatever it presses */
+.touch .bh-button { min-height: 44px; }
+/* what happened, under the corner and over the thumbs' controls */
+.touch .conclude { padding: 7px 4px; }
+.touch .log-panel { left: 12px; right: 12px; width: auto; bottom: auto; top: 136px; max-height: 30%; }
+.touch.low .log-panel { top: 60px; right: auto; width: 400px; max-height: 112px; }
+/* on its side the pause has two columns: one ran off the foot */
+.touch.low .pause-menu { left: 24px; right: 24px; width: auto; flex-direction: row; flex-wrap: wrap; justify-content: space-between; }
+.touch.low .pause-menu .gold, .touch.low .pause-menu .name { width: 100%; }
+.touch.low .pause-menu .bh-button { width: 49%; margin-top: 6px; }
 
 /* the fight of the man played */
 .dark { position: absolute; left: 0; top: 0; right: 0; bottom: 0; align-items: center; justify-content: center; }
