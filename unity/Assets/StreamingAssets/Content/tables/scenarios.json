@@ -587,7 +587,7 @@
       "coast": "mingCoast",
       "qi": "qi"
     },
-    "RAIDER_KINDS": ["wokou", "wokouArmoured", "ashigaru", "samurai"],
+    "RAIDER_KINDS": ["wokou", "wokouArmoured", "ashigaru"],
     "ARMIES": {
       "legion": {
         "label": "The legion",
@@ -955,7 +955,7 @@
           },
           "japanese": {
             "label": "Japanese raider",
-            "kinds": ["wokou", "wokouArmoured", "ashigaru", "samurai"],
+            "kinds": ["wokou", "wokouArmoured", "ashigaru"],
             "styles": ["katana", "odachi", "naginata", "archerYumi"],
             "weights": {
               "naginata": 2.5,

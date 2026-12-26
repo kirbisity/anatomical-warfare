@@ -188,7 +188,7 @@ namespace Hacs.Viewer
 
         private static KitRecipe Raider(bool hat, params string[] his) => new KitRecipe
         {
-            File = Japan, Roles = AshigaruRoles, Weathered = 0.18f, Lift = 1.6f, Leaves = hat ? new[] { "bottom", "feet" } : new[] { "bottom", "feet", "head" },
+            File = Japan, Roles = AshigaruRoles, Weathered = 0.18f, Lift = 0.7f, Leaves = hat ? new[] { "bottom", "feet" } : new[] { "bottom", "feet", "head" },
             Parts = his.Concat(new[] { "do.maru", "do.straps", "do.cords", "maru.front", "maru.lFront", "maru.rFront", "maru.lSide", "maru.rSide", "maru.lBack", "maru.rBack", "robe", "sash.plain", "lSleeve.short", "rSleeve.short" }).ToArray(),
         };
 
