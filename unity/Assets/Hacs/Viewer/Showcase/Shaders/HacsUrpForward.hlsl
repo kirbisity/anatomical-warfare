@@ -85,12 +85,11 @@ float HacsNoise(float3 x)
 }
 #endif
 
-#ifdef HACS_SKIN_DETAIL
-// (skin) A bare body's skin, made here: the lofted body has no UVs, so it is laid by its rest point (uv.xyz, HacsUrp.hlsl), and uv.w is how much of a
-// joint a point is. Real skin is not one colour: blood shows through in slow patches and more over the joints (elbows, knees, the shoulders and neck),
+#if defined(HACS_SKIN_DETAIL) || defined(HACS_ARMOUR)
+// (skin) A bare body's skin, made here, laid by its rest point, so it stays on him as he moves; `joint` is how much of a joint a point is. Real skin is not one colour: blood shows through in slow patches and more over the joints (elbows, knees, the shoulders and neck),
 // melanin and carotene make the rest a little more sallow; its oil lies in patches; its grain (the creases and pores' few millimetres) breaks the light.
-// The grain is a height, turned into the shading normal by its screen derivatives (Mikkelsen's surface gradient: no tangents needed), and faded out
-// where a pixel is wider than it (a man a few metres off, the crowd), so it never shimmers. Five noise calls (on the phone one fetch each).
+// The grain is a height, turned into the shading normal by its rise from pixel to pixel (Mikkelsen's surface gradient: no tangents needed), and left out
+// where a pixel is wider than it (a man a few metres off, the crowd), so it never shimmers. Three noise calls, six more close to (on the phone one fetch each).
 static const float HacsSkinMottleScale = 14.0;            // the slow patches: about 7 cm, and a third of that
 static const float3 HacsSkinFlush = float3(1.0, 0.80, 0.78); // the colour blood adds (a multiple of the linear albedo)
 static const float HacsSkinMottle = 0.35;                  // how far the patches go toward flushed or sallow
@@ -99,31 +98,104 @@ static const float HacsSkinGrainScale = 380.0;             // the grain: about 2
 static const float HacsSkinGrainHeight = 0.00012;          // m
 static const float HacsSkinRippleScale = 70.0;             // a softer relief under it: about 1.4 cm
 static const float HacsSkinRippleHeight = 0.0005;          // m
-void HacsSkinDetail(Varyings i, inout HacsSurf s)
+
+// One pixel's steps over the skin, taken before any branch (a gradient may not be taken inside one): in the world, at rest and in the skin's map.
+struct HacsSkinStep { float3 worldX, worldY, rest, restX, restY; float2 mapX, mapY; float joint; };
+HacsSkinStep HacsSkinSteps(Varyings i)
 {
-    float3 p = i.uv.xyz;
+    HacsSkinStep a = (HacsSkinStep)0;
+    a.worldX = ddx(i.positionWS); a.worldY = ddy(i.positionWS);
+#ifdef HACS_ARMOUR
+    // (moved by his place in the bones' buffer, so no two men of one body wear the same mottle: HacsUrp.hlsl does the same for a body drawn alone)
+    a.rest = i.restOS + frac(UNITY_ACCESS_INSTANCED_PROP(Props, _BoneBase) * float3(0.0618, 0.0377, 0.0291)) * 7.0;
+    a.mapX = ddx(i.uv.xy); a.mapY = ddy(i.uv.xy);
+#else
+    a.rest = i.uv.xyz;
+    a.joint = i.uv.w;
+#endif
+    a.restX = ddx(a.rest); a.restY = ddy(a.rest);
+    return a;
+}
+// The normal n of a surface that rises by dx and dy (m) over the pixel's two steps.
+half3 HacsRisen(float3 n, HacsSkinStep a, float dx, float dy)
+{
+    float3 r1 = cross(a.worldY, n), r2 = cross(n, a.worldX);
+    float det = dot(a.worldX, r1);
+    float3 rise = (det < 0 ? -1.0 : 1.0) * (dx * r1 + dy * r2);
+    // (no steeper than about 50 degrees)
+    rise *= min(1.0, 1.2 * abs(det) / max(length(rise), 1e-20));
+    return half3(normalize(abs(det) * n - rise));
+}
+
+#ifdef HACS_ARMOUR
+// (skin) The anatomy under a man's skin (SkinRelief.cs): the muscles' and the bones' rise over the body's broad form, one pair of maps for every body, and how much of
+// each his own body shows, by region (_SkinBuild: x the muscle, y the bone; trunk and neck, upper arm, forearm, thigh, shin). It turns the one shading normal, by
+// which the sun, the sky, the skin's scattering and both its lobes are all worked; hollows are shut from the sky, and dull, and taut skin over bone and muscle shines.
+TEXTURE2D(_SkinSlopes);   // (both read by the pipeline's own sampler: the armour is near the sixteen a phone allows)
+TEXTURE2D(_SkinForm);
+float4 _SkinBuild[5];
+void HacsSkinRelief(float2 map, inout HacsSkinStep a, inout HacsSurf s, out float own)
+{
+    // which part, and how far along it, by the map's own layout (skindetail.js): the skin's paint is its own but for the neck's top and the wrists, which meet a face and hands
+    float2 at = map * float2(1024.0, 512.0);
+    int region = 0;
+    own = 1;
+    if (at.x > 512.0)
+    {
+        region = 1 + (int)clamp((at.x - 512.0) / 128.0, 0.0, 3.0);
+        float along = frac(at.y / 192.0);
+        if (region == 2) own = 1.0 - smoothstep(0.78, 0.97, along);
+    }
+    else if (at.y > 384.0) own = 1.0 - smoothstep(0.1, 0.5, (at.y - 384.0) / 128.0);
+    float2 shows = _SkinBuild[region].xy;
+    float pixel = max(length(a.worldX), length(a.worldY));
+    float fade = saturate((0.016 - pixel) / 0.010);
+    if (fade <= 0) return;
+    float4 slopes = SAMPLE_TEXTURE2D_GRAD(_SkinSlopes, sampler_LinearClamp, map, a.mapX, a.mapY);
+    float4 form = SAMPLE_TEXTURE2D_GRAD(_SkinForm, sampler_LinearClamp, map, a.mapX, a.mapY);
+    float2 rise = (slopes.xy * shows.x + slopes.zw * shows.y) * 0.001 * fade * float2(1024.0, 512.0);
+    s.normalWS = HacsRisen(s.normalWS, a, dot(rise, a.mapX), dot(rise, a.mapY));
+    float stands = clamp(dot(form.xy * 2.0 - 1.004, shows) * fade, -1.0, 1.0);
+    float hollow = saturate(-stands), proud = saturate(stands);
+    s.occlusion *= half(1.0 - 0.55 * hollow);
+    s.albedo *= half3(lerp(float3(1, 1, 1), float3(0.74, 0.62, 0.58), hollow * 0.6));
+    s.smoothness = half(s.smoothness + 0.10 * proud - 0.14 * hollow);
+    a.joint = form.z * own;
+}
+#endif
+
+void HacsSkinDetail(HacsSkinStep a, float own, inout HacsSurf s)
+{
+    float3 p = a.rest;
     float m = HacsNoise(p * HacsSkinMottleScale) * 0.65 + HacsNoise(p * (HacsSkinMottleScale * 3.1) + 5.3) * 0.35;
     // flushed where m is high or at a joint, sallow (a little yellower, a little darker) where it is low
-    float flush = saturate((m - 0.45) * 2.5) * HacsSkinMottle + saturate((i.uv.w - 0.25) * 4.0) * HacsSkinJoint;
+    float flush = saturate((m - 0.45) * 2.5) * HacsSkinMottle + saturate((a.joint - 0.25) * 4.0) * HacsSkinJoint;
     float sallow = saturate((0.45 - m) * 2.5) * HacsSkinMottle;
-    s.albedo *= lerp(float3(1, 1, 1), HacsSkinFlush, saturate(flush)) * lerp(float3(1, 1, 1), float3(0.93, 0.92, 0.84), sallow);
+    s.albedo *= lerp(float3(1, 1, 1), lerp(float3(1, 1, 1), HacsSkinFlush, saturate(flush)) * lerp(float3(1, 1, 1), float3(0.93, 0.92, 0.84), sallow), own);
     // the grain and the ripple: a height (m), faded by the pixel's width on the skin
-    float3 dpdx = ddx(i.positionWS), dpdy = ddy(i.positionWS);
-    float pixel = max(length(dpdx), length(dpdy));
+    float pixel = max(length(a.worldX), length(a.worldY));
     float grainFade = saturate(2.0 - pixel / 0.0009), rippleFade = saturate(2.0 - pixel / 0.004);
-    float grain = HacsNoise(p * HacsSkinGrainScale + 11.0);
-    float ripple = HacsNoise(p * HacsSkinRippleScale + 3.0);
-    float h = grain * HacsSkinGrainHeight * grainFade + ripple * HacsSkinRippleHeight * rippleFade;
-    float3 n = normalize(i.normalWS);
-    float3 r1 = cross(dpdy, n), r2 = cross(n, dpdx);
-    float det = dot(dpdx, r1);
-    float3 grad = (det < 0 ? -1.0 : 1.0) * (ddx(h) * r1 + ddy(h) * r2);
-    s.normalWS = half3(normalize(abs(det) * n - grad));
+    float dx = 0, dy = 0, grain = 0.5;
+    UNITY_BRANCH if (rippleFade > 0)
+    {
+        float3 q = p * HacsSkinRippleScale + 3.0;
+        float here = HacsNoise(q);
+        dx = (HacsNoise(q + a.restX * HacsSkinRippleScale) - here) * HacsSkinRippleHeight * rippleFade;
+        dy = (HacsNoise(q + a.restY * HacsSkinRippleScale) - here) * HacsSkinRippleHeight * rippleFade;
+    }
+    UNITY_BRANCH if (grainFade > 0)
+    {
+        float3 q = p * HacsSkinGrainScale + 11.0;
+        grain = HacsNoise(q);
+        dx += (HacsNoise(q + a.restX * HacsSkinGrainScale) - grain) * HacsSkinGrainHeight * grainFade;
+        dy += (HacsNoise(q + a.restY * HacsSkinGrainScale) - grain) * HacsSkinGrainHeight * grainFade;
+    }
+    s.normalWS = HacsRisen(s.normalWS, a, dx, dy);
     // the oil: smoother and sharper in patches, a little duller in the creases of the grain
     float oil = HacsNoise(p * 9.0 + 17.0);
-    s.smoothness = s.smoothness + (oil - 0.5) * 0.16 - (0.5 - grain) * 0.06 * grainFade;
-    s.oily = max(s.oily, saturate(oil * 1.6 - 0.6) * 0.35);
-    s.wet = saturate(oil * 1.4 - 0.2);
+    s.smoothness = s.smoothness + ((oil - 0.5) * 0.16 - (0.5 - grain) * 0.06 * grainFade) * own;
+    s.oily = max(s.oily, saturate(oil * 1.6 - 0.6) * 0.35 * own);
+    s.wet = lerp(1.0, saturate(oil * 1.4 - 0.2), own);
 }
 #endif
 
@@ -283,8 +355,11 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
     s.facing = IS_FRONT_VFACE(face, 1, -1);
     s.wet = 1;
     HacsSurface(i, s);
+#if defined(HACS_SKIN_DETAIL) || defined(HACS_ARMOUR)
+    HacsSkinStep skinStep = HacsSkinSteps(i);
+#endif
 #ifdef HACS_SKIN_DETAIL
-    HacsSkinDetail(i, s);
+    HacsSkinDetail(skinStep, 1.0, s);
 #endif
     if (_SkinInUv1 > 0.5 && i.uv1.x > 0.5)
     {
@@ -295,6 +370,13 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
         s.wrap = 0.5;
         s.wrapTint = half3(1, 1, 1);
         s.skin = 1;
+#ifdef HACS_ARMOUR
+        // (this is the path every dressed or half dressed man's skin is drawn by; its normal is the relief's, not the mesh's tangents')
+        s.useTS = 0;
+        float ownPaint;
+        HacsSkinRelief(i.uv.xy, skinStep, s, ownPaint);
+        HacsSkinDetail(skinStep, ownPaint, s);
+#endif
     }
 #ifdef HACS_FINISH
     float lace = 0;

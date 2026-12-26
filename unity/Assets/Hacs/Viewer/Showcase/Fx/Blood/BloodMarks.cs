@@ -6,7 +6,7 @@ namespace Hacs.Viewer.Showcase.Blood
     /// <summary>
     /// The marks harm leaves on a body (src/markview.js, ported line for line): a man's store of at most eight, each kept on the bone of the
     /// part it struck in that bone's own frame (MARK_STRIDE floats: bone, place, line, way out, kind, half, width, reach, strength, born,
-    /// flags, rank), so it goes with the moving body; <see cref="Pose"/> puts them where his bones are now, as marksPose fills the uniforms
+    /// flags, rank), and laid from there on his skin (<see cref="SkinAnchor"/>) when it is first drawn; <see cref="Pose"/> puts them where that skin is drawn now, as marksPose fills the uniforms
     /// (A: where and half its length; B: its line and kind; C: width, reach, strength, how dry or how far come up; D: the way out and flags).
     /// JS axes. markDamage (harm with no blow) is not here: the record has no per-part damage.
     /// </summary>
@@ -24,6 +24,7 @@ namespace Hacs.Viewer.Showcase.Blood
         public readonly float[] A = new float[Most * 4], B = new float[Most * 4], C = new float[Most * 4], D = new float[Most * 4];
         public int Posed;
         private readonly byte[] _order = new byte[Most];
+        private readonly SkinAnchor[] _on = new SkinAnchor[Most];
 
         public void Clear() { Count = 0; Posed = 0; }
 
@@ -50,6 +51,7 @@ namespace Hacs.Viewer.Showcase.Blood
                 if (Rank(kind, half, reach, flags) < least) return;
             }
             else Count++;
+            _on[slot].Clear();
             int at = slot * Stride;
             double ox = px - frame.Origin.X, oy = py - frame.Origin.Y, oz = pz - frame.Origin.Z;
             data[at] = bone;
@@ -195,10 +197,10 @@ namespace Hacs.Viewer.Showcase.Blood
             return true;
         }
 
-        /// <summary>marksPose: the marks put where his bones are now (<paramref name="frames"/>), the greatest first, into <see cref="A"/>..<see cref="D"/>.</summary>
-        public void Pose(BoneFrame[] frames, double time)
+        /// <summary>marksPose: the marks put where his skin is drawn now (<paramref name="skin"/>), the greatest first, into <see cref="A"/>..<see cref="D"/>.</summary>
+        public void Pose(in SkinPose skin, double time)
         {
-            if (Count == 0 || frames == null)
+            if (Count == 0 || skin.Frames == null)
             {
                 Posed = 0;
                 return;
@@ -209,15 +211,13 @@ namespace Hacs.Viewer.Showcase.Blood
             for (int index = 0; index < drawn; index++)
             {
                 int at = _order[index] * Stride;
-                BoneFrame frame = frames[(int)data[at]];
                 int to = index * 4;
-                for (int axis = 0; axis < 3; axis++)
-                {
-                    double ox = Get(frame.Origin, axis), xx = Get(frame.X, axis), yy = Get(frame.Y, axis), zz = Get(frame.Z, axis);
-                    A[to + axis] = (float)(ox + xx * data[at + 1] + yy * data[at + 2] + zz * data[at + 3]);
-                    B[to + axis] = (float)(xx * data[at + 4] + yy * data[at + 5] + zz * data[at + 6]);
-                    D[to + axis] = (float)(xx * data[at + 7] + yy * data[at + 8] + zz * data[at + 9]);
-                }
+                ref SkinAnchor on = ref _on[_order[index]];
+                if (!on.Lies(skin.Mesh)) on = SkinAnchor.Lay(skin, (int)data[at], Three(data, at + 1), Three(data, at + 4), Three(data, at + 7));
+                on.Pose(skin, out D3 place, out D3 line, out D3 @out);
+                Put(A, to, place);
+                Put(B, to, line);
+                Put(D, to, @out);
                 double age = Math.Max(0, time - data[at + 15]);
                 int kind = (int)data[at + 10];
                 A[to + 3] = data[at + 11];
@@ -242,6 +242,7 @@ namespace Hacs.Viewer.Showcase.Blood
             Posed = drawn;
         }
 
-        private static double Get(in D3 v, int axis) => axis == 0 ? v.X : axis == 1 ? v.Y : v.Z;
+        private static D3 Three(float[] from, int at) => new D3(from[at], from[at + 1], from[at + 2]);
+        private static void Put(float[] into, int at, in D3 v) { into[at] = (float)v.X; into[at + 1] = (float)v.Y; into[at + 2] = (float)v.Z; }
     }
 }

@@ -45,6 +45,8 @@ namespace Hacs.Viewer
             public CrowdDraw Draw = new CrowdDraw { Shadow = true };
             /// <summary>His lofted skin (a man drawn in full: the fits of his wrists and ankles read it) and his cloth's springs (slice G4-W3; null for a crowd man).</summary>
             public LoftMesh Full;
+            /// <summary>The skin at rest that <see cref="Inverses"/> are for: his own, or his crowd template's.</summary>
+            public LoftMesh Rest;
             public ClothSwing Sway;
             public double SwayAt = double.NaN;
             /// <summary>His lofted armour, drawn in place of his bare skin (slice G4-W1; null: the bare skin), or why not (<see cref="ArmourNote"/>).</summary>
@@ -189,6 +191,14 @@ namespace Hacs.Viewer
         /// <summary>The bone frames fighter <paramref name="i"/> was last posed with (null: not lofted). Read-only: the helmets and scabbards ride on them (slice G4-W2).</summary>
         public BoneFrame[] FramesOf(int i) => Lofted(i) && _men[i].HasPrevious ? _men[i].Frames : null;
 
+        /// <summary>Fighter <paramref name="i"/>'s skin as last posed, for what lies on it (<see cref="SkinAnchor"/>); false: he is not drawn.</summary>
+        public bool SkinOf(int i, out SkinPose skin)
+        {
+            BoneFrame[] frames = Culled(i) ? null : FramesOf(i);
+            skin = frames == null ? default : new SkinPose(_men[i].Rest, _men[i].Inverses, frames);
+            return frames != null;
+        }
+
         /// <summary>Whether fighter <paramref name="i"/> was left out of the last frame (a crowd man off screen, or a robot dog's load: nothing of him drawn as a man).</summary>
         public bool Culled(int i) => i < _culled.Length && _culled[i];
 
@@ -304,7 +314,7 @@ namespace Hacs.Viewer
                         : baseRigs != null ? BaseBody.Build(body, baseRig)
                         : LoftBody.Build(body, lowDetail: false);
                     man.Inverses = Skinning.Inverses(full.BindFrames);
-                    man.Full = full;
+                    man.Full = man.Rest = full;
                     man.Sway = new ClothSwing(Rig.BoneCount);
                     skin = skins.Count;
                     // (slice G4-W1: the page's lofted armour over the base body, bound to the same bind frames; a man it does not draw yet keeps his bare skin)
@@ -352,7 +362,7 @@ namespace Hacs.Viewer
                         men.Add(new List<int>());
                         Vertices += crowdSkin.Vertices + far.Vertices;
                     }
-                    LoftMesh shared = templateMeshes[template];
+                    LoftMesh shared = man.Rest = templateMeshes[template];
                     man.Rig.BoneFrames(Rig.BindPoints(body), ownFrames);
                     man.Inverses = Skinning.StretchedInverses(shared.BindFrames, ownFrames, body.Lengths[BodyRecord.HeadRadius] / source.Fighter(template).Body.Lengths[BodyRecord.HeadRadius]);
                     t = LoadLap.Add("bodies: crowd bones", t);
