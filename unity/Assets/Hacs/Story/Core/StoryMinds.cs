@@ -185,6 +185,9 @@ namespace Hacs.Story
         public bool Expected;
         internal double StuckSince = double.NaN;
         internal double[] StoodAt;
+        /// <summary>Let go, how far on his way he was when he was last heard, the point he made for and what was left to it (m): held up, he makes no noise.</summary>
+        internal int HeardLeg = -1;
+        internal double HeardLeft;
         /// <summary>Newly up from his bed: until then he stands and looks toward what woke him.</summary>
         public double LooksUntil = double.NegativeInfinity;
         internal string RiseStage;
@@ -742,9 +745,12 @@ namespace Hacs.Story
             double[] to = mind.Leg < goes.Way.Count ? goes.Way[mind.Leg] : new[] { goes.Post[0], goes.Post[2] };
             if (mind.Leg >= goes.Way.Count && Flat(fighter, to) < 0.7) return false;
             Go(fighter, to, 0.9, false);
-            if (world.Time >= _crowd + CrowdEvery)
+            double left = Flat(fighter, to);
+            if (world.Time >= _crowd + CrowdEvery && (mind.Leg != mind.HeardLeg || left < mind.HeardLeft - 0.7))
             {
                 _crowd = world.Time;
+                mind.HeardLeg = mind.Leg;
+                mind.HeardLeft = left;
                 Sound(world, X(fighter), Z(fighter), Feet(fighter), Crowd * Hush(fighter), "heard men on the move");
             }
             return true;
@@ -928,7 +934,9 @@ namespace Hacs.Story
             // The last row is the minds' own: the player's pace as they have it, and where and when they last marked him.
             if (Minds.Count > 0) text.Append(", ");
             text.Append("{\"id\": \"\", \"speed\": ").Append(Num(_speed)).Append(", \"was\": ").Append(_playerWas == null ? "null" : "[" + Num(_playerWas[0]) + ", " + Num(_playerWas[1]) + "]");
-            text.Append(", \"at\": ").Append(double.IsNaN(_playerWasAt) ? "null" : Num(_playerWasAt)).Append('}');
+            text.Append(", \"at\": ").Append(double.IsNaN(_playerWasAt) ? "null" : Num(_playerWasAt));
+            if (!double.IsNegativeInfinity(_crowd)) text.Append(", \"crowd\": ").Append(Num(_crowd));
+            text.Append('}');
             return text.Append(']').ToString();
         }
 
@@ -944,6 +952,7 @@ namespace Hacs.Story
                     _speed = row["speed"].Number();
                     _playerWas = row["was"].IsNull ? null : StoryPlace.Numbers(row["was"]);
                     _playerWasAt = row["at"].IsNull ? double.NaN : row["at"].Number();
+                    _crowd = row.Has("crowd") ? row["crowd"].Number() : double.NegativeInfinity;
                     continue;
                 }
                 StoryMind m = Of(row["id"].Text());
