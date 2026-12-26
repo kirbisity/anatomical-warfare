@@ -17,7 +17,7 @@ namespace Hacs.Player
         /// light in a room, this story's values while it plays, the shared ones (Dunnottar's) put back after. Statics, so the live tuner reaches them
         /// (Player.StoryLastNight.Ember=..., then the night begun anew). NOT SEEN: set without the editor.
         /// </summary>
-        public static float Ember = 11f, Torch = 1.4f, Sky = 12.5f;
+        public static float Ember = 9f, Torch = 1.2f, Sky = 45f;
         private static float[] _shared;
 
         private static void Fires(bool on)
@@ -38,7 +38,7 @@ namespace Hacs.Player
         /// </summary>
         public static readonly FollowCam.Stand Eye = new FollowCam.Stand { Distance = StoryEye.Distance, Pitch = StoryEye.Pitch, AboveHips = StoryEye.AboveHips, LowAboveHips = StoryEye.LowAboveHips, Shoulder = StoryEye.Shoulder, Fov = 50, OnlyNearer = true, Room = new InHisRoom(),
             // (his own back lies in the picture from anywhere behind him, and his head at the wall: the first is taken from the room's back corner, seen by lane A in the editor, to the door)
-            FirstEye = new[] { 21.4 - 60, 1.45, 29.9 }, FirstAim = new[] { 21.85 - 60, 1.35, 26.7 },
+            FirstEye = new[] { 22.2 - 60, 1.5, 29.85 }, FirstAim = new[] { 21.85 - 60, 1.25, 26.7 },
             // (the first picture: from his pillow to the door and the sky in it, plan 21.85, 26.7; he turns from it as he first moves. First = null: along his own facing)
             First = new[] { 21.85 - 60, 26.7 } };
 

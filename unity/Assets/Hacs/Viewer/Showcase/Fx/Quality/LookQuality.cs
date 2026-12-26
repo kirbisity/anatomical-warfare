@@ -174,6 +174,8 @@ namespace Hacs.Viewer.Showcase.Fx
         /// vignette, grain, lens effects) and no STP pass (a plain linear scale-up). Asked as "phonelow" (prefs or -lookQuality).
         /// </summary>
         public bool GradingOnly;
+        /// <summary>A PC's "auto": the step is AutoQuality's, and the fights may take it down.</summary>
+        public bool Auto;
     }
 
     /// <summary>

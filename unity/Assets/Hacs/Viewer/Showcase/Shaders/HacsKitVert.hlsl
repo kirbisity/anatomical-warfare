@@ -55,6 +55,8 @@ float4 HacsKitColour(Attributes a)
     int man = (int)(UNITY_ACCESS_INSTANCED_PROP(Props, _BoneBase) + 0.5) * 3;
     // (4: a stud's, gilt or white metal by the man, his first row's w)
     if (slot == 4) return float4(lerp(float3(0.52, 0.53, 0.55), a.color.rgb, _Bones[man].w), a.color.a);
+    // (5: red lacquer, vermilion to a deep red by the man, his second row's w)
+    if (slot == 5) return float4(a.color.rgb * lerp(float3(1.0, 1.0, 1.0), float3(0.24, 0.42, 0.62), _Bones[man + 1].w), a.color.a);
     return float4(a.color.rgb * _Bones[man + slot].rgb, a.color.a);
 }
 

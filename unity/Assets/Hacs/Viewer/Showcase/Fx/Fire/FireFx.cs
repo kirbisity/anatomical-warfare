@@ -605,8 +605,18 @@ namespace Hacs.Viewer.Showcase.Fx
                 l.intensity = Mathf.Min(intensity, FireRules.FlameMost(exposure, l.transform.position.y - Ground(l.transform.position), warm.maxColorComponent, FireRules.GroundWhite(snow))) * FireRules.Flicker(seconds, i);
                 l.range = _spec.LightRange * reach;
                 // (a torch whose shadows nobody would see casts none: FireRules.ShadowSeen. It is put behind every torch that would)
-                float toEye = (l.transform.position - eye).magnitude, toMan = float.PositiveInfinity;
-                for (int m = 0; men != null && m < men.Count; m++) toMan = Mathf.Min(toMan, Vector2.Distance(new Vector2(men[m].x, men[m].z), new Vector2(l.transform.position.x, l.transform.position.z)));
+                // (12-25, the hunt's reading: the light's place was read from Unity twice for every man, every frame, also for a torch beyond the eye's reach whose
+                // answer is known. Read once; no man looked at past the eye's reach; the first man near enough ends the search)
+                Vector3 at = l.transform.position;
+                float toEye = (at - eye).magnitude, toMan = float.PositiveInfinity;
+                bool inEye = FireRules.ShadowEye <= 0f || toEye <= FireRules.ShadowEye;
+                for (int m = 0; inEye && men != null && m < men.Count; m++)
+                {
+                    float dx = men[m].x - at.x, dz = men[m].z - at.z, d = dx * dx + dz * dz;
+                    if (d < toMan) toMan = d;
+                    if (FireRules.ShadowMan > 0f && d <= FireRules.ShadowMan * FireRules.ShadowMan) break;
+                }
+                toMan = Mathf.Sqrt(toMan);
                 _rank.Add((FireRules.ShadowSeen(toEye, men != null ? toMan : 0f) ? toEye * toEye : float.PositiveInfinity, i));
             }
             for (int k = t; k < _torches.Count; k++) _torches[k].Root.gameObject.SetActive(false);

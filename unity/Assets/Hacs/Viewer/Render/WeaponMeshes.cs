@@ -85,6 +85,9 @@ namespace Hacs.Viewer
             return e;
         }
 
+        /// <summary>The standard at <paramref name="kind"/> as it is drawn, before its cloth is painted (<see cref="FlagCloths"/> draws the cloth).</summary>
+        public WeaponMeshFile.Entry Standard(int kind) => Butted(_file.Entries[kind]);
+
         /// <summary>A polearm's butt as long as the weapon table has its haft (<see cref="WeaponHold.Cut"/>): a two-handed weapon's of a man's height and more, no gun's or bow's.</summary>
         private static WeaponMeshFile.Entry Butted(WeaponMeshFile.Entry e)
         {

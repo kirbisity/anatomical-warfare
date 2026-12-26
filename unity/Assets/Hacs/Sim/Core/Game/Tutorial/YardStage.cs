@@ -319,7 +319,8 @@ namespace Hacs.Game.Tutorial
             seen.Near = apart < TutorialSpec.NearFrom;
             seen.Locked = Orders.Lock != null;
             seen.Guarding = Orders.Guard;
-            seen.Armed = weapon != null;
+            // (his sword is knocked away at the next step of the world: until then he has it only by the clock)
+            seen.Armed = weapon != null && !Disarm;
             seen.Bow = weapon?.Spec?.Bow == true;
             seen.Sidearm = !trainee.Stowed.IsNullish && weapon != null && weapon.Spec?.Ranged != true;
             seen.Unarmed = weapon == null;

@@ -13,6 +13,9 @@ namespace Hacs.Game
             fighter.MarchesAtEase = calm;
         }
 
+        /// <summary>The played man with nobody after him: standing he stands as a man who waits, his hands down; how he walks and runs is his own still.</summary>
+        public static void Stands(Fighter fighter, bool calm) => fighter.Calm = calm;
+
         /// <summary>He has stood there this long while, in a world just made or loaded: at ease from its first step (how far he has settled is no part of a world's save: a level keeps it, Resume).</summary>
         public static void Settled(Fighter fighter)
         {

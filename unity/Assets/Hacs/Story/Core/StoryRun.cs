@@ -36,6 +36,7 @@ namespace Hacs.Story
             if (level.Settings.Players.Count > 0) run.Facts.Flags.Add((level.Settings.Players.Find(p => p.Id == who) ?? level.Settings.Players[0]).Flag);
             stage?.Make(run.Facts, null, 0);
             if (level.Settings.StartSay != null) run.Told.Add(new StoryTold { Type = "say", Word = level.Settings.StartSay, Id = "start" });
+            foreach (string then in level.Settings.StartThen) run.Told.Add(new StoryTold { Type = "say", Word = then, Id = "start" });
             run.LastSave = run.Save();
             return run;
         }

@@ -1,4 +1,5 @@
 using System;
+using Hacs.Prefs;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
@@ -112,7 +113,7 @@ namespace Hacs.Menu
 
         public static GameRequest Bench(string unit, int seed = 1) => new GameRequest { Mode = GameModeKeys.Bench, Key = unit, Seed = seed, PlayAs = 0, Title = "Test bench: " + unit };
 
-        public static GameRequest Tutorial(string part = "yard", int seed = 1) => new GameRequest { Mode = GameModeKeys.Tutorial, Key = part, Seed = seed, PlayAs = 0, Title = "Tutorial" };
+        public static GameRequest Tutorial(string part = NewcomerPath.Basics, int seed = 1) => new GameRequest { Mode = GameModeKeys.Tutorial, Key = part, Seed = seed, PlayAs = 0, Title = "Tutorial" };
 
         public static GameRequest OfDuel(Duel duel, int playAs) => new GameRequest { Mode = GameModeKeys.Duel, Key = duel.Key, Fight = duel.Fight, Seed = duel.Seed, PlayAs = playAs, Title = duel.Title };
 

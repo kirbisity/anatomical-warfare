@@ -239,8 +239,11 @@ namespace Hacs.Player
             {
                 List<string> cut = Pads.Unreached(out int all);
                 Expect(cut.Count == 0, "step " + (i + 1) + ": no way to " + string.Join(", ", cut));
-                yield return Tap(GamepadButton.RightShoulder, 0.5f);
+                if (i < FighterCreator.Steps.Count - 1) yield return NextCreatorStep();
             }
+            // (B goes back a step at a time: to the first, where his name is)
+            for (int i = 1; i < FighterCreator.Steps.Count; i++) yield return Tap(GamepadButton.East, 0.3f);
+            Expect(Scoped("creator-name") != null, "B did not lead back to the first step");
         }
 
         private IEnumerator NameByPad()
@@ -257,9 +260,10 @@ namespace Hacs.Player
             Expect(name != null && name.EndsWith("hugh", StringComparison.OrdinalIgnoreCase), "the name is " + name);
         }
 
+        // (the fighter creator alone is ten steps deep, and its screen besides)
         private IEnumerator Outside(string scope)
         {
-            for (int i = 0; i < 8 && Pads.ScopeName != scope; i++) yield return Tap(GamepadButton.East, 0.5f);
+            for (int i = 0; i < 14 && Pads.ScopeName != scope; i++) yield return Tap(GamepadButton.East, 0.5f);
             Expect(Pads.ScopeName == scope, "B did not lead out: " + Pads.ScopeName);
         }
 

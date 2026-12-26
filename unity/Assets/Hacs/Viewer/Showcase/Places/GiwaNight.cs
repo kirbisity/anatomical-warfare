@@ -44,12 +44,19 @@ namespace Hacs.Viewer.Showcase.Places
         /// </summary>
         public static float PrintShade = 0.8f, PrintRelief = 0.8f, PrintCool = 0f;
 
+        /// <summary>How high over the ground the sky's fill is taken while this night stands: over the eaves (3 m) and the ridges, in the open. NOT SEEN YET.</summary>
+        public static float ProbeOver = 7f;
+
         public static void On(DataNode file)
         {
             Leave = GiwaPlace.Replaced(file);
             Walk = GiwaPlace.Walked(file);
             PlaceWeatherLook.Nights[Place] = Night = Burnt();
             PlaceHours.ClosedSky = true;
+            // (no moon behind this smoke: at the night's exposure the light's glare in the sky was a blown white disc over the west wall; and the sky's fill is taken
+            // over the roofs, not under them: taken in the room he wakes in, 2.5 m over its floor, it halved the whole picture, the lane seen through the door too,
+            // some 15 s after the start)
+            ShowcaseDirector.NightGlareOff = 1f; ShowcaseDirector.ProbeOver = ProbeOver;
             PlaceLookApplier.KeyFixed = Key;
             // (the shared snow's flakes by night are three quarters of white, a town's lamps on them; here nothing lights them and they read as stars: dark, small and few, as ash)
             _flakes = new[] { WeatherFx.NightLight, WeatherFx.BigShare, WeatherFx.FarShare, WeatherFx.NearShare };
@@ -65,6 +72,7 @@ namespace Hacs.Viewer.Showcase.Places
             Leave = null; Walk = null;
             PlaceWeatherLook.Nights[Place] = PlaceWeatherLook.SiegeNight;
             PlaceHours.ClosedSky = false;
+            ShowcaseDirector.NightGlareOff = 0f; ShowcaseDirector.ProbeOver = 2.5f;
             PlaceLookApplier.KeyFixed = null;
             TownPlan.Settings.Paths = null;
             if (_tracks != null) { GroundTracks.Shade = _tracks[0]; GroundTracks.Relief = _tracks[1]; GroundTracks.Cool = _tracks[2]; _tracks = null; }
@@ -83,7 +91,7 @@ namespace Hacs.Viewer.Showcase.Places
             // (lead, 12-25, after the first build: the night is lifted by the exposure as a whole, a stop and a quarter (in force 0.05 to 1.30, ev -2.80 to
             // -1.55), and every fire held back by as much (x0.42: Torches and Glow here, the story's own Ember, Torch and Sky in StoryLastNight, PlaceKit.EmberGain),
             // so that a torch is the same shock on a picture one can read. Dark is what lies in shadow. NOT SEEN: set without the editor.)
-            night.Exposure = 2.5f;                 // (the siege's 1.9 shows a street by the moon; here a street is seen by its fires)
+            night.Exposure = 2.8f;                 // (the siege's 1.9 shows a street by the moon; here a street is seen by its fires)
             night.SunGain = 0.35f;                 // (the moon behind smoke: enough to part a roof from the sky, no shadow worth the name)
             night.FillGain *= 0.78f;   // (0.6 with the coals and torches right read half a step under the first look's snow: lead, 12-25) night.FigureFill = 1f;
             night.NightZenith = 0x070505; night.NightHorizon = 0x7a2a12;   // (the horizon a shade warm: a town still glowing under its smoke)

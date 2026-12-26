@@ -243,6 +243,8 @@ namespace Hacs.Viewer.Showcase.Places
         public int Renderers { get; private set; }
         private readonly Dictionary<string, Material> _materials = new Dictionary<string, Material>();
         private readonly List<UnityEngine.Object> _owned = new List<UnityEngine.Object>();
+        /// <summary>The flags of the meshes laid in (TownMesh.Flags): hung as cloth when the kit is built.</summary>
+        public readonly List<TownMesh.Hung> Hung = new List<TownMesh.Hung>();
         private Piece _piece;
 
         /// <summary>Begin a new piece: what follows goes into it until the next.</summary>
@@ -684,6 +686,7 @@ namespace Hacs.Viewer.Showcase.Places
         {
             Shader shader = Shader.Find("Hacs/Showcase/Forest");
             MergeLow();
+            if (Hung.Count > 0) HungFlags.Hang(parent, Hung);
             int built = 0;
             foreach (Piece piece in Pieces)
             {

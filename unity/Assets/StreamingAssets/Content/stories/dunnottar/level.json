@@ -47,6 +47,9 @@
     "rain": true,
     "place": "hospitallerFort",
     "start_say": "say.begin",
+    "start_then": [
+      "say.begin_fear"
+    ],
     "start": "moor",
     "start_tide": "high",
     "bells": 8,
