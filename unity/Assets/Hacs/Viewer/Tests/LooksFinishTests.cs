@@ -135,6 +135,16 @@ namespace Hacs.Viewer.Tests
                 CollectionAssert.AreEqual(a.Metal, b.Metal, b.Key + " metal");
                 CollectionAssert.AreEqual(a.Indices, b.Indices, b.Key + " indices");
                 CollectionAssert.AreEqual(a.Exact, b.Exact, b.Key + " exact");
+                // (a tied hat's cords, cut out as it is finished: the same eager or lazy)
+                HelmetPiece ca = ChinCord.CordOf(a), cb = ChinCord.CordOf(b);
+                Assert.AreEqual(ca == null, cb == null, b.Key + " cords cut");
+                if (ca != null)
+                {
+                    CollectionAssert.AreEqual(ca.Positions, cb.Positions, b.Key + " cord positions");
+                    CollectionAssert.AreEqual(ca.Normals, cb.Normals, b.Key + " cord normals");
+                    CollectionAssert.AreEqual(ca.Rgba, cb.Rgba, b.Key + " cord colours");
+                    CollectionAssert.AreEqual(ca.Indices, cb.Indices, b.Key + " cord indices");
+                }
                 CollectionAssert.AreEqual(eager.Role[p], lazy.Role[p], b.Key + " roles");
                 CollectionAssert.AreEqual(eager.A[p], lazy.A[p], b.Key + " black");
                 CollectionAssert.AreEqual(eager.W[p], lazy.W[p], b.Key + " white");

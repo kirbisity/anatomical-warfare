@@ -24,10 +24,10 @@ def pads(p, n, along, long, wide, W, zone='cloth', high=.0016, square=.8, sides=
     return border(Mesh(v.reshape(-1, 3), F, np.repeat(np.broadcast_to(W, (k, np.shape(W)[-1])), sides + 1, 0), zone))
 
 
-def rows(kit, f, out, n, bone, cols, lacing='spaced', at=(), lap=.16, proud=.0032, ends=(0, 1), step=(2e-3, 4e-3), thick=.0018, inner=False, edge=None, sway=None, foot=None, cord=1.0, first=0.0, zone='lacquer', side_edge=None, lining=9, pitch=.0175):
+def rows(kit, f, out, n, bone, cols, lacing='spaced', at=(), lap=.16, proud=.0032, ends=(0, 1), step=(2e-3, 4e-3), thick=.0018, inner=False, edge=None, sway=None, foot=None, cord=1.0, first=0.0, zone='lacquer', side_edge=None, lining=9, pitch=.0175, more=()):
     """`n` lames down f(u -1..1, v 0..1). `bone`(i): the one bone a lame rides. `at`: the columns of the spaced cords (u). `ends`: the stretch of v they
     take. `edge`: the last one's border (kind, radius); `foot`(u): how far its lower edge is cut up, as a share of v. `sway`(v). `inner`='sheet': one
-    coarse lining for each bone's lames, `lining` columns wide."""
+    coarse lining for each bone's lames, `lining` columns wide. `more`: further rows of points down a spaced lame (shares of it), where its sides run in fast."""
     if not kit.near:
         return plain(kit, f, out, n, bone, cols, lacing, ends, step, sway, zone)
     parts = []
@@ -48,7 +48,7 @@ def rows(kit, f, out, n, bone, cols, lacing='spaced', at=(), lap=.16, proud=.003
     for i in range(n):
         last = i == n - 1
         v0, v1 = lines[i] - (lap * high if i else 0), lines[i + 1]
-        t = np.array([0, .10, .20, 1.0]) if lacing == 'dense' else np.array([0, .12, 1.0] if not last else [0, .12, .9, 1.0])
+        t = np.array([0, .10, .20, 1.0]) if lacing == 'dense' else np.unique(np.concatenate([[0, .12, 1.0] if not last else [0, .12, .9, 1.0], more]))
         V = v0 + (v1 - v0) * np.repeat(t[:, None], len(u), 1)
         if last and foot is not None:
             V = V - foot(u)[None] * t[:, None] ** 2

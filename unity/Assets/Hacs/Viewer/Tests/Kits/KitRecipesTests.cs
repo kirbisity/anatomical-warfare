@@ -12,12 +12,12 @@ namespace Hacs.Viewer.Tests
         private static readonly string[] Levels = { "near", "crowd", "far" };
         private static readonly Dictionary<string, KitFile> Read = new Dictionary<string, KitFile>();
 
-        internal static KitFile Whole(string level)
+        internal static KitFile Whole(string level, string family = KitRecipes.Family)
         {
-            if (Read.TryGetValue(level, out KitFile whole)) return whole;
+            if (Read.TryGetValue(family + level, out KitFile whole)) return whole;
             string root = TestContext.CurrentContext.TestDirectory;
             while (!Directory.Exists(Path.Combine(root, "Assets", "Hacs"))) root = Path.GetDirectoryName(root);
-            return Read[level] = KitFile.Read(File.ReadAllBytes(Path.Combine(root, "Assets/Hacs/Viewer/Resources/Armour/Kits/" + KitRecipes.Family + "." + level + ".kit.bytes")), KitRecipes.Family + "." + level);
+            return Read[family + level] = KitFile.Read(File.ReadAllBytes(Path.Combine(root, "Assets/Hacs/Viewer/Resources/Armour/Kits/" + family + "." + level + ".kit.bytes")), family + "." + level);
         }
 
         private static IEnumerable<string> Names => KitRecipes.All.Keys;
@@ -28,7 +28,7 @@ namespace Hacs.Viewer.Tests
             KitRecipe recipe = KitRecipes.All[name];
             Assert.That(recipe.Parts, Is.Unique);
             Assert.That(recipe.Roles.Length, Is.EqualTo(4));
-            foreach (string part in recipe.Parts) Assert.That(Whole("near").Parts, Has.Member(part));
+            foreach (string part in recipe.Parts) Assert.That(Whole("near", recipe.File).Parts, Has.Member(part));
             Assert.That(recipe.Parts.Take(24).Count(p => p.StartsWith("helmet.", StringComparison.Ordinal)), Is.EqualTo(recipe.Parts.Count(p => p.StartsWith("helmet.", StringComparison.Ordinal))), "all of a helmet can be knocked off");
         }
 
@@ -38,7 +38,7 @@ namespace Hacs.Viewer.Tests
             int[] triangles = { 44000, 1600, 470 };
             for (int l = 0; l < 3; l++)
             {
-                KitFile kit = Whole(Levels[l]).Only(name, KitRecipes.All[name].Parts);
+                KitFile kit = Whole(Levels[l], KitRecipes.All[name].File).Only(name, KitRecipes.All[name].Parts);
                 Assert.That(kit.Triangles, Is.LessThanOrEqualTo(triangles[l]), Levels[l]);
                 Assert.That(kit.Parts, Is.EqualTo(KitRecipes.All[name].Parts), "the same parts at every level");
                 Assert.That(kit.Bones.Count(b => b.Hinge), Is.LessThanOrEqualTo(l == 0 ? 24 : l == 1 ? 10 : 0));
@@ -82,6 +82,79 @@ namespace Hacs.Viewer.Tests
                 int at = Array.IndexOf(kit.Parts, part);
                 if (level == "near") Assert.That(Enumerable.Range(0, kit.Triangles).Count(t => kit.Part[kit.Index[t * 3]] == at), Is.EqualTo(near), part);
             }
+        }
+
+        /// <summary>Men of one outfit differ in what hangs at the belt and in how worn their cloth is, never in armour; each has a belt, and all that may be left off can be hidden.</summary>
+        [Test]
+        public void MenOfOneOutfitAreNotAlike([ValueSource(nameof(Names))] string name)
+        {
+            KitRecipe recipe = KitRecipes.All[name];
+            if (recipe.One == null) { Assert.That(KitRecipes.LeftOff(recipe, "Hans"), Is.Null); return; }
+            var ways = new HashSet<string>();
+            for (int i = 0; i < 60; i++)
+            {
+                string man = "Hans Weber " + i;
+                string[] off = KitRecipes.LeftOff(recipe, man) ?? new string[0];
+                Assert.That(off, Is.EqualTo(KitRecipes.LeftOff(recipe, man) ?? new string[0]), "the same man every time");
+                foreach (string part in off)
+                {
+                    Assert.That(Array.IndexOf(recipe.Parts, part), Is.InRange(0, 23), part);
+                    Assert.That(new[] { "purse", "knife", "belt", "hipBelt", "helmet.kettle", "helmet.kettleLow", "helmet.hood", "helmet.coif", "lShoe", "rShoe", "lAnkleBoot", "rAnkleBoot", "lRoll", "rRoll", "lGarter", "rGarter" }, Has.Member(part), "nothing that stops a blow, but for one kettle hat in the other's place");
+                }
+                foreach (string[] pair in new[] { new[] { "belt", "hipBelt" }, new[] { "helmet.kettle", "helmet.kettleLow" }, new[] { "helmet.hood", "helmet.coif" }, new[] { "lShoe", "lAnkleBoot" }, new[] { "rShoe", "rAnkleBoot" } }) // js-for-of
+                    if (pair.All(p => recipe.Parts.Contains(p))) Assert.That(off.Count(pair.Contains), Is.EqualTo(1), "one of the two: " + pair[0]);
+                Assert.That(KitRecipes.Mud(recipe, man, true), Is.InRange(0.75f, 1f).And.GreaterThan(KitRecipes.Mud(recipe, man, false)), "a muddy field on his legs");
+                Assert.That(KitRecipes.Wear(recipe, man, 0), Is.InRange(1 - recipe.Weathered - 1e-4, 1 + recipe.Weathered + 1e-4));
+                ways.Add(string.Join("+", off));
+            }
+            Assert.That(ways.Count, Is.GreaterThanOrEqualTo(6));
+        }
+
+        /// <summary>An ashigaru has one mark, his side's, the same on his hat as on his breast, and few men a back flag; a gunner's gear goes with the gun.</summary>
+        [TestCase("disc", "disc")]
+        [TestCase("hollyhock", "leaves")]
+        [TestCase("prayer", "ring")]
+        [TestCase(null, "bishi")]
+        public void AnAshigaruHasHisLordsMark(string crest, string mark)
+        {
+            KitRecipe recipe = KitRecipes.All["AshigaruSpear"];
+            int flags = 0;
+            for (int i = 0; i < 400; i++)
+            {
+                string[] off = KitRecipes.MarksOff(recipe, crest, "Ii Naomasa " + i, false);
+                foreach (string part in off) Assert.That(Array.IndexOf(recipe.Parts, part), Is.InRange(0, 23), part);
+                string[] marks = recipe.Parts.Where(p => p.Contains("mon.") && !off.Contains(p)).ToArray();
+                Assert.That(marks, Is.EquivalentTo(new[] { "mon." + mark, "helmet.mon." + mark }));
+                if (!off.Contains("sashimono")) flags++;
+                Assert.That(recipe.Parts.Where(p => p.StartsWith("sashimono.", StringComparison.Ordinal) && !off.Contains(p)), Is.EqualTo(off.Contains("sashimono") ? new string[0] : new[] { "sashimono." + mark }), "the same mark on his flag");
+                Assert.That(new[] { "lBare", "lSock" }.Count(p => !off.Contains(p)), Is.EqualTo(1), "one pair of feet");
+                Assert.That(off.Contains("lBare"), Is.EqualTo(off.Contains("rBare")));
+            }
+            Assert.That(flags, Is.InRange(25, 80));
+            Assert.That(KitRecipes.MarksOff(recipe, crest, "Ii Naomasa", true), Has.No.Member("sashimono"), "who leads has his flag");
+            Assert.That(KitRecipes.MarksOff(KitRecipes.All["MingGarrison"], crest, "Wang Da", false), Is.Null);
+            Assert.That(KitRecipes.Armed("AshigaruSpear", "matchlock"), Is.EqualTo("AshigaruGun"));
+            Assert.That(KitRecipes.Armed("AshigaruSpear", "yari"), Is.EqualTo("AshigaruSpear"));
+            Assert.That(KitRecipes.Armed(null, "matchlock"), Is.Null);
+        }
+
+        /// <summary>
+        /// The tosei gusoku accepted on 12-23 is in the family as it was shipped, part for part and point for point, but for what was mended for all who wear it (12-25): his shoulder boards, which
+        /// hung in the air, the straps of his do, and his sandals.
+        /// </summary>
+        [Test]
+        public void TheAcceptedSamuraiIsAsHeWas([ValueSource(nameof(Levels))] string level)
+        {
+            string[] mended = { "cuirass", "lShoulder", "rShoulder", "lBoot", "rBoot" };
+            KitFile was = Whole(level, "SamuraiTosei"), now = Whole(level, KitRecipes.Japan).Only("SamuraiTosei", KitRecipes.All["SamuraiTosei"].Parts);
+            Assert.That(now.Parts, Is.EquivalentTo(was.Parts));
+            double Sum(KitFile k, string part)
+            {
+                double sum = 0;
+                for (int t = 0; t < k.Index.Length; t++) if (k.Parts[k.Part[k.Index[t]]] == part) sum += k.Position[k.Index[t] * 3] + 3 * k.Position[k.Index[t] * 3 + 1] + 7 * k.Position[k.Index[t] * 3 + 2];
+                return sum;
+            }
+            foreach (string part in was.Parts) if (Array.IndexOf(mended, part) < 0) Assert.That(Sum(now, part), Is.EqualTo(Sum(was, part)).Within(1e-2), part);
         }
 
         [Test]

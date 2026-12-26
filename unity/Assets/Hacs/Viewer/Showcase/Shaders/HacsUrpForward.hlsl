@@ -177,6 +177,22 @@ void HacsFinish(Varyings i, inout HacsSurf s, float lace)
         }
     }
 #endif
+#ifdef HACS_KIT
+    // (a harness's steel in its wearer's finish, slot 6 of HacsKitVert.hlsl, blackened: the polish below made it as white as a bright one. Black from the forge and oil, a satin gloss, and
+    // where a plate turns, on its ridges and rolled rims, worn through to the steel)
+    float slot = i.uv1.x > 14.5 ? i.uv1.x - 16.0 : i.uv1.x;
+    if (steel > 0 && abs(slot - 6.0) < 0.5)
+    {
+        black = steel * (1.0 - smoothstep(0.06, 0.18, top));
+        steel -= black;
+        float bend = length(fwidth(i.normalWS)) / max(length(fwidth(i.positionWS)), 1e-5);
+        float bare = smoothstep(60.0, 220.0, bend) * (0.35 + 0.65 * HacsNoise(at * 37.0));
+        s.albedo = lerp(s.albedo, lerp(half3(0.026, 0.027, 0.030) * (0.8 + 0.4 * HacsNoise(at * 9.0 + 11.0)), half3(0.36, 0.37, 0.39), bare), black);
+        s.metallic = lerp(s.metallic, lerp(0.30, 0.9, bare), black);
+        s.smoothness = lerp(s.smoothness, 0.62, black);
+        s.coat *= 1.0 - 0.8 * black;
+    }
+#endif
     if (steel > 0)
     {
         // the polish: fine grooves along the plate, a few longer scratches across them; they tilt the shading normal, so the reflections streak
@@ -316,13 +332,13 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
     if (_HeadFeather > 0.5 && i.uv1.x > 0.5)
     {
         // (round 16) down the head's skirt, its surface turns into the neck's it ends in, so no crease where the two meet. uv1.x is 2 + how far
-        // down the skirt (0 at the jaw line, 1 where it ends in the neck, negative above). The crease was the fold at the jaw line, where the
-        // lattice's normals turn from the chin's underside down into the skirt: the normal turns to the neck's (the jaw line's course, uv1.yzw)
-        // from a skirt's length above the jaw line, done a third of the way down; the paint (part way to the cast's skin: the photo's
-        // shadow under the jaw softened, its grain kept) and the bare body's gloss from 0.8 above, done a fifth down.
+        // down the skirt (0 at the jaw line, 1 where it ends in the neck, negative above): the normal turns to the neck's (the jaw line's course,
+        // uv1.yzw), the paint part way to the cast's skin (the photo's grain kept) and the gloss to the bare body's.
         half share = half(i.uv1.x - 2.0);
-        half fp = half(smoothstep(-0.8, 0.2, share));
-        half fn = half(smoothstep(-1.0, 0.3, share));
+        // (the under-jaw is a surface of its own: the chin's underside and the skirt's first part keep their own normals and paint, lit from below as
+        // they face; only the skirt's lower part, where it turns down into the neck, takes the neck's normal and gloss)
+        half fp = half(smoothstep(0.2, 1.0, share));
+        half fn = half(smoothstep(0.4, 1.0, share));
         half3 neck = half3(TransformObjectToWorldNormal(i.uv1.yzw));
         s.normalWS = normalize(lerp(s.normalWS, neck, fn));
         s.smoothness = lerp(s.smoothness, 0.38h, fp);
@@ -525,7 +541,8 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
         // (round 18: LightingHacsSkin's) the ear's rim lit through from behind, red, a little of it always; and under a weak key (a moon) a faint
         // warm fill from the key's other side, so a moonlit face is not one flat grey brown
         half behind = pow(saturate(dot(d.viewDirectionWS, -normalize(sun.direction + d.normalWS * 0.4))), 3.0);
-        color.rgb += s.thin * s.albedo * sun.color * s.thinTint * (behind * 1.2 * lit + 0.2 * saturate(1.0 - nl));
+        // (faces near, the lead's eye on the game: an ear against the sun glowed like a lamp; half the light through it)
+        color.rgb += s.thin * s.albedo * sun.color * s.thinTint * (behind * 0.6 * lit + 0.1 * saturate(1.0 - nl));
         half key = dot(sun.color, half3(0.3, 0.59, 0.11));
         half weak = 1.0 - saturate((key - 0.22) / 0.13);
         half3 fillDir = normalize(half3(-sun.direction.x, 0.25, -sun.direction.z) + half3(0, 1e-3, 0));

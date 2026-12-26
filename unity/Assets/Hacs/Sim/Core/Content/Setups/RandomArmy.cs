@@ -215,6 +215,13 @@ namespace Hacs.Content
         /// <summary>:148 unitMan(unit, random).</summary>
         private BodyInputs UnitMan(ArmyUnit unit, Rng random) => unit.IsCard ? WarriorMan(unit.Card) : RankMan(unit.Army, unit.Rank, unit.Style ?? FirstStyle(unit.Army, unit.Rank), random);
 
+        /// <summary>Whether a man wears full plate: a harness of good steel from head to foot, hardened (about 1480 and after) or not yet (the white harness of about 1415). Not good steel at the trunk and head alone.</summary>
+        public static bool FullPlate(Tables t, MemoTables memo, BodyInputs man)
+        {
+            var spec = Outfits.OutfitOf(t, memo, man).Spec;
+            return spec.Metal == "hardenedSteel" || spec.Metal == "steel" && spec.MetalTo == null;
+        }
+
         /// <summary>:154 rankSample(army, rank): a rank's sample man (seeded, its first style): his cost, whether he wears full plate. Once each.</summary>
         private (double Cost, bool Plate) RankSample(string army, string rank)
         {
@@ -223,7 +230,7 @@ namespace Hacs.Content
             {
                 DataNode spec = RankSpec(army, rank);
                 BodyInputs man = _scenarios.RankMake(army, rank, Rng.Seeded(N("retainerSeed")), spec["styles"][0].Text());
-                known = (_cost.ManCostOf(_memo, man).Total, Outfits.OutfitOf(_t, _memo, man).Spec.Metal == "hardenedSteel");
+                known = (_cost.ManCostOf(_memo, man).Total, FullPlate(_t, _memo, man));
                 _sampled[id] = known;
             }
             return known;

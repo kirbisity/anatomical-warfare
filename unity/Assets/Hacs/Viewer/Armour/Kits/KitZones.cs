@@ -16,12 +16,24 @@ namespace Hacs.Viewer
         public const int Apart = 14;
         /// <summary>Iron lamellar: long plates laced in rows of 62 mm, the cord in the wearer's fourth colour; its uv metres across, and down from a row's top.</summary>
         public const int Lamellar = 15;
+        /// <summary>A lacquered lame's edge, where the black thins on the iron and takes the light; and a barrel of such lames on the coarse levels, their edges drawn.</summary>
+        public const int LacquerEdge = 16, Lamed = 17;
         /// <summary>A soldier's iron: black from the forge, rubbed bright on its rims, rusted in patches where rain stands.</summary>
         public const int OldIron = 12;
         /// <summary>The colour a stud takes: gilt, or white metal by the man.</summary>
         public const int StudTint = 4;
         /// <summary>The red of a soldier's lacquered hat: vermilion or a deep red, by the man; worn to the iron at its brim (its uv.y: metres from the edge).</summary>
         public const int RedTint = 5;
+        /// <summary>A harness's steel in its wearer's finish, and its borders and rivets (<see cref="KitRecipe.Finished"/>; HacsKitVert.hlsl).</summary>
+        public const int SteelTint = 6, EdgeTint = 7;
+
+        /// <summary>The zone on a harness whose steel is its wearer's: steel and gilt take his finish, all else is as it was.</summary>
+        public static KitZone OfHarness(KitZone zone, string name)
+        {
+            if (name == "steel" || name == "steel_white") zone.Tint = SteelTint;
+            else if (name == "gilt") zone.Tint = EdgeTint;
+            return zone;
+        }
         /// <summary>How much closer than its finish has it a pattern is set (0: as it has it).</summary>
         public float Closer;
 
@@ -55,6 +67,9 @@ namespace Hacs.Viewer
             switch (zone)
             {
                 case "steel": return Of(-1, 0.42f, 0.42f, 0.43f, 0.9f, 0.32f, Metal);
+                // (a white harness, polished as the common soldier's plate is not)
+                case "steel_white": return Of(-1, 0.55f, 0.555f, 0.57f, 0.92f, 0.30f, Metal);
+                case "copper": return Of(-1, 0.46f, 0.175f, 0.085f, 0.92f, 0.36f, Metal);
                 case "steel_dark": return Of(-1, 0.10f, 0.10f, 0.105f, 0.85f, 0.42f, Metal);
                 case "gilt": return Of(-1, 0.67f, 0.39f, 0.056f, 0.95f, 0.3f, Metal);
                 case "stud": return Of(StudTint, 0.67f, 0.39f, 0.056f, 0.95f, 0.3f, Metal);
@@ -74,6 +89,8 @@ namespace Hacs.Viewer
                 case "laced_wide": return Of(3, 1, 1, 1, 0.1f, 0.3f, LacedWide);
                 case "stitched": return Of(3, 1, 1, 1, 0.1f, 0.3f, Stitched);
                 case "mail": return Of(-1, 0.30f, 0.30f, 0.31f, 0.85f, 0.42f, Mail);
+                // (scoured mail, beside a white harness: in the shade under an arm the dark iron was a hole)
+                case "mail_white": return Of(-1, 0.56f, 0.56f, 0.575f, 0.85f, 0.42f, Mail);
                 case "leather": return Of(-1, 0.075f, 0.035f, 0.018f, 0, 0.55f, Hide);
                 case "boot": return Of(-1, 0.012f, 0.011f, 0.011f, 0, 0.7f, Hide);
                 // ---- the brigandine family's (KitRecipes)
@@ -96,6 +113,11 @@ namespace Hacs.Viewer
                 case "gourd": return Of(-1, 0.50f, 0.235f, 0.050f, 0, 0.42f, Hide);
                 case "tuft_red": return Of(-1, 0.33f, 0.014f, 0.012f, 0, 0.8f, Tuft);
                 case "hair_black": return Of(-1, 0.010f, 0.009f, 0.009f, 0, 0.7f, Tuft);
+                // ---- the samurai family's: plaited straw; a bare foot in it, tanned and dusty, one tone for all of them
+                case "straw": return Of(-1, 0.42f, 0.29f, 0.12f, 0, 0.92f, Hemp);
+                case "lacquer_edge": return Of(3, 1, 1, 1, 0.1f, 0.26f, LacquerEdge);
+                case "lamed": return Of(3, 1, 1, 1, 0.1f, 0.3f, Lamed);
+                case "foot": return Of(-1, 0.33f, 0.185f, 0.112f, 0, 0.62f, Hide);
                 case "felt": return Of(-1, 0.6f, 0.57f, 0.5f, 0, 0.95f, Cloth);
                 default: return Of(0, 1, 1, 1, 0, 0.9f, Cloth);
             }

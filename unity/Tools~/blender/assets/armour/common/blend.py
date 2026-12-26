@@ -229,7 +229,7 @@ def add(name, v, f, zones, uv=None, sharp=38, offset=(0, 0, 0), sway=None, cords
     return o
 
 
-def studio(size, samples):
+def studio(size, samples, params):
     sc = bpy.context.scene
     sc.render.engine = 'BLENDER_EEVEE'
     sc.eevee.taa_render_samples = samples
@@ -251,9 +251,10 @@ def studio(size, samples):
     L(sep.outputs['Z'], m.inputs['Value'])
     L(m.outputs['Result'], ramp.inputs['Fac'])
     e = ramp.color_ramp.elements
-    e[0].position, e[0].color = .40, (.13, .14, .135, 1)
+    g = params.get('ground', .13)                           # (what the steel sees below the horizon: raise it for a man on a pale floor)
+    e[0].position, e[0].color = .40, (g, g * 1.07, g * 1.04, 1)
     e[1].position, e[1].color = .95, (.95, .98, 1.0, 1)
-    for q, c in ((.50, .30), (.60, .50)):
+    for q, c in ((.50, max(.30, g)), (.60, max(.50, g))):
         x = e.new(q)
         x.color = (c * .93, c, c * .97, 1)
     # what the camera sees behind is one flat pale grey, as the photographs'
@@ -291,7 +292,7 @@ def main(params):
     for n in names:
         add(n, d['v_' + n], d['f_' + n], d['z_' + n].astype(str).tolist(), d['u_' + n], sway=d['s_' + n], cords=d['b_' + n] if params.get('cords') and 'b_' + n in d.files else None, normals=d['n_' + n] if 'n_' + n in d.files else None)
     size = params.get('size', [900, 1440])
-    cam = studio(size, params.get('samples', 32))
+    cam = studio(size, params.get('samples', 32), params)
     fl = bpy.data.meshes.new('__floor')
     zf = params.get('floor', 0.0)
     fl.from_pydata([(-1.6, -1.6, zf), (1.6, -1.6, zf), (1.6, 1.6, zf), (-1.6, 1.6, zf)], [], [(0, 1, 2, 3)])
