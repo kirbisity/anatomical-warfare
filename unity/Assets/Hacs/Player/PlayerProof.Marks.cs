@@ -151,7 +151,7 @@ namespace Hacs.Player
 
         /// <summary>
         /// -hacsWalk loadesc-KEY-SECONDS (loadesc-custom150-1+4+7): the battle left with Esc that many seconds into its loading card, once for each, the time from the key to the menu
-        /// said; then the same battle begun again and let stand, in the same player.
+        /// said; then the same battle begun again and let stand, in the same player. "warm" for a second: Esc while the card stands over the first frames, which are drawn off the screen.
         /// </summary>
         private IEnumerator WalkLoadEsc(string path)
         {
@@ -165,6 +165,12 @@ namespace Hacs.Player
 #if ENABLE_INPUT_SYSTEM
                 foreach (string part in path.Substring(cut + 1).Split('+'))
                 {
+                    if (part == "warm")
+                    {
+                        yield return Step(key + ": Esc over its first frames, the card still up", LeftWarm(key), "08-warm-menu");
+                        yield return Home();
+                        continue;
+                    }
                     double second = double.Parse(part, System.Globalization.CultureInfo.InvariantCulture);
                     yield return Step(key + ": Esc " + part + " s into its card", LeftAt(key, second), null);
                     yield return Home();
@@ -177,6 +183,23 @@ namespace Hacs.Player
         }
 
 #if ENABLE_INPUT_SYSTEM
+        private IEnumerator LeftWarm(string key)
+        {
+            yield return Begun(key);
+            yield return Until(() => GameSession.Current.Phase != GamePhase.Loading, 120, "the fight begun under its card");
+            BattleViewer viewer = LiveGameFlow.Running?.Watch?.Viewer;
+            Expect(viewer != null && viewer.WarmingUp, "the first frames were over before the key: nothing proved");
+            double pressed = Time.realtimeSinceStartupAsDouble;
+            var board = UnityEngine.InputSystem.Keyboard.current;
+            UnityEngine.InputSystem.InputSystem.QueueStateEvent(board, new UnityEngine.InputSystem.LowLevel.KeyboardState(UnityEngine.InputSystem.Key.Escape));
+            yield return null;
+            yield return null;
+            UnityEngine.InputSystem.InputSystem.QueueStateEvent(board, new UnityEngine.InputSystem.LowLevel.KeyboardState());
+            yield return Until(() => AtMenu() && GameSession.Current.Phase == GamePhase.Menu, 20, "the menu (a pause or a question under the card would keep it away)");
+            Expect(MenuRoot.Q("refusal") == null, "leaving is no failure, and yet the menu speaks of one");
+            Note("the menu " + (Time.realtimeSinceStartupAsDouble - pressed).ToString("F2", System.Globalization.CultureInfo.InvariantCulture) + " s after the key");
+        }
+
         private IEnumerator LeftAt(string key, double second)
         {
             yield return Begun(key);
