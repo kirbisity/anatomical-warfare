@@ -407,6 +407,7 @@ namespace Hacs.Story.Tests
                 ("on the cellar's top steps", 48.9, 48.8, 0.78), ("the kitchen's hatch", 18.7, 29.6, 0), ("the kitchen", 19.7, 29.2, 0), ("the kitchen, north", 19.7, 27.6, 0), ("before the drain", 24.5, 35.9, 0),
             };
             var caught = new List<string>();
+            var dead = new List<string>();
             foreach (var spot in spots)
             {
                 var all = new List<string>();
@@ -428,7 +429,30 @@ namespace Hacs.Story.Tests
                         // (under a roof he cannot stand: laid down first, as a waking does)
                         me.Crawling = true; bool under = Hacs.Sim.Physics.Roots.LowOver(world, me); me.Crawling = false;
                         if (under && !creeps) continue;
-                        if (low) { Hacs.Game.StageBed.Lay(world, me, new[] { at[0], spot.Floor, at[1] }, new[] { cos, -sin }, 1); me.State = "up"; me.MotorScale = 1; me.DownTimer = 0; me.TriedRise = false; me.StillFor = 0; me.CrawlChosen = true; IntentFns.StartCrawl(world, me, "goes down", keep: true); }
+                        // (laid clear of every wall and step: the nearest place, and whichever way he can lie there, with a hand's breadth round head, hips and feet)
+                        double headX = cos, headZ = -sin;
+                        if (low)
+                        {
+                            double[] free = null;
+                            for (int r = 0; r < 12 && free == null; r++)
+                                for (int a = 0; a < (r == 0 ? 1 : 16) && free == null; a++)
+                                    for (int lie = 0; lie < 16 && free == null; lie++)
+                                    {
+                                        double x = at[0] + Math.Cos(a * Math.PI / 8) * r * 0.15, z = at[1] + Math.Sin(a * Math.PI / 8) * r * 0.15, hx = Math.Cos(lie * Math.PI / 8), hz = Math.Sin(lie * Math.PI / 8);
+                                        bool clear = true;
+                                        foreach (double along in new[] { -1.0, -0.5, 0, 0.5, 0.95 })
+                                        {
+                                            double px = x + hx * along, pz = z + hz * along, floor = Terrain.FloorAt(world.Arena.Terrain, px, pz, spot.Floor + 0.5);
+                                            if (Math.Abs(floor - spot.Floor) > 0.12) { clear = false; break; }
+                                            for (int d = 0; d < 8 && clear; d++) if (Terrain.RayBlocked(world.Arena.Terrain, new[] { px, pz }, new[] { px + Math.Cos(d * Math.PI / 4) * 0.35, pz + Math.Sin(d * Math.PI / 4) * 0.35 }, spot.Floor + 0.25, spot.Floor + 0.25)) clear = false;
+                                            if (!clear) break;
+                                        }
+                                        if (clear) { free = new[] { x, z }; headX = hx; headZ = hz; }
+                                    }
+                            if (free == null) { all.Add("c" + (int)(k * 22.5) + ":no room"); continue; }
+                            at = free;
+                        }
+                        if (low) { Hacs.Game.StageBed.Lay(world, me, new[] { at[0], spot.Floor, at[1] }, new[] { headX, headZ }, 1); me.State = "up"; me.MotorScale = 1; me.DownTimer = 0; me.TriedRise = false; me.StillFor = 0; me.CrawlChosen = true; IntentFns.StartCrawl(world, me, "goes down", keep: true); }
                         double far = 0;
                         Hacs.Sim.Engine.Sim.Advance(world, 8, (w, dt) =>
                         {
@@ -438,11 +462,15 @@ namespace Hacs.Story.Tests
                         });
                         best = Math.Max(best, far);
                         all.Add((creeps ? "c" : "w") + (int)(k * 22.5) + ":" + far.ToString("0.0") + "@" + string.Join(",", StorySpace.Plan(me.X[P.Pelvis * 3], me.X[P.Pelvis * 3 + 2]).Select(v => v.ToString("0.0"))) + "/" + (me.Lift ?? 0).ToString("0.0") + (me.State == "up" ? "" : me.State));
+                        if (me.State == "out") dead.Add(who + " " + spot.Name + (creeps ? " creeping " : " standing ") + (int)(k * 22.5) + " from " + string.Join(",", StorySpace.Plan(at[0], at[1]).Select(v => v.ToString("0.00"))) + ": " + Last(world));
                     }
                 TestContext.Out.WriteLine("caught: " + who + ", " + spot.Name + " (" + spot.X + "," + spot.Z + "): the farthest " + best.ToString("0.0") + " m\n   " + string.Join(" ", all));
-                if (best < 1.5) caught.Add(spot.Name);
+                // (on a stair nobody can be laid clear of the steps: there is nothing to say of it here; the ways through the cellar go over them)
+                if (best < 1.5 && !all.TrueForAll(a => a.EndsWith("no room") || a.StartsWith("w"))) caught.Add(spot.Name);
             }
+            foreach (string d in dead) TestContext.Out.WriteLine("DEAD: " + d);
             Assert.That(caught, Is.Empty, "a way out of each");
+            Assert.That(dead, Is.Empty, "no wall kills a man who creeps against it");
         }
 
         // How high he stands, and how high the ground is at a point near there: the bank under the wall and the ice lie at other heights than the town.
