@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using Hacs.Content;
 using Hacs.Game.Host;
-using Hacs.Sim.Body;
 using NUnit.Framework;
 
 namespace Hacs.Menu.Setup.Tests
@@ -22,11 +21,11 @@ namespace Hacs.Menu.Setup.Tests
             return fighters.Creator(fighters.Saves(() => null, _ => { }));
         }
 
-        private static List<BodyInputs> Made(MusterSheet sheet, string corner) => Of(sheet.Save(), corner);
+        private static List<SetupValue> Made(MusterSheet sheet, string corner) => Of(sheet.Save(), corner);
 
-        private static List<BodyInputs> Of(string file, string corner) => Content.Custom.CustomLevelOf(Content.Custom.SettleBattle(LevelPlain.From(Hacs.Sim.Foundation.Data.ParseJson(file, "file")))).Made(corner);
+        private static List<SetupValue> Of(string file, string corner) => Content.Custom.CustomLevelOf(Content.Custom.SettleBattle(LevelPlain.From(Hacs.Sim.Foundation.Data.ParseJson(file, "file")))).Made(corner).Select(SavedFighters.ValueOf).ToList();
 
-        private static string[] Texts(IEnumerable<BodyInputs> men) => men.Select(BodyInputsJson.Of).ToArray();
+        private static string[] Texts(IEnumerable<SetupValue> men) => men.Select(man => man.Stringify()).ToArray();
 
         private static bool Change(MusterSheet sheet, string corner, string unit, int[] men, Action<FighterCreator> what)
         {
@@ -55,10 +54,10 @@ namespace Hacs.Menu.Setup.Tests
             int[] men = { 0, 2 };
             string helm = Creator().HelmPicks().Groups[0].Parts[0].Entries[0].Id;
             Assert.That(Change(sheet, "red", unit, men, c => c.SetHelm(helm)));
-            List<BodyInputs> now = Made(sheet, "red");
+            List<SetupValue> now = Made(sheet, "red");
             for (int i = 0; i < was.Length; i++)
-                if (Array.IndexOf(men, i) < 0) Assert.That(BodyInputsJson.Of(now[i]), Is.EqualTo(was[i]), "man " + i + " was not named");
-            SetupValue first = SetupValue.Parse(BodyInputsJson.Of(now[0])), old = SetupValue.Parse(was[0]);
+                if (Array.IndexOf(men, i) < 0) Assert.That(now[i].Stringify(), Is.EqualTo(was[i]), "man " + i + " was not named");
+            SetupValue first = now[0], old = SetupValue.Parse(was[0]);
             Assert.That(first.Get("outfit").Get("helm"), Is.Not.Null);
             foreach (string key in old.Members.Select(m => m.Key).Where(k => k != "outfit")) Assert.That(first.Get(key)?.Stringify(), Is.EqualTo(old.Get(key).Stringify()), key + " was not changed");
 
@@ -66,13 +65,13 @@ namespace Hacs.Menu.Setup.Tests
             now = Made(sheet, "red");
             foreach (int i in men)
             {
-                Assert.That(now[i].HeightCm, Is.EqualTo(201));
-                Assert.That(now[i].Frame, Is.EqualTo("large"));
-                Assert.That(SetupValue.Parse(BodyInputsJson.Of(now[i])).Get("outfit").Get("helm"), Is.Not.Null, "the first change stays under the second");
+                Assert.That(now[i].Get("heightCm").Num, Is.EqualTo(201));
+                Assert.That(now[i].TextOf("frame"), Is.EqualTo("large"));
+                Assert.That(now[i].Get("outfit").Get("helm"), Is.Not.Null, "the first change stays under the second");
             }
             Assert.That(Change(sheet, "red", unit, men, c => { c.WearSet("ronin", Content.Rosters.Armour().First(a => a.Kind == "ronin").Key); c.ChooseStyle("katana"); }));
             now = Made(sheet, "red");
-            foreach (int i in men) { Assert.That(now[i].Outfit.Kind, Is.EqualTo("ronin")); Assert.That(now[i].Style, Is.EqualTo("katana")); Assert.That(now[i].HeightCm, Is.EqualTo(201)); }
+            foreach (int i in men) { Assert.That(now[i].Get("outfit").TextOf("kind"), Is.EqualTo("ronin")); Assert.That(now[i].TextOf("style"), Is.EqualTo("katana")); Assert.That(now[i].Get("heightCm").Num, Is.EqualTo(201)); }
             Assert.That(sheet.IsRebuilt("red", unit, men));
             sheet.AsMade("red", unit, men);
             Assert.That(Texts(Made(sheet, "red")), Is.EqualTo(was), "reset puts the original back");
@@ -83,19 +82,19 @@ namespace Hacs.Menu.Setup.Tests
         public void AUnitBuiltOver_HoldsForItsMenPutLater_AndForAUnitWithNoneYet_AndResets()
         {
             MusterSheet sheet = Sheet();
-            string preset = BodyInputsJson.Of(Content.Roster.Warriors[0].Inputs);
+            string preset = SavedFighters.ValueOf(Content.Roster.Warriors[0].Inputs).Stringify();
             string unit = sheet.Units("red").Select(u => u.Key).First(key => sheet.CountOf("red", key) == 0);
             Assert.That(Change(sheet, "red", unit, null, c => c.SetHeight(199)));
             Assert.That(sheet.AddMany("red", unit, 3), Is.EqualTo(3));
-            List<BodyInputs> made = Made(sheet, "red");
+            List<SetupValue> made = Made(sheet, "red");
             IReadOnlyList<PlacedMan> men = sheet.Men("red");
-            for (int i = 0; i < men.Count; i++) if (men[i].Unit == unit) Assert.That(made[i].HeightCm, Is.EqualTo(199)); else Assert.That(made[i].HeightCm, Is.Not.EqualTo(199));
+            for (int i = 0; i < men.Count; i++) if (men[i].Unit == unit) Assert.That(made[i].Get("heightCm").Num, Is.EqualTo(199)); else Assert.That(made[i].Get("heightCm").Num, Is.Not.EqualTo(199));
             Assert.That(sheet.SetEdit("red", unit, women: 1));
-            Assert.That(Made(sheet, "red")[men.ToList().FindIndex(m => m.Unit == unit)].HeightCm, Is.EqualTo(199), "the food and women sliders keep it");
+            Assert.That(Made(sheet, "red")[men.ToList().FindIndex(m => m.Unit == unit)].Get("heightCm").Num, Is.EqualTo(199), "the food and women sliders keep it");
             sheet.AsMade("red", unit);
             made = Made(sheet, "red");
-            for (int i = 0; i < men.Count; i++) Assert.That(made[i].HeightCm, Is.Not.EqualTo(199));
-            Assert.That(BodyInputsJson.Of(Content.Roster.Warriors[0].Inputs), Is.EqualTo(preset));
+            for (int i = 0; i < men.Count; i++) Assert.That(made[i].Get("heightCm").Num, Is.Not.EqualTo(199));
+            Assert.That(SavedFighters.ValueOf(Content.Roster.Warriors[0].Inputs).Stringify(), Is.EqualTo(preset));
             Assert.That(Texts(Made(Sheet(), "red")), Is.EqualTo(Texts(Made(Sheet(), "red"))));
         }
 
@@ -115,13 +114,13 @@ namespace Hacs.Menu.Setup.Tests
             MusterSheet other = Sheet();
             Assert.That(Desk.SideSavesFor(sheet, () => kept, t => kept = t).Save("red", "mine"));
             Desk.SideSavesFor(other, () => kept, t => kept = t).Load("red", "mine");
-            Assert.That(Made(other, "red")[0].HeightCm, Is.EqualTo(203));
-            Assert.That(Made(other, "red")[0].Age, Is.EqualTo(61));
+            Assert.That(Made(other, "red")[0].Get("heightCm").Num, Is.EqualTo(203));
+            Assert.That(Made(other, "red")[0].Get("age").Num, Is.EqualTo(61));
             other = Sheet();
             Desk.SideSavesFor(other, () => null, _ => { }).LoadCode("red", Desk.SideSavesFor(sheet, () => null, _ => { }).Code("red"));
-            Assert.That(Made(other, "red")[0].HeightCm, Is.EqualTo(203), "a code");
+            Assert.That(Made(other, "red")[0].Get("heightCm").Num, Is.EqualTo(203), "a code");
             Assert.That(sheet.Roll("blue"));
-            Assert.That(Made(sheet, "red")[0].HeightCm, Is.EqualTo(203), "the other side rolled");
+            Assert.That(Made(sheet, "red")[0].Get("heightCm").Num, Is.EqualTo(203), "the other side rolled");
         }
 
         [Test]

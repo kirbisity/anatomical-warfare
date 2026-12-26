@@ -59,7 +59,7 @@ namespace Hacs.Content
             var drop = new List<(string, LevelPlain)>();
             bool Over(string path)
             {
-                foreach (string part in new[] { Set, Drop })
+                foreach (string part in new[] { Set, Drop }) // js-for-of
                     foreach (string later in then[part].Keys) if (path == later || path.StartsWith(later + ".", StringComparison.Ordinal)) return true; // js-for-of
                 return false;
             }
