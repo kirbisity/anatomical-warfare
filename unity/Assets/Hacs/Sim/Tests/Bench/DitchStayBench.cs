@@ -69,10 +69,13 @@ namespace Hacs.Sim.Tests.Bench
                     if (man.Corner != "red" || man.Mount != null) continue;
                     if (man.State == "out" || man.Fled == true || !Within(man)) { End(i); continue; }
                     Add("seconds", dt);
-                    if (man.Punch != null || man.Defence != null || man.Clinch != null || man.Finisher != null) busy[i] = now;
-                    string doing = man.State == "down" || man.State == "rising" ? "down or getting up" : man.Crawling == true ? "crawling" : now - busy[i] < 2 ? "up, striking or struck" : "up and neither";
+                    // (Busy: a blow of his or at him that met something. A guard up or a stroke in the air alone is told apart.)
+                    if (man.Clinch != null || man.Finisher != null) busy[i] = now;
+                    string doing = man.State == "down" || man.State == "rising" ? "down or getting up" : man.Crawling == true ? "crawling" : now - busy[i] < 4 ? "up, striking or struck" : "up and neither";
                     Add("seconds " + doing, dt);
                     if (doing != "up and neither") { End(i); continue; }
+                    if (man.Punch != null) Add("seconds up and neither: a stroke in the air", dt);
+                    else if (man.Defence != null) Add("seconds up and neither: his guard up", dt);
                     Stand s = stands[i];
                     if (s == null) stands[i] = s = new Stand { From = now, X0 = X(man) };
                     s.Seconds += dt;
@@ -98,6 +101,12 @@ namespace Hacs.Sim.Tests.Bench
                     }
                     Tell(ahead == null ? "nobody before him" : ahead.Corner == "red" ? "a comrade before him" : "an enemy before him");
                     if (man.AiBreather != null) Tell("getting his wind");
+                    if (man.Punch != null) Tell("strikes at the air");
+                    else if (man.Defence != null) Tell("his guard up");
+                    if (foe != null && apart >= 1.5) Tell(foe.Focus == man.Id ? "his man's eyes on him" : "his man's eyes elsewhere");
+                    if (foe != null) Tell(foe.X[P.Pelvis * 3 + 1] - man.X[P.Pelvis * 3 + 1] > 0.6 ? "his man stands over 0.6 m higher" : "his man about level");
+                    if (foe?.Weapon?.Held == true) Tell("his man has a " + foe.Weapon.Kind);
+                    if (man.Weapon?.Held == true) Tell("he has a " + man.Weapon.Kind);
                     if (man.Stamina < 0.3) Tell("blown (under 0.3)");
                     if (man.Hesitant != null) Tell("hesitates");
                     if (man.WaitingAt != null && now - man.WaitingAt.Value < 0.3) Tell("waits his turn");
