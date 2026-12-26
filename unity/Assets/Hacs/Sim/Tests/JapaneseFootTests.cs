@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Hacs.Sim.Armour;
 using Hacs.Sim.Body;
-using Hacs.Sim.Content;
+using Hacs.Content;
 using Hacs.Sim.Engine;
 using Hacs.Sim.Foundation;
 using NUnit.Framework;
