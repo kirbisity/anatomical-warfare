@@ -68,9 +68,19 @@ namespace Hacs.Player
         private static string _hour, _weather;
         private static bool _armed;
 
+        /// <summary>What a story stood is taken down: its ground, lights, screen, sounds and water hang on one root, kept from the scene's save, which in the editor outlives the play it was made in.</summary>
+        private static void Strike()
+        {
+            foreach (GameObject old in Resources.FindObjectsOfTypeAll<GameObject>()) if (old != null && old.name == "Anatomical Warfare story" && old.transform.parent == null) UnityEngine.Object.DestroyImmediate(old);
+        }
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void Hook()
         {
+            // (nothing of a story outlives it: a play ended in the editor without the menu left the castle standing in the next battle's meadow)
+            Strike();
+            Application.quitting -= Strike;
+            Application.quitting += Strike;
             // (12-25: shut to a player until the first night has been seen and stands: its night draws as a white day, its men as no man of 1652. -hacsStory opens it)
             if (Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-hacsStory") >= 0) 
             {
@@ -184,7 +194,7 @@ namespace Hacs.Player
             {
                 _armed = false;
                 // (what the story stood goes with it: its screens held a later battle, and its floors and sounds went on for it)
-                foreach (GameObject old in Resources.FindObjectsOfTypeAll<GameObject>()) if (old != null && old.name == "Anatomical Warfare story" && old.transform.parent == null) UnityEngine.Object.DestroyImmediate(old);
+                Strike();
                 bool lit = Setting(Playing).Night != null;
                 Setting(Playing).Off?.Invoke();
                 Playing = null;
@@ -272,7 +282,7 @@ namespace Hacs.Player
         {
             if (scene.name != LiveLaunch.LiveScene || Playing == null || GameSession.Current.Phase != GamePhase.Loading) return;
             // (in the editor a ground from a play before outlives it, being kept from the scene's save: two grounds drew over each other, the older one's stones and lights on top)
-            foreach (GameObject old in Resources.FindObjectsOfTypeAll<GameObject>()) if (old != null && old.name == "Anatomical Warfare story" && old.transform.parent == null) UnityEngine.Object.DestroyImmediate(old);
+            Strike();
             var stood = new GameObject("Anatomical Warfare story") { hideFlags = HideFlags.DontSave };
             stood.AddComponent<StoryGround>().Story = Playing;
             stood.AddComponent<StoryScreen>().Story = Playing;

@@ -75,7 +75,7 @@ level["settings"] = collections.OrderedDict([
     ("rest_moves", ["bell", "tide"]),   # what sitting at a fire moves on
     ("player", "forgerTobin"),          # Ewan's body: the cast's plain man with a short sword, until the kit of 1651 is made
     ("player_name", "Ewan Mill"),
-    ("player_outfit", ["scotsFolk", 0]),  # Ewan Mill the fisher, in the clothes of 1652 (tables/outfits.json)
+    ("player_outfit", ["scotsFolk", 10]),  # Ewan Mill the fisher, in the clothes of 1652 (tables/outfits.json)
     ("player_age", 30),                   # his face and hair: a man of thirty, brown, weathered by the sea, a short beard
     ("player_look", collections.OrderedDict(skinColor="#85593f", faceColor="#85593f", hairColor="#33241a", facialHair="shortBeard", eyeColor="grey")),
     ("rain", True),                      # the first night is wet: the world's own rule (a matchlock fails most pulls, as in a battle in rain)
