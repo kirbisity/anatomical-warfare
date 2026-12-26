@@ -54,6 +54,7 @@ namespace Hacs.Player
                     : _walkPath == "canal" ? WalkCanal() : _walkPath == "plants" ? WalkPlants() : _walkPath == "hitfeel" ? WalkHitFeel() : _walkPath == "zh" ? WalkChinese() : _walkPath == "layout" ? WalkLayout() : _walkPath == "face" ? WalkFace() : _walkPath == "flags" ? WalkFlags() : _walkPath == "cloth" ? WalkCloth() : _walkPath.StartsWith("kitduel-", StringComparison.Ordinal) ? WalkKitDuel(_walkPath.Substring(8)) : _walkPath.StartsWith("kitline-", StringComparison.Ordinal) ? WalkKitLine(_walkPath.Substring(8)) : _walkPath.StartsWith("kitcrowd-", StringComparison.Ordinal) ? WalkKitCrowd(_walkPath.Substring(9)) : _walkPath.StartsWith("kitcost-", StringComparison.Ordinal) ? WalkKitCost(_walkPath.Substring(8)) : _walkPath.StartsWith("kits-", StringComparison.Ordinal) ? WalkKits(_walkPath.Substring(5)) : _walkPath.StartsWith("hold-", StringComparison.Ordinal) ? WalkHold(_walkPath.Substring(5)) : _walkPath.StartsWith("level-", StringComparison.Ordinal) ? WalkLevel(_walkPath.Substring(6)) : _walkPath.StartsWith("ground-", StringComparison.Ordinal) ? WalkGround(_walkPath.Substring(7)) : null;
                 if (body == null && _walkPath.StartsWith("closemen-", System.StringComparison.Ordinal)) body = WalkCloseMen(_walkPath.Substring(9));
                 if (body == null && _walkPath.StartsWith("turns-", System.StringComparison.Ordinal)) body = WalkTurns(_walkPath.Substring(6));
+                if (body == null && (_walkPath == "picks" || _walkPath == "picks-zh")) body = WalkPicks(_walkPath.EndsWith("zh", StringComparison.Ordinal));
                 if (body == null && _walkPath == "strikes") body = WalkStrikes();
                 if (body == null && _walkPath == "posters") body = WalkPosters();
                 if (body == null && _walkPath.StartsWith("limbs-", System.StringComparison.Ordinal)) body = WalkLimbs(_walkPath.Substring(6));
@@ -332,12 +333,14 @@ namespace Hacs.Player
             // a unit picked: the second of the side's list (its card's name is in a Label under the pill)
             var units = sheet.Units("red");
             Expect(units.Count > 0, "red units listed");
-            Label unitName = null;
-            foreach (Label l in MenuRoot.Query<Label>("unit-name").ToList()) if (l.text == Words.Name(units[Math.Min(1, units.Count - 1)].Name)) unitName = l;
-            Expect(unitName != null, "the unit card " + units[Math.Min(1, units.Count - 1)].Key);
+            // (the second card of the group open)
+            var cards = MenuRoot.Q("pick-entries").Query<Label>("unit-name").ToList();
+            Expect(cards.Count > 0, "unit cards shown");
+            Label unitName = cards[Math.Min(1, cards.Count - 1)];
             yield return Press(unitName.GetFirstAncestorOfType<Button>(), "unit card");
-            string unit = floor.Unit;
-            Expect(unit == units[Math.Min(1, units.Count - 1)].Key, "the map's unit is " + unit);
+            string unit = floor.Unit, called = null;
+            foreach (var each in units) if (each.Key == unit) called = Words.Name(each.Name);
+            Expect(called == unitName.text, "the map's unit is " + unit + ", the card pressed " + unitName.text);
             SideZone zone = sheet.Zone("red");
             double cx = (zone.MinX + zone.MaxX) / 2, cz = (zone.MinZ + zone.MaxZ) / 2;
             // a tap: one man
@@ -532,6 +535,14 @@ namespace Hacs.Player
                 kit = Versus.Q("corner-blue").Q("kit-panel");
                 armours = kit.Query<Button>().Where(b => b.name != null && b.name.StartsWith("armour-", StringComparison.Ordinal)).ToList();
             }
+            if (armours.Count == 1 && armours[0].name == "armour-pick")
+            {
+                // (many armours: the two-step picker)
+                string wore = armours[0].text;
+                yield return PickOther("armour-pick", kit);
+                Note("wore " + wore + ", now " + Named("armour-pick", kit)?.text);
+                yield break;
+            }
             Expect(armours.Count > 1, "armours offered: " + armours.Count);
             string em = Text("fighter-em", Versus.Q("corner-blue"));
             Button pick = armours[armours.Count - 1];
@@ -586,7 +597,7 @@ namespace Hacs.Player
             Button chip = null;
             foreach (Button b in body.Query<Button>().ToList())
                 if (Shown(b) && b.name != null && !b.name.StartsWith("browse", StringComparison.Ordinal) && !b.name.StartsWith("save-", StringComparison.Ordinal)
-                    && b.name != "face-edit" && b.name != "deal-another" && b.enabledInHierarchy) chip = b;
+                    && !b.name.StartsWith("group-", StringComparison.Ordinal) && !b.name.StartsWith("part-", StringComparison.Ordinal) && !(b.text ?? "").EndsWith("\u25BE", StringComparison.Ordinal) && b.name != "face-edit" && b.name != "deal-another" && b.enabledInHierarchy) chip = b;
             if (chip != null) { yield return Press(chip, chip.name); Note("pressed " + chip.name); }
             var slider = body.Q<Slider>();
             if (slider != null) { slider.value = Mathf.Lerp(slider.lowValue, slider.highValue, 0.7f); Note("slider " + slider.name); yield return null; }
@@ -720,7 +731,7 @@ namespace Hacs.Player
             foreach ((HomeAction action, string key) in new[] { (HomeAction.Armour, "armour"), (HomeAction.Weapons, "weapons"), (HomeAction.Units, "units") })
             {
                 yield return Step(key + " roster lists its entries", RosterOpen(action), "01-" + key);
-                yield return Step(key + " filter narrows the list", RosterFilter(), "02-" + key + "-filter");
+                yield return Step(key + " by group", RosterGroups(), "02-" + key + "-group");
                 yield return Step(key + " entry's pop-up", RosterPop(), "03-" + key + "-pop");
                 yield return Step(key + " Test bench runs", RosterBench(key), "04-" + key + "-bench");
                 yield return Home();
@@ -735,18 +746,19 @@ namespace Hacs.Player
             Note(n + " entries");
         }
 
-        private IEnumerator RosterFilter()
+        // The two-step picker's first step: every group opens its own entries.
+        private IEnumerator RosterGroups()
         {
-            int all = MenuRoot.Query(className: "roster-entry").ToList().Count;
-            var select = MenuRoot.Q<DropdownField>(className: "roster-select");
-            if (select == null) { Note("no filters on this roster"); yield break; }
-            select.index = Math.Min(1, select.choices.Count - 1);
-            yield return null;
-            int some = MenuRoot.Query(className: "roster-entry").ToList().Count;
-            Note("'" + select.value + "': " + some + " of " + all);
-            Expect(some <= all, "the filter grew the list");
-            select.index = 0;
-            yield return null;
+            VisualElement view = MenuRoot.Q("pick-view");
+            Expect(view != null, "no picker on this roster");
+            var groups = view.Q("pick-groups").Query<Button>().ToList();
+            Expect(groups.Count > 1, "one group only");
+            for (int i = 0; i < groups.Count; i++)
+            {
+                yield return Press(groups[i], groups[i].name);
+                Expect(view.Query(className: "roster-entry").ToList().Count > 0, groups[i].name + " is empty");
+            }
+            Note(groups.Count + " groups; the last: " + view.Query(className: "roster-entry").ToList().Count + " entries");
         }
 
         private IEnumerator RosterPop()

@@ -28,6 +28,14 @@ namespace Hacs.Menu.Setup
             return names;
         }
 
+        /// <summary>The fighters kept, by the people each is of.</summary>
+        public PickList Picks()
+        {
+            var kept = new List<(string, string)>();
+            foreach (KeptFighter each in _store.Fighters()) kept.Add((each.Name, each.Fighter.Faction)); // js-for-of
+            return _fighters.Picks.Kept(kept);
+        }
+
         /// <summary>The fighter kept under <paramref name="name"/> as a pick, or null.</summary>
         public FighterPick Kept(string name)
         {

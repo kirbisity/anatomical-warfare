@@ -20,6 +20,8 @@ namespace Hacs.Content
         /// <summary>His place as his side sees it ([back, across], m).</summary>
         public double AtBack, AtAcross;
         public bool Leads;
+        /// <summary>What the player changed of him (ManBuild), a JSON object, or null.</summary>
+        public SetupValue Build;
     }
 
     /// <summary>A side as saved: `{ faction, allies, men, edits }`.</summary>
@@ -188,8 +190,10 @@ namespace Hacs.Content
                 foreach (KeyValuePair<string, SetupValue> entry in first.Members) // js-for-of
                     if (!man.Inputs.Members.ContainsKey(entry.Key)) lacks.Add(SetupValue.Of(entry.Key));
                 if (lacks.Items.Count > 0) own.Members["-"] = lacks;
-                men.Add(SetupValue.NewArray().Add(SetupValue.Of(index)).Add(SetupValue.Of(PlaceOf(man.AtBack))).Add(SetupValue.Of(PlaceOf(man.AtAcross)))
-                    .Add(own.Members.Count > 0 ? own : SetupValue.Of(0)).Add(SetupValue.Of(man.Leads ? 1 : 0)));
+                SetupValue row = SetupValue.NewArray().Add(SetupValue.Of(index)).Add(SetupValue.Of(PlaceOf(man.AtBack))).Add(SetupValue.Of(PlaceOf(man.AtAcross)))
+                    .Add(own.Members.Count > 0 ? own : SetupValue.Of(0)).Add(SetupValue.Of(man.Leads ? 1 : 0));
+                if (man.Build != null) row.Add(man.Build);
+                men.Add(row);
             }
             var allies = SetupValue.NewArray();
             if (side.Allies != null) for (int i = 0; i < side.Allies.Count; i++) if (side.Allies[i] != null) allies.Add(SetupValue.Of(side.Allies[i]));
@@ -251,6 +255,7 @@ namespace Hacs.Content
                     {
                         Unit = u.Items[at].Items[0].Str, Inputs = inputs, AtBack = man.Items[1].Num, AtAcross = man.Items[2].Num,
                         Leads = man.Items.Count > 4 && man.Items[4].Truthy,
+                        Build = man.Items.Count > 5 && man.Items[5].IsPlain ? man.Items[5] : null,
                     });
                 }
                 SetupValue a = data.Get("a");

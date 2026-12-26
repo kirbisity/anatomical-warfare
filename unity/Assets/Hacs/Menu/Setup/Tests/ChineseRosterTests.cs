@@ -17,7 +17,6 @@ namespace Hacs.Menu.Setup.Tests
         public void TheArmourRoster()
         {
             RosterView<ArmourCard> view = ArmourRosterView.Of(SetupFixture.Content);
-            Filters("armour", view);
             foreach (ArmourCard card in view.Entries)
             {
                 Name("armour " + card.Id, card.Name);
@@ -36,7 +35,6 @@ namespace Hacs.Menu.Setup.Tests
         public void TheWeaponRoster()
         {
             RosterView<WeaponCard> view = WeaponRosterView.Of(SetupFixture.Content, Notes.Value);
-            Filters("weapon", view);
             foreach (WeaponCard card in view.Entries)
             {
                 Name("weapon " + card.Id, card.Name);
@@ -55,7 +53,6 @@ namespace Hacs.Menu.Setup.Tests
         public void TheUnitRoster()
         {
             RosterView<UnitCard> view = UnitRosterView.Of(SetupFixture.Content, Notes.Value);
-            Filters("unit", view);
             foreach (UnitCard card in view.Entries)
             {
                 foreach (string part in card.NameParts) Name("unit " + card.Id, part);

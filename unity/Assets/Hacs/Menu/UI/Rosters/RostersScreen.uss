@@ -7,41 +7,8 @@
     max-width: 1590px;                                  /* four cards to a row on a desk's screen (the page has 980) */
 }
 
-/* .roster-filters: the selects in a row, then the count at the right */
-.roster-filters {
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    margin-bottom: 10px;
-}
-
-.roster-filter {
-    margin: 0 12px 8px 0;
-    min-width: 150px;
-}
-
-.roster-filter-name {
-    margin: 0 0 3px 0;
-    padding: 0;
-    -unity-font-definition: var(--body);
-    font-size: 13.5px;
-    color: var(--muted);
-}
-
-.roster-select {
-    margin: 0;
-    min-height: 40px;
-    min-width: 150px;
-}
-
-.roster-select .unity-base-popup-field__text {
-    color: var(--fg);
-    -unity-font-definition: var(--body);
-    font-size: 13px;
-}
-
 .roster-count {
-    margin: 0 0 8px auto;
+    margin: 0 0 8px 0;
     padding: 0;
     -unity-font-definition: var(--mono);
     font-size: 13.5px;

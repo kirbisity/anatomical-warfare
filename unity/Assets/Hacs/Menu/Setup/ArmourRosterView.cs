@@ -35,7 +35,7 @@ namespace Hacs.Menu.Setup
         public string HelmetKgText => HelmetKg.ToString("F1", CultureInfo.InvariantCulture);
     }
 
-    /// <summary>The armour roster page (armourrosterview.js over armourroster.js): every set the builders offer, filtered by tier and people.</summary>
+    /// <summary>The armour roster page (armourrosterview.js over armourroster.js): every set the builders offer.</summary>
     public static class ArmourRosterView
     {
         // setcard.js: how freely each movement class lets a man move; the heaviest kit the radar reckons with; the share of blows on each part.
@@ -54,18 +54,9 @@ namespace Hacs.Menu.Setup
                     Era = entry.Era, Tier = entry.Tier, Movement = entry.Movement, Face = entry.Face, Helm = entry.Card.Helm, Kg = entry.Kg, HelmetKg = entry.HelmetKg,
                     Price = Rosters.PriceText(entry.Price), Blurb = Blurb(entry), Radar = Axes(entry), PortraitKey = PortraitIndex.SetKey(entry.Kind, entry.Key),
                 };
-                card.Filters["tier"] = entry.Tier;
-                card.Filters["people"] = entry.Faction;
                 cards.Add(card);
             }
-            var tiers = new List<RosterOption>();
-            foreach (string tier in rosters.ArmourTiers) tiers.Add(new RosterOption(tier, ArmourCard.TierWords(tier), null));
-            var peoples = new List<RosterOption>();
-            foreach (string people in RosterView<ArmourCard>.Held(cards, "people", rosters.PeopleKeys)) peoples.Add(new RosterOption(people, null, rosters.PeopleLabel(people)));
-            return new RosterView<ArmourCard>(cards, new[]
-            {
-                new RosterFilter("tier", "roster.armour.tier", tiers), new RosterFilter("people", "roster.armour.people", peoples),
-            });
+            return new RosterView<ArmourCard>(cards);
         }
 
         private static Localized? Blurb(ArmourEntry entry)

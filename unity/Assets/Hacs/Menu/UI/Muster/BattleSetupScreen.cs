@@ -55,7 +55,7 @@ namespace Hacs.Menu.UI
             panel.style.marginTop = narrow ? 10 : 0;
             _floor.style.minHeight = narrow ? 380 : 240;   // (upright the map is tall, as the web's: the floor is turned to stand along it)
             _floor.style.flexShrink = 1;
-            _units.parent.parent.style.maxHeight = narrow ? new StyleLength(220f) : new StyleLength(300f);
+            _units.parent.parent.style.maxHeight = narrow ? new StyleLength(320f) : new StyleLength(420f);
             // a phone upright: the whole panel (the floor, the lists, the saves, Copy / Paste, Fight and the hint) is one scroll, so nothing is off the bottom
             VisualElement root = _page != null && _page.parent != null ? _page.parent : body.parent;
             if (narrow)
@@ -114,6 +114,7 @@ namespace Hacs.Menu.UI
                 for (int i = 0; i < units.Count; i++) if (units[i].Key == _floor.Unit) at = i;
                 UnitOption next = units[((at + step) % units.Count + units.Count) % units.Count];
                 PickUnit(next.Key);
+                _pickView.Choose(next.Key);
                 Say(_strings.Name(next.Name));
             };
             body.Add(_floor);
@@ -169,7 +170,7 @@ namespace Hacs.Menu.UI
             scroll.style.flexGrow = 1;
             scroll.style.flexShrink = 1;
             scroll.style.minHeight = 120;
-            scroll.style.maxHeight = 300;
+            scroll.style.maxHeight = 420;
             scroll.style.marginBottom = 8;
             _units = scroll.contentContainer;
             panel.Add(scroll);
@@ -182,6 +183,14 @@ namespace Hacs.Menu.UI
                 // a custom battle: a click on one of the side's men makes him its general (the man played where it is the player's side)
                 _general = SetupKit.Pill(W("general"), ToggleGeneral, 13f);
                 tools.Add(_general);
+                _choose = SetupKit.Pill(W("choose"), ToggleChoose, 13f);
+                _choose.name = "choose-men";
+                tools.Add(_choose);
+                _editChosen = SetupKit.Pill("", EditChosen, 13f);
+                _editChosen.name = "edit-chosen";
+                tools.Add(_editChosen);
+                _floor.ChosenChanged += ShowChosen;
+                ShowChosen();
             }
             tools.Add(SetupKit.Pill(W("clear"), () => { Sheet.Clear(_corner); Refresh(); }, 13f));
             tools.Add(SetupKit.Pill(W("reset"), () => { Sheet.Reset(_corner); Refresh(); }, 13f));
@@ -213,8 +222,8 @@ namespace Hacs.Menu.UI
 
             if (sheet.IsCustom)
             {
-                // a custom battle's own tools: the weather, a random army by tier and budget, the unit editor (fed, armour, women)
-                _tools = new CustomTools(sheet, strings, () => _corner, () => _floor.Unit);
+                // a custom battle's own tools: the weather, a random army by tier and budget, the unit picked to edit
+                _tools = new CustomTools(sheet, strings, () => _corner, () => _floor.Unit, unit => Edit(_corner, unit, null));
                 _tools.Changed += () => { _floor.Deselect(); PickPlay(Sheet.PlayAs); Refresh(); _tools.Update(); };
                 panel.Add(_tools);
             }
@@ -247,9 +256,7 @@ namespace Hacs.Menu.UI
         /// <summary>Fight was pressed with men on both sides: the sheet, ready to send (<see cref="MusterSheet.Request"/>).</summary>
         public event Action<MusterSheet> Fight;
 
-        public void Dispose()
-        {
-        }
+        public void Dispose() => _editor?.Dispose();
 
         private string W(string key) => SetupWords.Of(_strings, key);
 
@@ -360,7 +367,7 @@ namespace Hacs.Menu.UI
         {
             _floor.Erase = !_floor.Erase;
             SetupKit.Mark(_erase, _floor.Erase);
-            if (_floor.Erase) EndGeneral();
+            if (_floor.Erase) { EndGeneral(); EndChoose(); }
         }
 
         private void EndGeneral()
@@ -369,10 +376,74 @@ namespace Hacs.Menu.UI
             if (_general != null) SetupKit.Mark(_general, false);
         }
 
+        // ---- The fighter editor: one man, those chosen, or a unit; this battle's only ----
+
+        private Button _choose, _editChosen;
+        private VersusCreatorPanel _editor;
+
+        /// <summary>Makes the fighter editor (the creator's own panel) the first time a man is edited; null: a screen without one.</summary>
+        public Func<VersusCreatorPanel> MakeEditor;
+
+        /// <summary>The editor once made (the walks').</summary>
+        public VersusCreatorPanel Editor => _editor;
+
+        private void ToggleChoose()
+        {
+            bool on = !_floor.Choosing;
+            if (!on) { EndChoose(); return; }
+            _floor.Erase = false;
+            SetupKit.Mark(_erase, false);
+            EndGeneral();
+            _floor.Deselect();
+            _floor.Choosing = true;
+            SetupKit.Mark(_choose, true);
+            Say(W("chooseHint"));
+        }
+
+        private void EndChoose()
+        {
+            if (_choose == null) return;
+            _floor.Choosing = false;
+            SetupKit.Mark(_choose, false);
+            _floor.ChooseNone();
+        }
+
+        private void ShowChosen()
+        {
+            int n = _floor.Chosen.Count;
+            _editChosen.text = W("editChosen") + (n > 0 ? "  " + n : "");
+            _editChosen.SetEnabled(n > 0);
+        }
+
+        private void EditChosen()
+        {
+            IReadOnlyList<int> men = _floor.Chosen;
+            if (men.Count > 0) Edit(_corner, Sheet.Men(_corner)[men[0]].Unit, men);
+        }
+
+        /// <summary>Opens the editor on the men named of the side, or on a whole unit (<paramref name="men"/> null).</summary>
+        public void Edit(string corner, string unit, IReadOnlyList<int> men)
+        {
+            FighterPick man = Sheet.BuildOf(corner, unit, men);
+            if (man == null || MakeEditor == null) return;
+            if (_editor == null)
+            {
+                _editor = MakeEditor();
+                Root.Add(_editor.Root);
+            }
+            string name = unit;
+            foreach (UnitOption option in Sheet.Units(corner)) if (option.Key == unit) name = _strings.Name(option.Name); // js-for-of
+            int n = men?.Count ?? Sheet.CountOf(corner, unit);
+            void Done(string word) { _floor.Deselect(); Refresh(); _tools?.Update(); Say(W(word)); }
+            _editor.OpenOn(man, (men != null && men.Count > 1 ? W("editChosen") : name) + "  ·  " + n + " " + W("men"),
+                (was, now, said) => { if (Sheet.Rebuild(corner, unit, men, was, now, said)) Done("edited"); },
+                Sheet.IsRebuilt(corner, unit, men) ? () => { Sheet.AsMade(corner, unit, men); Done("restored"); } : (Action)null);
+        }
+
         private void ToggleGeneral()
         {
             _floor.Leader = !_floor.Leader;
-            if (_floor.Leader) { _floor.Erase = false; SetupKit.Mark(_erase, false); Say(W("generalHint")); }
+            if (_floor.Leader) { EndChoose(); _floor.Erase = false; SetupKit.Mark(_erase, false); Say(W("generalHint")); }
             SetupKit.Mark(_general, _floor.Leader);
         }
 
@@ -395,20 +466,30 @@ namespace Hacs.Menu.UI
             _floor.Erase = false;
             SetupKit.Mark(_erase, false);
             EndGeneral();
+            EndChoose();
             _floor.Unit = null;
             _floor.Deselect();
             _unitButtons.Clear();
             _unitAdds.Clear();
             _unitCounts.Clear();
             _units.Clear();
-            IReadOnlyList<UnitOption> options = Sheet.Units(corner);
-            foreach (UnitOption unit in options) _units.Add(UnitCard(corner, unit)); // js-for-of
-            if (options.Count > 0) PickUnit(options[0].Key);
+            var options = new Dictionary<string, UnitOption>();
+            foreach (UnitOption unit in Sheet.Units(corner)) options[unit.Key] = unit; // js-for-of
+            // (the peoples of a side of several, then the units of the one opened: a side of three peoples has a hundred and more)
+            _picks = Sheet.UnitPicks(corner);
+            _pickView = null;
+            _pickView = new PickView(_strings, _picks, null, null, null, entry => UnitCard(corner, options[entry.Id]), true);
+            _pickView.Opened += () => { MarkUnits(); CountUnits(); };
+            _units.Add(_pickView);
+            if (_picks.Count > 0) PickUnit(_picks.Groups[0].Parts[0].Entries[0].Id);
             Refresh();
         }
 
         // A unit's card (musterpanel.js stripCard): its picture, name, what one man costs, a horse or shooter mark, how many are on the side; the one picked has
         // +5 and +50 to put more on open ground.
+        private PickList _picks;
+        private PickView _pickView;
+
         private VisualElement UnitCard(string corner, UnitOption unit)
         {
             string key = unit.Key;
@@ -512,9 +593,26 @@ namespace Hacs.Menu.UI
             _floor.Erase = false;
             SetupKit.Mark(_erase, false);
             EndGeneral();
+            EndChoose();
+            MarkUnits();
+            _tools?.Update();
+        }
+
+        // The unit picked is lit with its adds, where its group is the one open.
+        private void MarkUnits()
+        {
+            string key = _floor.Unit;
             foreach (KeyValuePair<string, Button> each in _unitButtons) { SetupKit.Mark(each.Value, each.Key == key); InkCard(each.Value, each.Key == key); } // js-for-of
             foreach (KeyValuePair<string, VisualElement> each in _unitAdds) each.Value.style.display = each.Key == key ? DisplayStyle.Flex : DisplayStyle.None; // js-for-of
-            _tools?.Update();
+        }
+
+        private void CountUnits()
+        {
+            foreach (KeyValuePair<string, Label> each in _unitCounts) // js-for-of
+            {
+                int n = Sheet.CountOf(_corner, each.Key);
+                each.Value.text = n > 0 ? n.ToString() : "";
+            }
         }
 
         // The tabs say each side's men and cost; the floor is drawn again; Fight is lit when both sides have men.
@@ -535,11 +633,8 @@ namespace Hacs.Menu.UI
             if (!double.IsInfinity(Sheet.TotalCap))
                 line += T("muster.inAll", "n", (Sheet.Count("red") + Sheet.Count("blue")).ToString(), "total", Math.Round(Sheet.TotalCap).ToString());
             _lines.text = line;
-            foreach (KeyValuePair<string, Label> each in _unitCounts) // js-for-of
-            {
-                int n = Sheet.CountOf(_corner, each.Key);
-                each.Value.text = n > 0 ? n.ToString() : "";
-            }
+            CountUnits();
+            if (_editChosen != null) ShowChosen();
             _tools?.Refresh();
             _fight.style.opacity = Sheet.CanFight ? 1f : 0.5f;
             _floor.Redraw();
@@ -593,6 +688,14 @@ namespace Hacs.Menu.UI
                     }, 12f));
                 else row.Add(SetupKit.Text(T("muster.playing"), 12f, true, SetupKit.Gold));
                 if (!leads) row.Add(SetupKit.Pill(T("muster.makeGeneral"), () => { Sheet.SetGeneral(corner, index); _floor.Deselect(); Refresh(); }, 12f));
+            }
+            if (Sheet.IsCustom && MakeEditor != null)
+            {
+                string his = men[index].Unit;
+                Button edit = SetupKit.Pill(W("editHim"), () => Edit(corner, his, new[] { index }), 12f);
+                edit.name = "edit-him";
+                row.Add(edit);
+                row.Add(SetupKit.Pill(W("editUnit"), () => Edit(corner, his, null), 12f));
             }
             row.Add(SetupKit.Pill(T("muster.remove"), () => { Sheet.RemoveAt(corner, index); _floor.Deselect(); Refresh(); }, 12f));
             _pick.Add(row);

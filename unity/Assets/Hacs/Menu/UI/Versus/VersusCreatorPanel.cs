@@ -20,12 +20,20 @@ namespace Hacs.Menu.UI
         private readonly Strings _strings;
         private readonly VersusFighters _fighters;
         private readonly FighterCreator _creator;
-        private readonly CreatorPicker _picker;
         private readonly Label _title, _count, _note, _cost, _copied;
         private readonly VisualElement _body, _dots;
         private readonly Button _back, _next;
         private readonly GeneratedPortrait _preview = new GeneratedPortrait();
         private int _step;
+        private IReadOnlyList<string> _steps = FighterCreator.Steps;
+
+        // A man of a battle being set up, taken up to be changed there (OpenOn): as he was, what Apply and the original do; null: a fighter being made.
+        private static readonly string[] BattleSteps = { "gear", "arms", "style", "body", "eating", "training", "who", "look", "hair" };
+        private FighterPick _was;
+        private string _whose;
+        private Action<FighterPick, FighterPick, IReadOnlyCollection<string>> _apply;
+        private Action _asMade;
+        private readonly Button _original;
         private bool _gearMoreOpen;
 
         public VersusCreatorPanel(Strings strings, VersusFighters fighters, FighterCreator creator)
@@ -93,7 +101,11 @@ namespace Hacs.Menu.UI
             _back.clicked += Back;
             _next = Flat("creator-next").Pad(PadMarks.Start);
             _next.clicked += Next;
+            _original = Flat("creator-original").Pad(PadMarks.Y);
+            _original.clicked += () => { Action asMade = _asMade; Close(); asMade?.Invoke(); };
+            nav.style.flexWrap = Wrap.Wrap;
             nav.Add(_back);
+            nav.Add(_original);
             nav.Add(_next);
             Root.Add(bar);
             Root.Add(_copied);
@@ -148,8 +160,6 @@ namespace Hacs.Menu.UI
             Root.Add(middle);
             Root.Add(_note);
             Root.Add(nav);
-            _picker = new CreatorPicker(_strings);
-            Root.Add(_picker.Root);
             _strings.LangChanged += Draw;
         }
 
@@ -282,6 +292,22 @@ namespace Hacs.Menu.UI
             Show();
         }
 
+        /// <summary>
+        /// Opens on a man of the battle being set up (<see cref="MusterSheet.BuildOf"/>): his armour, arms, body and look, each a tab of its own name, any order; Apply hands him back
+        /// as he was taken up and as he now is, Cancel changes nothing. <paramref name="asMade"/>: puts him back as his preset has him; null where he is.
+        /// </summary>
+        public void OpenOn(FighterPick man, string whose, Action<FighterPick, FighterPick, IReadOnlyCollection<string>> apply, Action asMade)
+        {
+            FighterPick was = _creator.Adjusting(man);
+            Show();
+            _was = was;
+            _whose = whose;
+            _apply = apply;
+            _asMade = asMade;
+            _steps = BattleSteps;
+            Draw();
+        }
+
         private void WearKeptFace()
         {
             CustomFace kept = KeptFace?.Invoke();
@@ -290,18 +316,22 @@ namespace Hacs.Menu.UI
 
         private void Show()
         {
+            _was = null;
+            _apply = null;
+            _asMade = null;
+            _steps = FighterCreator.Steps;
             _step = 0;
             _from = null;
             _note.text = "";
             _copied.style.display = DisplayStyle.None;
-            _picker.Close();
+            PickSheet.Close();
             Root.style.display = DisplayStyle.Flex;
             Draw();
         }
 
         public void Close()
         {
-            _picker.Close();
+            PickSheet.Close();
             Root.style.display = DisplayStyle.None;
             HeadDone?.Invoke();
             Closed?.Invoke();
@@ -310,7 +340,7 @@ namespace Hacs.Menu.UI
         /// <summary>Goes to a step of <see cref="FighterCreator.Steps"/> (what a press on its dot does).</summary>
         public void GoTo(int step)
         {
-            if (step < 0 || step >= FighterCreator.Steps.Count) return;
+            if (step < 0 || step >= _steps.Count) return;
             _step = step;
             _note.text = "";
             Draw();
@@ -319,13 +349,21 @@ namespace Hacs.Menu.UI
 
         private void Back()
         {
-            if (_step == 0) Close();
+            if (_step == 0 || _was != null) Close();
             else GoTo(_step - 1);
         }
 
         private void Next()
         {
-            if (_step < FighterCreator.Steps.Count - 1) GoTo(_step + 1);
+            if (_was != null)
+            {
+                FighterPick was = _was;
+                Action<FighterPick, FighterPick, IReadOnlyCollection<string>> apply = _apply;
+                Close();
+                apply(was, _creator.Build(), _creator.Said);
+                return;
+            }
+            if (_step < _steps.Count - 1) GoTo(_step + 1);
         }
 
         private string W(string key) => CreatorWords.Of(_strings, key);
@@ -364,27 +402,37 @@ namespace Hacs.Menu.UI
         private void Draw()
         {
             if (!IsOpen) return;
-            string step = FighterCreator.Steps[_step];
+            string step = _steps[_step];
             _title.text = StepTitle(step);
-            _count.text = Wiz("step", ("at", (_step + 1).ToString(CultureInfo.InvariantCulture)), ("of", FighterCreator.Steps.Count.ToString(CultureInfo.InvariantCulture)));
+            _title.style.display = _was != null ? DisplayStyle.None : DisplayStyle.Flex;   // (his tabs say it)
+            _count.text = Wiz("step", ("at", (_step + 1).ToString(CultureInfo.InvariantCulture)), ("of", _steps.Count.ToString(CultureInfo.InvariantCulture)));
             _copyButton.text = Wiz("copy");
             _copyButton.tooltip = Wiz("copyTitle");
             _cost.tooltip = _strings.T("muster.ppp");
             RefreshCost();
             RefreshPreview();
             _dots.Clear();
-            for (int i = 0; i < FighterCreator.Steps.Count; i++)
+            for (int i = 0; i < _steps.Count; i++)
             {
                 int at = i;
-                Button dot = Chip("creator-dot-" + FighterCreator.Steps[i], (i + 1).ToString(CultureInfo.InvariantCulture), i == _step, () => GoTo(at));
+                Button dot = Chip("creator-dot-" + _steps[i], _was != null ? StepTitle(_steps[i]) : (i + 1).ToString(CultureInfo.InvariantCulture), i == _step, () => GoTo(at));
                 dot.EnableInClassList(PadMarks.On, i == _step);
                 dot.Pad(PadMarks.Skip);   // (the shoulders go through the steps)
-                dot.tooltip = StepTitle(FighterCreator.Steps[i]);
+                dot.tooltip = StepTitle(_steps[i]);
+                if (_was != null) dot.style.minHeight = 36;
                 _dots.Add(dot);
             }
             _back.text = _step == 0 ? Wiz("cancel") : _strings.T("common.back");
             _next.text = W("next");
-            _next.style.display = _step == FighterCreator.Steps.Count - 1 ? DisplayStyle.None : DisplayStyle.Flex;
+            _next.style.display = _was == null && _step == _steps.Count - 1 ? DisplayStyle.None : DisplayStyle.Flex;
+            _original.style.display = _asMade == null ? DisplayStyle.None : DisplayStyle.Flex;
+            _original.text = W("asMade");
+            if (_was != null)
+            {
+                _count.text = _whose;
+                _back.text = Wiz("cancel");
+                _next.text = _strings.T("muster.ed.apply");
+            }
             _body.Clear();
             switch (step)
             {
@@ -399,7 +447,6 @@ namespace Hacs.Menu.UI
                 case "hair": DrawHair(); break;
                 default: DrawReady(); break;
             }
-            _picker.Redraw();
         }
 
         /// <summary>The man's cost (what Battle Mode's setup shows for him), as he now stands (menu.js refreshCost).</summary>
@@ -455,6 +502,10 @@ namespace Hacs.Menu.UI
             _body.Add(line);
         }
 
+        /// <summary>A choice of the two-step picker (<see cref="PickSheet"/>): the button says what is chosen, a press opens the picker on it.</summary>
+        private Button PickField(string name, string title, string now, PickList list, string chosen, Action<string> set, IReadOnlyList<(string, string)> plain = null) =>
+            PickSheet.Field(name, now, () => PickSheet.Open(Root, _strings, title, list, chosen, id => { set(id); Draw(); }, Portraits, plain));
+
         /// <summary>The roster's browse button (menu.js browse-armour): opens a picker over a roster.</summary>
         private Button Browse(string name, string text, Action open)
         {
@@ -486,7 +537,7 @@ namespace Hacs.Menu.UI
                 _note.text = W("saveFailed");
                 return false;
             }
-            _picker.Close();
+            PickSheet.Close();
             Root.style.display = DisplayStyle.None;
             HeadDone?.Invoke();
             MineChanged?.Invoke();

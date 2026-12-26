@@ -10,7 +10,7 @@ namespace Hacs.Menu.UI
     public enum RosterKind { Armour, Weapons, Units }
 
     /// <summary>
-    /// The roster pages (src/rosterview.js with armourrosterview.js, weaponrosterview.js, unitrosterview.js): a list of cards, a select per filter over it, and an
+    /// The roster pages (src/rosterview.js with armourrosterview.js, weaponrosterview.js, unitrosterview.js): the peoples (or the classes of weapon), the cards of the one opened (<see cref="PickView"/>), and an
     /// entry's full card in a pop-up with a Test button, which hands the entry's id back (the bench, `TestChosen`). Browsing only: the picker mode the builders use
     /// (`onPick`) comes with those builders. One class for the three rosters; each is data from Menu.Setup (RosterView) and its own card.
     /// </summary>
@@ -21,9 +21,8 @@ namespace Hacs.Menu.UI
         private readonly RosterKind _kind;
         private readonly PortraitSheets _portraits;
         private readonly ScreenHead _head;
-        private readonly VisualElement _filters, _list;
+        private readonly VisualElement _list;
         private readonly Label _count;
-        private Action _fill;
 
         public RostersScreen(VisualTreeAsset layout, Strings strings, MenuRosters rosters, RosterKind kind, PortraitSheets portraits)
         {
@@ -35,7 +34,6 @@ namespace Hacs.Menu.UI
             Root.StretchToParentSize();
             _head = new ScreenHead(Root.Q("head"), strings);
             _head.Back += () => Back?.Invoke();
-            _filters = Root.Q("filters");
             _list = Root.Q("list");
             _count = new Label();
             _count.AddToClassList("roster-count");
@@ -80,69 +78,34 @@ namespace Hacs.Menu.UI
         {
             InfoPop.Close();
             _head.Bind(Title, Lede);
-            _filters.Clear();
             _list.Clear();
             switch (_kind)
             {
-                case RosterKind.Armour: Build(_rosters.Armour, ArmourCardElement, card => T("builder.storyOf", "name", _strings.Name(card.Name)), "bench.armour", "bench.armourTitle"); break;
-                case RosterKind.Weapons: Build(_rosters.Weapons, WeaponCardElement, card => _strings.Name(card.Name), "bench.weapon", "bench.weaponTitle"); break;
-                default: Build(_rosters.Units, UnitCardElement, card => card.DisplayName(_strings), "bench.unit", "bench.unitTitle"); break;
+                case RosterKind.Armour: Build(_rosters.Armour, _rosters.Picks.Armour(), ArmourCardElement, card => T("builder.storyOf", "name", _strings.Name(card.Name)), "bench.armour", "bench.armourTitle"); break;
+                case RosterKind.Weapons: Build(_rosters.Weapons, _rosters.Picks.Weapons(), WeaponCardElement, card => _strings.Name(card.Name), "bench.weapon", "bench.weaponTitle"); break;
+                default: Build(_rosters.Units, _rosters.Picks.Units(), UnitCardElement, card => card.DisplayName(_strings), "bench.unit", "bench.unitTitle"); break;
             }
         }
 
-        // rosterview.js openRoster: a select per filter ('all' first), the count, then the entries that pass every filter, each a button that opens its details.
-        private void Build<T2>(RosterView<T2> view, Func<T2, bool, VisualElement> card, Func<T2, string> label, string testKey, string testTitleKey) where T2 : RosterEntry
+        // The count, the groups, and the entries of the group opened, each a button that opens its details.
+        private void Build<T2>(RosterView<T2> view, PickList picks, Func<T2, bool, VisualElement> card, Func<T2, string> label, string testKey, string testTitleKey) where T2 : RosterEntry
         {
-            var picked = new Dictionary<string, string>();
-            foreach (RosterFilter filter in view.Filters)
+            var byId = new Dictionary<string, T2>();
+            foreach (T2 entry in view.Entries) byId[entry.Id] = entry;
+            var pick = new PickView(_strings, picks, null, null, null, each =>
             {
-                picked[filter.Key] = "all";
-                string what = _strings.T(filter.LabelKey);
-                var values = new List<string> { "all" };
-                var choices = new List<string> { T("roster.all", "what", what) };
-                foreach (RosterOption option in filter.Options)
-                {
-                    values.Add(option.Value);
-                    choices.Add(option.UiKey != null ? _strings.T(option.UiKey) : _strings.Name(option.Name));
-                }
-                var select = new DropdownField(choices, 0);
-                select.tooltip = what;
-                select.AddToClassList("roster-select");
-                string key = filter.Key;
-                select.RegisterValueChangedCallback(_ => { picked[key] = values[Mathf.Max(0, select.index)]; _fill(); });
-                var holder = new VisualElement();
-                holder.AddToClassList("roster-filter");
-                var name = new Label(what);
-                name.AddToClassList("roster-filter-name");
-                holder.Add(name);
-                holder.Add(select);
-                _filters.Add(holder);
-            }
-            _filters.Add(_count);
-            _fill = () =>
-            {
-                List<T2> shown = view.Filtered(picked);
-                _count.text = T("roster.count", "n", shown.Count.ToString());
-                _list.Clear();
-                foreach (T2 entry in shown)
-                {
-                    T2 each = entry;
-                    var button = new Button { name = "entry-" + each.Id };
-                    button.RemoveFromClassList(Button.ussClassName);
-                    button.AddToClassList("roster-entry");
-                    if (_list.childCount == 0) button.Pad(PadMarks.First);
-                    button.Add(card(each, true));
-                    button.clicked += () => Details(each, card, label, testKey, testTitleKey);
-                    _list.Add(button);
-                }
-                if (shown.Count == 0)
-                {
-                    var none = new Label(_strings.T("roster.none"));
-                    none.AddToClassList("roster-empty");
-                    _list.Add(none);
-                }
-            };
-            _fill();
+                T2 entry = byId[each.Id];
+                var button = new Button { name = "entry-" + entry.Id };
+                button.RemoveFromClassList(Button.ussClassName);
+                button.AddToClassList("roster-entry");
+                button.Add(card(entry, true));
+                button.clicked += () => Details(entry, card, label, testKey, testTitleKey);
+                return button;
+            }, true);
+            pick.Entries.AddToClassList("roster-list");
+            _count.text = T("roster.count", "n", picks.Count.ToString());
+            _list.Add(_count);
+            _list.Add(pick);
         }
 
         // The pop-up of an entry (rosterview.js open): its full card and, browsing, a Test button at the foot of its text.

@@ -480,7 +480,7 @@ namespace Hacs.Menu.UI
 
                 if (owner._kits != null)
                 {
-                    _kitPanel = new VersusKitPanel(owner._strings, owner._kits);
+                    _kitPanel = new VersusKitPanel(owner._strings, owner._kits) { Host = owner.Root, Portraits = owner._portraits };
                     // An adjusted fighter stands in his card's place; he is kept in My fighters only when the player presses Keep (web: setFighter, not saveFighter).
                     _kitPanel.Adjusted += fighter => { _state.Adjust(fighter); _kitPanel.Set(fighter); Redraw(); };
                     _halves.Add(_kitPanel.Root);

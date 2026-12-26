@@ -59,6 +59,10 @@ namespace Hacs.Menu.UI
 
         public VisualElement Root { get; }
 
+        /// <summary>The screen the armour picker opens over, and the sheets its pictures are in.</summary>
+        public VisualElement Host;
+        public PortraitSheets Portraits;
+
         /// <summary>The fighter as the corner now fights with him: the one handed in, with what was chosen for him.</summary>
         public FighterPick Pick { get; private set; }
 
@@ -127,11 +131,18 @@ namespace Hacs.Menu.UI
 
             _armourTitle.text = T("menu.versus.armour");
             _armours.Clear();
-            foreach (KitArmour option in view.Armours) // js-for-of
+            if (view.Armours.Count > PickRule.Short)
             {
-                KitArmour each = option;
-                _armours.Add(Chip("armour-" + each.Key, _strings.Name(each.Name), each.Is(view.Worn.Kind, view.Worn.Key), () => Wear(each)));
+                string now = view.Worn == null ? null : view.Worn.Kind + "/" + view.Worn.Key;
+                _armours.Add(PickSheet.Field("armour-pick", _strings.Name(view.Worn?.Name ?? ""), () => PickSheet.Open(Host ?? Root, _strings, T("menu.versus.armour"), _kits.ArmourPicks(view), now,
+                    id => Wear(view.Armours.Find(armour => armour.Kind + "/" + armour.Key == id)), Portraits)));
             }
+            else
+                foreach (KitArmour option in view.Armours) // js-for-of
+                {
+                    KitArmour each = option;
+                    _armours.Add(Chip("armour-" + each.Key, _strings.Name(each.Name), view.Worn != null && each.Is(view.Worn.Kind, view.Worn.Key), () => Wear(each)));
+                }
 
             // (a man with one way to fight has nothing to choose)
             _firstTitle.style.display = _firsts.style.display = view.Styles.Count > 0 ? DisplayStyle.Flex : DisplayStyle.None;

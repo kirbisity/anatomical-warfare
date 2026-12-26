@@ -37,6 +37,8 @@ namespace Hacs.Content
         public double SideCap, TotalCap;
         /// <summary>`level.cast()`: each side's men as the battle makes them (the source's takes no random; neither does this).</summary>
         public CastSides Cast() => Level.Cast(null);
+        /// <summary>A side's men as the battle makes them, every edit and build laid on, before the side's colours (Unity's own: the setup's editor starts from them).</summary>
+        public Func<string, List<BodyInputs>> Made;
     }
 
     public sealed class CustomBattles
@@ -627,6 +629,13 @@ namespace Hacs.Content
                 for (int i = 0; i < men[corner].Count; i++) made.Add(MadeMan(corner, men[corner][i], i));
                 LevelPlain edits = battle["sides"][corner]["edits"];
                 for (int k = 0; k < edits.Keys.Count && edits.Kind == LevelPlain.Kinds.Object; k++) made = _editor.ApplyUnitEdit(made, edits.Keys[k], EditOf(edits[edits.Keys[k]]), KeyOf);
+                // (Unity's own: what the player changed of a unit, then of a man of it, each laid over the man as made)
+                for (int i = 0; i < made.Count; i++)
+                {
+                    LevelPlain unit = men[corner][i]["unit"];
+                    LevelPlain ofUnit = edits.Kind == LevelPlain.Kinds.Object && unit.Kind == LevelPlain.Kinds.String ? edits[unit.Text()][ManBuild.Key] : null;
+                    made[i] = ManBuild.Over(ManBuild.Over(made[i], ofUnit), men[corner][i][ManBuild.Key]);
+                }
                 return made;
             }
             // Each side in its faction's colours (armythemes.js), the blue in its alternate where the two would look alike.
@@ -665,7 +674,7 @@ namespace Hacs.Content
                 ArmyFlag red = FlagOf("red"), blue = FlagOf("blue");
                 return red != null && red == blue ? _themes.ThemedSides(sides, themes) : _themes.Flagged(_themes.ThemedSides(sides, themes), red, blue);
             };
-            return new CustomLevel { Level = level, SideCap = side, TotalCap = total };
+            return new CustomLevel { Level = level, SideCap = side, TotalCap = total, Made = MadeSide };
         }
 
         /// <summary>A unit's edit as applyUnitEdit reads it: `fed` and `women` numbers (any other value is no number), `armour` `{ kind, key }`.</summary>
@@ -706,6 +715,9 @@ namespace Hacs.Content
         /// <summary>:352 unitShare(value, [least, most]): a finite number held to its bounds, else undefined (null).</summary>
         private static double? UnitShare(LevelPlain value, double least = 0, double most = 1) => Finite(value) ? Js.Max(least, Js.Min(most, value.Number())) : (double?)null;
 
+        /// <summary>A unit's or a man's own build, kept where it is one this game can make.</summary>
+        private LevelPlain BuildOf(LevelPlain of) => ManBuild.Settled(of[ManBuild.Key], style => _t.Moves.Styles.ContainsKey(style), kit => JsObj.At(_t.Outfits.Outfits, kit) != null);
+
         /// <summary>:355 settledEdits(edits): a side's unit edits kept to what the editor can set.</summary>
         private LevelPlain SettledEdits(LevelPlain edits)
         {
@@ -726,6 +738,7 @@ namespace Hacs.Content
                 if (fed != null) one.Add(("fed", LevelPlain.Of(fed.Value)));
                 if (kit) one.Add(("armour", LevelPlain.Object(("kind", LevelPlain.Of(kind)), ("key", armour["key"]))));
                 if (women != null) one.Add(("women", LevelPlain.Of(women.Value)));
+                if (BuildOf(edit) is LevelPlain build) one.Add((ManBuild.Key, build));
                 if (one.Count > 0) kept.Add((unit, LevelPlain.Object(one.ToArray())));
             }
             return LevelPlain.Object(kept.ToArray());
@@ -841,6 +854,7 @@ namespace Hacs.Content
                     var entry = new List<(string, LevelPlain)> { ("unit", man["unit"]), ("at", Point(placed[i])) };
                     if (man["leads"].Kind == LevelPlain.Kinds.Bool && man["leads"].Bool()) entry.Add(("leads", LevelPlain.Of(true)));
                     if (IsPlainInputs(man["inputs"])) entry.Add(("inputs", man["inputs"]));
+                    if (BuildOf(man) is LevelPlain build) entry.Add((ManBuild.Key, build));
                     men.Add(LevelPlain.Object(entry.ToArray()));
                 }
                 keptFrom[corner] = from;

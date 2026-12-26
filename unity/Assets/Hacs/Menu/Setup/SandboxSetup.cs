@@ -55,6 +55,9 @@ namespace Hacs.Menu.Setup
         /// <summary>The places the sandbox offers, in the content's order (tables/sandbox.json).</summary>
         public IReadOnlyList<string> Places => _defaults.Places;
 
+        /// <summary>The roster's fighters, by people.</summary>
+        public PickList UnitPicks => PickBook.Of(_content).Units(_byKey.ContainsKey);
+
         /// <summary>A side's most men (tables/sandbox.json caps.side; the sim itself has none).</summary>
         public int MaxPerSide => _defaults.MaxPerSide;
 

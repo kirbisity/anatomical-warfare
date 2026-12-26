@@ -1,0 +1,186 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using Hacs.Menu;
+using Hacs.Menu.Setup;
+using Hacs.Menu.UI;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace Hacs.Player
+{
+    /// <summary>
+    /// <c>-hacsWalk picks</c> (or <c>picks-zh</c>): every two-step picker opened, a still of each, nothing in it out of the screen or under a finger's size; then the setup's
+    /// fighter editor on one man, several and a unit, its change kept through Restart and Setup. With -screen-width/-height a phone's (844 390 with -hacsTouch -hacsPhone), a phone's layout.
+    /// </summary>
+    public sealed partial class PlayerProof
+    {
+        private IEnumerator WalkPicks(bool chinese)
+        {
+            if (chinese) { yield return Step("Chinese chosen", ChooseLang(true), null); yield return Home(); }
+            foreach ((HomeAction action, string key) in new[] { (HomeAction.Units, "units"), (HomeAction.Armour, "armour"), (HomeAction.Weapons, "weapons") })
+            {
+                yield return Step(key + " by group", Both(RosterOpen(action), RosterGroups()), "01-roster-" + key);
+                yield return Home();
+            }
+            yield return Step("sandbox: add a unit", Both(Wrap(Open(HomeAction.Sandbox), () => MenuRoot.Q("sandbox") != null, "the sandbox"), OpenPick("add-red", "02-sandbox-units", true)), "03-sandbox-after");
+            yield return Home();
+            yield return Step("Deadliest Warrior opens", Wrap(Open(HomeAction.Versus), () => Versus != null, "the versus screen"), null);
+            yield return Step("the corner's armour", OpenIf("armour-pick", "04-versus-armour"), null);
+            yield return Step("the creator opens", PressNamed("create-fighter", Versus), null);
+            yield return Step("creator: a unit to copy", OpenPick("browse-units", "05-creator-units", false), null);
+            yield return Step("creator: the ways to fight", PressNamed("creator-dot-style", Creator), "06-creator-style");
+            yield return Step("creator: his weapons", Both(PressNamed("creator-dot-arms", Creator), OpenIf("first-weapon", "07-creator-weapons")), "07-creator-arms");
+            yield return Step("creator: his gear", PressNamed("creator-dot-gear", Creator), "08-creator-gear");
+            foreach (string slot in new[] { "browse-armour", "gear-helm", "gear-arms" }) yield return Step("creator: " + slot, OpenIf(slot, "09-" + slot), null);
+            yield return Step("creator: his origin", Both(PressNamed("creator-dot-look", Creator), OpenIf("look-origin", "10-creator-origin")), null);
+            yield return Home();
+            yield return Step("the custom battle's setup", ToCustomSetup(), "11-setup-units");
+            yield return Step("one man taken up", EditOne(), "13-edited-one");
+            yield return Step("several men taken up by a box", EditSeveral(), "14-edited-several");
+            yield return Step("a whole unit taken up, and put back", EditUnit(), "15-edited-unit");
+            yield return Step("the battle is fought with them", FightEdited(), "16-battle");
+            yield return Home();
+            if (chinese) yield return Step("English again", ChooseLang(false), null);
+        }
+
+        private static IEnumerator Both(IEnumerator first, IEnumerator then) { yield return first; yield return then; }
+
+        private static VisualElement PickOpen => MenuRoot.Q("pick-sheet");
+
+        private IEnumerator OpenIf(string field, string still)
+        {
+            if (Named(field, MenuRoot) == null) { Note("few enough to be side by side: no " + field); yield break; }
+            yield return OpenPick(field, still, false);
+        }
+
+        // The field pressed: the picker up on what is chosen, every group opened and measured, then closed (or its last entry taken).
+        private IEnumerator OpenPick(string field, string still, bool take)
+        {
+            yield return PressNamed(field, MenuRoot);
+            Expect(PickOpen != null, field + " opened no picker");
+            yield return null;
+            yield return Shot(_walkPath + "-" + still);
+            var groups = PickOpen.Q("pick-groups").Query<Button>().ToList();
+            Expect(groups.Count > 0, "no group");
+            int most = 0;
+            foreach (Button group in groups)
+            {
+                yield return Press(group, group.name);
+                InsidePick();
+                most = Math.Max(most, PickOpen.Q("pick-entries").Query<Button>().ToList().Count);
+            }
+            Note(field + ": " + groups.Count + " groups, at most " + most + " entries at once");
+            Expect(most <= PickRule.Most, "too many entries at once: " + most);
+            yield return Shot(_walkPath + "-" + still + "-last");
+            if (take) { yield return Press(PickOpen.Q("pick-entries").Q<Button>(), "an entry"); Expect(PickOpen == null, "the picker stayed up"); }
+            else yield return PressNamed("pick-close", PickOpen);
+        }
+
+        // An entry other than the one worn, taken.
+        private IEnumerator PickOther(string field, VisualElement within)
+        {
+            yield return PressNamed(field, within);
+            Expect(PickOpen != null, field + " opened no picker");
+            Button other = null;
+            foreach (Button b in PickOpen.Q("pick-entries").Query<Button>().ToList()) if (!b.ClassListContains(PadMarks.On)) other = b;
+            yield return Press(other, "another entry");
+            Expect(PickOpen == null, "the picker stayed up");
+        }
+
+        private static void InsidePick()
+        {
+            Rect whole = MenuRoot.worldBound;
+            foreach (Button b in PickOpen.Query<Button>().ToList())
+            {
+                Rect r = b.worldBound;
+                if (r.width <= 0f || !Shown(b)) continue;
+                Expect(r.xMin >= whole.xMin - 1f && r.xMax <= whole.xMax + 1f, b.name + " runs off the side: " + r);
+                if (b.name != "pick-close") Expect(r.height >= 43f, b.name + " is " + r.height.ToString("F0") + " px high, under a finger's 44");
+            }
+        }
+
+        private IEnumerator ToCustomSetup()
+        {
+            yield return OpenLevels();
+            yield return Wrap(PressNamed("custom", MenuRoot), () => MenuRoot.Q("custom-picker") != null, "the picker");
+            yield return Wrap(PressText(Words.T("battle.placing"), MenuRoot), () => MenuRoot.Q<FloorView>() != null, "the placing map");
+            yield return null;
+        }
+
+        private static VisualElement SetupEditor => MenuRoot.Q("creator");
+
+        // The editor up: every tab opened, a taller man asked for and another helm, then Apply.
+        private IEnumerator Change(float height, string still)
+        {
+            Expect(SetupEditor != null && Shown(SetupEditor), "the editor is not up");
+            Note("'" + Text("creator-step", SetupEditor) + "'");
+            foreach (string tab in new[] { "gear", "arms", "style", "body", "eating", "training", "who", "look", "hair" })
+            {
+                yield return PressNamed("creator-dot-" + tab, SetupEditor);
+                if (still != null) yield return Shot(_walkPath + "-" + still + "-" + tab);
+            }
+            yield return PressNamed("creator-dot-gear", SetupEditor);
+            yield return PickOther("gear-helm", SetupEditor);
+            yield return PressNamed("creator-dot-body", SetupEditor);
+            SetupEditor.Q<Slider>("height").value = height;
+            yield return null;
+            yield return PressNamed("creator-next", SetupEditor);
+            Expect(!Shown(SetupEditor), "the editor stayed up after Apply");
+        }
+
+        private IEnumerator EditOne()
+        {
+            FloorView floor = Floor;
+            MusterSheet sheet = SheetOf(floor);
+            PlacedMan man = sheet.Men("red")[0];
+            yield return Drag(floor, FloorPoint(floor, man.X, man.Z), FloorPoint(floor, man.X, man.Z));
+            Expect(floor.Picked.HasValue && floor.Picked.Value.Corner == "red", "no man picked by the tap");
+            int at = floor.Picked.Value.Index;
+            string unit = sheet.Men("red")[at].Unit;
+            yield return PressNamed("edit-him", MenuRoot);
+            yield return Change(205f, "12-editor");
+            Expect(sheet.IsRebuilt("red", unit, new[] { at }), "the man is as he was");
+        }
+
+        private IEnumerator EditSeveral()
+        {
+            FloorView floor = Floor;
+            MusterSheet sheet = SheetOf(floor);
+            yield return PressNamed("choose-men", MenuRoot);
+            SideZone zone = sheet.Zone("red");
+            yield return Drag(floor, FloorPoint(floor, zone.MinX, zone.MinZ), FloorPoint(floor, zone.MaxX, zone.MaxZ));
+            IReadOnlyList<int> chosen = floor.Chosen;
+            Expect(chosen.Count == sheet.Count("red"), "the box chose " + chosen.Count + " of " + sheet.Count("red"));
+            yield return Shot(_walkPath + "-14-chosen");
+            yield return PressNamed("edit-chosen", MenuRoot);
+            yield return Change(152f, null);
+            foreach (int i in chosen) Expect(sheet.IsRebuilt("red", sheet.Men("red")[i].Unit, new[] { i }), "man " + i + " is as he was");
+            Note(chosen.Count + " men changed together");
+        }
+
+        private IEnumerator EditUnit()
+        {
+            FloorView floor = Floor;
+            MusterSheet sheet = SheetOf(floor);
+            string unit = floor.Unit;
+            yield return PressNamed("edit-unit", MenuRoot);
+            yield return Change(205f, null);
+            Expect(sheet.IsRebuilt("red", unit), unit + " is as it was");
+            yield return PressNamed("edit-unit", MenuRoot);
+            yield return Shot(_walkPath + "-15-original-offered");
+            yield return PressNamed("creator-original", SetupEditor);
+            Expect(!sheet.IsRebuilt("red", unit), unit + " was not put back");
+        }
+
+        private IEnumerator FightEdited()
+        {
+            string file = SheetOf(Floor).Save();
+            Expect(file.Contains("\"build\""), "the battle's file holds no change");
+            yield return PressText(SetupWords.Of(Words, "fight"), MenuRoot);
+            GameSession session = GameSession.Current;
+            yield return Until(() => (session = GameSession.Current) != null && session.Phase == GamePhase.Playing, 600, "the battle");
+            yield return new WaitForSecondsRealtime(3f);
+        }
+    }
+}
