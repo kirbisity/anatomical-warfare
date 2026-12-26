@@ -26,6 +26,8 @@ namespace Hacs.Game.Tutorial
         public string Key;
         public bool Done, Finished, Finale;
         public string Title, ZhTitle, Touch, ZhTouch, Mouse, ZhMouse;
+        /// <summary>This step is begun again because a man went down (or the battle was lost).</summary>
+        public bool Fell;
         /// <summary>The battle's mistake held (its key), or null; and its words.</summary>
         public string Mistake, MistakeTitle, MistakeZhTitle, MistakeText, MistakeZhText;
         /// <summary>The ground guide the held mistake draws ('range' or 'flank'), else null; set with the four below while a mistake is held, all null/0 otherwise.</summary>
@@ -126,10 +128,26 @@ namespace Hacs.Game.Tutorial
         public string RestartKey => _restartKey;
 
         /// <summary>
-        /// Where a restart the player asks for (the HUD's) begins the part again: the battle's step it is on, or the step its defeat starts from, so
-        /// the run's steps done are kept and this step's staging is done again on the new world; null for the yard (it begins again) or a finished run.
+        /// Where a restart the player asks for (the HUD's) begins the part again: the battle's step it is on, or the step its defeat starts from; the yard's step it is on, or the
+        /// knight's first (this port's: the web's yard began at its first step); null for a finished run. The steps done are kept, and this step's staging is done again.
         /// </summary>
-        public string RestartFor => _part == Battle && !_battle.Finished && _battle.Step != null ? BattleSteps.RestartStepFor(_battle.Step.Key) : null;
+        public string RestartFor => _part == Battle ? !_battle.Finished && _battle.Step != null ? BattleSteps.RestartStepFor(_battle.Step.Key) : null
+            : !_yard.Finished && _yard.Step != null ? AgainAt(_yard.Step.Key) : null;
+
+        // (a step of the yard begun again: itself, or the first of the knight's)
+        private static string AgainAt(string key) =>
+            TutorialSteps.IndexOf(TutorialSteps.All, key) >= TutorialSteps.IndexOf(TutorialSteps.All, TutorialSpec.RestartFrom) ? TutorialSpec.RestartFrom : key;
+
+        /// <summary>The part was begun again because a man of the yard went down, or the general or his guns were lost: the card says so while this step lasts.</summary>
+        public void SayFell()
+        {
+            _fellAt = Index;
+            _view = null;
+            Refresh();
+        }
+
+        private int _fellAt = -1;
+        private int Index => _part == Yard ? _yard.Index : _battle.Index;
 
         /// <summary>Called with a man's fighter id each time the yard makes him over (armour put on, the knight swapped in, the bow handed over: main.js rebuildFighterView). The battle has none.</summary>
         public Action<int> Rebuilt
@@ -331,12 +349,7 @@ namespace Hacs.Game.Tutorial
             else if (kind == "lateFire") _restartKey = BattleTutorialSpec.RestartFrom;
         }
 
-        private void Died()
-        {
-            string key = _yard.Step?.Key;
-            bool knights = key != null && TutorialSteps.IndexOf(TutorialSteps.All, key) >= TutorialSteps.IndexOf(TutorialSteps.All, TutorialSpec.RestartFrom);
-            _restartKey = knights ? TutorialSpec.RestartFrom : key;
-        }
+        private void Died() => _restartKey = _yard.Step != null ? AgainAt(_yard.Step.Key) : null;
 
         private void Advance()
         {
@@ -356,7 +369,7 @@ namespace Hacs.Game.Tutorial
 
         private void Refresh()
         {
-            var view = new TutorialView { Part = _lesson, Count = Count };
+            var view = new TutorialView { Fell = Index == _fellAt, Part = _lesson, Count = Count };
             if (_part == Yard)
             {
                 view.Index = _yard.Finished ? Count : _yard.Index;

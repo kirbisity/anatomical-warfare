@@ -372,6 +372,21 @@ namespace Hacs.Sim.Tests
             Assert.That(run.Host.World.Fighters[0].State, Is.EqualTo("up"));
         }
 
+        /// <summary>This port's: a restart asked for in the yard begins at the step he is on, and the card says after a fall, only then and only for that step, that a man went down.</summary>
+        [Test]
+        public void ARestartInTheYard_StaysAtItsStep_AndAFallIsSaid()
+        {
+            var run = new Run(TutorialGuide.Basics);
+            SkipTo(run, "guard");
+            run.Restart();
+            Assert.That(Link.Current.Key + " " + Link.Current.Fell, Is.EqualTo("guard False"));
+            run.Host.World.Fighters[0].State = "out";
+            run.Tick(0.1);
+            Assert.That(Link.Current.Key + " " + Link.Current.Fell, Is.EqualTo("guard True"));
+            Skips(run, 1);
+            Assert.That(Link.Current.Key + " " + Link.Current.Fell, Is.EqualTo("evade False"));
+        }
+
         [Test]
         public void TheKnightsDeathOtherThanByTheExecutionBeginsTheYardAgainAtTheKnight()
         {

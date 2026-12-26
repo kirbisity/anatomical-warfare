@@ -63,7 +63,8 @@ namespace Hacs.Menu.Tests
             var plain = new BattleChronicle();
             plain.Read(0, Side(10, 10), Side(10, 10));
             plain.Read(50, Side(10, 2), Side(10, 9));
-            Assert.That(plain.Why(Lang.En, "The Reds", "The Blues", 1, "collapsed"), Is.EqualTo("The Reds lost eight of ten men."), "neither broken nor mostly killed: only the count");
+            Assert.That(plain.Why(Lang.En, "The Reds", "The Blues", 1, "collapsed"), Is.EqualTo("The Reds were spent: eight of ten men lost."), "neither broken nor a mere remnant");
+            Assert.That(plain.Why(Lang.En, "The Reds", "The Blues", 1, "time"), Is.EqualTo("The Reds lost eight of ten men."), "judged by the clock: only the count");
         }
 
         [Test]
@@ -126,6 +127,15 @@ namespace Hacs.Menu.Tests
             Assert.That(GeneralMarkRules.Strength(3f), Is.EqualTo(0f));
             Assert.That(GeneralMarkRules.Strength(7f), Is.InRange(0.1f, 0.8f));
             Assert.That(GeneralMarkRules.Strength(40f), Is.EqualTo(0.9f));
+        }
+
+        [Test]
+        public void WhatBroughtThemDown_IsSaidTheGreatestPartFirst()
+        {
+            var side = new SideNumbers { Start = 40, Fit = 4, ToShot = 26, ToHand = 5, ToHorse = 5 };
+            Assert.That(FelledWords.Line(Lang.En, "The French", side), Does.StartWith("The French: 26 by arrows and shot, ").And.EndsWith(".").And.Not.Contain("cannon"));
+            Assert.That(FelledWords.Line(Lang.Zh, "法军", side), Does.StartWith("法军：中箭或中弹 26 人，"));
+            Assert.That(FelledWords.Line(Lang.En, "The French", new SideNumbers { Start = 40, Fit = 40 }), Is.Null);
         }
 
         [Test]

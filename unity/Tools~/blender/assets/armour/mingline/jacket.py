@@ -336,6 +336,11 @@ def collar(kit):
     W = weights(rows * cols, {'chest': 1 - turn, 'neck': turn}, kit.bones)
     parts = [face_out(sheet(G, rows, cols, W, 'sleeve', wrap=True), N)]
     if kit.near:
+        # (its inside, seen past the throat)
+        m = parts[0]
+        i = m.copy(m.v - N * .0015)
+        i.f, i.side = m.f[:, ::-1], np.ones(len(m.f), int)
+        parts.append(i)
         e = slice(-cols, None)
         parts.append(tube(G[-1], .0032, W[e], 'sleeve', 5, True, up=out))
         # the left side crossed over the right

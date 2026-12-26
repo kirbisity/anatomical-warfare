@@ -197,8 +197,11 @@ namespace Hacs.Menu.UI
             _home.Newcomer = !Newcomer.Done(NewcomerPath.Basics);
             _home.Chosen += OnHomeChosen;
             _home.QuitAsked += AskQuit;
+            _home.LangAsked += SetLang;
             _stack.Clear();
             Push(_home.Root, HomeScreen.PosterGroup, null, ownGround: true);
+            if (Notice is (string failed, string word)) ShowRefusal(failed ?? "", HudWords.Of(_strings.Lang, word));
+            Notice = null;
         }
 
         // Frees what the router baked: the screens' textures, the backdrop's, and the screens' subscriptions to the language.
@@ -288,10 +291,13 @@ namespace Hacs.Menu.UI
         /// </summary>
         public static bool StartGame(GameRequest request)
         {
+            // (a second press while the first is loading: the first goes on, and nothing is said of a failure there is not)
+            if (GameSession.Current.Phase == GamePhase.Loading) return false;
             // (lane U-FACE: the face the player chose to wear goes with every run, whichever screen began it)
             if (request.FaceJson == null) request.FaceJson = FaceStore().FaceForFight();
             // the loading card's words for the modes that have no catalog card (main.js matchLoadInfo, the menuGame entries)
-            Strings words = FindAnyObjectByType<MenuRouter>()?._strings;
+            // (from the live scene, the tutorial's Next, no menu stands: its words as it handed them over)
+            Strings words = FindAnyObjectByType<MenuRouter>()?._strings ?? LiveLaunch.Words;
             if (words != null) LoadInfo.ForRun(request, words);
             if (!GameSession.Current.Begin(request, out string refusal))
             {
@@ -314,6 +320,16 @@ namespace Hacs.Menu.UI
             string about = (string.IsNullOrEmpty(kicker) ? "" : kicker + "\n") + (string.IsNullOrEmpty(line) ? "" : line + "\n");
             Overlay(title, about + _strings.T("load.loading") + "…", false);
         }
+
+        private void SetLang(Lang lang)
+        {
+            PlayerPrefs.SetString(LangChoice.StorageKey, LangChoice.ToStored(lang));
+            PlayerPrefs.Save();
+            _strings.SetLang(lang);
+        }
+
+        /// <summary>What the menu says as it opens again: a fight that could not go on, its title and the word's key (fail.start, fail.stopped); null: nothing.</summary>
+        public static (string Title, string Word)? Notice;
 
         private void ShowRefusal(string title, string why) => Overlay(title, why, true);
 
@@ -483,14 +499,10 @@ namespace Hacs.Menu.UI
         {
             var screen = new SettingsScreen(settingsLayout, _strings, _motion, OsMotion.Reduced(), setting => DisplaySettings.Read(new PlayerPrefsStore(), setting, Motion.IsReduced(_motion, OsMotion.Reduced())));
             screen.Back += Back;
-            screen.DisplayPicked += (setting, value) => { DisplaySettings.Write(new PlayerPrefsStore(), setting, value); PlayerPrefs.Save(); };
+            screen.DisplayPicked += (setting, value) => { DisplaySettings.Write(new PlayerPrefsStore(), setting, value); if (setting == DisplaySettings.Quality && value == "auto") PlayerPrefs.DeleteKey(PrefKeys.QualityAuto); PlayerPrefs.Save(); };
             screen.BenchChosen += () => StartGame(GameRequest.Bench(BenchUnit));
             screen.FaceChosen += () => { if (FaceRequested != null) FaceRequested(this); else Debug.Log("[menu] the face customiser is not in this build"); };
-            screen.LangPicked += lang =>
-            {
-                PlayerPrefs.SetString(LangChoice.StorageKey, LangChoice.ToStored(lang));
-                _strings.SetLang(lang);
-            };
+            screen.LangPicked += SetLang;
             screen.MotionPicked += motion =>
             {
                 _motion = motion;

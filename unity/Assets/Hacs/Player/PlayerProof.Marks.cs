@@ -65,6 +65,142 @@ namespace Hacs.Player
             Expect(said != null && Shown(said), "nothing on the screen says why");
         }
 
+        // ---- the player away, and a fight that will not start --------------------------------------------------------------------------------
+
+        /// <summary>-hacsWalk away: the window loses the focus (said so by this walk, wherever the window really stands): the fight waits; a last charge held across it is not made.</summary>
+        private IEnumerator WalkAway()
+        {
+            System.Func<bool> real = LiveKeyboard.Focused;
+            bool here = true;
+            LiveKeyboard.Focused = () => here;
+            try
+            {
+                yield return Step("a duel played", DuelRun(), null);
+                yield return Step("the focus lost: paused", Do(() => { global::Hacs.Prefs.PlayersRun.Now = true; here = false; }, 0.6f), "01-away");
+                Expect(Hud.PauseOpen, "the fight went on without him");
+                double at = LiveGameFlow.Running.Watch.Shown.Status.Time;
+                yield return Step("back again: still paused", Do(() => here = true, 1f), null);
+                Expect(Hud.PauseOpen && LiveGameFlow.Running.Watch.Shown.Status.Time - at < 0.1, "it went on by itself");
+                yield return Step("he goes on", Do(() => Hud.PauseOpen = false, 1f), null);
+                Expect(LiveGameFlow.Running.Watch.Shown.Status.Time > at + 0.3, "it does not go on");
+                global::Hacs.Prefs.PlayersRun.Now = false;
+                yield return Home();
+                yield return Step("a battle", LevelRun("agincourt"), null);
+                yield return Step("command taken", Command(), null);
+#if ENABLE_INPUT_SYSTEM
+                yield return Step("the last charge held as the focus goes: not made", ChargeAway(() => here = false), "02-no-charge");
+                here = true;
+#endif
+                yield return Home();
+            }
+            finally { LiveKeyboard.Focused = real; global::Hacs.Prefs.PlayersRun.Now = false; }
+        }
+
+#if ENABLE_INPUT_SYSTEM
+        private IEnumerator ChargeAway(Action leave)
+        {
+            var board = UnityEngine.InputSystem.Keyboard.current;
+            Expect(board != null, "no keyboard");
+            yield return Until(() => CSharpSim.Data.Battle.CanFinalCharge, 30, "the last charge open to him");
+            UnityEngine.InputSystem.InputSystem.QueueStateEvent(board, new UnityEngine.InputSystem.LowLevel.KeyboardState(UnityEngine.InputSystem.Key.Quote));
+            yield return new WaitForSecondsRealtime(0.25f);
+            leave();
+            yield return new WaitForSecondsRealtime(2f);
+            bool made = CSharpSim.Data.Battle.FinalMade;
+            UnityEngine.InputSystem.InputSystem.QueueStateEvent(board, new UnityEngine.InputSystem.LowLevel.KeyboardState());
+            Expect(!made, "the last charge went off by itself");
+        }
+#endif
+
+        /// <summary>-hacsWalk failstart (with -hacsFailStart): the first fight throws as it starts: the menu again, with one line; Esc leaves a fight still loading; the next one starts.</summary>
+        private IEnumerator WalkFailedStart()
+        {
+            Expect(Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-hacsFailStart") >= 0, "run with -hacsFailStart");
+            System.Func<bool> real = LiveKeyboard.Focused;
+            LiveKeyboard.Focused = () => true;
+            global::Hacs.Prefs.PlayersRun.Now = true;
+            try
+            {
+                yield return Step("a fight that fails: the menu says so", Failed(), "01-failed");
+                yield return Step("the line put away", PressNamed("overlay-close", MenuRoot), null);
+#if ENABLE_INPUT_SYSTEM
+                yield return Step("Esc while the next one loads", LeftLoading(), "02-left");
+#endif
+                yield return Step("and one that starts", DuelRun(), "03-starts");
+                yield return Home();
+            }
+            finally { LiveKeyboard.Focused = real; global::Hacs.Prefs.PlayersRun.Now = false; }
+        }
+
+        /// <summary>-hacsWalk loading-KEY: the loading card of a battle, stills at 1, 3 and 6 s of its loading (the first frame after each); then Esc, and the menu stands.</summary>
+        private IEnumerator WalkLoading(string key)
+        {
+            System.Func<bool> real = LiveKeyboard.Focused;
+            LiveKeyboard.Focused = () => true;
+            try
+            {
+                yield return Step(key + ": its loading card", LoadingStills(key), null);
+#if ENABLE_INPUT_SYSTEM
+                if (GameSession.Current.Phase != GamePhase.Loading) { yield return Home(); yield return Step("loading once more", Begun(key), null); }
+                yield return Step("Esc: the menu again", EscFromLoading(), "04-menu");
+#endif
+                yield return Home();
+            }
+            finally { LiveKeyboard.Focused = real; }
+        }
+
+        private IEnumerator Begun(string key)
+        {
+            Expect(MenuRouter.StartGame(BigBattle.Of(key)), "the battle '" + key + "' was refused");
+            yield return Until(() => LiveGameFlow.Running != null, 60, "the live scene");
+        }
+
+        private IEnumerator LoadingStills(string key)
+        {
+            double from = Time.realtimeSinceStartupAsDouble;
+            yield return Begun(key);
+            int taken = 0;
+            foreach (int second in new[] { 1, 3, 6 })
+            {
+                while (Time.realtimeSinceStartupAsDouble - from < second && GameSession.Current.Phase == GamePhase.Loading) yield return null;
+                yield return new WaitForEndOfFrame();
+                if (GameSession.Current.Phase != GamePhase.Loading) { Note("loaded before the still at " + second + " s"); break; }
+                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(_dir, _walkPath + "-0" + ++taken + "-loading-" + second + "s.png"));
+                Note("still " + second + " s at " + (Time.realtimeSinceStartupAsDouble - from).ToString("F1", System.Globalization.CultureInfo.InvariantCulture) + " s");
+                yield return null;
+            }
+            Expect(taken > 0, "it had loaded before the first still");
+        }
+
+        private IEnumerator Failed()
+        {
+            Expect(MenuRouter.StartGame(GameRequest.Versus("plate", "tosei", "colosseum", 7, 0)), "the duel was refused");
+            yield return Until(() => LiveGameFlow.Running != null, 60, "the live scene");
+            yield return Until(() => AtMenu() && GameSession.Current.Phase == GamePhase.Menu && MenuRoot.Q("refusal") != null, 60, "the menu with its line");
+            Note(Text("overlay-title") + ": " + Text("overlay-line"));
+        }
+
+#if ENABLE_INPUT_SYSTEM
+        private IEnumerator LeftLoading()
+        {
+            Expect(MenuRouter.StartGame(GameRequest.Versus("plate", "tosei", "colosseum", 7, 0)), "the duel was refused");
+            yield return Until(() => LiveGameFlow.Running != null, 60, "the live scene");
+            yield return EscFromLoading();
+        }
+
+        private IEnumerator EscFromLoading()
+        {
+            Expect(GameSession.Current.Phase == GamePhase.Loading, "it no longer loads: " + GameSession.Current.Phase);
+            var board = UnityEngine.InputSystem.Keyboard.current;
+            UnityEngine.InputSystem.InputSystem.QueueStateEvent(board, new UnityEngine.InputSystem.LowLevel.KeyboardState(UnityEngine.InputSystem.Key.Escape));
+            yield return null;
+            yield return null;
+            UnityEngine.InputSystem.InputSystem.QueueStateEvent(board, new UnityEngine.InputSystem.LowLevel.KeyboardState());
+            yield return Until(() => AtMenu() && GameSession.Current.Phase == GamePhase.Menu, 60, "the menu");
+            Expect(MenuRoot.Q("refusal") == null, "leaving is no failure, and yet the menu speaks of one");
+        }
+#endif
+
         // ---- every screen in Chinese ------------------------------------------------------------------------------------------------------
 
         private IEnumerator WalkChineseAll()

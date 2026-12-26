@@ -60,7 +60,7 @@ namespace Hacs.Player
             : path.StartsWith("men-", StringComparison.Ordinal) ? WalkMen(path.Substring(4))
             : path.StartsWith("generals-", StringComparison.Ordinal) ? WalkGenerals(path.Substring(9))
             : path.StartsWith("blood-", StringComparison.Ordinal) ? WalkBlood(path.Substring(6))
-            : path == "zhall" ? WalkChineseAll() : path.StartsWith("marks-", StringComparison.Ordinal) ? WalkMarks(path.Substring(6)) : path == "cards" ? WalkCards() : null;
+            : path == "away" ? WalkAway() : path == "failstart" ? WalkFailedStart() : path.StartsWith("loading-", StringComparison.Ordinal) ? WalkLoading(path.Substring("loading-".Length)) : path == "zhall" ? WalkChineseAll() : path.StartsWith("marks-", StringComparison.Ordinal) ? WalkMarks(path.Substring(6)) : path == "cards" ? WalkCards() : null;
 
         private IEnumerator WalkUi(string key)
         {
