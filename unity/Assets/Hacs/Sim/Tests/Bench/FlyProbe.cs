@@ -159,5 +159,55 @@ namespace Hacs.Sim.Tests.Bench
                         foreach (string row in rows) TestContext.Out.WriteLine(row);
                     }
         }
+
+        /// <summary>Horses whose middle is over Cerignola's ditch (x 1.9 to 4.0): where each hoof is and what floor is under it, and how the horse came there. HACS_SEED, HACS_SEEDS, HACS_SECONDS.</summary>
+        [Test]
+        public void HorsesOverTheDitch()
+        {
+            int seeds = int.TryParse(Environment.GetEnvironmentVariable("HACS_SEEDS"), out int s) ? s : 1;
+            int first = int.TryParse(Environment.GetEnvironmentVariable("HACS_SEED"), out int f0) ? f0 : 6;
+            double most = double.TryParse(Environment.GetEnvironmentVariable("HACS_SECONDS"), NumberStyles.Float, CultureInfo.InvariantCulture, out double m) ? m : 32;
+            string F(double v) => v.ToString("0.00", CultureInfo.InvariantCulture);
+            for (int seed = first; seed < first + seeds; seed++)
+            {
+                World world = BodyDumpBench.Started("cerignola", seed, out ControlPlay play, out SimHost sim);
+                var was = new Dictionary<double, string>();
+                var inside = new Dictionary<double, int>();
+                long horseSteps = 0;
+                while (world.Time < most)
+                {
+                    SimStep.StepSim(play, world, sim.Command, sim.Orders.Orders, null, sim.Hooks);
+                    foreach (Horse horse in world.Horses)
+                    {
+                        string line = F(world.Time) + " horse " + horse.Id + " " + horse.Corner + " " + horse.State + " at " + F(horse.At[0]) + "," + F(horse.At[1]) + " yaw " + F(horse.Yaw) + " speed " + F(horse.Speed)
+                            + " lift " + F(horse.Lift ?? 0) + " sunk " + F(horse.Sunk ?? 0) + " rider " + (horse.Rider == null ? "-" : horse.Rider.ToString()) + " shove " + (horse.Shove == null ? "-" : F(horse.Shove[0]) + "," + F(horse.Shove[horse.Shove.Length - 1]));
+                        bool over = horse.At[0] > 1.9 && horse.At[0] < 4.0;
+                        if (over)
+                        {
+                            horseSteps += 1;
+                            inside.TryGetValue(horse.Id, out int n);
+                            inside[horse.Id] = n + 1;
+                            if (n == 0) { TestContext.Out.WriteLine("== seed " + seed + ": comes over the ditch; the step before and now:"); if (was.TryGetValue(horse.Id, out string old)) TestContext.Out.WriteLine("   " + old); }
+                            if (n % 30 == 0)
+                            {
+                                TestContext.Out.WriteLine("   " + line);
+                                if (horse.Legs != null)
+                                    foreach (KeyValuePair<string, HorseLeg> leg in horse.Legs)
+                                    {
+                                        string key = leg.Key;
+                                        double[] hoof = leg.Value.Hoof;
+                                        if (hoof == null) continue;
+                                        double floor = GroundContact.FloorUnder(world.Tables.Config, world.Arena, hoof[2], hoof[0], hoof[1], world.Memo);
+                                        TestContext.Out.WriteLine("      hoof " + key + " x " + F(hoof[0]) + " y " + F(hoof[1]) + " z " + F(hoof[2]) + " floor under it " + F(floor) + " (+" + F(hoof[1] - floor) + ")");
+                                    }
+                            }
+                        }
+                        else inside[horse.Id] = 0;
+                        was[horse.Id] = line;
+                    }
+                }
+                TestContext.Out.WriteLine("-- seed " + seed + ": horse-steps with the middle over the ditch: " + horseSteps + " of " + world.Horses.Count + " horses in " + F(most) + " s");
+            }
+        }
     }
 }
