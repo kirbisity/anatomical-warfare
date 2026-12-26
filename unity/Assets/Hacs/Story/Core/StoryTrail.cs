@@ -73,15 +73,17 @@ namespace Hacs.Story
             double x = StoryMinds.X(fighter), z = StoryMinds.Z(fighter), feet = fighter.X[P.Pelvis * 3 + 1] - 0.9;
             double dx = to[0] - x, dz = to[1] - z, far = Math.Sqrt(dx * dx + dz * dz);
             if (far > 30) return false;
-            if (far < 0.5) return true;
+            if (far < 0.3) return true;
             double sx = -dz / far * 0.4, sz = dx / far * 0.4;
             foreach (double high in new[] { 0.5, 1.4 })
                 for (int side = -1; side <= 1; side += 2)
                     if (Terrain.RayBlocked(terrain, new[] { x + sx * side, z + sz * side }, new[] { to[0] + sx * side, to[1] + sz * side }, feet + high, feet + high)) return false;
-            for (double along = 0.5; along < far; along += 0.5)
+            // (level all the way: over a step he goes by its middle, from the point before it, and not slantwise from where he happens to be)
+            double under = Terrain.FloorAt(terrain, x, z, feet + 0.3);
+            for (double along = 0.25; along < far; along += 0.25)
             {
                 double floor = Terrain.FloorAt(terrain, x + dx * along / far, z + dz * along / far, feet + 0.6);
-                if (!(Math.Abs(floor - feet) < 0.45)) return false;
+                if (!(Math.Abs(floor - under) < 0.2)) return false;
             }
             return true;
         }

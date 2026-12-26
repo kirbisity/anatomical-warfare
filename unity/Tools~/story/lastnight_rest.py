@@ -163,7 +163,7 @@ def join(g):
 
     # -- the searches: the hiding place's neighbour first, then the hiding place (pair c: from its second course on); a waking begins the course anew (a rest does not stop it)
     course, searched = g["course"], g["searched"]
-    orders = {"c": [["m1a", "m1b", "m3r", "m2r", "m2h"], ["m1b", "m1a", "m3r", "m2h", "m2r"], ["m1a", "m1b", "m3r", "m2h", "m2r"]], "f": [["r1", "r2", "r3"], ["r3", "r1", "r2"], ["r1", "r3", "r2"]]}
+    orders = {"c": [["m1a", "m1b", "m3r", "m2r", "m2h"], ["m1a", "m1b", "m3r", "m2h", "m2r"], ["m1a", "m1b", "m2h", "m3r", "m2r"]], "f": [["r1", "r2", "r3"], ["r3", "r1", "r2"], ["r1", "r3", "r2"]]}
     for s in place["searches"]:
         if s["id"] in orders: s["courses"] = [course([n for n in o if n in searched]) for o in orders[s["id"]]]
         # (pair c finishes one yard before the next: the west yard first, then the burnt house of M3, then the cellar's yard; so it crosses the lane at the drain once and does not go to and fro.
