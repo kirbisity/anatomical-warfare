@@ -746,6 +746,10 @@ namespace Hacs.Viewer
                 double[] floor = over != null && over.Keep != null ? Spread(l, over.Keep, over.Off) : null;
                 if (export != null) { export.Keep = keep; export.Off = new double[n]; }
                 int lastLayer = Math.Min(layers, layerTo) - 1;
+                // (the heights exported are the outermost layer laid: when the budget leaves out the last inner layers, the one under them, else the
+                // layers over them had no floor and dipped under these)
+                int exportLayer = lastLayer;
+                while (exportLayer >= 1 && exportLayer <= leaveOut) exportLayer--;
                 var map = new int[n];
                 // (hair 3: only the layers from layerFrom up to layerTo, of the cap's `layers`, less layers 1 to leaveOut)
                 for (int layer = Math.Max(0, layerFrom); layer <= lastLayer; layer++)
@@ -769,7 +773,7 @@ namespace Hacs.Viewer
                         float off = 0.002f + (float)(up < thick ? up + (thick - up) * f : up + thick * f);
                         // (and layers on a finer lattice than those under them stand clear of them: over their facets, their corners' heights)
                         if (floor != null) off = Math.Max(off, (float)floor[v] + 0.0005f);
-                        if (export != null && layer == lastLayer) export.Off[v] = off;
+                        if (export != null && layer == exportLayer) export.Off[v] = off;
                         Vector3 point = p + nrm * off + comb * (float)(thick * 0.25 * f * f);
                         Vector2 cuv = combUvOf[v];
                         var colour = new Color(1, cuv.x * 0.5f + 0.5f, cuv.y * 0.5f + 0.5f, (float)cover[v]);
