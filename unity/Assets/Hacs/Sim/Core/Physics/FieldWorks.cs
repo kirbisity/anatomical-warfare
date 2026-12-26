@@ -520,6 +520,30 @@ namespace Hacs.Sim.Physics
             return Math.Abs(rise) > FieldWorksSpec.Face.Steepest * run ? Js.Sign(rise) : 0;
         }
 
+        /// <summary>
+        /// The way out of a slope for a part `under` m beneath it that did not come down on it from above (his own: no line of the web's): along
+        /// the slope's normal, as a plane stops a thing, not straight up. The ground's grade at (x, z) is (gx, gz); the part moves (dx, dy, dz),
+        /// which on flat ground is `under` m up and nothing else. (Cerignola, 12-25: the ditch's sides, 2.4 up for 1 along, are under a face's
+        /// steepness, so a knee or a hand moved sideways into one was put on its top at once, half a metre a substep, and the man was thrown
+        /// up at 15 m/s, his feet 2.3 m over the ditch's floor.)
+        /// </summary>
+        public static void OutOfSlope(GridWorks works, double x, double z, double under, out double dx, out double dy, out double dz)
+        {
+            const double e = 0.02;
+            double gx = (ReliefAt(works, x + e, z) - ReliefAt(works, x - e, z)) / (2 * e);
+            double gz = (ReliefAt(works, x, z + e) - ReliefAt(works, x, z - e)) / (2 * e);
+            OutOfSlope(gx, gz, under, out dx, out dy, out dz);
+        }
+
+        /// <summary>The same over a grade given.</summary>
+        public static void OutOfSlope(double gx, double gz, double under, out double dx, out double dy, out double dz)
+        {
+            double across = 1 + gx * gx + gz * gz;
+            dy = under / across;
+            dx = -gx * dy;
+            dz = -gz * dy;
+        }
+
         /// <summary>faceOutside (:440): a point inside a face, `height` m up: the nearest place out of its side, and the face's way up; or null.</summary>
         public static FaceExit FaceOutside(GridWorks works, double x, double z, double height)
         {

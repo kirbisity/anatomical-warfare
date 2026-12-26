@@ -226,6 +226,23 @@ namespace Hacs.Sim.Physics
                         PushOutOfFace(fighter, @base, face);
                         floor = fighter.Radius[index] + FieldWorks.FloorFor(t.Config, works, fighter, index, fighter.X[@base], fighter.X[@base + 2]);
                     }
+                    // In a slope under a face's steepness, gone into it sideways: out along the slope's normal, its speed into the slope gone,
+                    // and none made. (On flat ground this is the lift below and nothing else: FieldWorks.OutOfSlope.)
+                    else if (works.Relief)
+                    {
+                        FieldWorks.OutOfSlope(works, fighter.X[@base], fighter.X[@base + 2], floor - fighter.X[@base + 1], out double dx, out double dy, out double dz);
+                        if (dx != 0 || dz != 0)
+                        {
+                            double length = JsMath.Hypot(JsMath.Hypot(dx, dy), dz);
+                            double nx = dx / length, ny = dy / length, nz = dz / length;
+                            double vx = fighter.X[@base] - fighter.Prev[@base], vy = fighter.X[@base + 1] - fighter.Prev[@base + 1], vz = fighter.X[@base + 2] - fighter.Prev[@base + 2];
+                            double into = vx * nx + vy * ny + vz * nz;
+                            if (into < 0) { vx -= into * nx; vy -= into * ny; vz -= into * nz; }
+                            fighter.X[@base] += dx; fighter.X[@base + 1] += dy; fighter.X[@base + 2] += dz;
+                            fighter.Prev[@base] = fighter.X[@base] - vx; fighter.Prev[@base + 1] = fighter.X[@base + 1] - vy; fighter.Prev[@base + 2] = fighter.X[@base + 2] - vz;
+                            floor = fighter.Radius[index] + FieldWorks.FloorFor(t.Config, works, fighter, index, fighter.X[@base], fighter.X[@base + 2]);
+                        }
+                    }
                 }
                 if (index == P.Pelvis) { pelvisGround = floor - fighter.Radius[index]; pelvisDown = fighter.X[@base + 1] < floor; }
                 else if (index == P.Neck) { neckGround = floor - fighter.Radius[index]; neckDown = fighter.X[@base + 1] < floor; }

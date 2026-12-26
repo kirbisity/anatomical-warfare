@@ -31,11 +31,13 @@ namespace Hacs.Sim.Tests.Bench
                     var was = new double[count];
                     var lines = new int[count];
                     var watched = new bool[count];
+                    var snapped = new bool[count];
+                    var after = new int[count];
                     // (the last 40 steps of every man, kept so the rise itself is printed once he is seen up)
                     var ring = new string[count][];
                     for (int i = 0; i < count; i++) { ring[i] = new string[40]; was[i] = world.Fighters[i].X[P.Pelvis * 3 + 1]; }
                     int step = 0;
-                    long risingUp = 0, hanging = 0; double highRising = 0, highUp = 0, fastest = 0; string highRisingAt = "", highUpAt = "", fastestAt = "";
+                    long risingUp = 0, hanging = 0; long legsUp = 0; double deepest = 0; string deepestAt = ""; double highRising = 0, highUp = 0, fastest = 0; string highRisingAt = "", highUpAt = "", fastestAt = "";
                     while (world.Time < most)
                     {
                         SimStep.StepSim(play, world, sim.Command, sim.Orders.Orders, null, sim.Hooks);
@@ -53,8 +55,25 @@ namespace Hacs.Sim.Tests.Bench
                             was[i] = py;
                             string line = F(world.Time) + " #" + i + " " + man.Corner + " " + man.State + " x " + F(x[P.Pelvis * 3]) + " z " + F(x[P.Pelvis * 3 + 2]) + " pelvis " + F(py) + " floor " + F(pf) + " (+" + F(py - pf) + ") vy " + F(vy)
                                 + " feet +" + F(lf) + " +" + F(rf) + " root " + (man.Root == null ? "-" : F(man.Root[0]) + "," + F(man.Root.Length > 1 ? man.Root[1] : 0) + (man.Root.Length > 2 ? "," + F(man.Root[2]) : ""))
-                                + (man.Mount != null ? " mounted" : "") + (man.Air == true ? " air" : "") + " lift " + F(man.Lift ?? 0) + (man.Rise != null ? " rise:" + man.Rise.Stage : "") + (man.DiveRoll != null ? " roll" : "") + (man.Jump != null ? " jump" : "") + (man.Punch != null ? " striking" : "") + (man.Weapon != null && man.Weapon.Held ? " armed" : "");
+                                + " want " + F(man.Desired[P.Pelvis][1]) + (man.Crawling == true ? " crawling" : "") + (man.Defence != null ? " " + man.Defence.Name : "") + (man.Mount != null ? " mounted" : "") + (man.Air == true ? " air" : "") + " lift " + F(man.Lift ?? 0) + (man.Rise != null ? " rise:" + man.Rise.Stage : "") + (man.DiveRoll != null ? " roll" : "") + (man.Jump != null ? " jump" : "") + (man.Punch != null ? " striking" : "") + (man.Weapon != null && man.Weapon.Held ? " armed" : "");
                             ring[i][step % 40] = line;
+                            if (man.Mount == null && man.State == FighterStates.Up && step > 2)
+                            {
+                                if (x[P.LFoot * 3 + 1] > py && x[P.RFoot * 3 + 1] > py) legsUp += 1;
+                                for (int p = 0; p < P.Count; p++)
+                                {
+                                    double under = Floor(p) - (x[p * 3 + 1] - man.Radius[p]);
+                                    if (under > deepest) { deepest = under; deepestAt = "part " + p + " of " + line; }
+                                }
+                            }
+                            if (after[i] > 0) { after[i] -= 1; TestContext.Out.WriteLine(line); }
+                            if (man.Mount == null && step > 2 && vy > 5 && !snapped[i] && !watched[i])
+                            {
+                                snapped[i] = true;
+                                after[i] = 8;
+                                TestContext.Out.WriteLine("~~ " + scene + " seed " + seed + ": man " + i + "'s hips go up " + F(vy) + " m/s in one step; his last 10 steps and the next 8:");
+                                for (int k = 31; k <= 40; k++) { string old = ring[i][(step + k) % 40]; if (old != null) TestContext.Out.WriteLine(old); }
+                            }
                             bool up = man.Mount == null && Math.Min(lf, rf) > over;
                             if (up && man.State == FighterStates.Rising) risingUp += 1;
                             if (up && Math.Abs(vy) < 1) hanging += 1;
@@ -80,6 +99,11 @@ namespace Hacs.Sim.Tests.Bench
                     TestContext.Out.WriteLine("   highest feet of a man getting up: " + highRisingAt);
                     TestContext.Out.WriteLine("   highest feet of a man on his feet: " + highUpAt);
                     TestContext.Out.WriteLine("   fastest upward: " + fastestAt);
+                    TestContext.Out.WriteLine("   man-steps on his feet with both feet higher than his hips: " + legsUp + "; deepest part under its floor " + F(deepest) + " m: " + deepestAt);
+                    int inDitch = 0;
+                    int across = 0, reds = 0;
+                    for (int i = 0; i < count; i++) { Fighter red = world.Fighters[i]; if (red.Corner != "red" || red.Mount != null) continue; reds += 1; if (red.X[P.Pelvis * 3] > 4.3) across += 1; else if (red.X[P.Pelvis * 3] > 1.7) inDitch += 1; }
+                    TestContext.Out.WriteLine("   red men on foot past x 4.3 (Cerignola: over the ditch and up its far side) at the end: " + across + " of " + reds + ", in the ditch (x 1.7 to 4.3) " + inDitch);
                 }
         }
     }
