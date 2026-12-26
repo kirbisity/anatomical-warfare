@@ -96,7 +96,7 @@ def breast(kit):
         lines = between(foot, top, 3) if kit.far else between(foot, top - .017, 5) + [top]
         step, fl = np.zeros(len(lines)), 0
     phi, s = grid(body(kit), u, lines, side_of, 0.0)
-    P = put(body(kit), phi, s, keel(phi) * .7 * kit.k + step[:, None] + fl, B['chest'], rims={'left': ('roll', .0034), 'right': ('roll', .0034), 'foot': ('rope', .0060), 'top': ('roll', .0014)}, band={'foot': 1} if not kit.far else None)
+    P = put(body(kit), phi, s, keel(phi) * .7 * kit.k + step[:, None] + fl, B['chest'], rims={'left': ('roll', .0052), 'right': ('roll', .0052), 'foot': ('rope', .0060), 'top': ('roll', .0014)}, band={'foot': 1} if not kit.far else None)
     if near:
         P.rivets([(4, 7), (4, 19), (7, 7), (7, 19)], .0036)
         # the hasp the bevor is held by, at the point of the neckline: a gilt plate, its staple and pin
@@ -181,12 +181,13 @@ def voider(kit):
     T = shape(kit)
     parts = []
     for side in (1, -1):
-        a = np.linspace(r_(30), r_(141), kit.pick(9, 4, 0))[None]
-        t = np.linspace(0, 1, kit.pick(6, 3, 0))[:, None]
+        a = np.linspace(r_(30), r_(141), kit.pick(12, 4, 0))[None]
+        t = np.linspace(0, 1, kit.pick(11, 3, 0))[:, None]
         y, a = np.broadcast_arrays(1.125 + (1.385 - 1.125) * t, a)
-        g = T.point(s_at(body(kit), y, side * a), side * a, -(.0065 + .017 * np.clip(np.sin(a), 0, 1) ** 4) * kit.k)
+        fold = (.0030 * np.sin(y * 105 + 3.0 * np.cos(a * 2)) + .0016 * np.sin(y * 61 - a * 5)) if kit.near else 0
+        g = T.point(s_at(body(kit), y, side * a), side * a, -(.0052 + .0075 * np.clip(np.sin(a), 0, 1) ** 4 - fold) * kit.k)      # (it hangs slack from under one plate to the other, in the light)
         W = weights(y.size, {'chest': 1}, kit.bones)
-        parts.append(face_out(sheet(g.reshape(-1, 3), *y.shape, W, 'mail'), unit(outward(kit)(g)).reshape(-1, 3)))
+        parts.append(face_out(sheet(g.reshape(-1, 3), *y.shape, W, 'mail_white'), unit(outward(kit)(g)).reshape(-1, 3)))
     return parts
 
 

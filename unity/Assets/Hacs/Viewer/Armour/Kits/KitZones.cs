@@ -24,6 +24,16 @@ namespace Hacs.Viewer
         public const int StudTint = 4;
         /// <summary>The red of a soldier's lacquered hat: vermilion or a deep red, by the man; worn to the iron at its brim (its uv.y: metres from the edge).</summary>
         public const int RedTint = 5;
+        /// <summary>A harness's steel in its wearer's finish, and its borders and rivets (<see cref="KitRecipe.Finished"/>; HacsKitVert.hlsl).</summary>
+        public const int SteelTint = 6, EdgeTint = 7;
+
+        /// <summary>The zone on a harness whose steel is its wearer's: steel and gilt take his finish, all else is as it was.</summary>
+        public static KitZone OfHarness(KitZone zone, string name)
+        {
+            if (name == "steel" || name == "steel_white") zone.Tint = SteelTint;
+            else if (name == "gilt") zone.Tint = EdgeTint;
+            return zone;
+        }
         /// <summary>How much closer than its finish has it a pattern is set (0: as it has it).</summary>
         public float Closer;
 
@@ -79,6 +89,8 @@ namespace Hacs.Viewer
                 case "laced_wide": return Of(3, 1, 1, 1, 0.1f, 0.3f, LacedWide);
                 case "stitched": return Of(3, 1, 1, 1, 0.1f, 0.3f, Stitched);
                 case "mail": return Of(-1, 0.30f, 0.30f, 0.31f, 0.85f, 0.42f, Mail);
+                // (scoured mail, beside a white harness: in the shade under an arm the dark iron was a hole)
+                case "mail_white": return Of(-1, 0.56f, 0.56f, 0.575f, 0.85f, 0.42f, Mail);
                 case "leather": return Of(-1, 0.075f, 0.035f, 0.018f, 0, 0.55f, Hide);
                 case "boot": return Of(-1, 0.012f, 0.011f, 0.011f, 0, 0.7f, Hide);
                 // ---- the brigandine family's (KitRecipes)

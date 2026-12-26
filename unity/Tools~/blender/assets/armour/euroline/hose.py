@@ -14,8 +14,8 @@ def leg(kit, side, t):
     cols = kit.pick(18, 7, 5)
     az = np.arange(cols + 1) * 2 * np.pi / cols
     before = np.clip(np.cos(az), 0, 1)
-    ys = kit.pick(np.concatenate([np.linspace(.005, long - .095, 9), long + np.linspace(-.080, .085, 16), long + np.linspace(.115, .275, 6), long + np.linspace(.292, .408, 15)]),
-                  np.array([.03, .20, long, long + .14, long + .39]), np.array([.03, long, long + .39]))
+    ys = kit.pick(np.concatenate([np.linspace(.060, long - .095, 8), long + np.linspace(-.080, .085, 16), long + np.linspace(.115, .275, 6), long + np.linspace(.292, .408, 15)]),
+                  np.array([.07, .20, long, long + .14, long + .39]), np.array([.07, long, long + .39]))
     mixes = [kit.mix(t + 'Thigh', t + 'Shin', q) for q in (kit.pick((0, .25, .5, .75, 1), (0, .5, .5, .5, 1), (0, 0, 0, 1, 1)))]
     G, W = [], []
     for y in ys:
@@ -26,7 +26,7 @@ def leg(kit, side, t):
                 continue
             c = np.full(cols + 1, at * k)
             r = L.radius(c, az, wide=.014)
-            r = r * .72 + r.mean() * .28 + .0050 * k + kit.pick(0, .003, .004)
+            r = r * .72 + r.mean() * .28 + .0050 * k + kit.pick(0, .003, .004) - .016 * k * float(smooth(.17, .06, y))          # (drawn in at its top, far under every coat: its edge stood out of a jack behind)
             if kit.near:
                 bend = np.exp(-((e - .004) / .056) ** 2)          # (behind the knee it lies in folds that run up at the sides; over it, it has been knelt in and bags)
                 back = np.clip(.45 - np.cos(az), 0, 1.2)

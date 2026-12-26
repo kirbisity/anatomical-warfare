@@ -17,6 +17,8 @@ namespace Hacs.Viewer
         public string[][] One;
         /// <summary>How far it is let out for a stout man, over the body it was made on (0: as every kit, <see cref="KitWearer.GirthMost"/>): a harness of closed plates less than a coat.</summary>
         public double Most;
+        /// <summary>A harness: its steel and its borders in its wearer's own finish (the outfit's steel and decoration), not the file's.</summary>
+        public bool Finished;
         /// <summary>How much lighter or darker than its dye a man's cloth may be: washed, weathered, new (<see cref="KitRecipes.Wear"/>).</summary>
         public float Weathered;
         /// <summary>How much brighter (linear) than his dye its first tint is worn (0: as dyed): lacing, narrow cords over dark lacquer, is lost in shade (<see cref="KitShelf.LiftOf"/>).</summary>
@@ -144,9 +146,12 @@ namespace Hacs.Viewer
             { "BannerArmour", Of(QingRoles, new[] { "helmet.banner" }, ClosedCurtain, QingCut, new[] { "robe.sleeves" }, Skirts, Wraps, Boots) },
             { "Bayara", Of(QingRoles, new[] { "helmet.bayara" }, ClosedCurtain, QingCut, new[] { "lSleeve.long", "rSleeve.long", "mirror" }, Skirts, Boots) },
             // ---- the Europeans
-            { "KnightHarness", new KitRecipe { File = Euro, Roles = new[] { "top", "top", "corner", "armor" }, Most = 1.05, Parts = new[] { "helmet.k80.bowl", "helmet.k80.visor", "helmet.k80.nape", "helmet.k80.plume", "lHand.k80", "rHand.k80", "lK80.pauldron",
+            { "KnightHarness", new KitRecipe { File = Euro, Finished = true, Roles = new[] { "top", "top", "corner", "armor" }, Most = 1.05, Parts = new[] { "helmet.k80.bowl", "helmet.k80.visor", "helmet.k80.nape", "helmet.k80.plume", "lHand.k80", "rHand.k80", "lK80.pauldron",
                 "rK80.pauldron", "lK80.tasset", "rK80.tasset", "k80.lanceRest", "k80.bevor", "lK80.arm", "rK80.arm", "lK80.leg", "rK80.leg", "lK80.sabaton", "rK80.sabaton", "k80.fauld", "k80.belt", "k80.mail", "k80.breast", "k80.back", "k80.collar", "k80.doublet" } } },
-            { "KnightWhite", ManAtArms(new[] { "top", "top", "corner", "armor" }, "k00.breast", "k00.back", "k00.fauld") },
+            // (about 1510: the same harness under an armet and its gorget, a pleated skirt of plain cloth in place of hoops and tassets)
+            { "KnightArmet", new KitRecipe { File = Euro, Finished = true, Roles = new[] { "cloth", "top", "corner", "armor" }, Most = 1.05, Parts = new[] { "helmet.k80.armet", "helmet.k80.armetVisor", "helmet.k80.plume", "k80.gorget", "lHand.k80", "rHand.k80", "lK80.pauldron",
+                "rK80.pauldron", "k80.lanceRest", "lK80.arm", "rK80.arm", "lK80.leg", "rK80.leg", "lK80.sabaton", "rK80.sabaton", "k80.belt", "k80.breast", "k80.back", "k80.collar", "k80.doublet", "k80.base.plain" } } },
+            { "KnightWhite", Finish(ManAtArms(new[] { "top", "top", "corner", "armor" }, "k00.breast", "k00.back", "k00.fauld")) },
             { "KnightCovered", ManAtArms(new[] { "cloth", "top", "corner", "armor" }, "k00.covered", "k00.covered.straps") },
             { "FootBrigandine", Foot(Kettle, Gear, LegsAndMore, Brigandine, Quilted) },
             { "FootBrigandineSallet", Foot(Sallet, Gear, LegsAndMore, Brigandine, Quilted) },
@@ -172,6 +177,12 @@ namespace Hacs.Viewer
             { "SamuraiZunari", Samurai("helmet.zunari", "helmet.neck", "helmet.crest.sun", "helmet.mask", "do.okegawa", "do.straps", "do.cords") },
             { "SamuraiAntlers", Samurai("helmet.suji", "helmet.nape", "helmet.crest.antlers", "helmet.mask", "cuirass") },
         };
+
+        private static KitRecipe Finish(KitRecipe recipe)
+        {
+            recipe.Finished = true;
+            return recipe;
+        }
 
         private static KitRecipe LetOut(double most, KitRecipe recipe)
         {
