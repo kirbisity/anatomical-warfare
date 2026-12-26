@@ -189,7 +189,12 @@ namespace Hacs.Viewer
             if (KitShelf.WearOf(set.Name, info.Dress, 0) != 1f)
             {
                 his = (Vector4[])his.Clone();        // (his own: no two of a rank in the same faded cloth)
-                for (int t = 0; t < his.Length; t++) if (t != 2) { float worn = KitShelf.WearOf(set.Name, info.Dress, t); his[t] = new Vector4(his[t].x * worn, his[t].y * worn, his[t].z * worn, his[t].w); }
+                for (int t = 0; t < his.Length; t++) if (t != 2) 
+                    {
+                        float worn = KitShelf.WearOf(set.Name, info.Dress, t);
+                        (float r, float g, float b) = KitRecipes.Unbleached(KitRecipes.All[set.Name], his[t].x, his[t].y, his[t].z);
+                        his[t] = new Vector4(his[t].x * worn * r, his[t].y * worn * g, his[t].z * worn * b, his[t].w);
+                    }
             }
             string[] less = KitShelf.LessOf(info.Dress);
             string other = KitRecipes.Without(set.Name, i);

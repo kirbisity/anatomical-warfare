@@ -385,7 +385,7 @@ namespace Hacs.Content
             string title = PickOne(new[] { "Sir", "Sir", "Lord" }, random);
             string house = PickOne(new[] { "de Beauchamp", "de Courtenay", "de Mowbray", "Montagu", "de Vere", "Fitzalan", "Percy", "Neville", "de Clifford", "Holland" }, random);
             string first = PickOne(new[] { "Thomas", "John", "William", "Hugh", "Robert", "Richard", "Ralph", "Guy", "Henry", "Walter" }, random);
-            double design = year == "1351" ? 15 + Math.Floor(random.Next() * 3) : year == "1381" ? HarnessOf1381(random) : Outfits.RandomDesign(_t, "knight", random);
+            double design = year == "1351" ? 15 + Math.Floor(random.Next() * 3) : year == "1381" ? HarnessOf1381(random) : year == "1415" ? 10 : Outfits.RandomDesign(_t, "knight", random);
             return Normalise(With(b, ("sex", "male"), ("name", title + " " + first + " " + house), ("style", style), ("outfit", Outfit(("kind", "knight"), ("design", design))), ("accessories", new[] { "plume" })));
         }
 

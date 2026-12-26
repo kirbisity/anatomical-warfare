@@ -73,11 +73,14 @@ namespace Hacs.Sim.Tests
         public void HisPlateIsThinnerAndSofterByTheSameRulesAndTheBackDoesNotGlance()
         {
             Fighter late = Standing(8), white = Standing(10), gothic = Standing(0);
-            double Joules(Fighter man) => Weapons.PunctureOf(T, Met(man, "trunk", 0.6, 0).Pierce);
+            double Joules(Fighter man, string key) => Weapons.PunctureOf(T, Met(man, key, 0.6, 0).Pierce);
             // (The plate itself: under the older breast there is a mail shirt, which stops as much again as the thinner steel gives away.)
             ArmourPiece old = T.ArmourBuild.Of("knightBascinet").At(ArmourPlace.Trunk), newer = T.ArmourBuild.Of("plate").At(ArmourPlace.Trunk);
             Assert.That(ArmourProof.PointJoules(old.Mm.Value, "lowSteel", 1, 0), Is.LessThan(ArmourProof.PointJoules(newer.Mm.Value, "steel", 1, 0)), "1390 against 1415");
-            Assert.That(Joules(white), Is.LessThan(Joules(gothic)), "1415 against 1480");
+            // (and since 12-26 under the white harness of 1415 too, so breast on breast the two come to the same within a hundredth: the plates are held to each other, and the shin, which has no mail under it)
+            ArmourPiece breast = T.ArmourBuild.Of("harness1415").At(ArmourPlace.Trunk);
+            Assert.That(ArmourProof.PointJoules(breast.Mm.Value, breast.Metal, 1, 0), Is.LessThan(ArmourProof.PointJoules(newer.Mm.Value, gothic.Body.Gear.Metal, 1, 0)), "1415 against 1480");
+            Assert.That(Joules(white, "lShank"), Is.LessThan(Joules(gothic, "lShank")), "1415 against 1480, the greave");
             Assert.That(late.Body.Gear.ExtraMass, Is.LessThan(white.Body.Gear.ExtraMass));
             double[] back = V3.Scale(Gaps.TrunkFrame(T, late).Forward, -1);
             Assert.That(Contacts.SurfaceCurve(T, late, "trunk", 0.6, back), Is.EqualTo(0));

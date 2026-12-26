@@ -60,6 +60,8 @@ COVERS = {n: [(bone, a, b, *ALL, 'all') for bone, a, b in rows] for n, rows in {
 for n in ('quilt.hem', 'quilt.skirt', 'jack', 'mail.coat'):
     COVERS.setdefault(n, []).append(('pelvis', -.6, .48, *ALL, 'all'))
     COVERS[n] += [(t + 'Thigh', -.2, .12, *ALL, 'all') for t in 'lr']
+    # (and their seat, down to the coat's hem: cut off at -.6, 0.83 m up, what was left came through the stitching behind as small dark triangles with flat tops; his fork stays, seen from below)
+    COVERS[n] += [('pelvis', -1.25, -.55, *arc, 'all') for arc in ((95, 180), (-180, -95))]
 # (before, his throat shows between its ends: the skin stays there)
 COVERS['quilt.collar'] = [('chest', .80, 1.1, 35, 180, 'all'), ('chest', .80, 1.1, -180, -35, 'all'), ('chest', .80, .90, -35, 35, 'all')]
 
