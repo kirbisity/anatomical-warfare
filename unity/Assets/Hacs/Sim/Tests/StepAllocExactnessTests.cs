@@ -11,8 +11,9 @@ using NUnit.Framework;
 namespace Hacs.Sim.Tests
 {
     /// <summary>
-    /// P-ALLOC2: the step's allocation was cut with no change in result. The world hash after a fixed number of live ticks, on a few worlds (the 510-man
-    /// custom battle with and without a camera view, a 150-man one, a watched battle, a sandbox), was taken on the branch before the cut and stays.
+    /// Where the camera stands does not change a battle: the same one run with a view, with another and with none, and the worlds compared with each other, no stored value. (A battle large
+    /// enough for the table of duels is another thing by design: it thinks by detail tiers about what the camera looks at, SimHost.Tick.) The recorded courses of four battles that stood here
+    /// went on the owner's order of 12-18: no recordings.
     /// </summary>
     public class StepAllocExactnessTests
     {
@@ -33,13 +34,7 @@ namespace Hacs.Sim.Tests
             return WorldHash.Of(host.World) + "@" + host.Host.Steps + "/" + host.World.Fighters.Count;
         }
 
-        private static string Custom(int n, int ticks, string view)
-        {
-            BigBattleBench.Run run = BigBattleBench.Start(n);
-            return Ticked(run.Host, run.Errors, ticks, view);
-        }
-
-        private static string Entry(string entry, int playAs, int ticks)
+        private static string Entry(string entry, int playAs, int ticks, string view)
         {
             var errors = new List<string>();
             var host = new LiveHost(BigBattleBench.HostData.Value, () => 0, (kind, payload, length) =>
@@ -48,13 +43,19 @@ namespace Hacs.Sim.Tests
             });
             byte[] start = Encoding.UTF8.GetBytes("{\"entry\":" + entry + ",\"seed\":3,\"playAs\":" + playAs + "}");
             host.Receive(LivePackets.Start, start, start.Length);
-            return Ticked(host, errors, ticks, Camera);
+            return Ticked(host, errors, ticks, view);
         }
 
-        [Test, Timeout(900000)] public void Custom510WithoutAView() => Assert.That(Custom(510, 120, "{}"), Is.EqualTo("2fa008f0@720/510"));
-        [Test, Timeout(900000)] public void Custom510WithACamera() => Assert.That(Custom(510, 120, Camera), Is.EqualTo("fa3e4837@720/510"));
-        [Test, Timeout(900000)] public void Custom150WithoutAView() => Assert.That(Custom(150, 150, "{}"), Is.EqualTo("86183685@900/156"));
-        [Test, Timeout(900000)] public void WatchedRebellion() => Assert.That(Entry("{\"mode\":\"battle\",\"key\":\"rebellion\"}", -1, 200), Is.EqualTo("86b9505d@1200/24"));
-        [Test, Timeout(900000)] public void SandboxInTheColosseum() => Assert.That(Entry("{\"mode\":\"sandbox\",\"red\":[\"murmillo\",\"secutor\"],\"blue\":[\"retiarius\"],\"place\":\"colosseum\"}", 1, 200), Is.EqualTo("65e07f27@1200/3"));
+        [Test]
+        public void WhereTheCameraStandsDoesNotChangeTheBattle()
+        {
+            const string rebellion = "{\"mode\":\"battle\",\"key\":\"rebellion\"}";
+            string without = Entry(rebellion, -1, 60, "{}");
+            Assert.That(Entry(rebellion, -1, 60, Camera), Is.EqualTo(without), "seen from the west");
+            Assert.That(Entry(rebellion, -1, 60, "{\"view\":{\"eye\":[3,25],\"at\":[3,0],\"half\":0.3}}"), Is.EqualTo(without), "seen from the south, close");
+            Assert.That(Entry(rebellion, -1, 61, "{}").Split('@')[0], Is.Not.EqualTo(without.Split('@')[0]), "the comparison tells one world from another");
+        }
+
+        [Test, Timeout(900000)] public void SandboxInTheColosseum() => Assert.That(Entry("{\"mode\":\"sandbox\",\"red\":[\"murmillo\",\"secutor\"],\"blue\":[\"retiarius\"],\"place\":\"colosseum\"}", 1, 200, Camera), Is.EqualTo("65e07f27@1200/3"));
     }
 }
