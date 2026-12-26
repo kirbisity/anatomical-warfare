@@ -750,6 +750,8 @@ namespace Hacs.Sim.Physics
             if (IntentFns.Hand(intent, key) != null) return;
             double[] rest = world.Tables.Config.World.HeldOut.OffRest;
             double[] at = fighter.Vec.Scale(fighter.Vec.Of(rest[0], rest[1], rest[2] * (weapon.Off == "l" ? 1 : -1)), Height(fighter));
+            // (By his hip in his guard; as he comes to his ease it hangs: IntentFns.Hanging.)
+            if (fighter.Rest > 0) at = fighter.Vec.Lerp(at, IntentFns.Hanging(fighter, weapon.Off, at), fighter.Rest);
             Hand(intent, key, at);
             // (The figure is a standing man's: where his hips are asked lower, the hand goes with them, IntentFns.HandsAtHisSide.)
             fighter.Room.AtSide(weapon.Off, at, 1);

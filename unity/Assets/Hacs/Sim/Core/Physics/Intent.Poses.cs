@@ -587,6 +587,9 @@ namespace Hacs.Sim.Physics
                 if (intent.WeaponArms != null && intent.WeaponArms.Contains(side) || fighter.Shield != null && k == 0) continue;
                 if (atEase && Hand(intent, Fighters.HandKey(side)) != null) continue;
                 double[] swinging = fighter.RunPose > 0 ? WeaponIntentFns.RunHand(world.Tables, fighter, "free", side) : fighter.Vec.Of(0.04 * H + sign * stride * spec.Swing * H, 0.52 * H, sign * 0.19 * H);
+                // (Let down and not running, the free arm HANGS, swinging with his step if he walks: Hanging. The place above is a runner's, by the belt with the elbow square;
+                // standing with both fists there before him was the "crouched with fists before them" of the men who wait.)
+                if (!(fighter.RunPose > 0)) swinging = Hanging(fighter, side, swinging);
                 guard ??= GuardOf(world, fighter, intent);
                 double[] had = Hand(intent, Fighters.HandKey(side));
                 double[] low = fighter.Vec.Lerp(had ?? guard[side == "l" ? P.LHand : P.RHand], swinging, fighter.Carry.Value);
@@ -596,6 +599,18 @@ namespace Hacs.Sim.Physics
                 if (!(fighter.RunPose > 0)) fighter.Room.AtSide(side, low, fighter.Room.IsAtSide(side, had) ? 1 : fighter.Carry.Value);
             }
             intent.GuardTight = intent.GuardTight == true && fighter.Carry < 0.5;
+        }
+
+        /// <summary>
+        /// Where a hand let down HANGS (Unity's own): the fist straight under its shoulder as the pose has it, the arm all but straight (0.97 of its length, the reach a hand has
+        /// elsewhere), as far ahead as <paramref name="low"/> asked; never above <paramref name="low"/>, which is returned where the pose is not yet known.
+        /// </summary>
+        internal static double[] Hanging(Fighter fighter, string side, double[] low)
+        {
+            if (fighter.Desired == null) return low;
+            double[] shoulder = fighter.Desired[side == "l" ? P.LShoulder : P.RShoulder];
+            double hang = shoulder[1] - 0.97 * (fighter.Body.Lengths.UpperArm + fighter.Body.Lengths.ForearmToFist);
+            return hang < low[1] ? fighter.Vec.Of(low[0], hang, shoulder[2]) : low;
         }
 
         /// <summary>physics.js:4057 weaveHead(world, fighter, intent, dt): a boxer's head slipping side to side, in range of his man.</summary>
