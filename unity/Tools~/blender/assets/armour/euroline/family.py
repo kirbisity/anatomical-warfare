@@ -99,6 +99,11 @@ def lifted(path, kit, want, letter):
             r = dict(b)
             if r.get('parent') in called:
                 r['parent'] = called[r['parent']]
+            if r['name'].startswith('skirt.') and r['name'] in have:
+                # (the one ring round the hips: his mail hangs on the family's, the same but for the mended body's joints and stops, so that it moves with what is worn over it)
+                called[b['name']] = r['name']
+                to[j] = mine[r['name']]
+                continue
             if r['name'] in have and have[r['name']] != r:
                 r['name'] = letter + '.' + r['name']
             if r['name'] not in have:
