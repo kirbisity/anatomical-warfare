@@ -40,6 +40,7 @@ namespace Hacs.Menu.UI
             chip.style.marginBottom = 4;
             chip.style.backgroundColor = on ? On : Off;
             chip.style.color = on ? OnInk : Gold;
+            chip.style.unityFontStyleAndWeight = on ? FontStyle.Bold : FontStyle.Normal;
             chip.clicked += pressed;
             return chip;
         }
