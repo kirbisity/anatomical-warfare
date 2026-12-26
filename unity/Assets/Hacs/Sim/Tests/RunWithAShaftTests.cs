@@ -25,8 +25,11 @@ namespace Hacs.Sim.Tests
         [Test]
         public void NobodyWhoRunsWithBothHandsOnALongShaftGoesHeadOverHeels() => Run(true);
 
-        /// <summary>The same of every weapon held in two hands, the run's other carries too. Run by name: the kanabo's man goes over (hips 0.08, trunk 2.83 rad), by a cause of its own not yet found.</summary>
-        [Test, Explicit("a list of what is still to mend: the kanabo")]
+        /// <summary>
+        /// The same of every weapon held in two hands, the run's other carries too. Before, the kanabo's man went over (hips 0.08 of his height, trunk 2.83 rad): too heavy to slope in one
+        /// hand, both hands stay on it, and the lower hand was asked across his own belly to beyond the far shoulder. After: trunk at a steady 0.12 rad at the run.
+        /// </summary>
+        [Test]
         public void NobodyWhoRunsWithBothHandsOnHisWeaponGoesHeadOverHeels() => Run(false);
 
         private static void Run(bool shafts)
