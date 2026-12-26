@@ -22,7 +22,7 @@ namespace Hacs.Sim.Tests
 
         /// <summary>
         /// Agincourt as it stands at the start, every quiver empty; `french` of the French on foot stand `off` m before the archers of one wing, the rest are out. One English man-at-arms fights the first
-        /// of them, or none. The French only stand there. After `seconds`: the archers who have come within 3.5 m of a Frenchman, and the men-at-arms who left their places.
+        /// of them, or none. The French only stand there. In those `seconds`: the archers who came within 3.5 m of a Frenchman on his feet, and the men-at-arms who left their places.
         /// </summary>
         private static (int Archers, int Knights) Spent(int french, double off, bool fought, double wind, double seconds)
         {
@@ -48,12 +48,14 @@ namespace Hacs.Sim.Tests
             foreach (Fighter foe in foes) stand.Add(foe.Id);
             if (fought) Engine.Sim.PlaceFighter(world.Fighters.Find(m => m.Corner == "blue" && m.Slot == null && m.Mount == null), X(foes[0]) + 1.3, Z(foes[0]));
             var from = knights.ToDictionary(m => m, X);
+            var came = new HashSet<Fighter>();
             Engine.Sim.Advance(world, seconds, (current, dt) =>
             {
                 Hacs.Sim.AI.Think.ThinkAll(play.Ai, current, dt, stand);
                 foreach (Fighter still in foes) { still.Move = 0; still.Strafe = 0; still.Stamina = wind; }
+                foreach (Fighter archer in archers) if (foes.Any(foe => foe.State == "up" && Apart(archer, foe) < 3.5)) came.Add(archer);
             });
-            return (archers.Count(m => foes.Any(foe => Apart(m, foe) < 3.5)), knights.Count(m => System.Math.Abs(X(m) - from[m]) > 2));
+            return (came.Count, knights.Count(m => System.Math.Abs(X(m) - from[m]) > 2));
         }
 
         [Test]
