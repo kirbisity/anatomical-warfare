@@ -23,7 +23,8 @@ RANKS = {'rank:ming/elite': 'mingGuandao', 'rank:ming/brigandine': 'mingBrigSpea
 # a set worn just so by a man already taken
 SAME = {'set:greenStandard/brigandine': 'greenStandard'}
 # sets of the table that no man of the roster wears and the menu does not show
-UNLISTED = ['set:mingElite/lamellar']
+# (and one still without a large picture: the rodelero's own set)
+UNLISTED = ['set:mingElite/lamellar', 'set:footman/rodelero']
 
 # the field's low sun burns a man alone against the dark: his light brought down (linear), and the ground behind him the sheets' own
 LIGHT, GROUND = float(sys.argv[sys.argv.index('--light') + 1]) if '--light' in sys.argv else 0.8, np.array([26, 31, 44]) / 255
@@ -65,7 +66,13 @@ for key, name in jobs:
     if not key.startswith('set:'): continue
     for i in (index['small'], sets):
         if key in i['keys']: continue
-        if len(i['keys']) >= i['columns'] * (i['height'] // i['h']): sys.exit(f'no free cell for {key}: the sheet is full')
+        if len(i['keys']) >= i['columns'] * (i['height'] // i['h']):  # (full: one more row at its foot)
+            i['height'] += i['h']
+            for n, (im, of) in list(sheets.items()):
+                if of is i:
+                    wide = Image.new(im.mode, (im.width, i['height']))
+                    wide.paste(im, (0, 0))
+                    sheets[n] = (wide, of)
         i['keys'].append(key)
         added.append((key, i is sets))
     index['standIns'].pop(key, None)

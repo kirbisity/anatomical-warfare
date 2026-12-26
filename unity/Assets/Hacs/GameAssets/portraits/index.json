@@ -430,7 +430,14 @@
    "set:combatBot/own",
    "set:miniHumanoid/own",
    "set:exoArmoured/own",
-   "set:greenStandard/brigandine"
+   "set:greenStandard/brigandine",
+   "set:knight/coveredBreast",
+   "set:knight/openBascinet",
+   "set:footman/mail1200",
+   "set:footman/jackPuffed",
+   "set:footman/jackMail",
+   "set:ashigaru/jingasa",
+   "set:ashigaru/headband"
   ]
  },
  "card": {
