@@ -386,23 +386,9 @@ namespace Hacs.Viewer.Showcase.Places
             yield return "stage: ground: its layers";
             lap = LoadLap.Now;
             bool phone = PlaceLookApplier.Tier == PlaceTier.Phone;
-            float[,,] nearRoles = null, farRoles = null;
             NearMapData map = Land?.Map;
-            yield return System.Threading.Tasks.Task.Run(() =>
-            {
-                nearRoles = PlaceGround.Splat(nearSplat, Near.Samples, Near.Size, Heights, land, map, dress.BladeShare, dress.RockFrom, dress.RockTo, dress.Drift, dress.Track);
-                PlaceGround.Paint(nearRoles, Near.Size, dress.Bare);
-                farRoles = PlaceGround.Splat(farSplat, Far.Samples, Far.Size, FarHeights, land, null, 1, dress.RockFrom, dress.RockTo, dress.Drift, dress.Track);
-            });
-            LoadLap.Add("stands: stage: ground: near and far splat (worker)", lap);
-            yield return "stage: ground: near and far splat";
-            lap = LoadLap.Now;
-            Terrain = Lay("Place stage terrain " + Key, Heights, Near, nearSplat, nearRoles, phone ? 8 : 5, true, parent, out _data);  // (round 5: PC 5, was 3: the near terrain's share of a stood frame)
             // (live3: the woods past the planted trees painted on the far ground, a dark canopy where the scatter's woods stand: the meadow's far hills, bare and pale
             // beyond the nearest 24000 trees, where the page's are dark with wood; their dark masses give the far land its shape in the haze)
-            LoadLap.Add("stands: stage: ground: near Terrain laid", lap);
-            yield return "stage: ground: near Terrain laid";
-            lap = LoadLap.Now;
             TerrainLayer[] farLayers = _layers;
             Func<double, double, double> farWood = null;
             if (Landscape != null && Landscape.Has(PlaceLandscape.Piece.Trees) && Landscape.Recipe.Woods > 0.1 && PlaceGround.FarWood > 0f && _layers.Length > 0)
@@ -419,8 +405,26 @@ namespace Hacs.Viewer.Showcase.Places
                     return reach * PlaceLandscape.Smooth((PlaceScatter.WoodAt(r, seed, x, z) - edge) / 0.06) * PlaceGround.FarWood;
                 };
             }
-            FarTerrain = Lay("Place stage far terrain " + Key, FarHeights, Far, farSplat, farRoles,
-                phone ? 16 : 6, false, parent, out _farData, farLayers, farWood);
+            // (the layers' names are Unity's, read here; the rest is a worker's)
+            int[] nearAt = PlaceGround.LayersAt(_layers), farAt = PlaceGround.LayersAt(farLayers);
+            int wood = PlaceGround.WoodLayer(farLayers), nearLayers = _layers.Length, farCount = farLayers.Length;
+            Laid nearLaid = null, farLaid = null;
+            yield return System.Threading.Tasks.Task.Run(() =>
+            {
+                float[,,] nearRoles = PlaceGround.Splat(nearSplat, Near.Samples, Near.Size, Heights, land, map, dress.BladeShare, dress.RockFrom, dress.RockTo, dress.Drift, dress.Track);
+                PlaceGround.Paint(nearRoles, Near.Size, dress.Bare);
+                nearLaid = LaidOf(Heights, Near, nearRoles, nearAt, nearLayers, null, -1);
+                float[,,] farRoles = PlaceGround.Splat(farSplat, Far.Samples, Far.Size, FarHeights, land, null, 1, dress.RockFrom, dress.RockTo, dress.Drift, dress.Track);
+                farLaid = LaidOf(FarHeights, Far, farRoles, farAt, farCount, farWood, wood);
+            });
+            LoadLap.Add("stands: stage: ground: near and far splat (worker)", lap);
+            yield return "stage: ground: near and far splat";
+            lap = LoadLap.Now;
+            Terrain = Lay("Place stage terrain " + Key, nearLaid, Near, nearSplat, phone ? 8 : 5, true, parent, out _data);  // (round 5: PC 5, was 3: the near terrain's share of a stood frame)
+            LoadLap.Add("stands: stage: ground: near Terrain laid", lap);
+            yield return "stage: ground: near Terrain laid";
+            lap = LoadLap.Now;
+            FarTerrain = Lay("Place stage far terrain " + Key, farLaid, Far, farSplat, phone ? 16 : 6, false, parent, out _farData, farLayers);
             // (next17: the rain standing in the worn ground's hollows, as the page's terrain draws it: Agincourt's plough)
             LoadLap.Add("stands: stage: ground: far Terrain laid", lap);
             yield return "stage: ground: far Terrain laid";
@@ -455,29 +459,39 @@ namespace Hacs.Viewer.Showcase.Places
         /// Unity's largest heightmap (4097 a side, 4 km at a metre a sample); a grid past it is the place to cut into tiles of the same heights (their shared edges, and
         /// Terrain.SetNeighbors), nothing above this needing to change.
         /// </summary>
-        private Terrain Lay(string name, double[] heights, PlaceRelief.Grid grid, int splatSize, float[,,] roles, float pixelError, bool shadows, Transform parent, out TerrainData data,
-            TerrainLayer[] layers = null, Func<double, double, double> wood = null)
+        /// <summary>A Terrain's arrays: its heights over their range, and its layers' shares (null: no layers).</summary>
+        private sealed class Laid { public float[,] Unit; public double Low, Range; public float[,,] Splat; }
+
+        private static Laid LaidOf(double[] heights, PlaceRelief.Grid grid, float[,,] roles, int[] at, int layers, Func<double, double, double> wood, int woodAt)
         {
-            layers ??= _layers;
             int samples = grid.Samples;
-            double size = grid.Size;
             double low = double.MaxValue, high = double.MinValue;
             foreach (double h in heights) { low = Math.Min(low, h); high = Math.Max(high, h); }
             double range = Math.Max(1, high - low);
             var unit = new float[samples, samples];
             for (int j = 0; j < samples; j++)
                 for (int i = 0; i < samples; i++) unit[j, i] = (float)((heights[j * samples + i] - low) / range);
+            var laid = new Laid { Unit = unit, Low = low, Range = range };
+            if (layers == 0) return laid;
+            laid.Splat = PlaceGround.ToLayers(roles, at, layers);
+            if (wood != null && woodAt >= 0) PlaceGround.PaintWood(laid.Splat, grid.Size, woodAt, wood);
+            return laid;
+        }
+
+        private Terrain Lay(string name, Laid laid, PlaceRelief.Grid grid, int splatSize, float pixelError, bool shadows, Transform parent, out TerrainData data, TerrainLayer[] layers = null)
+        {
+            layers ??= _layers;
+            int samples = grid.Samples;
+            double size = grid.Size;
             data = new TerrainData { name = name, hideFlags = HideFlags.DontSave, heightmapResolution = samples, alphamapResolution = splatSize, baseMapResolution = 512 };
-            data.size = new Vector3((float)size, (float)range, (float)size);
-            data.SetHeights(0, 0, unit);
+            data.size = new Vector3((float)size, (float)laid.Range, (float)size);
+            data.SetHeights(0, 0, laid.Unit);
             if (layers.Length > 0)
             {
                 data.terrainLayers = layers;
-                float[,,] splat = PlaceGround.ToLayers(roles, layers);
-                if (wood != null && PlaceGround.WoodLayer(layers) is int w && w >= 0) PlaceGround.PaintWood(splat, size, w, wood);
-                data.SetAlphamaps(0, 0, splat);
+                data.SetAlphamaps(0, 0, laid.Splat);
             }
-            return Place(name, data, new Vector3((float)(-size / 2), (float)low, (float)(-size / 2)), pixelError, shadows, parent);
+            return Place(name, data, new Vector3((float)(-size / 2), (float)laid.Low, (float)(-size / 2)), pixelError, shadows, parent);
         }
 
         /// <summary>

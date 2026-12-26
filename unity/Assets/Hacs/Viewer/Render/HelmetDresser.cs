@@ -119,6 +119,25 @@ namespace Hacs.Viewer
             yield return "helmets: their pieces";
         }
 
+        /// <summary>What the first draw would make of the men's looks (the leads' fits, the pieces' painted meshes), some a step (LoadSteps), their heads there.</summary>
+        public System.Collections.IEnumerator ReadySteps(IFrameSource source, BodyRenderer bodies, HeadRenderer heads)
+        {
+            if (source == null || _lookRenderer == null || Hidden) yield break;
+            Bind(source);
+            long since = LoadLap.Now;
+            for (int i = 0; i < _keys.Length; i++)
+            {
+                if (_lookPieces[i] == null || bodies.KitHead(i) || _renderer.Has(KeyOf(source, i, bodies))) continue;
+                bool crowdMan = bodies.CrowdMan(i);
+                double ratio = _lookRadius[i] > 0 ? source.Fighter(i).Body.Lengths[BodyRecord.HeadRadius] / _lookRadius[i] : 1;
+                ManFit fit = crowdMan ? CrowdLookFitOf(source, i, heads) : LookFitOf(source, i, heads, ratio);
+                string laidId = crowdMan && fit != null ? _crowdLaidIds[i] : _lookNames[i] ??= "look#" + i;
+                _lookRenderer.Ready(_lookPieces[i], laidId, fit, _looks, _colours[i], _paintKeys[i], OpenTop(source, i));
+                if (LoadLap.MsSince(since) > 20) { yield return "helmets: some fitted and painted"; since = LoadLap.Now; }
+            }
+            yield return "helmets: fitted and painted";
+        }
+
         /// <summary>(v14 REBUILT) Forget the bound source: the men's helmets and looks are bound again from their latest records at the next draw.</summary>
         public void Forget() => _source = null;
 
