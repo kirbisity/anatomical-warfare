@@ -324,4 +324,30 @@ float3 HairShade(float3 albedo, float3 N, float3 T, float3 L, float3 V, float3 l
     return (albedo * (lightColour * wrap + ambient) + spec) * occlusion;
 }
 
+// (hair 5) The sky's sheen on the strands. In shade the hair's highlights came from the sun and the fires alone, so the back of a topknot turned from
+// the sun was one black patch, its comb unseen. A strand reflects what lies on its cone (the directions at the eye's angle to the strand, on its
+// other side); the sky lights that cone where it looks up. So the sky's light from the cone's most upward direction (HairSkyDir: its colour the
+// ambient's there) through the coloured lobe and a little of the white one, by the same masks and caps as the sun's (a hanging card's included),
+// each strand's own share (so the comb and the clumps read) and the mass's facing: broad and dim, a few hundredths of the sky, so in sun it adds
+// next to nothing and black hair stays black.
+float3 HairSkyDir(float3 N, float3 T, float3 V, float shift)
+{
+    float3 t = normalize(T + N * (-0.12 + shift));
+    float c = -dot(V, t);
+    float3 up = float3(0.0, 1.0, 0.0);
+    float3 p = up - t * dot(up, t);
+    if (dot(p, p) < 1e-4) p = N - t * dot(N, t);
+    p = normalize(p);
+    return normalize(t * c + p * sqrt(saturate(1.0 - c * c)));
+}
+
+// A strand's own share of the sky's sheen: its number near, their mean where a pixel holds several.
+float HairSkyOwn(float strand, float blur) { return lerp(lerp(0.35, 1.45, strand), 1.0, blur * 0.6); }
+
+float3 HairSkySheen(float3 albedo, float3 N, float3 D, float3 sky, float occlusion, float own, float spec1, float spec2, float specMask)
+{
+    float facing = saturate(dot(N, D) * 0.6 + 0.5);
+    return (spec1 * 0.15 + spec2 * saturate(albedo * 3.0 + 0.1)) * max(sky, 0.0) * (facing * own * specMask * occlusion * 0.35);
+}
+
 #endif

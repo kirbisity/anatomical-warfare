@@ -104,6 +104,9 @@ Shader "Hacs/Hair"
                 float specMask = HairSpecMask(i.hair.w, shade) * beardSheen * HairSheen(strand, blur, bound);
                 float3 T = normalize(i.strandWS);
                 float3 c = HairShade(albedo, N, T, light.direction, V, light.color * light.shadowAttenuation, ambient, occlusion, shift, _Spec1 * cardSpec.x, _Spec2 * cardSpec.y, specMask);
+                // (hair 5) the sky's sheen on the strands (HairSkySheen), the ambient's light where their reflection looks up
+                float3 skyDir = HairSkyDir(N, T, V, shift);
+                c += HairSkySheen(albedo, N, skyDir, SampleSH(skyDir), occlusion, HairSkyOwn(strand, blur), _Spec1 * cardSpec.x, _Spec2 * cardSpec.y, specMask);
             #if defined(_ADDITIONAL_LIGHTS)
                 // (hair 2) the two first lights that reach him (fires, torches: URP sorts them by what they give him) lit as the moon is, without the ambient again
                 uint fires = min(GetAdditionalLightsCount(), 2u);
@@ -291,6 +294,7 @@ Shader "Hacs/Hair"
             half Shift;
             half SpecMask;
             half2 CardSpec;
+            half SkyOwn;
         };
 
         struct Input
@@ -316,6 +320,12 @@ Shader "Hacs/Hair"
         {
             hhWet = saturate(uEnvWet.x);
             float3 c = HairShade(s.Albedo, s.Normal, normalize(s.Strand), gi.light.dir, viewDir, gi.light.color, gi.indirect.diffuse, s.Occlusion, s.Shift, _Spec1 * HairWetShine() * s.CardSpec.x, _Spec2 * HairWetShine() * s.CardSpec.y, s.SpecMask);
+        #if defined(UNITY_PASS_FORWARDBASE)
+            // (hair 5) the sky's sheen on the strands, once (the base pass): the place's probe in the official look, the ambient's harmonics else
+            float3 skyDir = HairSkyDir(s.Normal, normalize(s.Strand), viewDir, s.Shift);
+            float3 sky = uHacsLook > 0.5 ? HacsProbeIrradiance(skyDir) / UNITY_PI : ShadeSH9(float4(skyDir, 1.0));
+            c += HairSkySheen(s.Albedo, s.Normal, skyDir, sky, s.Occlusion, s.SkyOwn, _Spec1 * HairWetShine() * s.CardSpec.x, _Spec2 * HairWetShine() * s.CardSpec.y, s.SpecMask);
+        #endif
             return half4(c, s.Alpha);
         }
 
@@ -341,6 +351,7 @@ Shader "Hacs/Hair"
             o.Occlusion = (IN.hair.w < 1.5 || IN.hair.w > 6.5 ? lerp(lerp(0.55, 1.0, IN.hair.z), 0.85, blur) : 1.0) * HairCardOcclusion(hang, IN.color.a, strand, blur);
             o.Shift = HairShift(hang, strand, along, blur);
             o.CardSpec = HairCardSpec(hang, o.Albedo, shade, blur);
+            o.SkyOwn = HairSkyOwn(strand, blur);
             o.SpecMask = HairSpecMask(IN.hair.w, shade) * HairSheen(strand, blur, HairBound(float4(IN.hair.xy, IN.strandUv), IN.hair.w));
             o.Emission = 0;
             o.Alpha = saturate((alpha - cut) / (1.0 - cut) + lerp(0.3, 0.0, blur));
