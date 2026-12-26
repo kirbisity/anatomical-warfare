@@ -513,10 +513,12 @@ namespace Hacs.Story
             if (signs.Lit) return range * Config.LightFar;
             double share = Math.Max(0, Math.Min(1, (lit - Config.Dark) / (1 - Config.Dark)));
             // (glare: he stands in more light than the man he looks for)
-            if (own > lit) share *= Math.Max(0, 1 - Config.Glare * (own - lit));
+            double eyes = own > lit ? Math.Max(0, 1 - Config.Glare * (own - lit)) : 1;
+            share *= eyes;
             if (Config.Stance != null)
             {
-                double dark = Config.Stance[signs.Low ? 3 : signs.Running ? 0 : signs.Speed < Config.Still ? 2 : 1];
+                // (and what he makes out where there is no light at all, the same: whoever comes out of torchlight and puts his head into a dark room sees less of it than one who has stood in the dark)
+                double dark = Math.Max(Config.Near, Config.Stance[signs.Low ? 3 : signs.Running ? 0 : signs.Speed < Config.Still ? 2 : 1] * eyes);
                 return Math.Min(range, dark) + Math.Max(0, range - dark) * share;
             }
             return Config.Near + Math.Max(0, range - Config.Near) * share;
