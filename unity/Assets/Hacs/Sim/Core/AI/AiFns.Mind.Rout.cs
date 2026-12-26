@@ -171,6 +171,16 @@ namespace Hacs.Sim.AI
             AiPanic spec = d.Ai.Ai.Panic;
             Tables t = world.Tables;
             double outmatched = Js.Max(0, -nerve);
+            // (Unity's own, world.RoutNerveByNearness: he is outmatched by a man as near as that man is, as his weapon's dread already is (weaponDread: whole within the
+            // enemy's reach and `dreadNear`, fading over `dreadFade`; one who shoots, `dreadAtRange` at any distance). The man in the third rank fears the pike less than the
+            // man it points at.)
+            if (world.RoutNerveByNearness && opponent != null && outmatched > 0)
+            {
+                double apart = JsMath.Hypot(HipX(opponent) - HipX(fighter), HipZ(opponent) - HipZ(fighter));
+                double near = Js.Max(0, Js.Min(1, 1 - (apart - Wounding.ReachOf(opponent) - spec.DreadNear) / spec.DreadFade));
+                bool shoots = opponent.Weapon != null && opponent.Weapon.Held && (opponent.Weapon.Spec.Ranged == true || opponent.Weapon.Spec.Shot != null);
+                outmatched *= Js.Max(near, shoots ? spec.DreadAtRange : 0);
+            }
             double dread = opponent != null ? WeaponDread(d, fighter, opponent) : 0;
             Leader leader = null;
             if (world.Leaders != null) world.Leaders.TryGetValue(fighter.Corner, out leader);

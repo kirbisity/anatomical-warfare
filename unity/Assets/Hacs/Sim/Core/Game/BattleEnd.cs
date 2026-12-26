@@ -55,6 +55,8 @@ namespace Hacs.Game
         public const double DrawWithin = 1.25;
         public const double Quiet = 5;
         public const double ChaseMost = 240;
+        /// <summary>Unity's own: a battle nobody fights any more is over once the field has stood still this long (s).</summary>
+        public const double StandFor = 60;
     }
 
     /// <summary>battleend.js:120 sideFighting's `{ men, fighting, worth, strength }`: a side's men, those still fighting, worth, strength.</summary>
@@ -120,6 +122,9 @@ namespace Hacs.Game
             if (mine.Fighting <= BattleEndSpec.Remnant * slack * mine.Men && theirs.Strength >= (BattleEndSpec.Outnumbered / slack) * mine.Strength) return true;
             return mine.Strength <= BattleEndSpec.Spent * slack * mine.Worth && theirs.Strength >= (BattleEndSpec.SpentOutnumbered / slack) * mine.Strength;
         }
+
+        /// <summary>Unity's own, a switch for measuring (world.NoCollapseWithAsManyMen): a side with at least as many men still fighting as the other is not collapsing.</summary>
+        private static bool StandsByHeads(World world, SideStrength mine, SideStrength theirs) => world.NoCollapseWithAsManyMen && mine.Fighting > 0 && mine.Fighting >= theirs.Fighting;
 
         private static BattleSides Reckon(AiData d, World world, string corner)
         {
@@ -254,7 +259,7 @@ namespace Hacs.Game
             for (int c = 0; c < BattleCorners; c++)
             {
                 string corner = CornerAt(c);
-                bool down = SideCollapsed(sides[corner], sides[FoeCorner(corner)]);
+                bool down = SideCollapsed(sides[corner], sides[FoeCorner(corner)]) && !StandsByHeads(world, sides[corner], sides[FoeCorner(corner)]);
                 // `since[corner] = down ? since[corner] ?? world.time : null`.
                 double? had = since.TryGetValue(corner, out double? was) ? was : null;
                 since[corner] = down ? had ?? world.Time : null;
@@ -264,7 +269,8 @@ namespace Hacs.Game
             VerdictPending pending = PendingOf(world);
             if (pending != null)
             {
-                bool beaten = SideCollapsed(sides[pending.Loser], sides[pending.Winner], BattleEndSpec.Rally) || MomentumOf(d, world, pending.Loser, sides) < -BattleEndSpec.Against;
+                bool beaten = (SideCollapsed(sides[pending.Loser], sides[pending.Winner], BattleEndSpec.Rally) || MomentumOf(d, world, pending.Loser, sides) < -BattleEndSpec.Against)
+                    && !StandsByHeads(world, sides[pending.Loser], sides[pending.Winner]);
                 if (!beaten)
                 {
                     log.Cleared += 1;
@@ -296,17 +302,112 @@ namespace Hacs.Game
             }
             for (int c = 0; c < BattleCorners; c++) if (LastChargeDue(d, world, CornerAt(c), sides)) CommandFns.GiveFinalCharge(d, world, CornerAt(c), null, true);
             if (pending != null && world.Time - pending.Time >= BattleEndSpec.ConfirmFor) return SettleVerdict(world, pending.Winner, HowOf(world, pending.Winner), pending.Time);
+            // (Unity's own. The field stands still: nobody at anybody, no shot, nobody coming nearer, for `standFor` s. That was the end of the day: the side with clearly
+            // the more men still able to fight holds the field, else nobody does. Not while a player leads a side and may yet order something: he is offered to conclude.)
+            bool stands = Standstill(world);
+            if (pending == null && stands && !PlayerLeads(d, world) && world.NoStandstill) world.StandWouldAt ??= world.Time;
+            else if (pending == null && stands && !PlayerLeads(d, world))
+            {
+                string stood = world.Rules?.Holds;
+                if (!string.IsNullOrEmpty(stood) && sides[stood].Fighting > 0) return SettleVerdict(world, stood, "held", world.StandSince.Value);
+                return SettleVerdict(world, HoldsTheField(world, sides.Red.Fighting, sides.Blue.Fighting), "standstill", world.StandSince.Value);
+            }
             if (world.Time >= BattleTimeLimit(world))
             {
                 if (pending != null) return SettleVerdict(world, pending.Winner, HowOf(world, pending.Winner), pending.Time);
                 // (An assault that has not carried by then has failed: whoever had the breach to hold has held it, however many are left on either side.)
                 string holds = world.Rules?.Holds;
                 if (!string.IsNullOrEmpty(holds) && sides[holds].Fighting > 0) return SettleVerdict(world, holds, "held", world.Time);
+                // (Unity's own: at the clock, as at a standstill, who holds the field is who has clearly the more men still able to fight, not how the fight was scored on
+                // the way: seven men-at-arms left of thirty-one "held the field" before fifteen archers by their strength and the last exchange.)
+                // (By heads first here: the clock may fall on a fight still going, and an attacker with a quarter more men still fighting has the field, ditch or no ditch.)
+                // Nobody by heads: the side with ground to hold in this battle (world.HeldGround), still fighting on it, has held it.
+                if (!world.NoStandstill)
+                {
+                    string ahead = HoldsTheField(sides.Red.Fighting, sides.Blue.Fighting);
+                    if (ahead == null && world.HeldGround != null && sides[world.HeldGround].Fighting > 0) ahead = world.HeldGround;
+                    return SettleVerdict(world, ahead, "time", world.Time);
+                }
                 double red = MomentumOf(d, world, "red", sides);
                 bool even = Math.Abs(red) <= JsMath.Log(BattleEndSpec.DrawWithin);
                 return SettleVerdict(world, even ? null : red > 0 ? "red" : "blue", "time", world.Time);
             }
             return null;
+        }
+
+        /// <summary>Who holds the field when the fighting has stopped: the side with the more men still fighting, by `drawWithin` at least; else nobody (null).</summary>
+        /// <summary>
+        /// The side that had ground to hold in this battle (world.HeldGround, the level's own word: Game/GroundToHold.cs): the fighting stopped and men of it still in the
+        /// fight, the attack on it has died away and the field is its own, whatever the count. Else by heads.
+        /// </summary>
+        private static string HoldsTheField(World world, double red, double blue)
+        {
+            if (world.HeldGround == "red" && red > 0) return "red";
+            if (world.HeldGround == "blue" && blue > 0) return "blue";
+            return HoldsTheField(red, blue);
+        }
+
+        private static string HoldsTheField(double red, double blue)
+        {
+            if (red > blue && red >= BattleEndSpec.DrawWithin * blue) return "red";
+            if (blue > red && blue >= BattleEndSpec.DrawWithin * red) return "blue";
+            return null;
+        }
+
+        /// <summary>Whether the field has stood still its `standFor` s as last looked at (the Conclude button's: a played battle is then the player's to end).</summary>
+        public static bool StoodStill(World world) =>
+            VerdictOf(world) == null && !world.NoStandstill && world.StandSince != null && world.Time - world.StandSince.Value >= BattleEndSpec.StandFor;
+
+        /// <summary>Whether a player leads a side and can still command it (as lastChargeDue asks).</summary>
+        private static bool PlayerLeads(AiData d, World world)
+        {
+            for (int i = 0; i < world.Fighters.Count; i++)
+            {
+                Fighter fighter = world.Fighters[i];
+                if (fighter.Player == true && CommandFns.CanCommand(d, world, fighter)) return true;
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// Unity's own: whether the field has stood still for `standFor` s since the lines first met (kept on the world, looked at every `contactEvery` s): no man still
+        /// fighting within `contactRange` of an enemy still fighting, nothing loosed, shot or thrown, and the two sides' nearest men no nearer by `contactRange` than when the
+        /// quiet began. Any of them broken, the count begins again.
+        /// </summary>
+        public static bool Standstill(World world)
+        {
+            if (ContactAtOf(world) == null) return false;
+            if (world.StandLook != null && world.Time - world.StandLook.Value < BattleEndSpec.ContactEvery) return world.StandSince != null && world.Time - world.StandSince.Value >= BattleEndSpec.StandFor;
+            world.StandLook = world.Time;
+            double gap = double.PositiveInfinity;
+            bool shot = false;
+            if (world.StandEvents > world.Events.Count) world.StandEvents = 0;
+            for (; world.StandEvents < world.Events.Count; world.StandEvents++)
+            {
+                string kind = world.Events[world.StandEvents].Kind;
+                if (kind == "loosed" || kind == "shot" || kind == "thrown") shot = true;
+            }
+            for (int i = 0; i < world.Fighters.Count; i++)
+            {
+                Fighter fighter = world.Fighters[i];
+                if (fighter.Corner != "red" || !StillFighting(fighter)) continue;
+                for (int j = 0; j < world.Fighters.Count; j++)
+                {
+                    Fighter other = world.Fighters[j];
+                    if (other.Corner != "blue" || !StillFighting(other)) continue;
+                    double dx = other.X[P.Pelvis * 3] - fighter.X[P.Pelvis * 3], dz = other.X[P.Pelvis * 3 + 2] - fighter.X[P.Pelvis * 3 + 2];
+                    gap = Js.Min(gap, dx * dx + dz * dz);
+                }
+            }
+            gap = JsMath.Sqrt(gap);
+            bool still = gap > BattleEndSpec.ContactRange && !double.IsInfinity(gap) && world.StandSince != null && !shot && gap >= world.StandGap - BattleEndSpec.ContactRange;
+            if (!still)
+            {
+                world.StandSince = gap > BattleEndSpec.ContactRange && !double.IsInfinity(gap) ? world.Time : (double?)null;
+                world.StandGap = gap;
+                return false;
+            }
+            return world.Time - world.StandSince.Value >= BattleEndSpec.StandFor;
         }
 
         /// <summary>battleend.js:248 howOf: 'last' when the winner is boutWinner's (the other side all out), else 'collapsed'.</summary>
@@ -342,6 +443,21 @@ namespace Hacs.Game
             Verdict kept = VerdictOf(world);
             if (kept != null) return kept;
             VerdictPending pending = PendingOf(world);
+            // (Unity's own: with no defeat standing, a field that stands still is his to conclude too: BattleEnd.Standstill, the verdict the watched battle gives of itself.)
+            if (pending == null && StoodStill(world))
+            {
+                string stood = world.Rules?.Holds;
+                if (!string.IsNullOrEmpty(stood)) return SettleVerdict(world, stood, "held", world.StandSince.Value, true);
+                double red = 0, blue = 0;
+                for (int i = 0; i < world.Fighters.Count; i++)
+                {
+                    Fighter fighter = world.Fighters[i];
+                    if (!StillFighting(fighter)) continue;
+                    if (fighter.Corner == "red") red++;
+                    else if (fighter.Corner == "blue") blue++;
+                }
+                return SettleVerdict(world, HoldsTheField(world, red, blue), "standstill", world.StandSince.Value, true);
+            }
             if (pending == null) return null;
             return SettleVerdict(world, pending.Winner, Wounding.BoutWinner(world) == pending.Winner ? "last" : "collapsed", pending.Time, true);
         }

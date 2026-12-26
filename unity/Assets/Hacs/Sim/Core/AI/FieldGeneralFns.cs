@@ -48,9 +48,6 @@ namespace Hacs.Sim.AI
         /// <summary>The enemy's shot are worth the horse's charge from this many shooters.</summary>
         public const int ShotWorthIt = 3;
 
-        /// <summary>A general who stands by his level's plan judges the field won at looks this far apart (s), the enemy's nearest having come no nearer between them than this (m).</summary>
-        public const double WonLooksApart = 15, WonNoNearer = 1;
-
         /// <summary>The longest run (m) he asks of his foot to cross the ground the enemy's shot beats: of fresh men; of blown men their wind's share of it.</summary>
         public const double RunUnderShot = 25;
 
@@ -155,9 +152,10 @@ namespace Hacs.Sim.AI
         /// <summary>What he sees and judges, and the one order that follows from it, given (true) if there is one; `spaced`: not sooner after his last than he can give one.</summary>
         private static bool Decide(AiData d, World world, string corner, Fighter general, FieldGeneral mind, bool spaced)
         {
-            // A side drawn up in the ranks its level gave it keeps that plan (its drill: stand and volley, advance in testudo, the square): he adds nothing to it, until the
-            // field is won and only a remnant stands before him.
-            if (RanksOf(world, corner) != null) return !world.NoWonField && FieldWon(d, world, corner, general, mind, spaced);
+            // A side drawn up in the ranks its level gave it keeps that plan (its drill: stand and volley, advance in testudo, the square): he adds nothing to it. (A rule that
+            // took such a line forward on a remnant was tried and taken out: over 48 fights it ended no stalled battle and lost Gonzalo a won Cerignola by leaving his ditch.
+            // A field where nobody attacks any more is ended by the battle's own verdict: BattleEnd's standstill.)
+            if (RanksOf(world, corner) != null) return false;
             List<Fighter> line = CommandFns.EnemyLine(world, corner);
             if (line.Count == 0) return false;
             if (mind.Bold == null)
@@ -263,66 +261,6 @@ namespace Hacs.Sim.AI
             mind.OrderedAt = world.Time;
             if (arm == "foot") mind.Unopposed = 0;
             if (arm == "horse" && kind == "charge") mind.HorseSentAt = world.Time;
-            return true;
-        }
-
-        /// <summary>
-        /// The general of a side that stands by its level's plan, once the day is won: the enemy still on their feet and unbroken are a quarter or less of those he counted at
-        /// first and fewer than a third of his own standing men, and at two looks (a cautious man: three) `WonLooksApart` s apart their nearest has come no nearer: what he stood
-        /// to receive is not coming. Then he takes his whole line forward on them, once (Advance to all, the player's order: it becomes the charge at the march's own distance,
-        /// and a shooter with nothing left to shoot goes in with the rest); and when none of them is left standing unbroken, he halts it (Hold): no chase off the field.
-        /// All of it counts a man on a horse can make; nothing of the enemy's wind or wounds.
-        /// </summary>
-        private static bool FieldWon(AiData d, World world, string corner, Fighter general, FieldGeneral mind, bool spaced)
-        {
-            List<Fighter> line = CommandFns.EnemyLine(world, corner);
-            if (mind.Bold == null)
-            {
-                if (line.Count == 0) return false;
-                TemperOf(world, general, out double bold, out double quick);
-                mind.Bold = bold;
-                mind.Quick = quick;
-                mind.Theirs = line.Count;
-            }
-            int theirs = 0, own = 0;
-            double nearest = double.PositiveInfinity;
-            for (int j = 0; j < line.Count; j++) if (line[j].Panicked != true && line[j].Yielded == null) theirs++;
-            for (int i = 0; i < world.Fighters.Count; i++)
-            {
-                Fighter man = world.Fighters[i];
-                if (man.Corner != corner || !CommandFns.InStateToHear(man)) continue;
-                own++;
-                double mx = man.X[P.Pelvis * 3], mz = man.X[P.Pelvis * 3 + 2];
-                for (int j = 0; j < line.Count; j++)
-                {
-                    if (line[j].Panicked == true || line[j].Yielded != null) continue;
-                    double dx = line[j].X[P.Pelvis * 3] - mx, dz = line[j].X[P.Pelvis * 3 + 2] - mz;
-                    nearest = Js.Min(nearest, dx * dx + dz * dz);
-                }
-            }
-            nearest = JsMath.Sqrt(nearest);
-            double every = OrderEverySlow + (OrderEveryQuick - OrderEverySlow) * mind.Quick.Value;
-            if (mind.Pursues)
-            {
-                // The remnant down, taken or gone: he halts his line where it stands.
-                if (theirs > 0 || mind.PursuitOver || (spaced && world.Time - mind.OrderedAt < every)) return false;
-                mind.PursuitOver = true;
-                CommandFns.GiveOrder(d, world, general, "hold");
-                mind.OrderedAt = world.Time;
-                return true;
-            }
-            bool remnant = theirs > 0 && theirs * 4 <= mind.Theirs && theirs * 3 < own;
-            if (!remnant) { mind.WonSeenAt = null; mind.WonLooks = 0; return false; }
-            if (mind.WonSeenAt == null) { mind.WonSeenAt = world.Time; mind.WonNearest = nearest; mind.WonLooks = 1; return false; }
-            if (world.Time - mind.WonSeenAt.Value < WonLooksApart) return false;
-            // (Nearer by more than a shuffle: they are still coming on, and he still stands to receive them. He begins his watch again.)
-            if (nearest < mind.WonNearest - WonNoNearer) { mind.WonSeenAt = world.Time; mind.WonNearest = nearest; mind.WonLooks = 1; return false; }
-            if (mind.WonLooks + 1 < (mind.Bold.Value >= 0.5 ? 2 : 3)) { mind.WonSeenAt = world.Time; mind.WonNearest = nearest; mind.WonLooks++; return false; }
-            if (spaced && world.Time - mind.OrderedAt < every) return false;
-            CommandFns.GiveOrder(d, world, general, "advance", CommandFns.WayToEnemy(world, corner, CommandFns.CommandAt(general)));
-            if (CommandFns.StandingOrder(world, corner) != "advance") return false;
-            mind.Pursues = true;
-            mind.OrderedAt = world.Time;
             return true;
         }
 

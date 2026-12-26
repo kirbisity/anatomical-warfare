@@ -676,7 +676,8 @@ namespace Hacs.Sim.AI
             Side side = null;
             if (world.Sides != null) world.Sides.TryGetValue(fighter.Corner, out side);
             if ((side?.Men ?? 0) < d.Ai.Ai.Rout.MinSide || (fighter.Fear ?? 0) <= spec.From) return 0;
-            double runners = Js.Min(spec.FollowMost, RunnersSeen(d, world, fighter, spec.Beside));
+            // (world.RoutByShare: the share of the men beside him who run, all of them the most that counted before.)
+            double runners = world.RoutByShare ? spec.FollowMost * RunningShare(d, world, fighter, spec.Beside) : Js.Min(spec.FollowMost, RunnersSeen(d, world, fighter, spec.Beside));
             double afraid = (fighter.Fear.Value - spec.From) / (1 - spec.From);
             return spec.Rate * runners * afraid * (1 - spec.Discipline * DisciplineOf(world, fighter));
         }
