@@ -415,7 +415,10 @@ namespace Hacs.Story.Tests
                                 glow = !Terrain.RayBlocked(w.Arena.Terrain, new[] { X(f), Z(f) }, lit, 1.5, 0.3) && !Terrain.RayBlocked(w.Arena.Terrain, new[] { X(me), Z(me) }, lit, me.X[P.Pelvis * 3 + 1] + 0.3, 0.3);
                             }
                         if (sounds.Exists(o => o.Fighter == i)) heardAt[i] = w.Time;
-                        bool seen = sight.Contains(i) || glow, heard = w.Time - heardAt[i] < 3;
+                        // (a man against the sky: in the picture he reads at once at 14 m, hat and spear (lane A's still of the wall's sentry, 12-25); against a wall or the ground the game's own 8 m)
+                        double breast = f.X[P.Pelvis * 3 + 1] + 0.4, eyes = me.X[P.Head * 3 + 1];
+                        bool sky = free && far <= 14 && breast > eyes && !Terrain.RayBlocked(w.Arena.Terrain, new[] { X(f), Z(f) }, new[] { X(f) + (X(f) - X(me)) / Math.Max(0.1, far) * 30, Z(f) + (Z(f) - Z(me)) / Math.Max(0.1, far) * 30 }, breast, breast + (breast - eyes) / Math.Max(0.1, far) * 30);
+                        bool seen = sight.Contains(i) || glow || sky, heard = w.Time - heardAt[i] < 3;
                         // (known: seen for a breath and more, and not lost for three seconds)
                         if (seen) { if (w.Time - sawAt[i] > 3) noticed[i] = w.Time; sawAt[i] = w.Time; }
                         bool known = w.Time - sawAt[i] < 3 && w.Time - noticed[i] >= Breath;
