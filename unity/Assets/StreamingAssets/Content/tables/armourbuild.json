@@ -834,13 +834,13 @@
       }
     },
     "k00.cuirass": {
-      "note": "breast and back as one: globose, one piece: Churburg, late 14th c., 2.6 kg (Williams, Basel PDF, RESEARCH.md E); medium-carbon, not hardened through; back: 0.112 m2 drawn, 1.5 mm at the middle; estimate",
+      "note": "breast and back as one: globose, one piece: Churburg, late 14th c., 2.6 kg (Williams, Basel PDF, RESEARCH.md E); medium-carbon, not hardened through; back: 0.112 m2 drawn, 1.5 mm at the middle; estimate. cover: 0.33 m2 drawn, of some 0.5 of the trunk; the belly under it is mail and hoops, the arm-holes mail",
       "places": {
         "trunk": {
           "kg": 3.9,
           "mm": 2,
           "metal": "steel",
-          "cover": 0.93,
+          "cover": 0.66,
           "over": "mail",
           "backing": "quilt",
           "backingMm": 6

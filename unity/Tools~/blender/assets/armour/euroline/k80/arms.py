@@ -108,10 +108,10 @@ def lower(kit, side, t):
     P = tube_plate(kit, S, side, top, .206, -90, 270, .0034, B[t + 'Forearm'], kit.pick(7, 3, 2), kit.pick(np.concatenate([np.arange(-78.75, 205, 11.25), [225, 247]]), 6, 4), fan, wrap=True)
     parts = P.parts
     if kit.near:
-        from plates import border, rope
+        from plates import border, bordered
         p, n, W, _ = P.edge('top')
         q = lambda x: np.concatenate([x, x[:1]])
-        parts.append(border(rope(q(p) + q(n) * .0006, q(n), .0028, q(W))))
+        parts.append(border(bordered(kit, q(p) + q(n) * .0006, q(n), .0028, q(W))))
         # its hinges before and behind, and the two straps within
         P.rivets([(r + d, c + e) for r in (2.2, 4.6) for c in (7, 23) for d in (-.22, .22) for e in (-.3, .3)], .0021)
         a = np.linspace(-140, -40, 7)

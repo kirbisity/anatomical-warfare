@@ -84,7 +84,8 @@ namespace Hacs.Content
             m["han.horse"] = (random, style) => c.HanHorseman(random, style);
             m["han.lancer"] = (random, style) => c.HanHorseman(random, "hanLance");
             m["lords.knight"] = (random, style) => c.MountedKnight(random, style, "1381");
-            m["lords.knightFoot"] = (random, style) => c.NobleKnight(random, style, "1381");
+            // (also the guard of every English general of the Hundred Years' War, and he is a knight in plate as before: the white harness, of his general's own time)
+            m["lords.knightFoot"] = (random, style) => c.NobleKnight(random, style, "1415");
             m["lords.foot"] = (random, style) => c.FootSoldier(random, style);
             // :777 `normaliseInputs({ ...rebel(random), style })`
             m["commons.rebel"] = (random, style) => c.Normalise(c.With(c.Rebel(random), ("style", style)));

@@ -131,7 +131,9 @@ def cloth(kit, p, n, phi, zone, wrap=False, lining=None, deep=0, thick=.004):
     m = face_out(sheet(q, rows, cols, W, zone, sway=sway(kit, q)), m3)
     parts = [m]
     if kit.near and deep:
-        back = m.copy(q - m3 * thick)
+        # (its upper edge ends in the dark, well in: it stood out of a jack's stitching behind as small black triangles, where the skirt bends)
+        up = np.repeat(np.clip(1 - np.abs(np.arange(rows) - (rows - 1 - deep)) / 2, 0, 1), cols)
+        back = m.copy(q - m3 * (thick + .016 * kit.k * up)[:, None])
         back.f, back.side = m.f[:, ::-1], np.ones(len(m.f), int)
         back.zone = np.array([lining or zone] * len(m.f), dtype=object)
         row = np.repeat(np.arange(rows - 1), (cols - 1) * 2)
