@@ -61,7 +61,7 @@ the accepted SamuraiTosei 39,962, 1,444, 376.
 | arm into do or tasset | 5 mm | 30 mm at rest, 70 with the arms crossed |
 | arm into the flask | 9 mm | 9 mm |
 
-The accepted samurai, standard: thigh through a tasset 10 mm (kneeling). Neighbouring tassets slide past each other in both, 47 and 39 mm, without crossing. The leg behind the back tassets cannot be judged by the test: it leaves the skirt.
+The accepted samurai, standard: thigh through a tasset 10 mm (kneeling), arm into tasset 21 mm; heavy: arm into tasset 50 mm, into do 27 mm at rest, 41 with the arms crossed. The three new samurai, standard: as he is, for the arms and skirt are his (21 mm, 10 mm). Neighbouring tassets slide past each other in both, 47 and 39 mm, without crossing. The leg behind the back tassets cannot be judged by the test: it leaves the skirt.
 
 ## In the simulation (armourbuild.json `okegawa`)
 

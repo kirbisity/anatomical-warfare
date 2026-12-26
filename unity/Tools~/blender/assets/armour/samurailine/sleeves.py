@@ -23,7 +23,7 @@ def loose(kit, h, az, L):
         return (wide + bag * .5) * end
     # the folds run aslant round the elbow from its crook, deep there and shallow behind; long soft ones up the arm
     s = (h - .222 + .016 * np.cos(r_(az - 20)) + .004 * np.sin(r_(2 * az + 40))) / .036
-    deep = .0085 * np.exp(-((h - L + .010) / .062) ** 2) * (.55 + .45 * np.cos(r_(az - 10)))
+    deep = .0125 * np.exp(-((h - L + .012) / .066) ** 2) * (.55 + .45 * np.cos(r_(az - 10)))
     folds = deep * (.85 * np.cos(2 * np.pi * s) + .25 * np.cos(4 * np.pi * s + 1))
     along = .0034 * np.cos(r_(3 * az + 60 * h / .1)) * smooth(.05, .11, h) * smooth(L - .02, L - .10, h)
     return (wide + bag + folds + along) * end
