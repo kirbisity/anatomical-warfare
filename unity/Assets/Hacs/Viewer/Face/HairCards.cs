@@ -854,6 +854,9 @@ namespace Hacs.Viewer
                 return pressed > 0 ? offset + (Math.Min(offset, BandUnder) - offset) * pressed : offset;
             }
 
+            /// <summary>(hair 8) Under a hat, the share of a lock's way from the cheek's side it keeps as it goes aside round the face (0: all to the cheek's side).</summary>
+            private const double AsideKeep = 0.5;
+
             /// <summary>
             /// The way a lock falls from a root on the scalp: over the head's surface (out by <paramref name="offset"/>, the cap's thickness and more as it
             /// goes) while the head still bulges, kept clear of the face, then down under its weight to <paramref name="toY"/> (m from the head's centre),
@@ -866,14 +869,18 @@ namespace Hacs.Viewer
                 path.Add(p0 + n0 * (float)Pressed(offset * 0.6, polar, azimuth));
                 double side = Math.Sign(azimuth == 0 ? 1 : azimuth);
                 double az = azimuth, q = polar;
+                // (hair 8) where a lock beside the face goes to: the cheek's side; under a hat, out toward it by half its way there, so the locks keep their
+                // order and half their spacing (rooted at the brim, the five or six from the temple were all drawn to the cheek's side and met in one place
+                // before the ear, a dark crossed tuft; bareheaded they root higher and the look is kept)
+                const double faceSide = 1.25;
+                double asideTo = Hatted && Math.Abs(azimuth) < faceSide ? faceSide - (faceSide - Math.Abs(azimuth)) * AsideKeep : faceSide;
                 double length = 0;
                 Vector3 last = path[0], leave = path[0], outward = new Vector3(n0.x, 0, n0.z);
                 for (int step = 0; step < 40; step++)
                 {
                     q += 0.07;
-                    // (round the face: a lock beside it goes out to the cheek's side as it comes down)
-                    double faceSide = 1.25;
-                    if (aside && Math.Abs(az) < faceSide && q > LeavePolar(az) - 0.25) az = side * (Math.Abs(az) + (faceSide - Math.Abs(az)) * 0.45);
+                    // (round the face: a lock beside it goes out toward the cheek's side as it comes down)
+                    if (aside && Math.Abs(az) < asideTo && q > LeavePolar(az) - 0.25) az = side * (Math.Abs(az) + (asideTo - Math.Abs(az)) * 0.45);
                     _s.AtPolar(q, az, out Vector3 p, out Vector3 n, out _, out _, out _);
                     Vector3 at = p + n * (float)Pressed(offset * (1 + 0.04 * step), q, az);
                     if (at.y < toY || n.y < -0.25 || q > 2.9) break;
