@@ -2124,12 +2124,15 @@ namespace Hacs.Viewer.Showcase
                 && Places.PlaceLookApplier.WeatherLook(Shown) is Places.PlaceWeatherLook rays && rays.ScreenShafts > 0f)
                 _shafts.Enqueue(camera, sun, rays.ScreenShafts, RenderSettings.fogColor.linear);
             // (live3: the land's aerial perspective, where the weather's finish asks for it)
-            if (_begun && viewer != null && camera == viewer.ViewCamera && _aerial != null && _aerial.Ready && OpenAir
-                && Places.PlaceLookApplier.GroundKit(Shown) is Places.PlaceWeatherLook ap && ap.Aerial > 0f)
+            // (12-26: and in every open air by day, at least the weather's own (WeatherPresets.AirTaken): what the finish's haze and the fog leave missing of it. The pass
+            // is over the finished picture, so trees, grass, water, horses and men all stand in the same air whatever shader drew them)
+            if (_begun && viewer != null && camera == viewer.ViewCamera && _aerial != null && _aerial.Ready && OpenAir)
             {
+                Places.PlaceWeatherLook ap = Places.PlaceLookApplier.GroundKit(Shown) ?? Places.PlaceWeatherLook.Kit;
+                float hazeGain = AerialGain(ap);
                 float hr = 1f, hg = 1f, hb = 1f;
                 ap.HazeColour(ref hr, ref hg, ref hb);
-                _aerial.Enqueue(camera, new Vector4(ap.Aerial, ap.AerialAir, ap.AerialLight * (NightNow && !Places.PlaceWeatherLook.IsNight(ap) ? NightAerial : 1f), ap.AerialShare),
+                _aerial.Enqueue(camera, new Vector4(hazeGain, ap.AerialAir, ap.AerialLight * (NightNow && !Places.PlaceWeatherLook.IsNight(ap) ? NightAerial : 1f), ap.AerialShare),
                     new Vector4(ap.SkyRed * hr, hg, ap.SkyBlue * hb, ap.AerialSky),
                     new Vector4(ap.Mist, ap.MistHeight, GroundAt(Vector3.zero) + ap.MistFloor, ap.AerialSkyRise));
             }
@@ -2949,6 +2952,21 @@ namespace Hacs.Viewer.Showcase
         }
 
         private Vector4 _hazeSet = new Vector4(-1, -1, -1, -1);
+
+        /// <summary>
+        /// The aerial pass's gain on the open air's haze here: the finish's own (<paramref name="finish"/>; none where the place has only the shared kit's stand-in, a root),
+        /// raised by day until haze, clear air and Unity's fog together take the weather's least (WeatherPresets.AirMissing). A night, and a place whose haze is
+        /// thicker, keep what they were tuned to.
+        /// </summary>
+        private float AerialGain(Places.PlaceWeatherLook finish)
+        {
+            float own = Places.PlaceLookApplier.GroundKit(Shown) != null ? Mathf.Max(0f, finish.Aerial) : 0f;
+            Vector4 haze = Shader.GetGlobalVector(Hacs.Viewer.Env.EnvGlobals.Haze), clear = Shader.GetGlobalVector(Hacs.Viewer.Env.EnvGlobals.Rayleigh);
+            if (NightNow || haze.y <= 1e-9f) return own;
+            float fog = !RenderSettings.fog ? 0f : RenderSettings.fogMode == FogMode.Exponential ? RenderSettings.fogDensity : 0f;
+            float has = own * haze.y + clear.y * finish.AerialAir + fog;
+            return own + (float)Places.WeatherPresets.AirMissing(Places.PlaceLookApplier.Resolve(Shown)?.Data?.WeatherName, has, ShowcaseAerial.Air) / haze.y;
+        }
 
         /// <summary>
         /// A place's own haze gain (PlaceDress.HazeGain) over the open air the viewer stood for a place it draws without a stage (the wood): PlaceStage puts it on

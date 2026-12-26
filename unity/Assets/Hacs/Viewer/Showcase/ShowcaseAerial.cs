@@ -19,6 +19,8 @@ namespace Hacs.Viewer.Showcase
         /// <summary>Live knobs over the finish's: the haze's, the clear air's and the light's gains; off everywhere (-hacsKnob ShowcaseAerial.Off=1).</summary>
         public static float Gain = 1f, Rayleigh = 1f, Light = 1f;
         public static bool Off;
+        /// <summary>The weather's own air (WeatherPresets.AirTaken) times this: 0, the places' tuned haze alone, as before 12-26 (-hacsKnob ShowcaseAerial.Air=0).</summary>
+        public static float Air = 1f;
 
         private readonly Material _material;
         private readonly AerialPass _pass;

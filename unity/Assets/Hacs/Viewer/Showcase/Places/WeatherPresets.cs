@@ -95,6 +95,32 @@ namespace Hacs.Viewer.Showcase.Places
         /// own (PlaceLevels.TownPlace), once the source's `jiangnan`, whose cards stood under the open air, is the same place; else null.</summary>
         public static EnvPlace AirOf(string place) => GroundOf(place) == "pyongyang" ? PyongyangAir : place == "canaltown" ? PlaceLevels.TownPlace(place) : null;
 
+        // ---- the air's own distance: one number a weather ------------------------------------------------------------------------------------------------
+        /// <summary>
+        /// (owner, 12-26: "the air needs a slightly foggy feeling ... even in sunny weather a white, light blueish fog at a far distance") How much of what stands
+        /// <see cref="AirAt"/> m off the air has taken, by day, in its place the sky's own light at the horizon that way: one number a weather, for every place
+        /// and tier. A place whose tuned haze already takes more keeps its own (<see cref="AirMissing"/>). At 0.3 a man at 50 m has lost 6 in a hundred, a tree line
+        /// at 300 m is a third gone, a ridge at 1 km two thirds. A weather's own name first, else the weather it is a town's variant of, else <see cref="AirElse"/>.
+        /// </summary>
+        public static readonly Dictionary<string, double> AirTaken = new Dictionary<string, double>
+        {
+            ["clear"] = 0.30, ["cloudy"] = 0.30, ["heavy"] = 0.32, ["overcast"] = 0.36, ["dust"] = 0.40, ["flurries"] = 0.40, ["showers"] = 0.42,
+            ["rain"] = 0.48, ["snow"] = 0.48, ["rainstorm"] = 0.55, ["heavysnow"] = 0.58, ["mist"] = 0.60, ["fog"] = 0.65,
+            ["canalmist"] = 0.55, ["canalshowers"] = 0.45, ["canalcloudy"] = 0.34,
+            ["siegeclear"] = 0.30, ["siegemorning"] = 0.32, ["siegelate"] = 0.36, ["siegeovercast"] = 0.40, ["siegedawn"] = 0.45,
+        };
+        public const double AirAt = 300, AirElse = 0.34;
+
+        /// <summary>The air's least extinction under <paramref name="weather"/> (per metre, at the ground), its number times <paramref name="strength"/> (1: as it is).</summary>
+        public static double AirLeast(string weather, double strength = 1)
+        {
+            double taken = weather != null && AirTaken.TryGetValue(weather, out double t) ? t : AirElse;
+            return -Math.Log(1 - Math.Min(0.95, Math.Max(0, taken * strength))) / AirAt;
+        }
+
+        /// <summary>What is missing of <see cref="AirLeast"/> (per metre) where the place's haze and fog together take <paramref name="has"/> a metre already: never below 0.</summary>
+        public static double AirMissing(string weather, double has, double strength = 1) => Math.Max(0, AirLeast(weather, strength) - Math.Max(0, has));
+
         /// <summary>A weather a preset names that the open air's tables do not hold (Pyongyang's own, made inside its kit), or null.</summary>
         public static EnvWeather Weather(string name)
         {
