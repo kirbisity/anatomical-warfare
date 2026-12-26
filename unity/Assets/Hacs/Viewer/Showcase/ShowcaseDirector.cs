@@ -1123,6 +1123,9 @@ namespace Hacs.Viewer.Showcase
         public static float NightFloorKnob = 1f, NightFillKnob = 1f, NightAerial = 1f, NightFogGain = 1f;
         /// <summary>A night's fog in its own sky's horizon colour (off: the page's ring, as before 12-25). NOT SEEN YET; the Edo mansion's night to be checked with it.</summary>
         public static bool NightFogOfSky = true;
+        /// <summary>(12-26, The Last Night) By night the most light the open sky and the haze looked through may have, in the sky's own units before the exposure
+        /// (HacsSkyEnv.shader uHacsNightMost): 0, every place's, no cap. A closed night with a strong light low in it sets one, so that no hole in its cloud stands white.</summary>
+        public static float NightSkyMost = 0f;
         /// <summary>(12-25, the coordinator: the camera stood in the wood's edge at Agincourt's end, half the picture dark leaf; Pavia's hedge the same) Plants at
         /// the lens fade out, soft and dithered (Forest.shader NearCut: trees, bushes, large leaves, at every place; their shadows stay): gone under LeafNear m
         /// of the eye's depth, whole from LeafNearOver m beyond it, so from 2.5 m. The old way: -hacsKnob ShowcaseDirector.LeafNear=0,ShowcaseDirector.LeafNearOver=0.
@@ -1683,6 +1686,7 @@ namespace Hacs.Viewer.Showcase
             _switchAdjust.postExposure.Override(_exposureBase + _meter + _key + bare + (_stage == null ? 0f : Places.PlaceDress.For(_stage.Key).Indoor ? HallExposure : StageExposure));
             Shader.SetGlobalFloat("uHacsSkyGlareOff", Mathf.Clamp01(NightGlareOff));
             float made = _switchAdjust.postExposure.value;   // (what the lamps, the leaves and the skin are held to: the picture as it is made)
+            Shader.SetGlobalFloat("uHacsNightMost", Mathf.Max(0f, NightSkyMost));
             Shader.SetGlobalVector("_HacsLeafNear", new Vector4(LeafNear, LeafNearOver, 0f, 0f));
             ExposureNow = made;
             Shader.SetGlobalVector("_HacsSkinRoll", new Vector4(SkinKnee, SkinMost, 0f, 0f) * (SkinAsBefore ? 0f : Mathf.Pow(2f, -made)));
