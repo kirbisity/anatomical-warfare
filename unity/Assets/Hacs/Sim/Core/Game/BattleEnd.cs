@@ -123,8 +123,8 @@ namespace Hacs.Game
             return mine.Strength <= BattleEndSpec.Spent * slack * mine.Worth && theirs.Strength >= (BattleEndSpec.SpentOutnumbered / slack) * mine.Strength;
         }
 
-        /// <summary>Unity's own, a switch for measuring (world.NoCollapseWithAsManyMen): a side with at least as many men still fighting as the other is not collapsing.</summary>
-        private static bool StandsByHeads(World world, SideStrength mine, SideStrength theirs) => world.NoCollapseWithAsManyMen && mine.Fighting > 0 && mine.Fighting >= theirs.Fighting;
+        // (Tried and taken out, 12-25: "a side does not collapse while it has at least as many men still fighting as the other". Over Agincourt and Cerignola, 24 seeds
+        // each, it changed no winner, put seven French wins at Agincourt off by 3 to 52 s (the heads turned soon after anyway) and made one collapse an ending on time.)
 
         private static BattleSides Reckon(AiData d, World world, string corner)
         {
@@ -259,7 +259,7 @@ namespace Hacs.Game
             for (int c = 0; c < BattleCorners; c++)
             {
                 string corner = CornerAt(c);
-                bool down = SideCollapsed(sides[corner], sides[FoeCorner(corner)]) && !StandsByHeads(world, sides[corner], sides[FoeCorner(corner)]);
+                bool down = SideCollapsed(sides[corner], sides[FoeCorner(corner)]);
                 // `since[corner] = down ? since[corner] ?? world.time : null`.
                 double? had = since.TryGetValue(corner, out double? was) ? was : null;
                 since[corner] = down ? had ?? world.Time : null;
@@ -269,8 +269,7 @@ namespace Hacs.Game
             VerdictPending pending = PendingOf(world);
             if (pending != null)
             {
-                bool beaten = (SideCollapsed(sides[pending.Loser], sides[pending.Winner], BattleEndSpec.Rally) || MomentumOf(d, world, pending.Loser, sides) < -BattleEndSpec.Against)
-                    && !StandsByHeads(world, sides[pending.Loser], sides[pending.Winner]);
+                bool beaten = SideCollapsed(sides[pending.Loser], sides[pending.Winner], BattleEndSpec.Rally) || MomentumOf(d, world, pending.Loser, sides) < -BattleEndSpec.Against;
                 if (!beaten)
                 {
                     log.Cleared += 1;

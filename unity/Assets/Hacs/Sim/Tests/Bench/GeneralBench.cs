@@ -49,7 +49,6 @@ namespace Hacs.Sim.Tests.Bench
                 : BodyDumpBench.Started(battle, seed, out play, out sim);
             world.NoFieldGenerals = Environment.GetEnvironmentVariable("HACS_NO_GENERALS") != null;
             world.NoStandstill = Environment.GetEnvironmentVariable("HACS_NO_STANDSTILL") != null;
-            world.NoCollapseWithAsManyMen = Environment.GetEnvironmentVariable("HACS_COLLAPSE_BY_HEADS") != null;
             string mends = Environment.GetEnvironmentVariable("HACS_ROUT_MENDS") ?? "";
             world.RoutNoLossWhileOnField = mends.Contains("a");
             world.RoutByShare = mends.Contains("b");
@@ -61,6 +60,7 @@ namespace Hacs.Sim.Tests.Bench
             string[] arm = world.Fighters.Select(ArmOf).ToArray(), side = world.Fighters.Select(m => m.Corner).ToArray();
             string[] weapon = world.Fighters.Select(m => m.Weapon?.Kind ?? "hands").ToArray();
             var gone = new bool[n];
+            var broke = new bool[n];
             var struckBy = new int[n];
             var struckWith = new string[n];
             var struckFront = new bool[n];
@@ -116,6 +116,21 @@ namespace Hacs.Sim.Tests.Bench
                         Add(side[by] + " " + arm[by] + " wounds");
                     }
                     if (e.Kind == "finalCharge") { Add((e.Corner ?? "") + " last charge at", now); trace?.Append(Clock(now)).Append(' ').Append(e.Corner).Append(" LAST CHARGE\n"); }
+                }
+                // Who breaks, and how: never struck till then, and with no enemy on his feet within 3 m of him.
+                for (int i = 0; i < n; i++)
+                {
+                    if (broke[i] || gone[i] || world.Fighters[i].Panicked != true) continue;
+                    broke[i] = true;
+                    Add(side[i] + " broke");
+                    if (struckBy[i] < 0) Add(side[i] + " broke unstruck");
+                    double nearest = double.PositiveInfinity;
+                    foreach (Fighter other in world.Fighters)
+                        if (other.Corner != side[i] && other.State == "up" && other.Fled != true)
+                            nearest = Math.Min(nearest, Math.Sqrt(Math.Pow(X(other) - X(world.Fighters[i]), 2) + Math.Pow(Z(other) - Z(world.Fighters[i]), 2)));
+                    if (nearest > 3) Add(side[i] + " broke with no enemy within 3 m");
+                    if (nearest > 3 && struckBy[i] < 0) Add(side[i] + " broke unstruck with no enemy within 3 m");
+                    if (!f.ContainsKey(side[i] + " first broke at")) f[side[i] + " first broke at"] = now;
                 }
                 for (int i = 0; i < n; i++)
                     if (!gone[i] && Gone(world.Fighters[i]))

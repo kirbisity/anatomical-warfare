@@ -95,6 +95,47 @@ namespace Hacs.Sim.Tests
             Assert.That(world.Verdict.Winner, Is.Null, "nobody holds the field");
         }
 
+        /// <summary>The clock made to fall now: the lines counted as met its whole length ago, the level's own length none.</summary>
+        private static Verdict AtTheClock(World world, ControlPlay play)
+        {
+            world.TimeLimit = 0;
+            world.ContactAt = world.Time - BattleEndSpec.TimeLimit;
+            return BattleEnd.JudgeBattle(play.Ai, world);
+        }
+
+        [Test]
+        public void AtTheClockWithTheHeadsCloseTheSideWithGroundToHoldHasHeldIt()
+        {
+            // Thirteen French against twelve English when time is up: nobody by heads, and the English still stand on the ground they had to hold.
+            World world = StoodStill(12, 11, -1, out ControlPlay play, out SimHost sim);
+            Verdict verdict = AtTheClock(world, play);
+            Assert.That(verdict, Is.Not.Null, "the clock");
+            Assert.That(verdict.How, Is.EqualTo("time"));
+            Assert.That(verdict.Winner, Is.EqualTo("blue"), "the English held their ground");
+        }
+
+        [Test]
+        public void AtTheClockAnAttackerWithAQuarterMoreMenHasTheField()
+        {
+            // Seventeen French against twelve English: the attacker has the field, stakes or no stakes.
+            World world = StoodStill(16, 11, -1, out ControlPlay play, out SimHost sim);
+            Verdict verdict = AtTheClock(world, play);
+            Assert.That(verdict, Is.Not.Null, "the clock");
+            Assert.That(verdict.How, Is.EqualTo("time"));
+            Assert.That(verdict.Winner, Is.EqualTo("red"), "the French have the field");
+        }
+
+        [Test]
+        public void AtTheClockWithNoGroundToHoldAndTheHeadsCloseNobodyHasIt()
+        {
+            World world = StoodStill(12, 11, -1, out ControlPlay play, out SimHost sim);
+            world.HeldGround = null;
+            Verdict verdict = AtTheClock(world, play);
+            Assert.That(verdict, Is.Not.Null, "the clock");
+            Assert.That(verdict.How, Is.EqualTo("time"));
+            Assert.That(verdict.Winner, Is.Null, "a drawn field");
+        }
+
         [Test]
         public void WhileAPlayerLeadsItIsHisToConclude()
         {

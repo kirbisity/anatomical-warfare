@@ -13,8 +13,6 @@ namespace Hacs.Sim.Engine
 
         /// <summary>No verdict by standstill, and the clock's verdict by momentum as before: for measuring one against the other (Tests/Bench/GeneralBench.cs).</summary>
         public bool NoStandstill;
-        /// <summary>For measuring only, off: a side does not collapse (BattleEnd.SideCollapsed) while it has at least as many men still fighting as the other.</summary>
-        public bool NoCollapseWithAsManyMen;
 
         /// <summary>The side that had ground to hold in this battle and came to hold it ("red", "blue"; Game/GroundToHold.cs, by the level); null: neither.</summary>
         public string HeldGround;
