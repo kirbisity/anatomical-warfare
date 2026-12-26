@@ -65,6 +65,9 @@ namespace Hacs.Sim.Physics
             {
                 StrikeHorses(world, time);
                 CollideHorses(world, h);
+                // (After everything that moves one this substep: its own legs, a shove, a crash's parting.)
+                if (world.Arena.Works != null)
+                    for (int i = 0; i < world.Horses.Count; i++) FieldWorks.HorseKeepsItsGround(world, world.Horses[i]);
             }
         }
 

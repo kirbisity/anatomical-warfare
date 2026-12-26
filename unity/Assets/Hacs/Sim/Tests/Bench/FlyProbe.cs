@@ -173,16 +173,54 @@ namespace Hacs.Sim.Tests.Bench
                 World world = BodyDumpBench.Started("cerignola", seed, out ControlPlay play, out SimHost sim);
                 var was = new Dictionary<double, string>();
                 var inside = new Dictionary<double, int>();
-                long horseSteps = 0;
+                long horseSteps = 0, onAir = 0, fallenOver = 0;
+                bool quiet = Environment.GetEnvironmentVariable("HACS_QUIET") == "1";
+                var side = new Dictionary<double, int>();
+                var crossed = new HashSet<double>();
+                var stopped = new HashSet<string>();
+                double nearest = double.PositiveInfinity;
                 while (world.Time < most)
                 {
                     SimStep.StepSim(play, world, sim.Command, sim.Orders.Orders, null, sim.Hooks);
+                    foreach (SimEvent e in world.Events) if (e.Kind == "horseStopped") stopped.Add(F(e.Time) + ":" + e.Horse);
                     foreach (Horse horse in world.Horses)
                     {
                         string line = F(world.Time) + " horse " + horse.Id + " " + horse.Corner + " " + horse.State + " at " + F(horse.At[0]) + "," + F(horse.At[1]) + " yaw " + F(horse.Yaw) + " speed " + F(horse.Speed)
                             + " lift " + F(horse.Lift ?? 0) + " sunk " + F(horse.Sunk ?? 0) + " rider " + (horse.Rider == null ? "-" : horse.Rider.ToString()) + " shove " + (horse.Shove == null ? "-" : F(horse.Shove[0]) + "," + F(horse.Shove[horse.Shove.Length - 1]));
                         bool over = horse.At[0] > 1.9 && horse.At[0] < 4.0;
-                        if (over)
+                        int now = horse.At[0] < 1.6 ? -1 : horse.At[0] > 4.3 ? 1 : 0;
+                        if (now != 0)
+                        {
+                            if (side.TryGetValue(horse.Id, out int old0) && old0 != now) crossed.Add(horse.Id);
+                            side[horse.Id] = now;
+                        }
+                        if (horse.State != "down" && horse.Air == null && horse.Legs != null)
+                        {
+                            bool air = false;
+                            foreach (KeyValuePair<string, HorseLeg> leg in horse.Legs)
+                            {
+                                double[] hoof = leg.Value.Hoof;
+                                if (hoof != null && hoof[1] - GroundContact.FloorUnder(world.Tables.Config, world.Arena, hoof[2], hoof[0], hoof[1], world.Memo) > 0.45) air = true;
+                            }
+                            if (air) onAir += 1;
+                            if (air && !quiet && onAir % 10 == 1)
+                            {
+                                TestContext.Out.WriteLine("   on air: " + F(world.Time) + " horse " + horse.Id + " " + horse.State + " at " + F(horse.At[0]) + "," + F(horse.At[1]) + " yaw " + F(horse.Yaw) + " speed " + F(horse.Speed) + " fall " + F(horse.Fall));
+                                foreach (KeyValuePair<string, HorseLeg> leg in horse.Legs)
+                                {
+                                    double[] hoof = leg.Value.Hoof, root = leg.Value.Root;
+                                    if (hoof == null) continue;
+                                    double floor = GroundContact.FloorUnder(world.Tables.Config, world.Arena, hoof[2], hoof[0], hoof[1], world.Memo);
+                                    TestContext.Out.WriteLine("      hoof " + leg.Key + " x " + F(hoof[0]) + " y " + F(hoof[1]) + " z " + F(hoof[2]) + " floor " + F(floor) + "; its root x " + F(root[0]) + " z " + F(root[2]));
+                                }
+                            }
+                        }
+                        if (over && horse.State != "up") fallenOver += 1;
+                        if (horse.State == "up")
+                            foreach (Horse other in world.Horses)
+                                if (other.Id > horse.Id && other.State == "up") nearest = Math.Min(nearest, Math.Sqrt(Math.Pow(other.At[0] - horse.At[0], 2) + Math.Pow(other.At[1] - horse.At[1], 2)));
+                        if (over && quiet) horseSteps += 1;
+                        else if (over)
                         {
                             horseSteps += 1;
                             inside.TryGetValue(horse.Id, out int n);
@@ -206,7 +244,11 @@ namespace Hacs.Sim.Tests.Bench
                         was[horse.Id] = line;
                     }
                 }
-                TestContext.Out.WriteLine("-- seed " + seed + ": horse-steps with the middle over the ditch: " + horseSteps + " of " + world.Horses.Count + " horses in " + F(most) + " s");
+                int up = 0, near = 0, far = 0;
+                foreach (Horse horse in world.Horses) { if (horse.State == "up") up += 1; if (horse.At[0] < 1.6) near += 1; else if (horse.At[0] > 4.3) far += 1; }
+                TestContext.Out.WriteLine("-- seed " + seed + ": horse-steps with the middle over the ditch: " + horseSteps + " (of them fallen or falling " + fallenOver + "), with a hoof more than 0.45 m over its floor: " + onAir
+                    + "; of " + world.Horses.Count + " horses in " + F(most) + " s: went from one side of the ditch to the other " + crossed.Count + ", stopped at the works " + stopped.Count + " times, on their feet at the end " + up
+                    + ", west of the ditch " + near + ", east of it " + far + "; nearest two standing horses' middles " + F(nearest) + " m");
             }
         }
     }
