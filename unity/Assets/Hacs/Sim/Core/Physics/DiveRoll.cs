@@ -862,6 +862,7 @@ namespace Hacs.Sim.Physics
                 Braced = margins.Braced, Tries = 0, Margin = margins.Stand, Pushed = true, FromRoll = true,
             };
             fighter.Rise = risen;
+            fighter.RiseFloor = fighter.Lift ?? 0;
             fighter.JsSet("rise"); // diveroll.js:703 `fighter.rise = { ... }` (E4b key log)
             world.Events.Add(new SimEvent
             {
