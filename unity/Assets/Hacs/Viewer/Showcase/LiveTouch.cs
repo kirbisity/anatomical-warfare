@@ -129,6 +129,9 @@ namespace Hacs.Viewer.Showcase
             return TouchControls.Scheme(setting.Has(kept) ? kept : setting.Fallback);
         }
 
+        /// <summary>The scheme drawn now, or the one kept where no controls are up.</summary>
+        public static string SchemeNow => _active != null && _active.Scheme != null ? _active.Scheme : KeptScheme();
+
         /// <summary>The player's choice, remembered on this device (fightui/index.js fightUiChoose) and drawn at once.</summary>
         public void Choose(string scheme)
         {

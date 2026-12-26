@@ -41,6 +41,8 @@ namespace Hacs.Player.Tutorial
         private Lang _lang;
         private bool _touch, _phone;
         private Vector2 _fitted;
+        private string _fittedTo;
+        private VisualElement _head;
 
         /// <summary>The overlay of the run under way, null with none.</summary>
         public static TutorialOverlay Running { get; private set; }
@@ -134,16 +136,26 @@ namespace Hacs.Player.Tutorial
         {
             Rect whole = _document.rootVisualElement.layout;
             var size = new Vector2(whole.width, whole.height);
-            if (!(size.x > 0) || size == _fitted) return;
+            string scheme = LiveTouch.SchemeNow;
+            if (!(size.x > 0) || size == _fitted && scheme == _fittedTo) return;
             _fitted = size;
+            _fittedTo = scheme;
             TouchLayout.Insets safe = LiveTouch.SafeOverride ?? TouchLayout.FromSafeArea(Screen.safeArea, new Vector2(Screen.width, Screen.height), size);
             bool side = size.y <= 480f;
-            float wide = side ? 448f : Mathf.Min(520f, size.x - safe.Left - safe.Right - 24f);
+            float left = safe.Left + 12f, top = safe.Top + (side ? 64f : 136f), right = Mathf.Min(size.x - safe.Right - 12f, left + (side ? 448f : 520f));
+            // (no wider than leaves free what a step may ask for: the sidearm and the horse upright, the special action on its side)
+            foreach (KeyValuePair<TouchPart, Rect> part in TouchLayout.Place(size.x, size.y, safe, scheme == TouchControls.Buttons))
+                if ((part.Key == TouchPart.Swap || part.Key == TouchPart.Horse || part.Key == TouchPart.Action || part.Key == TouchPart.Jump) && part.Value.yMin < top + (side ? 112f : 170f) && part.Value.yMax > top)
+                    right = Mathf.Min(right, part.Value.xMin - 6f);
+            // (upright the title has a line of its own)
+            if (side) _head.Add(_title); else _card.Insert(1, _title);
+            _title.style.marginLeft = side ? 12 : 0;
+            _title.style.flexGrow = side ? 1 : 0;
             _card.style.bottom = StyleKeyword.Auto;
             _card.style.marginLeft = 0;
-            _card.style.width = wide;
-            _card.style.left = side ? safe.Left + 12f : (safe.Left + size.x - safe.Right - wide) / 2f;
-            _card.style.top = safe.Top + (side ? 60f : 136f);
+            _card.style.width = Mathf.Max(232f, right - left);
+            _card.style.left = left;
+            _card.style.top = top;
         }
 
         private const float CardBottom = 24f, CardWidth = 640f;
@@ -249,6 +261,7 @@ namespace Hacs.Player.Tutorial
                 row.style.marginTop = 0;
                 row.style.marginBottom = 4;
                 _card.Insert(0, row);
+                _head = row;
                 _card.style.paddingTop = _card.style.paddingBottom = 8;
                 _card.style.paddingLeft = _card.style.paddingRight = 10;
                 track.style.marginTop = 5;
