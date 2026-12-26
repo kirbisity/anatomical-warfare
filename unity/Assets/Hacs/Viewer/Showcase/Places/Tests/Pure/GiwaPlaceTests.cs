@@ -44,7 +44,8 @@ namespace Hacs.Viewer.Showcase.Places.Tests
             Assert.That(town.Trodden(mx - town.Shift, -mz), Is.EqualTo(before), "and as it was once the story is over");
 
             // (the banners: by day and in the siege's night the pale and the red cloth; after the fire none of either, dark cloth, and some of it burnt to a black hem)
-            int Laid(List<TownPlan.Block> blocks, string surface) => blocks.Sum(b => b.Mesh.Parts.TryGetValue(surface, out TownMesh.Part part) ? part.Indices.Count : 0);
+            int Laid(List<TownPlan.Block> blocks, string surface) => blocks.Sum(b => b.Mesh.Parts.TryGetValue(surface, out TownMesh.Part part) ? part.Indices.Count : 0)
+                + 12 * blocks.Sum(b => b.Mesh.Flags.Count(f => f.Field == surface));   // (a hung cloth as the two faces it was before it hung)
             List<TownPlan.Block> day = town.Build(new TownPlan.Settings { Full = 400, Middle = 400 }), night = town.Build(new TownPlan.Settings { Full = 400, Middle = 400, Sooted = true });
             Assert.That(Laid(day, "sailcloth"), Is.GreaterThan(0));
             Assert.That(Laid(day, "sootcloth"), Is.EqualTo(0));
