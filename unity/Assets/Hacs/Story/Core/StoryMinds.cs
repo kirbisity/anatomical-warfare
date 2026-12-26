@@ -559,6 +559,7 @@ namespace Hacs.Story
         public double SightRange(StoryMind mind, Fighter fighter, double lit, StorySigns signs, double own = 0)
         {
             double range = Slit(fighter, mind) ? Config.HelmetRange : Config.Range;
+            if (mind.State == "patrol" && !Errand(mind) && mind.Tracker?.Bent(_now) == true) range = Math.Min(range, StoryTracker.Down);
             if (signs.Lit) return range * Config.LightFar;
             double share = Math.Max(0, Math.Min(1, (lit - Config.Dark) / (1 - Config.Dark)));
             // (glare: he stands in more light than the man he looks for)

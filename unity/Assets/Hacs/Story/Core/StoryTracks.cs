@@ -33,6 +33,9 @@ namespace Hacs.Story
         /// <summary>Whether so many others have gone here that his print is not to be told from theirs.</summary>
         private bool Lost(double x, double z) => _feet.TryGetValue(Cell(x, z), out int feet) && feet >= Many;
 
+        /// <summary>Whether another's foot has gone there too.</summary>
+        public bool Crossed(double x, double z) => _feet.TryGetValue(Cell(x, z), out int feet) && feet > 0;
+
         // The feet of all the others, a step at a time.
         private void Others(World world)
         {
@@ -55,6 +58,15 @@ namespace Hacs.Story
             double hips = feet + 0.7;
             return (Lee[0] != 0 && Terrain.RayBlocked(world.Arena.Terrain, new[] { x, z }, new[] { x + Math.Sign(Lee[0]) * Under, z }, hips, hips))
                 || (Lee[1] != 0 && Terrain.RayBlocked(world.Arena.Terrain, new[] { x, z }, new[] { x, z + Math.Sign(Lee[1]) * Under }, hips, hips));
+        }
+
+        /// <summary>Whether one man's print would show there among the others': snow, and not where many feet have gone. Any man sees that of the ground he is about to walk on.</summary>
+        public bool Tells(World world, double x, double z, double hips)
+        {
+            string ground = Surface.SurfaceAt(world, x, hips, z);
+            if (ground == null || ground.IndexOf("snow", StringComparison.OrdinalIgnoreCase) < 0 || Lost(x, z)) return false;
+            for (int i = 0; i < Trodden.Count; i++) if (Trodden[i].Holds(x, z, hips)) return false;
+            return true;
         }
 
         public void Step(World world)
@@ -116,6 +128,13 @@ namespace Hacs.Story
         public bool On => _to != null;
         /// <summary>He stands and listens now (he hears further: minds.listens).</summary>
         public bool Listening(double now) => now < _stands;
+        /// <summary>The share of his round's pace at which he follows prints: he has no light and reads each of them bent down (1: at his full pace, eyes up). Below 1 he also stands where others' feet cross them, and
+        /// sees only the ground some steps before him (`Down`, m) except when he stops and looks up. Estimates.</summary>
+        public double Reads = 1;
+        public const double Down = 4;
+        private double _crossed;
+        /// <summary>He goes bent over the prints now, his eyes on the ground.</summary>
+        public bool Bent(double now) => Reads < 1 && _to != null && double.IsNaN(_lost) && now >= _stands;
 
         /// <summary>What he does this look; false: nothing to follow, he is on his round.</summary>
         internal bool Move(World world, StoryMinds minds, StoryMind mind, Fighter fighter)
@@ -162,11 +181,13 @@ namespace Hacs.Story
                 int next = minds.Prints.Along(x, z, Sees, _print);
                 if (next >= 0) Take(minds, next, now);
                 else { _lost = now; _stands = now + 4; return true; }
-                if (_walked > Stops) { _walked = 0; _stands = now + 3; }
+                if (_walked > Stops) { _walked = 0; _crossed = 0; _stands = now + 3; }
+                // (others' feet across them: which are his? Once in some four metres)
+                else if (Reads < 1 && next >= 0 && _walked - _crossed > 4 && minds.Prints.Crossed(_to[0], _to[1])) { _crossed = _walked; _stands = now + 3; }
             }
             // (Something he cannot get through: a hole, a low beam.)
             else if (now - _nearer > 6) { _lost = now; _stands = now + 4; return true; }
-            StoryMinds.Go(fighter, _to, minds.Config.PatrolPace, false);
+            StoryMinds.Go(fighter, _to, minds.Config.PatrolPace * Reads, false);
             return true;
         }
 
