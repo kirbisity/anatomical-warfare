@@ -215,7 +215,7 @@ namespace Hacs.Viewer.Showcase.Fx.Tests
         public void ThePhoneStepDropsTheDearEffectsAndThePostStaysSubtle()
         {
             QualitySpec low = QualityRules.For(LookQuality.Low);
-            Assert.IsFalse(low.Ssao);
+            Assert.IsTrue(low.Ssao, "the phone renderer's, at half size: what gives the men their form");
             Assert.IsFalse(low.MotionBlur);
             Assert.IsFalse(low.Volumetric);
             Assert.AreEqual(1, low.Msaa);

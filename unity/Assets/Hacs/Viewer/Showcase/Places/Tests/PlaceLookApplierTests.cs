@@ -231,7 +231,13 @@ namespace Hacs.Viewer.Showcase.Places.Tests
             var renderer = phone.rendererDataList[0] as UniversalRendererData;
             Assert.That(renderer, Is.Not.Null);
             Assert.That(renderer.renderingMode, Is.EqualTo(RenderingMode.ForwardPlus));
-            foreach (ScriptableRendererFeature feature in renderer.rendererFeatures) Assert.That(feature is ScreenSpaceAmbientOcclusion, Is.False, "no SSAO at the iPhone tier");
+            // (its own occlusion: at half size, from the depth alone (no prepass) and laid over the opaque picture (no shader variants), so the iPhone build keeps URP's resources for it)
+            Assert.That(renderer.TryGetRendererFeature(out ScreenSpaceAmbientOcclusion ao), Is.True, "SSAO at the iPhone tier");
+            var settings = new UnityEditor.SerializedObject(ao).FindProperty("m_Settings");
+            Assert.That(ao.isActive, Is.True, "kept on in the asset: the build strips the resources of a feature that is off");
+            Assert.That(settings.FindPropertyRelative("Downsample").boolValue, Is.True);
+            Assert.That(settings.FindPropertyRelative("AfterOpaque").boolValue, Is.True);
+            Assert.That(settings.FindPropertyRelative("Source").intValue, Is.EqualTo(0));
             Assert.That(renderer.postProcessData, Is.Not.Null, "post effects on");
             // the tier picks it; the PC tier keeps the director's own
             var pc = ScriptableObject.CreateInstance<UniversalRenderPipelineAsset>();

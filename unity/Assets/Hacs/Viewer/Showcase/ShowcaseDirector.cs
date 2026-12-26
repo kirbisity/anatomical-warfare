@@ -279,7 +279,7 @@ namespace Hacs.Viewer.Showcase
             _beams?.Destroy(); _beams = null;
             _aerial?.Destroy(); _aerial = null;
             _leaves?.Destroy(); _leaves = null;
-            if (rendererData != null) foreach (var feature in rendererData.rendererFeatures) if (feature is ScreenSpaceAmbientOcclusion) feature.SetActive(true);
+            if (DrawingRenderer is UniversalRendererData drawn) foreach (var feature in drawn.rendererFeatures) if (feature is ScreenSpaceAmbientOcclusion) feature.SetActive(true);
             _dust?.Destroy(); _dust = null;
             _smoke?.Destroy(); _smoke = null;
             _weather?.Destroy(); _weather = null;
@@ -1916,10 +1916,14 @@ namespace Hacs.Viewer.Showcase
             Shader.SetGlobalVector("_HacsLacquer", p.Lacquer);
             if (sun != null) sun.shadows = p.SoftShadows ? LightShadows.Soft : LightShadows.Hard;
             Places.PlaceWeatherLook finishAo = OpenAir ? Places.PlaceLookApplier.GroundKit(Shown) : null;
-            if (rendererData != null) foreach (var feature in rendererData.rendererFeatures) if (feature is ScreenSpaceAmbientOcclusion ssao)
+            // (the renderer in force, the tier's own: the PC's alone was reached, so the phone had no occlusion to turn on or tune. A PC at a Low picture draws with the
+            // phone's renderer and keeps none, as it was)
+            if (DrawingRenderer is UniversalRendererData drawing) foreach (var feature in drawing.rendererFeatures) if (feature is ScreenSpaceAmbientOcclusion ssao)
             {
-                feature.SetActive(p.Ssao && !caps.NoSsao);
-                SetAo(ssao, finishAo != null && finishAo.Ao >= 0f ? finishAo.Ao : p.Ao, finishAo != null && finishAo.AoRadius > 0f ? finishAo.AoRadius : p.AoRadius);
+                bool phone = Places.PlaceLookApplier.Tier == Places.PlaceTier.Phone;
+                feature.SetActive(p.Ssao && !caps.NoSsao && !Places.PlaceLookApplier.LoweredForPicture);
+                float strength = finishAo != null && finishAo.Ao >= 0f ? finishAo.Ao : p.Ao;
+                SetAo(ssao, phone ? strength * PhoneAo : strength, finishAo != null && finishAo.AoRadius > 0f ? finishAo.AoRadius : p.AoRadius);
             }
             ApplyGrade();
             ApplyFinishPost(finishAo);
@@ -1956,7 +1960,7 @@ namespace Hacs.Viewer.Showcase
             EnsureFlare();
             if (_flare != null) _flare.SetActive(p.Flare && l.SunElevation < 40f && _torchesWanted == 0);
             // (lane 5: the quality step's renderer, shadows and post over the look's)
-            _quality?.Apply(p, new[] { _tuneVolume != null ? _tuneVolume.sharedProfile : null, LookProfile(_look) }, sun, rendererData);
+            _quality?.Apply(p, new[] { _tuneVolume != null ? _tuneVolume.sharedProfile : null, LookProfile(_look) }, sun, DrawingRenderer);
         }
 
         private Volume _finishVolume;
@@ -2030,6 +2034,20 @@ namespace Hacs.Viewer.Showcase
         private static System.Reflection.FieldInfo _aoSettings, _aoIntensity;
         private static System.Reflection.FieldInfo _aoRadius;
         private static float _aoRadiusOwn = -1f;
+        private static System.Reflection.FieldInfo _aoSource;
+
+        /// <summary>The phone's occlusion over the finish's: it is laid over the sun's light too, where the PC's takes a third of it, so it is held back (-hacsKnob ShowcaseDirector.PhoneAo=0: none).</summary>
+        public static float PhoneAo = 0.8f;
+
+        /// <summary>The renderer the pipeline in force draws with: the tier's (the phone's has features of its own), else the director's.</summary>
+        private UniversalRendererData DrawingRenderer
+        {
+            get
+            {
+                if (QualitySettings.renderPipeline is UniversalRenderPipelineAsset urp && urp.rendererDataList.Length > 0 && urp.rendererDataList[0] is UniversalRendererData data) return data;
+                return rendererData;
+            }
+        }
 
         private static void SetAo(ScreenSpaceAmbientOcclusion ssao, float intensity, float radius = 0f)
         {
@@ -2039,6 +2057,12 @@ namespace Hacs.Viewer.Showcase
             if (settings == null) return;
             _aoIntensity ??= settings.GetType().GetField("Intensity", any);
             _aoIntensity?.SetValue(settings, intensity);
+            // (the phone's tier in a PC player, for pictures: that build keeps only the PC's occlusion shader, which reads the normals' prepass)
+            if (!Application.isEditor && !Application.isMobilePlatform)
+            {
+                _aoSource ??= settings.GetType().GetField("Source", any);
+                _aoSource?.SetValue(settings, System.Enum.ToObject(_aoSource.FieldType, 1));
+            }
             _aoRadius ??= settings.GetType().GetField("Radius", any);
             if (_aoRadius == null) return;
             if (_aoRadiusOwn < 0f) _aoRadiusOwn = (float)_aoRadius.GetValue(settings);

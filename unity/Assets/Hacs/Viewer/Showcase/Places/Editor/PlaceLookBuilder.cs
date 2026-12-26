@@ -12,7 +12,7 @@ namespace Hacs.Viewer.Showcase.Places.Editor
     /// <summary>
     /// Makes the look preset system's assets (slice L0): the Dust, Mist and Field families from today's flagship values, numbers only (ShowcaseLooks.Untuned and PostOf of
     /// the roots' looks, their skies' and cookies' numbers, the kept look files; nothing of ShowcaseBuilder's is read or written), the place table (Places/Resources/PlaceLookTable.asset, PlaceTableData.Default),
-    /// and the iPhone tier's URP asset (Pipeline/ShowcasePhoneURP.asset: 2048 shadows, two cascades, STP in place of MSAA, a Forward+ renderer without SSAO).
+    /// and the iPhone tier's URP asset (Pipeline/ShowcasePhoneURP.asset: 2048 shadows, two cascades, STP in place of MSAA, a Forward+ renderer with SSAO at half size).
     /// Batch: Unity.exe -batchmode -projectPath unity -executeMethod Hacs.Viewer.Showcase.Places.Editor.PlaceLookBuilder.Build -quit (UNITY-RUN.md).
     /// Idempotent: an asset that is there is updated in place (its GUID kept).
     /// </summary>
@@ -144,7 +144,7 @@ namespace Hacs.Viewer.Showcase.Places.Editor
             EditorUtility.SetDirty(table);
         }
 
-        /// <summary>The iPhone tier (PLAN-PLACES section 5): the PC's settings but 2048 shadows over two cascades, STP at 0.8 of the screen in place of MSAA, Forward+, no SSAO.</summary>
+        /// <summary>The iPhone tier (PLAN-PLACES section 5): the PC's settings but 2048 shadows over two cascades, STP at 0.8 of the screen in place of MSAA, Forward+; its SSAO is the renderer asset's own (half size, from the depth, after the opaques).</summary>
         private static UniversalRenderPipelineAsset MakePhonePipeline()
         {
             var renderer = AssetDatabase.LoadAssetAtPath<UniversalRendererData>(PhoneRendererPath);

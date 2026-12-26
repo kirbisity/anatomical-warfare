@@ -101,7 +101,7 @@ MonoBehaviour:
     ShadowResolution: 2048
     Msaa: 1
     TerrainResolution: 513
-    NoSsao: 1
+    NoSsao: 0
     RenderScale: 0.8
     BladeReach: 25
     BladeDensity: 0.25

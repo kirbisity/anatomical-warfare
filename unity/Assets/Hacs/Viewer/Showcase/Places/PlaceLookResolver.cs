@@ -98,7 +98,7 @@ namespace Hacs.Viewer.Showcase.Places
         public bool NoProbes;
 
         public static PlaceCaps For(PlaceTier tier) => tier == PlaceTier.Phone
-            ? new PlaceCaps { GrassShare = 0.25f, MarchSteps = 24, MarchHalf = true, Cascades = 2, ShadowResolution = 2048, Msaa = 1, TerrainResolution = 513, NoSsao = true, RenderScale = 0.8f, BladeReach = 25f, BladeDensity = 0.25f, NoProbes = false }
+            ? new PlaceCaps { GrassShare = 0.25f, MarchSteps = 24, MarchHalf = true, Cascades = 2, ShadowResolution = 2048, Msaa = 1, TerrainResolution = 513, NoSsao = false, RenderScale = 0.8f, BladeReach = 25f, BladeDensity = 0.25f, NoProbes = false }
             : new PlaceCaps { GrassShare = 1f, MarchSteps = 0, MarchHalf = false, Cascades = 0, ShadowResolution = 0, Msaa = 0, TerrainResolution = 1025, NoSsao = false, RenderScale = 1f, BladeReach = 0f, BladeDensity = 0f, NoProbes = false };
 
         /// <summary>Whether a place is lit by its adaptive probe volumes: they are baked for its scene and the tier's caps do not turn them off (else the global SH).</summary>
