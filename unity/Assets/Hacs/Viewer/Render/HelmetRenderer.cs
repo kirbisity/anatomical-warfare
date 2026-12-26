@@ -106,6 +106,20 @@ namespace Hacs.Viewer
             }
         }
 
+        /// <summary>The meshes <see cref="AddPieces"/> would make for the man at his first draw (his head's pieces), made now; none drawn.</summary>
+        public void Ready(int[] pieces, string laidId, ManFit fit, HelmetLooks looks, int[] colours, string paintKey, bool openTop)
+        {
+            for (int k = 0; k < pieces.Length; k++)
+            {
+                int piece = pieces[k];
+                if (_meshes.File.Pieces[piece].Anchor != HelmetMeshFile.AnchorHead) continue;
+                bool painted = looks != null && colours != null && looks.Painted(piece);
+                if (fit?.Laid != null && k < fit.Laid.Length && fit.Laid[k] != null) Laid(laidId, k, piece, fit, painted ? looks.Paint(piece, colours) : null, openTop);
+                else if (painted) Painted(piece, looks, colours, paintKey);
+                else Batch(piece);
+            }
+        }
+
         private InstanceBatch Painted(int piece, HelmetLooks looks, int[] colours, string paintKey)
         {
             var key = (piece, paintKey);

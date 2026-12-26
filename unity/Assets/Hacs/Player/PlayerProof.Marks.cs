@@ -150,7 +150,7 @@ namespace Hacs.Player
         }
 
         /// <summary>
-        /// -hacsWalk loadesc-KEY-SECONDS (loadesc-custom150-1,4,7): the battle left with Esc that many seconds into its loading card, once for each, the time from the key to the menu
+        /// -hacsWalk loadesc-KEY-SECONDS (loadesc-custom150-1+4+7): the battle left with Esc that many seconds into its loading card, once for each, the time from the key to the menu
         /// said; then the same battle begun again and let stand, in the same player.
         /// </summary>
         private IEnumerator WalkLoadEsc(string path)
@@ -160,10 +160,10 @@ namespace Hacs.Player
             try
             {
                 int cut = path.LastIndexOf('-');
-                if (cut <= 0) throw new InvalidOperationException("loadesc-KEY-SECONDS, as loadesc-custom150-1,4,7: " + path);
+                if (cut <= 0) throw new InvalidOperationException("loadesc-KEY-SECONDS, as loadesc-custom150-1+4+7: " + path);
                 string key = path.Substring(0, cut);
 #if ENABLE_INPUT_SYSTEM
-                foreach (string part in path.Substring(cut + 1).Split(','))
+                foreach (string part in path.Substring(cut + 1).Split('+'))
                 {
                     double second = double.Parse(part, System.Globalization.CultureInfo.InvariantCulture);
                     yield return Step(key + ": Esc " + part + " s into its card", LeftAt(key, second), null);

@@ -38,7 +38,7 @@ namespace Hacs.Player
         }
 
         /// <summary>How long a frame may build while the card stands (ms): a step begun just within it still ends by about a tenth of a second.</summary>
-        public static double FrameMs = 50;
+        public static double FrameMs = 30;
 
         private void OnDestroy()
         {

@@ -48,6 +48,8 @@ namespace Hacs.Viewer
         private readonly Playback _playback = new Playback();
         private readonly OrbitRig _rig = new OrbitRig();
         private readonly WarmRender _warm = new WarmRender();
+        /// <summary>A live battle's first frames are being drawn off the screen (WarmRender): there is nothing to see on it yet.</summary>
+        public bool WarmingUp => _source != null && _source.Live && !WarmRender.Off && !_warm.Done;
         private IFrameSource[] _loaded;
         private IFrameSource _source;
         private FrameBuffer _a, _b, _mix;
@@ -325,6 +327,7 @@ namespace Hacs.Viewer
             if (Dressing != null) yield return Dressing(this);
             LoadSteps.Mark(0.94f);
             if (watched && _heads != null) yield return _heads.CrowdSteps();
+            if (watched && _helmets != null) yield return _helmets.ReadySteps(source, _bodies, _heads);
             _putting = false;
             Opened?.Invoke(this);
         }

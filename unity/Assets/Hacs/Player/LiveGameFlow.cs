@@ -91,13 +91,24 @@ namespace Hacs.Player
             {
                 float now = Time.realtimeSinceStartup;
                 if (_loadFrames++ == 0) _loadBegan = now;
-                else { _loadLongest = Mathf.Max(_loadLongest, now - _loadAt); if (now - _loadAt > 0.1f) _loadLong++; }
+                else
+                {
+                    _loadLongest = Mathf.Max(_loadLongest, now - _loadAt);
+                    if (now - _loadAt > 0.1f)
+                    {
+                        _loadLong++;
+                        _loadWhere += (_loadWhere.Length > 0 ? "; " : "") + ((now - _loadAt) * 1000f).ToString("0", System.Globalization.CultureInfo.InvariantCulture) + " ms at "
+                            + (_loadAt - _loadBegan).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " s (" + (_loadOver ? "drawn first" : _loadStage == 2 ? LoadSteps.LastPiece : "stage " + _loadStage) + ")";
+                    }
+                }
                 _loadAt = now;
-                if (_loadOver)
+                _loadStage = StageNow();
+                // (the first frames of a battle are drawn off the screen (WarmRender): the card is what is seen till then, and its end the load's)
+                if (_loadOver && !Warming())
                 {
                     _loadOver = false;
                     Debug.Log("[load] the card stood " + (now - _loadBegan).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + " s in " + _loadFrames + " frames, the longest "
-                        + (_loadLongest * 1000f).ToString("0", System.Globalization.CultureInfo.InvariantCulture) + " ms, " + _loadLong + " over 100 ms");
+                        + (_loadLongest * 1000f).ToString("0", System.Globalization.CultureInfo.InvariantCulture) + " ms, " + _loadLong + " over 100 ms" + (_loadWhere.Length > 0 ? ": " + _loadWhere : ""));
                 }
             }
             // (Esc and the pad's Menu are the battle screen's once a fight stands on it; before that, and when none ever will, they lead back to the menu)
@@ -110,7 +121,7 @@ namespace Hacs.Player
             string wrong = _watch != null ? _watch.Failure : null;
             if (_card != null)
             {
-                if (session.Phase != GamePhase.Loading) { Destroy(_card.gameObject); _card = null; }
+                if (session.Phase != GamePhase.Loading && !(_loadOver && Warming())) { Destroy(_card.gameObject); _card = null; }
                 else _card.Stage(StageNow());
             }
             if (wrong == null && session.Phase == GamePhase.Loading) wrong = Stuck();
@@ -138,6 +149,7 @@ namespace Hacs.Player
                     {
                         session.Loaded();
                         _loadOver = true;
+                        _loadedAt = Time.realtimeSinceStartup;
                         Debug.Log("[game] " + session.Request?.Title + ": playing");
                     }
                     break;
@@ -165,6 +177,11 @@ namespace Hacs.Player
         private int _loadFrames, _loadLong;
         private float _loadBegan, _loadLongest, _loadAt;
         private bool _loadOver;
+        private float _loadedAt;
+        private int _loadStage;
+        private string _loadWhere = "";
+
+        private bool Warming() => _watch != null && _watch.Viewer != null && _watch.Viewer.WarmingUp && Time.realtimeSinceStartup - _loadedAt < 5f;
         private float _stood, _still;
         private int _stage = -1;
 
