@@ -512,7 +512,15 @@ namespace Hacs.Viewer.Showcase.Places
                 {
                     double sx = size != null ? size[0] : 1.8, sz = size != null ? size[1] : 0.9, high = size != null ? Math.Max(0.25, y1 - y0) : 0.12;
                     // (seen 12-26: the mat as a cut lump was a flat-faced octagon. A sleeping mat with a thin quilt half thrown back on it)
-                    if (kind == "bedding") { l.Box("palecloth", at[0] - sx * 0.5, at[0] + sx * 0.5, y0, y0 + 0.035, at[1] - sz * 0.5, at[1] + sz * 0.5); l.Box("indigocloth", at[0] - sx * 0.08, at[0] + sx * 0.46, y0 + 0.035, y0 + 0.085, at[1] - sz * 0.46, at[1] + sz * 0.42); break; }
+                    // (lastnight-3, lane C: the pale mat's rim under a black quilt read as a loose lit board. The mat dull hemp and thin, the quilt undyed padded cotton over its
+                    // end and sides down to the floor, its thrown-back fold showing the indigo lining: nothing pale and straight left at the rim)
+                    if (kind == "bedding")
+                    {
+                        l.Box("hemp", at[0] - sx * 0.5, at[0] + sx * 0.5, y0, y0 + 0.02, at[1] - sz * 0.5, at[1] + sz * 0.5);
+                        l.Box("quiltcloth", at[0] - sx * 0.08, at[0] + sx * 0.5 + 0.03, y0, y0 + 0.07, at[1] - sz * 0.5 - 0.03, at[1] + sz * 0.5 + 0.02, 0.92);
+                        l.Box("indigocloth", at[0] - sx * 0.2, at[0] - sx * 0.06, y0 + 0.02, y0 + 0.11, at[1] - sz * 0.5 - 0.02, at[1] + sz * 0.46, 0.85);
+                        break;
+                    }
                     // (12-25, seen: three lumps cut flat by their joints stood as one grey faceted block a third of the first picture. Quilts folded and stacked: each one two
                     // folds of padded cotton, the lower a finger wider, indigo and undyed by turns, none lying square on the one under it; and a bolster on top)
                     int quilts = Math.Max(2, (int)Math.Round(high / 0.11));
