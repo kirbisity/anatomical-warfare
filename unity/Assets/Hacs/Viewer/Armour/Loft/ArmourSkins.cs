@@ -158,7 +158,7 @@ namespace Hacs.Viewer
         public static ArmourPaint Paint(BodyRecord body, BaseRig rig, PaintPlan plan, FitFinal final)
         {
             var paint = new ArmourPaint { Final = final, Dress = plan.Dress, Palette = plan.Palette };
-            paint.Skin = SkinBuild.Of(ArmourSculpt.SculptTraits(body, plan.MuscleKg, plan.StatureM, plan.Exercise), plan.MuscleKg / (plan.StatureM * plan.StatureM));
+            paint.Skin = SkinBuild.Of(ArmourSculpt.SculptTraits(body, plan.MuscleKg, plan.StatureM, plan.Exercise), body.Base.Starve);
             paint.Female = body.Has(BodyRecord.Female);
             _ = SkinRelief.Of(paint.Female);
             var skin = new R128Color(plan.SkinHex);
@@ -213,8 +213,18 @@ namespace Hacs.Viewer
         public static SplitMeshes.SplitData Prepare(ArmourPaint paint, string name, float[] occlusion, Func<float, float> linear)
         {
             FitFinal f = paint.Final;
-            return SplitMeshes.Prepare(name, f.Vertices, f.Positions, f.Normals, f.SkinIndex, f.SkinWeight, paint.Colors, f.Uvs, paint.Parts,
+            float[] uvs = f.Uvs, lies = null;
+            if (uvs != null && paint.SkinMask != null && paint.Skin != null)
+            {
+                uvs = (float[])uvs.Clone();
+                lies = SkinCoords.Even(f.Vertices, f.Positions, f.Normals, f.Indices, paint.SkinMask, uvs);
+            }
+            SplitMeshes.SplitData data = SplitMeshes.Prepare(name, f.Vertices, f.Positions, f.Normals, f.SkinIndex, f.SkinWeight, paint.Colors, uvs, paint.Parts,
                 new SwayAttributes { Sway = f.Sway, Air = f.Air, FallOff = f.FallOff, FallWay = f.FallWay }, occlusion, paint.SkinMask, linear, f.Cloth?.Shade);
+            // (bare skin's tangent is how its map lies on it, not a unit way: HacsSkinRelief)
+            for (int v = 0; lies != null && v < f.Vertices; v++)
+                if (paint.SkinMask[v]) data.Tangents[v] = new Vector4(lies[v * 4], lies[v * 4 + 1], SimDrawn.Z(lies[v * 4 + 2]), lies[v * 4 + 3] * SimDrawn.Hand);
+            return data;
         }
 
         /// <summary>The armour's materials over its made <paramref name="split"/> mesh (the main thread).</summary>
