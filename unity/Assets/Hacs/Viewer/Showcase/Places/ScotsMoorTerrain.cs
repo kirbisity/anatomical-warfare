@@ -18,13 +18,15 @@ namespace Hacs.Viewer.Showcase.Places
         public static Color HeathGround = new Color(0.2f, 0.17f, 0.14f), GrassGround = new Color(0.4f, 0.37f, 0.25f), EarthGround = new Color(0.34f, 0.27f, 0.2f), WaterGround = new Color(0.03f, 0.035f, 0.04f);
         public static float NightKept = 0.8f;
         /// <summary>The blades' colours by night against their colours by day: they take the page's sky light, far weaker by night than the fill the ground takes, and stood black on it.</summary>
-        public static float NightBlade = 1f;
+        public static float NightBlade = 3.2f;
+        /// <summary>And their hue by night: the night sky's light is blue, the ground under them is lit neutral; this takes the blue out of them.</summary>
+        public static Color NightBladeHue = new Color(1f, 0.84f, 0.58f);
         /// <summary>A tile of each scan (m), the relief of their normals, and how smooth each lies in rain (the water's is a mirror's).</summary>
         public static float HeathTile = 3.2f, GrassTile = 2.6f, EarthTile = 2.2f, Relief = 1.5f;
         public static float HeathSmooth = 0.18f, GrassSmooth = 0.12f, EarthSmooth = 0.5f, WaterSmooth = 0.94f;
         /// <summary>The sward: bleached moor grass and its straw, heather's clumps (sRGB), and the tussocks' numbers (PlaceBlades.Own).</summary>
         public static Color Blade = new Color(0.36f, 0.34f, 0.2f), Straw = new Color(0.55f, 0.48f, 0.3f), HeatherClump = new Color(0.2f, 0.15f, 0.14f);
-        public static float Spacing = 0.8f, Share = 0.85f, Radius = 0.46f, Low = 0.2f, High = 0.55f, Thick = 14f, Drift = 0.7f, DriftSize = 16f, HeatherShare = 0.4f, Reach = 60f;
+        public static float Spacing = 0.8f, Share = 0.85f, Radius = 0.4f, Low = 0.16f, High = 0.42f, Thick = 9f, Drift = 0.7f, DriftSize = 16f, HeatherShare = 0.4f, Reach = 60f;
         /// <summary>The sward on or off (off: the ground alone, for a frame-time reading).</summary>
         public static bool Sward = true;
         /// <summary>Heights a side (a sample every 0.4 m of a 100 m moor), and the splat's texels a side.</summary>
@@ -109,7 +111,7 @@ namespace Hacs.Viewer.Showcase.Places
                 stood.Blades = PlaceBlades.Stand(key, terrain, new PlaceBlades.Own
                 {
                     Spacing = Spacing, Share = Share, Radius = Radius, Low = Low, High = High, Density = Thick, Drift = Drift, DriftSize = DriftSize, ScrubShare = HeatherShare, Reach = Reach,
-                    Grass = Blade * (night ? NightBlade : 1f), Dry = Straw * (night ? NightBlade : 1f), Scrub = HeatherClump * (night ? NightBlade : 1f),
+                    Grass = night ? Blade * NightBladeHue * NightBlade : Blade, Dry = night ? Straw * NightBladeHue * NightBlade : Straw, Scrub = night ? HeatherClump * NightBladeHue * NightBlade : HeatherClump,
                     // (Unity's x and z to the plan's)
                     Thick = (x, z) => moor.Blades(x, north(z)),
                 }, PlaceLookApplier.CapsFor(key));
