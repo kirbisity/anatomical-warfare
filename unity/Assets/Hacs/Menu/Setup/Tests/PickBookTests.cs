@@ -80,15 +80,8 @@ namespace Hacs.Menu.Setup.Tests
         }
 
         [Test]
-        public void EveryArmourOfAnEditor_IsOnTheRoster_AndTheChosenEntryIsFound()
+        public void EveryArmourOfAKit_IsOnTheRoster_AndTheChosenEntryIsFound()
         {
-            MusterSheet sheet = MusterSheet.ForCustom(SetupFixture.Content, SetupFixture.Content.Custom.MapKeys()[0], "ming", "japanese");
-            foreach (string corner in new[] { "red", "blue" })
-                foreach (string unit in sheet.Men(corner).Select(m => m.Unit).Distinct())
-                {
-                    UnitEditView view = sheet.EditView(corner, unit);
-                    Assert.That(sheet.ArmourPicks(view).Count, Is.EqualTo(view.Armours.Count), unit);
-                }
             VersusFighters fighters = VersusFighters.Of(SetupFixture.Content);
             VersusKits kits = VersusKits.Of(fighters, SetupFixture.Content);
             for (int i = 0; i < fighters.Fighters.Count; i++)

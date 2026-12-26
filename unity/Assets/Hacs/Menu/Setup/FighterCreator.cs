@@ -55,6 +55,7 @@ namespace Hacs.Menu.Setup
         private int _baseIndex = -1;
         private string _faction = "";
         private bool _gearTouched;
+        private readonly HashSet<string> _said = new HashSet<string>();
         private int _deals;
         private MenuRosters _rosters;
         private string _curveKey;
@@ -124,6 +125,23 @@ namespace Hacs.Menu.Setup
             if (!string.IsNullOrEmpty(title)) Name = title;
         }
 
+        /// <summary>
+        /// Takes up a man of a battle being set up as he stands, to change what the player changes and nothing else: his armour stays when his weapons change, and he is kept
+        /// nowhere. Returns him as taken up, for <see cref="MusterSheet.Rebuild"/> to tell what was changed.
+        /// </summary>
+        public FighterPick Adjusting(FighterPick man)
+        {
+            if (man == null || !man.IsSaved) throw new ArgumentException("a man of the battle");
+            _editing = null;
+            Take(_maker.Written(man.Saved.Inputs), man.Saved.Faction ?? "", -1);
+            _gearTouched = true;
+            _said.Clear();
+            return Build();
+        }
+
+        /// <summary>What the player set since <see cref="Adjusting"/>, also where the man taken up had it so already: of several men the others may not.</summary>
+        public IReadOnlyCollection<string> Said => _said;
+
         /// <summary>The man worn by the creator's face: the face kept for the player (the customiser's) put on a man started from, as the web starts a made fighter in the kept face.</summary>
         public void WearFace(CustomFace face)
         {
@@ -183,6 +201,15 @@ namespace Hacs.Menu.Setup
             _man.Set("name", name);
         }
 
+        /// <summary>Makes him from a fighter kept; false for a name not kept.</summary>
+        public bool UseMade(string kept)
+        {
+            FighterPick made = kept == null ? null : _mine.Kept(kept);
+            if (made == null) return false;
+            UseFighter(made);
+            return true;
+        }
+
         /// <summary>Makes him from the first man of a people; false for a people the roster lacks.</summary>
         public bool UseCulture(string key)
         {
@@ -197,6 +224,7 @@ namespace Hacs.Menu.Setup
         {
             if (sex != "male" && sex != "female") return false;
             _man = _maker.WithSex(_man, sex);
+            _said.Add("sex");
             return true;
         }
 
@@ -259,17 +287,23 @@ namespace Hacs.Menu.Setup
             return at != null && at.IsNumber && !double.IsNaN(at.Num) ? at.Num : fallback;
         }
 
+        private void Say(string key, double value)
+        {
+            _man.Set(key, value);
+            _said.Add(key);
+        }
+
         private static double Clamp(double v, double lo, double hi) => v < lo ? lo : v > hi ? hi : v;
 
-        public void SetAge(double age) => _man.Set("age", Clamp(Math.Round(age), AgeLeast, AgeMost));
-        public void SetHeight(double cm) => _man.Set("heightCm", Clamp(Math.Round(cm), HeightLeast, HeightMost));
-        public void SetExercise(double share) => _man.Set("exercise", Clamp(share, 0, 1));
+        public void SetAge(double age) => Say("age", Clamp(Math.Round(age), AgeLeast, AgeMost));
+        public void SetHeight(double cm) => Say("heightCm", Clamp(Math.Round(cm), HeightLeast, HeightMost));
+        public void SetExercise(double share) => Say("exercise", Clamp(share, 0, 1));
 
         /// <summary>His calories a day, held to the range his body has (<see cref="Eating"/>).</summary>
         public void SetCalories(double kcal)
         {
             EatingScale scale = Eating;
-            _man.Set("calories", Clamp(Math.Round(kcal), scale.Least, scale.Most));
+            Say("calories", Clamp(Math.Round(kcal), scale.Least, scale.Most));
         }
 
         /// <summary>His frame ("small", "medium" or "large"); false for any other.</summary>
@@ -277,6 +311,7 @@ namespace Hacs.Menu.Setup
         {
             if (Array.IndexOf(new[] { "small", "medium", "large" }, frame) < 0) return false;
             _man.Set("frame", frame);
+            _said.Add("frame");
             return true;
         }
 
@@ -335,6 +370,7 @@ namespace Hacs.Menu.Setup
         /// <summary>A style chosen (any a fighter fights in): dressed for it unless he has chosen what to wear already; false for a style he may not have.</summary>
         public bool ChooseStyle(string style)
         {
+            _said.Add("style");
             SetupValue next = _maker.WithStyle(_man, style, _gearTouched, unchecked(style.Length * 17 + ++_deals * 7919));
             if (ReferenceEquals(next, _man)) return false;
             _man = next;
@@ -426,6 +462,8 @@ namespace Hacs.Menu.Setup
         /// <summary>A set of the armour roster put on (any kind and key of it); false for one the content lacks.</summary>
         public bool WearSet(string kind, string key)
         {
+            _said.Add("outfit");
+            _said.Add("accessories");
             SetupValue next = _maker.WithSet(_man, kind, key, unchecked(key.Length * 13 + ++_deals * 7919));
             if (ReferenceEquals(next, _man)) return false;
             _man = next;

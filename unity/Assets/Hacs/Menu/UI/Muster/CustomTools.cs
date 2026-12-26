@@ -7,7 +7,7 @@ namespace Hacs.Menu.UI
 {
     /// <summary>
     /// A custom battle's own tools on the setup screen (custombattle.js): the weather of the ground, a random army by tier (Random: the side picked rolled afresh,
-    /// the enemy matched to it by the budget) and the unit editor (fed, armour, women of every man of the unit picked). It only drives the
+    /// the enemy matched to it by the budget) and the unit picked: the fighter editor on all its men (BattleSetupScreen's), and their food and share of women. It only drives the
     /// <see cref="MusterSheet"/> (what each does is the sheet's, and tested there); `Changed` says the men or their cost moved, for the screen to draw again.
     /// </summary>
     public sealed class CustomTools : VisualElement
@@ -15,23 +15,19 @@ namespace Hacs.Menu.UI
         private readonly MusterSheet _sheet;
         private readonly Strings _strings;
         private readonly Func<string> _corner, _unit;
-        private readonly VisualElement _host;
-        private readonly PortraitSheets _portraits;
         private readonly Label _tierWord, _budgetWord, _note;
-        private readonly Button _edit;
+        private readonly Button _edit, _mix;
         private readonly VisualElement _editor;
         private readonly Dictionary<string, Button> _weathers = new Dictionary<string, Button>();
 
         /// <param name="corner">The side picked ("red" or "blue").</param>
         /// <param name="unit">The unit picked on that side (its key), or null.</param>
-        /// <param name="host">The screen the armour picker opens over.</param>
-        public CustomTools(MusterSheet sheet, Strings strings, Func<string> corner, Func<string> unit, VisualElement host, PortraitSheets portraits)
+        /// <param name="edit">Opens the fighter editor on every man of a unit.</param>
+        public CustomTools(MusterSheet sheet, Strings strings, Func<string> corner, Func<string> unit, Action<string> edit)
         {
             _sheet = sheet ?? throw new ArgumentNullException(nameof(sheet));
             _strings = strings ?? throw new ArgumentNullException(nameof(strings));
             _corner = corner;
-            _host = host;
-            _portraits = portraits;
             _unit = unit;
             style.flexDirection = FlexDirection.Column;
             style.marginBottom = 6;
@@ -71,8 +67,12 @@ namespace Hacs.Menu.UI
             Add(budget);
             VisualElement tools = SetupKit.Row();
             tools.Add(SetupKit.Pill(strings.T("muster.random"), RollSide, 13f));
-            _edit = SetupKit.Pill("", OpenEditor, 13f);
+            _edit = SetupKit.Pill("", () => { if (_unit() != null) edit(_unit()); }, 13f);
+            _edit.name = "edit-unit";
             tools.Add(_edit);
+            _mix = SetupKit.Pill(SetupWords.Of(strings, "foodWomen"), OpenEditor, 13f);
+            _mix.name = "unit-mix";
+            tools.Add(_mix);
             Add(tools);
             _note = SetupKit.Text(strings.T("muster.tierNext"), 11f, false, SetupKit.Muted);
             Add(_note);
@@ -95,7 +95,8 @@ namespace Hacs.Menu.UI
             _editor.style.display = DisplayStyle.None;
             string unit = _unit();
             UnitEditView view = unit == null ? null : _sheet.EditView(_corner(), unit);
-            _edit.SetEnabled(view != null);
+            _edit.SetEnabled(unit != null);
+            _mix.SetEnabled(view != null);
             _edit.text = unit == null ? _strings.T("muster.editUnit", Vars("unit", "")) : _strings.T("muster.editUnit", Vars("unit", UnitName(unit)));
         }
 
@@ -138,7 +139,7 @@ namespace Hacs.Menu.UI
             Changed?.Invoke();
         }
 
-        // ---- the unit editor: fed, armour, women (muster.ed.*) ----
+        // ---- the unit's food and women (muster.ed.*) ----
 
         private void OpenEditor()
         {
@@ -160,19 +161,12 @@ namespace Hacs.Menu.UI
             _editor.Add(women);
             _editor.Add(share);
 
-            _editor.Add(SetupKit.Text(_strings.T("muster.ed.armour"), 12f, false, SetupKit.Muted));
-            PickList list = _sheet.ArmourPicks(view);
-            string worn = view.ArmourKind + "/" + view.ArmourKey;
-            Button armour = null;
-            string Word() => list.Entry(worn)?.Name(_strings) ?? "—";
-            armour = PickSheet.Field("unit-armour", Word(), () => PickSheet.Open(_host, _strings, _strings.T("muster.ed.armour"), list, worn, id => { worn = id; armour.text = Word(); }, _portraits));
-            _editor.Add(armour);
             _editor.Add(SetupKit.Text(_strings.T("muster.ed.onField", new Dictionary<string, string> { ["arm"] = UnitName(unit), ["n"] = view.OnField.ToString() }), 11f, false, SetupKit.Muted));
 
             VisualElement buttons = SetupKit.Row();
             buttons.Add(SetupKit.Pill(_strings.T("muster.ed.apply"), () =>
             {
-                _sheet.SetEdit(corner, unit, fed.value, view.Armour(worn), women.value);
+                _sheet.SetEdit(corner, unit, fed.value, null, women.value);
                 _editor.style.display = DisplayStyle.None;
                 Changed?.Invoke();
             }, 13f));

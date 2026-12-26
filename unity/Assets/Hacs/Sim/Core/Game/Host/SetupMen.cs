@@ -18,6 +18,8 @@ namespace Hacs.Game.Host
         public int Serial;
         /// <summary>The man himself: made when first wanted (a cost, a drawing up, the hand-back), unless the level gave him.</summary>
         public BodyInputs Inputs;
+        /// <summary>What the player changed of him (ManBuild), laid over him as the battle makes him; null: nothing.</summary>
+        public LevelPlain Build;
     }
 
     public static class SetupMen
@@ -62,7 +64,7 @@ namespace Hacs.Game.Host
             {
                 LevelPlain man = given[i];
                 if (man["unit"].Kind != LevelPlain.Kinds.String || man["at"].Count < 2) continue;
-                men.Add(new MusterMan { Unit = man["unit"].Text(), X = man["at"][0].Number(), Z = man["at"][1].Number(), Serial = i });
+                men.Add(new MusterMan { Unit = man["unit"].Text(), X = man["at"][0].Number(), Z = man["at"][1].Number(), Serial = i, Build = ManBuild.Is(man[ManBuild.Key]) ? man[ManBuild.Key] : null });
             }
             return men;
         }
@@ -133,9 +135,10 @@ namespace Hacs.Game.Host
             for (int i = 0; i < men.Count; i++)
             {
                 var at = LevelPlain.Array(new List<LevelPlain> { LevelPlain.Of(men[i].X), LevelPlain.Of(men[i].Z) });
-                list.Add(i == general
-                    ? LevelPlain.Object(("unit", LevelPlain.Of(men[i].Unit)), ("at", at), ("leads", LevelPlain.Of(true)))
-                    : LevelPlain.Object(("unit", LevelPlain.Of(men[i].Unit)), ("at", at)));
+                var man = new List<(string, LevelPlain)> { ("unit", LevelPlain.Of(men[i].Unit)), ("at", at) };
+                if (i == general) man.Add(("leads", LevelPlain.Of(true)));
+                if (men[i].Build != null) man.Add((ManBuild.Key, men[i].Build));
+                list.Add(LevelPlain.Object(man.ToArray()));
             }
             // (the side's unit edits, `{ unit: { fed?, armour?, women? } }`, and whether the game rolled it: settleBattle keeps both)
             var side = new List<(string, LevelPlain)> { ("men", LevelPlain.Array(list)), ("formation", LevelPlain.Of("hand")) };

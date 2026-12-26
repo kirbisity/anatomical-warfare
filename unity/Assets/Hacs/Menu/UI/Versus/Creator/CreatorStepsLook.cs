@@ -18,15 +18,19 @@ namespace Hacs.Menu.UI
         {
             CreatorLook look = _creator.Look;
             CustomFace face = _creator.Face;
-            _body.Add(Heading(_strings.T("face.title")));
             VisualElement chips = Row();
             // (two buttons said "Shape the face": where the face screen is there, that is the one)
             if (face != null || EditFace == null) chips.Add(Chip("face-custom", face != null ? _strings.T("face.customOn") : _strings.T("face.custom"), face != null, () => { if (face == null) _creator.ShapeFace(); Draw(); }));
             if (face != null) chips.Add(Chip("face-custom-off", _strings.T("face.customOff"), false, () => { _creator.DropFace(); Draw(); }));
             // the web's full editor (sliders, ancestry, makeup) on this fighter's face: the screen hands the face shaped back
             if (EditFace != null) chips.Add(Chip("face-edit", _strings.T("face.edit"), false, () => EditFace(face ?? _creator.ShapeFace(), shaped => { _creator.SetFace(shaped); Draw(); })));
-            _body.Add(chips);
-            if (face != null) DrawFaceEditor(face);
+            // (a man of a battle has his people's faces: a face shaped is a fighter's own, and a battle's file has no place for it)
+            if (_was == null)
+            {
+                _body.Add(Heading(_strings.T("face.title")));
+                _body.Add(chips);
+                if (face != null) DrawFaceEditor(face);
+            }
 
             if (look.HasOrigin)
             {

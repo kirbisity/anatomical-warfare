@@ -131,6 +131,9 @@ namespace Hacs.Game.Host
             return value;
         }
 
+        /// <summary>The man written as every change here writes him, so that a change made is the only difference.</summary>
+        public SetupValue Written(SetupValue v) => Back(v, Man(v));
+
         /// <summary>A fighter's name as the creator holds it (inputs.name).</summary>
         public static string NameOf(SetupValue v) => v.TextOf("name") ?? "";
 

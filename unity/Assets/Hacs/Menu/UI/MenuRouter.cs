@@ -793,8 +793,20 @@ namespace Hacs.Menu.UI
             }
         }
 
+        // The setup's fighter editor: the creator's panel over the desk's own fighters.
+        private VersusCreatorPanel SetupEditor()
+        {
+            VersusFighters fighters = Desk.Fighters;
+            VersusPicker peoples = VersusPicker.Of(fighters);
+            return new VersusCreatorPanel(_strings, fighters, fighters.Creator(fighters.Saves(ReadSaved, WriteSaved)))
+            {
+                ArmourOf = peoples.ArmourOf, Portraits = Sheets(), Peoples = peoples, FactionColour = key => peoples.Faction(key)?.Colour,
+            };
+        }
+
         private void ShowSetup(BattleSetupScreen screen, string title)
         {
+            screen.MakeEditor = SetupEditor;
             screen.Back += Back;
             screen.Fight += sheet =>
             {

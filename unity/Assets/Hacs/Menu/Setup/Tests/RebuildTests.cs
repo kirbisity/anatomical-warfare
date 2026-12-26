@@ -1,0 +1,142 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Hacs.Content;
+using Hacs.Game.Host;
+using Hacs.Sim.Body;
+using NUnit.Framework;
+
+namespace Hacs.Menu.Setup.Tests
+{
+    /// <summary>The setup's fighter editor: one man, several or a unit built over in one battle, only what was changed, kept through every way a setup is kept, the preset untouched.</summary>
+    public class RebuildTests
+    {
+        private static GameContent Content => SetupFixture.Content;
+        private static SetupDesk Desk => SetupDesk.Over(Content);
+
+        private static MusterSheet Sheet() => MusterSheet.ForCustom(Content, Content.Custom.MapKeys()[0], "ming", "japanese");
+
+        private static FighterCreator Creator()
+        {
+            VersusFighters fighters = VersusFighters.Of(Content);
+            return fighters.Creator(fighters.Saves(() => null, _ => { }));
+        }
+
+        private static List<BodyInputs> Made(MusterSheet sheet, string corner) => Of(sheet.Save(), corner);
+
+        private static List<BodyInputs> Of(string file, string corner) => Content.Custom.CustomLevelOf(Content.Custom.SettleBattle(LevelPlain.From(Hacs.Sim.Foundation.Data.ParseJson(file, "file")))).Made(corner);
+
+        private static string[] Texts(IEnumerable<BodyInputs> men) => men.Select(BodyInputsJson.Of).ToArray();
+
+        private static bool Change(MusterSheet sheet, string corner, string unit, int[] men, Action<FighterCreator> what)
+        {
+            FighterCreator creator = Creator();
+            FighterPick was = creator.Adjusting(sheet.BuildOf(corner, unit, men));
+            what(creator);
+            return sheet.Rebuild(corner, unit, men, was, creator.Build(), creator.Said);
+        }
+
+        [Test]
+        public void ManTakenUpAndPutBackUnchanged_ChangesNothing()
+        {
+            MusterSheet sheet = Sheet();
+            string before = sheet.Save();
+            foreach (string corner in new[] { "red", "blue" })
+                foreach (string unit in sheet.Units(corner).Select(u => u.Key)) Assert.That(Change(sheet, corner, unit, null, _ => { }), Is.False, unit);
+            Assert.That(sheet.Save(), Is.EqualTo(before));
+        }
+
+        [Test]
+        public void EveryArmourWeaponAndBodyStat_IsPutOnTheMenNamed_AndOnlyThat()
+        {
+            MusterSheet sheet = Sheet();
+            string[] was = Texts(Made(sheet, "red"));
+            string unit = sheet.Men("red")[0].Unit;
+            int[] men = { 0, 2 };
+            string helm = Creator().HelmPicks().Groups[0].Parts[0].Entries[0].Id;
+            Assert.That(Change(sheet, "red", unit, men, c => c.SetHelm(helm)));
+            List<BodyInputs> now = Made(sheet, "red");
+            for (int i = 0; i < was.Length; i++)
+                if (Array.IndexOf(men, i) < 0) Assert.That(BodyInputsJson.Of(now[i]), Is.EqualTo(was[i]), "man " + i + " was not named");
+            SetupValue first = SetupValue.Parse(BodyInputsJson.Of(now[0])), old = SetupValue.Parse(was[0]);
+            Assert.That(first.Get("outfit").Get("helm"), Is.Not.Null);
+            foreach (string key in old.Members.Select(m => m.Key).Where(k => k != "outfit")) Assert.That(first.Get(key)?.Stringify(), Is.EqualTo(old.Get(key).Stringify()), key + " was not changed");
+
+            Assert.That(Change(sheet, "red", unit, men, c => { c.SetHeight(201); c.SetExercise(0.9); c.SetAge(44); c.SetFrame("large"); c.SetCalories(3500); }));
+            now = Made(sheet, "red");
+            foreach (int i in men)
+            {
+                Assert.That(now[i].HeightCm, Is.EqualTo(201));
+                Assert.That(now[i].Frame, Is.EqualTo("large"));
+                Assert.That(SetupValue.Parse(BodyInputsJson.Of(now[i])).Get("outfit").Get("helm"), Is.Not.Null, "the first change stays under the second");
+            }
+            Assert.That(Change(sheet, "red", unit, men, c => { c.WearSet("ronin", Content.Rosters.Armour().First(a => a.Kind == "ronin").Key); c.ChooseStyle("katana"); }));
+            now = Made(sheet, "red");
+            foreach (int i in men) { Assert.That(now[i].Outfit.Kind, Is.EqualTo("ronin")); Assert.That(now[i].Style, Is.EqualTo("katana")); Assert.That(now[i].HeightCm, Is.EqualTo(201)); }
+            Assert.That(sheet.IsRebuilt("red", unit, men));
+            sheet.AsMade("red", unit, men);
+            Assert.That(Texts(Made(sheet, "red")), Is.EqualTo(was), "reset puts the original back");
+            Assert.That(sheet.IsRebuilt("red", unit, men), Is.False);
+        }
+
+        [Test]
+        public void AUnitBuiltOver_HoldsForItsMenPutLater_AndForAUnitWithNoneYet_AndResets()
+        {
+            MusterSheet sheet = Sheet();
+            string preset = BodyInputsJson.Of(Content.Roster.Warriors[0].Inputs);
+            string unit = sheet.Units("red").Select(u => u.Key).First(key => sheet.CountOf("red", key) == 0);
+            Assert.That(Change(sheet, "red", unit, null, c => c.SetHeight(199)));
+            Assert.That(sheet.AddMany("red", unit, 3), Is.EqualTo(3));
+            List<BodyInputs> made = Made(sheet, "red");
+            IReadOnlyList<PlacedMan> men = sheet.Men("red");
+            for (int i = 0; i < men.Count; i++) if (men[i].Unit == unit) Assert.That(made[i].HeightCm, Is.EqualTo(199)); else Assert.That(made[i].HeightCm, Is.Not.EqualTo(199));
+            Assert.That(sheet.SetEdit("red", unit, women: 1));
+            Assert.That(Made(sheet, "red")[men.ToList().FindIndex(m => m.Unit == unit)].HeightCm, Is.EqualTo(199), "the food and women sliders keep it");
+            sheet.AsMade("red", unit);
+            made = Made(sheet, "red");
+            for (int i = 0; i < men.Count; i++) Assert.That(made[i].HeightCm, Is.Not.EqualTo(199));
+            Assert.That(BodyInputsJson.Of(Content.Roster.Warriors[0].Inputs), Is.EqualTo(preset));
+            Assert.That(Texts(Made(Sheet(), "red")), Is.EqualTo(Texts(Made(Sheet(), "red"))));
+        }
+
+        [Test]
+        public void Builds_AreKept_InTheRequestTheLastBattleASavedSideAndItsCode()
+        {
+            MusterSheet sheet = Sheet();
+            string unit = sheet.Men("red")[0].Unit;
+            Change(sheet, "red", unit, new[] { 0 }, c => c.SetHeight(203));
+            Change(sheet, "red", unit, null, c => c.SetAge(61));
+            string[] made = Texts(Made(sheet, "red"));
+            Assert.That(sheet.Cost("red").Total, Is.GreaterThan(0));
+            Assert.That(Texts(Of(sheet.Request().BattleJson, "red")), Is.EqualTo(made), "the request, which a restart sends again");
+            Assert.That(Texts(Made(Desk.CustomFromFile(sheet.Save()), "red")), Is.EqualTo(made), "the last custom battle");
+
+            string kept = null;
+            MusterSheet other = Sheet();
+            Assert.That(Desk.SideSavesFor(sheet, () => kept, t => kept = t).Save("red", "mine"));
+            Desk.SideSavesFor(other, () => kept, t => kept = t).Load("red", "mine");
+            Assert.That(Made(other, "red")[0].HeightCm, Is.EqualTo(203));
+            Assert.That(Made(other, "red")[0].Age, Is.EqualTo(61));
+            other = Sheet();
+            Desk.SideSavesFor(other, () => null, _ => { }).LoadCode("red", Desk.SideSavesFor(sheet, () => null, _ => { }).Code("red"));
+            Assert.That(Made(other, "red")[0].HeightCm, Is.EqualTo(203), "a code");
+            Assert.That(sheet.Roll("blue"));
+            Assert.That(Made(sheet, "red")[0].HeightCm, Is.EqualTo(203), "the other side rolled");
+        }
+
+        [Test]
+        public void ABrokenBuildInAFile_IsLeftOut()
+        {
+            MusterSheet sheet = Sheet();
+            string[] was = Texts(Made(sheet, "red"));
+            LevelPlain file = LevelPlain.From(Hacs.Sim.Foundation.Data.ParseJson(sheet.Save(), "file"));
+            string unit = sheet.Men("red")[0].Unit;
+            foreach (string bad in new[] { "3", "{}", "{\"set\":{\"style\":\"no such\"},\"drop\":{}}", "{\"set\":{\"outfit\":{\"kind\":\"no such\"}},\"drop\":{}}", "{\"set\":{},\"drop\":{\"style\":true}}" })
+            {
+                LevelPlain build = LevelPlain.From(Hacs.Sim.Foundation.Data.ParseJson("{\"v\":" + bad + "}", "bad")["v"]);
+                LevelPlain sides = file["sides"], red = sides["red"].With(("edits", LevelPlain.Object((unit, LevelPlain.Object(("build", build))))));
+                Assert.That(Texts(Of(file.With(("sides", sides.With(("red", red)))).Json(), "red")), Is.EqualTo(was), bad);
+            }
+        }
+    }
+}

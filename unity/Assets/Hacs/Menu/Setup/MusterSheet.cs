@@ -172,7 +172,7 @@ namespace Hacs.Menu.Setup
         private static List<MusterMan> Copy(List<MusterMan> men)
         {
             var list = new List<MusterMan>(men.Count);
-            foreach (MusterMan man in men) list.Add(new MusterMan { Unit = man.Unit, X = man.X, Z = man.Z, Serial = man.Serial, Inputs = man.Inputs }); // js-for-of
+            foreach (MusterMan man in men) list.Add(new MusterMan { Unit = man.Unit, X = man.X, Z = man.Z, Serial = man.Serial, Inputs = man.Inputs, Build = man.Build }); // js-for-of
             return list;
         }
 
@@ -190,14 +190,6 @@ namespace Hacs.Menu.Setup
 
         /// <summary>The side's units by the people each is of.</summary>
         public PickList UnitPicks(string corner) => PickBook.Of(_content).Side(_units[Side(corner)]);
-
-        /// <summary>The armours of a unit's editor, by people.</summary>
-        public PickList ArmourPicks(UnitEditView view)
-        {
-            var ids = new HashSet<string>();
-            foreach (UnitArmour armour in view.Armours) ids.Add(armour.Id); // js-for-of
-            return PickBook.Of(_content).Armour(ids.Contains);
-        }
 
         public SideZone Zone(string corner) => SideZone.Of(_content, _level, corner);
 
@@ -667,6 +659,7 @@ namespace Hacs.Menu.Setup
             if (armour != null) one.Add(("armour", LevelPlain.Object(("kind", LevelPlain.Of(armour.Kind)), ("key", LevelPlain.Of(armour.Key)))));
             else if (was["armour"].Kind == LevelPlain.Kinds.Object) one.Add(("armour", was["armour"]));
             if (womenNow != null) one.Add(("women", LevelPlain.Of(womenNow.Value)));
+            if (ManBuild.Is(was[ManBuild.Key])) one.Add((ManBuild.Key, was[ManBuild.Key]));
             _edits[side] = _edits[side].With((unit, LevelPlain.Object(one.ToArray())));
             _costed = false;
             return true;
@@ -680,6 +673,100 @@ namespace Hacs.Menu.Setup
             foreach (string key in _edits[side].Keys) if (key != unit) kept.Add((key, _edits[side][key])); // js-for-of
             _edits[side] = LevelPlain.Object(kept.ToArray());
             _costed = false;
+        }
+
+        // ---- A man built over (the setup's fighter editor) --------------------------------------------------------------------------------------
+
+        /// <summary>The man the editor opens on: the first of those named, or of the unit (one it would field, where it has none), as the battle makes him now. Null for a battle card or no such man.</summary>
+        public FighterPick BuildOf(string corner, string unit, IReadOnlyList<int> men = null)
+        {
+            int side = Side(corner);
+            if (!IsCustom || !HasUnit(side, unit)) return null;
+            List<MusterMan> had = _men[side];
+            int at = men != null && men.Count > 0 ? men[0] : had.FindIndex(man => man.Unit == unit);
+            if (men != null && (at < 0 || at >= had.Count)) return null;
+            var file = CustomFile();
+            if (at < 0)
+            {
+                // (none stands yet: the first the unit would field)
+                var one = new List<MusterMan> { new MusterMan { Unit = unit } };
+                file = SetupMen.CustomFile(_content, _file, side == 0 ? one : new List<MusterMan>(), side == 1 ? one : new List<MusterMan>(), redEdits: _edits[0], blueEdits: _edits[1]);
+                at = 0;
+            }
+            var made = _content.Custom.CustomLevelOf(file).Made(corner);
+            if (at >= made.Count) return null;
+            SetupValue inputs = SavedFighters.ValueOf(made[at]);
+            inputs.Members.Remove("leads");
+            SetupUnit his = Unit(side, unit);
+            return FighterPick.Kept(new SavedFighter { Inputs = inputs, Title = his.Label, Faction = his.Faction, Mounted = his.Mounted });
+        }
+
+        /// <summary>
+        /// Puts what was changed between <paramref name="was"/> (<see cref="BuildOf"/>'s man as the editor took him up) and <paramref name="now"/> on the men named, or on every
+        /// man of the unit, those put later too (<paramref name="men"/> null); <paramref name="said"/>: <see cref="FighterCreator.Said"/>. What was not changed stays each man's own; the preset is not touched. False where nothing was.
+        /// </summary>
+        public bool Rebuild(string corner, string unit, IReadOnlyList<int> men, FighterPick was, FighterPick now, IReadOnlyCollection<string> said = null)
+        {
+            int side = Side(corner);
+            if (!IsCustom || !HasUnit(side, unit)) return false;
+            LevelPlain change = ManBuild.Between(SavedFighters.Plain(was.Saved.Inputs), SavedFighters.Plain(now.Saved.Inputs), said);
+            if (change == null) return false;
+            if (men != null)
+            {
+                foreach (int at in men) if (at >= 0 && at < _men[side].Count) _men[side][at].Build = ManBuild.Then(_men[side][at].Build, change); // js-for-of
+            }
+            else
+            {
+                LevelPlain edit = _edits[side][unit], had = UnitBuild(side, unit);
+                _edits[side] = _edits[side].With((unit, (edit.Kind == LevelPlain.Kinds.Object ? edit : LevelPlain.Object()).With((ManBuild.Key, ManBuild.Then(had, change)))));
+                foreach (MusterMan man in _men[side]) if (man.Unit == unit && man.Build != null) man.Build = ManBuild.Then(man.Build, change); // js-for-of
+            }
+            _costed = false;
+            return true;
+        }
+
+        private LevelPlain UnitBuild(int side, string unit) => ManBuild.Is(_edits[side][unit][ManBuild.Key]) ? _edits[side][unit][ManBuild.Key] : null;
+
+        /// <summary>Whether any of the men (or the unit) is not as his preset has him.</summary>
+        public bool IsRebuilt(string corner, string unit, IReadOnlyList<int> men = null)
+        {
+            int side = Side(corner);
+            if (men == null && _edits[side].Has(unit)) return true;
+            for (int i = 0; i < _men[side].Count; i++)
+                if (men == null ? _men[side][i].Unit == unit && _men[side][i].Build != null : Holds(men, i) && (_men[side][i].Build != null || UnitBuild(side, _men[side][i].Unit) != null)) return true;
+            return false;
+        }
+
+        /// <summary>Puts the men named, or the whole unit, back as made. What the unit of a man named was given stays with the unit's other men.</summary>
+        public void AsMade(string corner, string unit, IReadOnlyList<int> men = null)
+        {
+            int side = Side(corner);
+            if (men == null)
+            {
+                ClearEdit(corner, unit);
+                foreach (MusterMan man in _men[side]) if (man.Unit == unit) man.Build = null; // js-for-of
+                return;
+            }
+            foreach (int at in men) // js-for-of
+            {
+                if (at < 0 || at >= _men[side].Count) continue;
+                string his = _men[side][at].Unit;
+                LevelPlain given = UnitBuild(side, his);
+                if (given == null) continue;
+                foreach (MusterMan man in _men[side]) if (man.Unit == his) man.Build = ManBuild.Then(given, man.Build); // js-for-of
+                var rest = new List<(string, LevelPlain)>();
+                foreach (string key in _edits[side][his].Keys) if (key != ManBuild.Key) rest.Add((key, _edits[side][his][key])); // js-for-of
+                if (rest.Count == 0) ClearEdit(corner, his);
+                else _edits[side] = _edits[side].With((his, LevelPlain.Object(rest.ToArray())));
+            }
+            foreach (int at in men) if (at >= 0 && at < _men[side].Count) _men[side][at].Build = null; // js-for-of
+            _costed = false;
+        }
+
+        private static bool Holds(IReadOnlyList<int> list, int value)
+        {
+            for (int i = 0; i < list.Count; i++) if (list[i] == value) return true;
+            return false;
         }
 
         // ---- Saved sides (the saved setups slice) -----------------------------------------------------------------------------------------------
@@ -703,8 +790,10 @@ namespace Hacs.Menu.Setup
                 saved.Men.Add(new SetupMan
                 {
                     Unit = man.Unit, Inputs = inputs[i], AtBack = (man.X - front) * sign, AtAcross = man.Z, Leads = i == 0 && PlayAs == side,
+                    Build = man.Build == null ? null : SetupValue.Parse(man.Build.Json()),
                 });
             }
+            if (_edits[side].Keys.Count > 0) saved.Edits = SetupValue.Parse(_edits[side].Json());
             return saved;
         }
 
@@ -732,12 +821,23 @@ namespace Hacs.Menu.Setup
                 MusterMan man = SavedFighters.Man(given, front + sign * given.AtBack, given.AtAcross, _serial);
                 if (man == null) continue; // a man this game cannot read (an old code) is left out
                 _serial++;
+                LevelPlain build = Plain(given.Build), ofUnit = Plain(saved.Edits?.Get(given.Unit)?.Get(ManBuild.Key));
+                // (a custom battle lays the builds on as it makes the men; a battle card's men are what they are)
+                if (IsCustom) man.Build = build;
+                else man.Inputs = ManBuild.Over(ManBuild.Over(man.Inputs, ofUnit), build);
                 men.Add(man);
             }
             Bring(side);
             // (a side none of whose men can stand here leaves those who stood here: a code of another people's emptied the side)
             if (men.Count == 0 && saved.Men.Count > 0) { _men[side] = before; _generated[side] = made; }
+            else if (IsCustom) _edits[side] = saved.Edits != null && saved.Edits.IsPlain ? LevelPlain.From(Hacs.Sim.Foundation.Data.ParseJson(saved.Edits.Stringify(), "a saved side's edits")) : LevelPlain.Object();
             return men.Count;
+        }
+
+        private static LevelPlain Plain(SetupValue build)
+        {
+            LevelPlain plain = build == null || !build.IsPlain ? null : LevelPlain.From(Hacs.Sim.Foundation.Data.ParseJson(build.Stringify(), "a saved man's build"));
+            return ManBuild.Is(plain) ? plain : null;
         }
 
         /// <summary>The setup a code holds (SavedSetupStore.SetupFromCode), or null for text that is not a code.</summary>
