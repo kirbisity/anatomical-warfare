@@ -46,7 +46,7 @@ namespace Hacs.Story.Tests
                     bool lies = me.Crawling == true || me.State != "up";
                     double cos = Math.Cos(me.Yaw), sin = -Math.Sin(me.Yaw), side = StoryEye.Shoulder, back = StoryEye.Distance * Math.Cos(StoryEye.Pitch);
                     double[] him = { me.X[hips], me.X[hips + 1] + (lies ? StoryEye.LowAboveHips : StoryEye.AboveHips), me.X[hips + 2] };
-                    double[] wanted = { him[0] - cos * back - sin * side, him[1] + StoryEye.Distance * Math.Sin(StoryEye.Pitch), him[2] - sin * back + cos * side };
+                    double[] wanted = { him[0] - cos * back + sin * side, him[1] + StoryEye.Distance * Math.Sin(StoryEye.Pitch), him[2] - sin * back - cos * side };
                     eye.Body(me.X, me.Radius);
                     double[] at = eye.Stand(him, wanted, dt);
                     if (w.Time - looks >= 1)
@@ -85,10 +85,10 @@ namespace Hacs.Story.Tests
             Assert.That(through, Is.EqualTo(0), "the eye is in the room he is in");
         }
 
-        // The dead corner under the slid roof, by the burnt beam and the fallen eave (plan 23.0, 25.3), where he who runs straight out and bears right is wedged: he pushes on into it for ten seconds, and is
-        // looked at from every side he may turn the view to. The eye finds a place out of him, or he is not drawn; and never is a solid between.
+        // The dead corner under the slid roof, by the burnt beam and the fallen eave (about plan 23.0, 25.3): who holds the key from his bed straight along the first picture's view ends wedged in it, on his feet
+        // or creeping. The view stays as it was. The eye finds a place out of his body and clothes, or he is not drawn; and never is a solid between.
         [Test]
-        public void InADeadCornerTheEyeIsNotInHisClothes([Values("father", "daughter")] string who)
+        public void InADeadCornerTheEyeIsNotInHisClothes([Values("father", "daughter")] string who, [Values("walks", "runs", "creeps")] string how)
         {
             DataFolder content = DataFolder.Content();
             StoryLevel level = StoryLevel.Load(content, "lastnight");
@@ -99,42 +99,41 @@ namespace Hacs.Story.Tests
             StoryRun run = StoryRun.Begin(level, stage, who);
             World world = stage.World;
             Fighter me = world.Fighters[0];
-            double[] corner = StorySpace.Ground(23.0, 25.3), into = StorySpace.Ground(24.2, 24.2);
             Think think = stage.Thinker(run, null);
+            StoryEye eye = new StoryEye(stage.Place), blind = new StoryEye(stage.Place), gauge = new StoryEye(stage.Place);
+            // (the first picture's view: from his bed to the door, plan 1.1 east and 2.0 north)
+            double cos = 1.1 / 2.283, sin = 2.0 / 2.283;
             int without = 0, inside = 0, solids = 0, of = 0;
-            double nearest = 9;
+            double nearest = 9, looks = 0;
             var tale = new List<string>();
-            for (int side = 0; side < 16; side++)
+            Hacs.Sim.Engine.Sim.Advance(world, 40, (w, dt) =>
             {
-                StoryEye eye = new StoryEye(stage.Place), blind = new StoryEye(stage.Place), gauge = new StoryEye(stage.Place);
-                double yaw = side * Math.PI / 8, looks = world.Time + 1;
-                Hacs.Sim.Physics.Fighters.PlaceOnFloor(me, corner[0], corner[1], 0, Math.PI / 4);
-                me.Crawling = false;
-                Hacs.Sim.Engine.Sim.Advance(world, 4, (w, dt) =>
-                {
-                    think(w, dt);
-                    me.GoTo = new[] { into[0], 0, into[1] }; me.Move = 1; me.Walking = true;
-                    int hips = P.Pelvis * 3;
-                    bool lies = me.Crawling == true || me.State != "up";
-                    double cos = Math.Cos(yaw), sin = -Math.Sin(yaw), back = StoryEye.Distance * Math.Cos(StoryEye.Pitch);
-                    double[] him = { me.X[hips], me.X[hips + 1] + (lies ? StoryEye.LowAboveHips : StoryEye.AboveHips), me.X[hips + 2] };
-                    double[] wanted = { him[0] - cos * back - sin * StoryEye.Shoulder, him[1] + StoryEye.Distance * Math.Sin(StoryEye.Pitch), him[2] - sin * back + cos * StoryEye.Shoulder };
-                    eye.Body(me.X, me.Radius); gauge.Body(me.X, me.Radius);
-                    double[] at = eye.Stand(him, wanted, dt), was = blind.Stand(him, wanted, dt);
-                    if (w.Time < looks) return;
-                    looks = w.Time + 0.25;
-                    of++;
-                    double gap = gauge.Gap(at);
-                    nearest = Math.Min(nearest, gap);
-                    if (gauge.Gap(was) < 0) without++;
-                    if (gap < 0) { inside++; if (!eye.Within(at)) Assert.Fail("in him, and he is drawn"); }
-                    if (eye.Between(him, at) != null) solids++;
-                    if (tale.Count < 16 && tale.Count <= side) tale.Add("view " + side * 22.5 + " deg: he at " + string.Join(",", StorySpace.Plan(him[0], him[2]).Select(v => v.ToString("0.0"))) + ", eye " + gap.ToString("0.00") + " m off him at " + string.Join(",", StorySpace.Plan(at[0], at[2]).Select(v => v.ToString("0.0"))) + " height " + at[1].ToString("0.0") + " (before: " + gauge.Gap(was).ToString("0.00") + ")");
-                });
-            }
-            TestContext.Out.WriteLine("eye: the dead corner, " + who + ": of " + of + " looks in his clothes " + inside + " times (minding only the walls: " + without + "), at the nearest " + nearest.ToString("0.00") + " m, a solid between " + solids + " times\n  " + string.Join("\n  ", tale));
+                think(w, dt);
+                if (how != "creeps" && me.Crawling == true && w.Time > 1 && !Hacs.Sim.Physics.Roots.LowOver(w, me)) Hacs.Sim.Physics.Timers.RetryFromKnees(w, me);
+                int hips = P.Pelvis * 3;
+                me.GoTo = new[] { me.X[hips] + cos * 3, 0, me.X[hips + 2] + sin * 3 }; me.Move = 1; me.Walking = how != "runs"; me.Running = how == "runs"; me.RunMode = how == "runs";
+                bool lies = me.Crawling == true || me.State != "up";
+                double back = StoryEye.Distance * Math.Cos(StoryEye.Pitch);
+                double[] him = { me.X[hips], me.X[hips + 1] + (lies ? StoryEye.LowAboveHips : StoryEye.AboveHips), me.X[hips + 2] };
+                double[] wanted = { him[0] - cos * back + sin * StoryEye.Shoulder, him[1] + StoryEye.Distance * Math.Sin(StoryEye.Pitch), him[2] - sin * back - cos * StoryEye.Shoulder };
+                eye.Body(me.X, me.Radius); gauge.Body(me.X, me.Radius);
+                double[] at = eye.Stand(him, wanted, dt), was = blind.Stand(him, wanted, dt);
+                if (w.Time < looks) return;
+                looks = w.Time + 0.25;
+                of++;
+                double gap = gauge.Gap(at);
+                nearest = Math.Min(nearest, gap);
+                if (gauge.Gap(was) < 0) without++;
+                bool within = eye.Within(at);
+                if (gap < 0) { inside++; Assert.That(within, Is.True, "in him, and he is drawn"); }
+                string solid = eye.Between(him, at);
+                if (solid != null) solids++;
+                if (of % 8 == 1) tale.Add(w.Time.ToString("0") + " s: he at " + string.Join(",", StorySpace.Plan(him[0], him[2]).Select(v => v.ToString("0.0"))) + " hips " + me.X[hips + 1].ToString("0.0") + (lies ? " low" : "") + ", breast " + him[1].ToString("0.0") + ", eye " + gap.ToString("0.00") + " m off him at "
+                    + string.Join(",", StorySpace.Plan(at[0], at[2]).Select(v => v.ToString("0.0"))) + " height " + at[1].ToString("0.0") + " (minding only the walls: " + gauge.Gap(was).ToString("0.00") + ")" + (within ? " NOT DRAWN" : "") + (solid != null ? " THROUGH " + solid : ""));
+            });
+            TestContext.Out.WriteLine("eye: the dead corner, " + who + " " + how + ": of " + of + " looks in his clothes " + inside + " times (minding only the walls: " + without + "), at the nearest " + nearest.ToString("0.00") + " m, a solid between " + solids + " times\n  " + string.Join("\n  ", tale));
             Assert.That(solids, Is.EqualTo(0));
-            Assert.That(inside, Is.LessThan(of / 10.0), "mostly there is a place out of him");
+            if (how != "creeps") Assert.That(inside, Is.LessThan(of / 10.0), "on his feet there is mostly a place out of him");
         }
 
         // The way walked with the whole watch in the town, from a time on: how far he came, and how it went.

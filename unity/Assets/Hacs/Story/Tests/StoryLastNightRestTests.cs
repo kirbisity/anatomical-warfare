@@ -394,7 +394,7 @@ namespace Hacs.Story.Tests
             foreach (int way in new[] { -1, 1 })
             {
                 var path = new List<Point>();
-                var at = new Point { At = new[] { me.X[P.Pelvis * 3], me.X[P.Pelvis * 3 + 2] }, Floor = me.X[P.Pelvis * 3 + 1] - 0.85 };
+                var at = new Point { At = new[] { me.X[P.Pelvis * 3], me.X[P.Pelvis * 3 + 2] }, Floor = me.Lift ?? 0 };
                 double gone = 0;
                 for (int i = way < 0 ? next - 1 : next; ; i += way)
                 {
@@ -402,7 +402,7 @@ namespace Hacs.Story.Tests
                     {
                         double r = k < 0 ? 0 : 0.8 * (1 + k / 12), turn = k * Math.PI / 6, x = at.At[0] + Math.Cos(turn) * r, z = at.At[1] + Math.Sin(turn) * r;
                         double floor = Terrain.FloorAt(w.Arena.Terrain, x, z, at.Floor + 0.5);
-                        if (double.IsNaN(floor) || double.IsInfinity(floor) || Math.Abs(floor - at.Floor) > 0.4 || gone + r > 6) continue;
+                        if (double.IsNaN(floor) || double.IsInfinity(floor) || Math.Abs(floor - at.Floor) > 0.25 || gone + r > 6) continue;
                         // (room for his shoulders on the straight way there)
                         if (k >= 0 && (Terrain.RayBlocked(w.Arena.Terrain, at.At, new[] { x, z }, at.Floor + 0.6, floor + 0.6)
                             || new[] { 0, Math.PI / 2, Math.PI, Math.PI * 1.5 }.Any(a => Terrain.RayBlocked(w.Arena.Terrain, new[] { x, z }, new[] { x + Math.Cos(a) * 0.4, z + Math.Sin(a) * 0.4 }, floor + 0.6, floor + 0.6)))) continue;
@@ -686,7 +686,7 @@ namespace Hacs.Story.Tests
                         double voice = 0;
                         foreach (StorySound o in sounds) if (o.Kind == "talk") voice = Math.Max(voice, 25 + 20 * Math.Log10(Math.Max(1e-3, o.Reach / Math.Max(1, Math.Sqrt(Math.Pow(o.X - X(me), 2) + Math.Pow(o.Z - Z(me), 2))))));
                         bool steps = ear.Stops && w.Time - ear.At < 2;
-                        if ((voice > 35 || steps) && Walls(w, new[] { X(me), Z(me) }, me.X[P.Pelvis * 3 + 1] - 0.85) < 5)
+                        if ((voice > 35 || steps) && Walls(w, new[] { X(me), Z(me) }, me.Lift ?? 0) < 5)
                         {
                             nookAt = w.Time;
                             List<Point> nook = Nook(w, me, points, walker.Next, (x, z, y) => stage.Minds.LitAt(w, level, x, z, y) <= 0.3);

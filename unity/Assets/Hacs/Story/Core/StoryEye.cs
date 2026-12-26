@@ -35,8 +35,11 @@ namespace Hacs.Story
 
         // ---- Out of his own body and clothes
 
-        /// <summary>How far his clothes stand off his body (m, an estimate: a winter coat and skirts over it).</summary>
-        public const double Cloth = 0.12;
+        /// <summary>
+        /// How far his clothes stand off his body (m, an estimate from lastnight-2's stills: creeping, the coat and its skirts hang and spread a forearm's length round him, and an eye at a hand's breadth
+        /// from his back looked out from inside them).
+        /// </summary>
+        public const double Cloth = 0.35;
         private readonly int[] Limbs =
         {
             P.Pelvis, P.Neck, P.Neck, P.Head, P.LShoulder, P.RShoulder, P.LHip, P.RHip, P.LShoulder, P.LElbow, P.LElbow, P.LHand, P.RShoulder, P.RElbow, P.RElbow, P.RHand,
