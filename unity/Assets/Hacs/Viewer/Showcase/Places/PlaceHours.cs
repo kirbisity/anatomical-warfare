@@ -25,9 +25,6 @@ namespace Hacs.Viewer.Showcase.Places
         public static string Hour, Weather;
         /// <summary>The night sky closed whatever the weather (a burnt town under its own smoke: no stars, the moon a glow in it).</summary>
         public static bool ClosedSky;
-        /// <summary>(12-26, The Last Night) Under a closed sky by night, the share of the moon's light the clouds keep on their lit side (the night's Clouds times this): 1, as it was.
-        /// A night seen at a higher exposure sets less: the cloud toward the light, which the night's re-hue does not reach, stood as a burnt-white blot the size of a setting sun.</summary>
-        public static double ClosedClouds = 1;
 
         /// <summary>(final, the coastal fort) The cloud's cover on a fair day (the weather "fair": small clouds in a blue sky).</summary>
         public static double FairCover = 0.3;
@@ -171,7 +168,7 @@ namespace Hacs.Viewer.Showcase.Places
                 w = ByNight(w);
                 EnvNight moon = day.Night ?? NightOf(place, air);
                 // (heavy snow falls from a closed sky: no stars, and the moon only a glow in the cloud)
-                if (w.Name == "heavysnow" || ClosedSky) moon = new EnvNight { MoonAzimuth = moon.MoonAzimuth, MoonElevation = moon.MoonElevation, MoonPhase = moon.MoonPhase, MoonSize = moon.MoonSize, MoonBright = 0.12 * (moon.MoonBright ?? 1), Clouds = (moon.Clouds ?? EnvConfig.Night.Clouds) * ClosedClouds, Stars = 0, Light = moon.Light, Fill = moon.Fill, Sky = moon.Sky };
+                if (w.Name == "heavysnow" || ClosedSky) moon = new EnvNight { MoonAzimuth = moon.MoonAzimuth, MoonElevation = moon.MoonElevation, MoonPhase = moon.MoonPhase, MoonSize = moon.MoonSize, MoonBright = 0.12 * (moon.MoonBright ?? 1), Clouds = moon.Clouds, Stars = 0, Light = moon.Light, Fill = moon.Fill, Sky = moon.Sky };
                 day = day.AtHour(az, el, moon);
             }
             else if (hour != null)
