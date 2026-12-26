@@ -179,7 +179,7 @@ namespace Hacs.Sim.Tests.Bench
                                 : !FinisherFns.HelplessOnFloor(man) ? "not reckoned helpless"
                                 : Apart(near, man) > reach ? "out of the reach it is offered from"
                                 : FinisherFns.Engaged(play.Ai, world, near, true) ? "an enemy near has his eyes on him"
-                                : AiFns.SparedOnFloor(play.Ai, world, near, man) ? "he spares him"
+                                : FinisherFns.FinishTarget(play.Ai, world, near, new FinishTargetOptions { Watched = true, SparedOnFloor = true }) == null ? "he spares him"
                                 : FinisherFns.ClaimedNear(play.Ai, world, near, reach).Contains(man.Id) ? "a comrade is at it"
                                 : "nothing: he may";
                             Add("lying", 0.25);
