@@ -141,6 +141,9 @@ namespace Hacs.Viewer.Showcase.Places
                 Ragged(l, st, x0, x1, y0, y1, z0, z1);
                 return;
             }
+            // (the leaguer's bounds on the Black Hill keep a man from walking off its sides: a metre thick and three high, drawn they stood as a
+            // straight beam along the brink. The brink's own turf bank (the dress's, hill-edge-*) lies along the same line and is what one sees)
+            if (kind == "wall" && id != null && id.StartsWith("leaguer-", StringComparison.Ordinal)) return;
             // (a roof's mass keeps men out from among the rafters: the roof itself is the dress's, and this is not seen)
             if (id != null && id.StartsWith("roof-mass", StringComparison.Ordinal)) return;
             // (a parapet of the leads: its rubble under a cope of dressed stone, a thumb wider than the wall)
@@ -1258,7 +1261,9 @@ namespace Hacs.Viewer.Showcase.Places
                 for (int k = 0; k < humps; k++)
                 {
                     double a = 2 * Math.PI * TownMesh.Hash(i, k, seed + 1), d = k == 0 ? 0 : size * (0.45 + 0.5 * TownMesh.Hash(i, k, seed + 2));
-                    double x = bx + Math.Cos(a) * d, z = bz + Math.Sin(a) * d, r = size * (k == 0 ? 0.7 : 0.35 + 0.3 * TownMesh.Hash(i, k, seed + 3)), h = tall * (k == 0 ? 1 : 0.4 + 0.5 * TownMesh.Hash(i, k, seed + 4));
+                    double x = bx + Math.Cos(a) * d, z = bz + Math.Sin(a) * d, r = size * (k == 0 ? 0.9 : 0.4 + 0.35 * TownMesh.Hash(i, k, seed + 3)), h = tall * (k == 0 ? 1 : 0.4 + 0.5 * TownMesh.Hash(i, k, seed + 4));
+                    // (seen in the slot 12-25: the bushes stood taller than broad and read as a row of boxes over the mounds; a gorse bush is a dome, no taller than it is broad)
+                    h = Math.Min(h, 1.1 * r);
                     m.Lump(st.Gorse, l.A(x, y - 0.05, z), new P3(r, h, r * (0.7 + 0.6 * TownMesh.Hash(i, k, seed + 5))), 0, 0.5, 0, seed + i * 7 + k, 0, 9, 4);
                     // spikes: shoots standing out of the hump's back, each its own way
                     for (int q = 0; q < 3; q++)
@@ -1695,11 +1700,16 @@ namespace Hacs.Viewer.Showcase.Places
             for (int i = 0; i + 3 < points.Length; i += 2)
             {
                 double ax = points[i], az = points[i + 1], dx = points[i + 2] - ax, dz = points[i + 3] - az, len = Math.Sqrt(dx * dx + dz * dz);
+                if (len < 1e-6) continue;
                 int n = Math.Max(1, (int)(len / 1.08));
                 for (int j = 0; j < n; j++, k++)
                 {
-                    double t = (j + 0.5) / n, x = ax + dx * t, z = az + dz * t, h = 1.0 + 0.25 * TownMesh.Hash(k, 1, seed);
-                    double lx = (TownMesh.Hash(k, 2, seed) - 0.5) * 0.24, lz = (TownMesh.Hash(k, 3, seed) - 0.5) * 0.24;
+                    // (seen from the moor at night, 12-25: "rows of dark boxes on the horizon". They are these, not the gorse: baskets of one height, one
+                    // breadth and one spacing. Baskets are woven on the spot: of unlike height and girth, pushed out of line, leaning, their stakes
+                    // standing a hand or two over the weave, so the row's top is a broken, bristling line)
+                    double t = (j + 0.5 + 0.3 * (TownMesh.Hash(k, 6, seed) - 0.5)) / n, off = (TownMesh.Hash(k, 7, seed) - 0.5) * 0.3;
+                    double x = ax + dx * t - dz / len * off, z = az + dz * t + dx / len * off, h = 0.92 + 0.5 * TownMesh.Hash(k, 1, seed) * TownMesh.Hash(k, 8, seed);
+                    double lx = (TownMesh.Hash(k, 2, seed) - 0.5) * 0.42, lz = (TownMesh.Hash(k, 3, seed) - 0.5) * 0.42, girth = 0.42 + 0.14 * TownMesh.Hash(k, 10, seed);
                     if (TownMesh.Hash(k, 4, seed) > 0.88)
                     {
                         // burst: its earth run out in a heap, a few staves left standing
@@ -1711,8 +1721,13 @@ namespace Hacs.Viewer.Showcase.Places
                         }
                         continue;
                     }
-                    m.Pole(st.Wicker, l.A(x, y - 0.03, z), l.A(x + lx, y + h, z + lz), 0.5, 0.47, 10, false, 0.9);
-                    m.Lump(st.Earth, l.A(x + lx, y + h - 0.06, z + lz), new P3(0.45, 0.2, 0.45), 0, 0.15, 0, seed + k, 0, 8, 2, null, 0, 0.55, true);
+                    m.Pole(st.Wicker, l.A(x, y - 0.03, z), l.A(x + lx, y + h, z + lz), girth, girth * 0.92, 10, false, 0.9);
+                    m.Lump(st.Earth, l.A(x + lx, y + h - 0.06, z + lz), new P3(girth * 0.9, 0.16 + 0.14 * TownMesh.Hash(k, 11, seed), girth * 0.9), 0, 0.15, 0, seed + k, 0, 8, 2, null, 0, 0.55, true);
+                    for (int q = 0; q < 7; q++)
+                    {
+                        double a = 2 * Math.PI * (q + TownMesh.Hash(k, q, seed + 9)) / 7, up = 0.1 + 0.3 * TownMesh.Hash(k, q, seed + 5), r = girth * 0.93;
+                        m.Pole(st.Timber, l.A(x + lx * 0.8 + Math.Cos(a) * r, y + h * 0.8, z + lz * 0.8 + Math.Sin(a) * r), l.A(x + lx * 1.1 + Math.Cos(a) * r, y + h + up, z + lz * 1.1 + Math.Sin(a) * r), 0.03, 0.022, 4);
+                    }
                 }
             }
         }

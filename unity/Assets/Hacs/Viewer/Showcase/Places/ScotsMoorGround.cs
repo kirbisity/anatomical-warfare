@@ -199,7 +199,11 @@ namespace Hacs.Viewer.Showcase.Places
         {
             if (!Holds(x, z)) return 0;
             Spot s = At(x, z);
-            return 0.04 * Math.Max(s.Low, s.Hollow * (1 - s.Water));
+            // (seen in the slot 12-25: a bog pool drawn by the ground alone stood as a black blot beside the rain's pale pools; in rain the weather's
+            // sheet lies on it too, deepest of the lows, and the hollows round it fill a little later than they did)
+            // (the coordinator, 12-25: "the track dies after ten metres; ruts with water in them would do it by night": every rut holds a little water
+            // along its whole length in rain, more in its low stretches, so the two pale lines lead the eye to the castle)
+            return 0.04 * Math.Max(Math.Max(Math.Max(s.Low, 0.55 * s.Rut), 0.7 * s.Hollow), 1.5 * s.Water);
         }
 
         /// <summary>The covers' shares at a plan point into <paramref name="into"/> (they sum to 1).</summary>
@@ -224,7 +228,14 @@ namespace Hacs.Viewer.Showcase.Places
             if (!Holds(x, z)) return 0;
             Spot s = At(x, z);
             double edge = Smooth(Math.Min(Math.Min(x - X0, X1 - x), Math.Min(z - Z0, Z1 - z)) / 1.5);
-            return Math.Min(1, edge * Math.Max(0, 1 - s.Worn * (1 - 0.6 * s.Crown) * 1.4) * (1 - s.Water) * (1 - 0.75 * s.Hollow) * (0.8 + 0.5 * s.Verge));
+            // (the coordinator, 12-25: "strewn too evenly, all of two sizes; moor grass stands in clumps and leaves bare wet lanes and heather
+            // patches between; let them run together in places and be missing in others, and thin out toward the track". Three scales: broad
+            // stands and bare lanes of tens of metres, clumps of a few metres in them that run together, and each tussock's own thickness)
+            double stand = Smooth((0.62 * N(x, z, 21, 281) + 0.38 * N(x, z, 6.5, 283) - 0.4) / 0.16);
+            double clump = 0.25 + 0.75 * Smooth((N(x, z, 3.1, 287) - 0.3) / 0.3);
+            double own = 0.45 + 0.55 * N(x, z, 0.9, 293);
+            double sward = stand * clump * own * (1 - 0.55 * s.Verge) * (1 - 0.5 * s.Heath);
+            return Math.Min(1, edge * Math.Max(0, 1 - s.Worn * (1 - 0.6 * s.Crown) * 1.4) * (1 - s.Water) * (1 - 0.75 * s.Hollow) * sward);
         }
     }
 }
