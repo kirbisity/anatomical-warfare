@@ -73,7 +73,7 @@ namespace Hacs.Sim.Tests.Bench
                         }
                         Lengths L = he.Body.Lengths;
                         stretch = Math.Max(stretch, Math.Max(Math.Abs(D(he, P.LHip, P.LKnee) / L.Thigh - 1), Math.Max(Math.Abs(D(he, P.RHip, P.RKnee) / L.Thigh - 1), Math.Max(Math.Abs(D(he, P.LShoulder, P.LElbow) / L.UpperArm - 1), Math.Abs(D(he, P.RShoulder, P.RElbow) / L.UpperArm - 1)))));
-                        if (step % 6 == 0 && w.Time > 1.0 && w.Time < 6.5)
+                        if (step % 6 == 0 && w.Time < 6.5)
                             rows.Add("  t " + F(w.Time) + " v " + F(v) + " hips " + F(he.X[P.Pelvis * 3 + 1] / H) + " lean " + F(lean) + " hands apart " + F(D(he, P.LHand, P.RHand) / H) + " lHand y " + F(he.X[P.LHand * 3 + 1] / H) + " rHand y " + F(he.X[P.RHand * 3 + 1] / H)
                                 + " feet y " + F(he.X[P.LFoot * 3 + 1]) + "/" + F(he.X[P.RFoot * 3 + 1]) + " runPose " + F(he.RunPose ?? 0) + " wDir " + (he.Weapon?.Dir != null ? F(he.Weapon.Dir[0]) + "," + F(he.Weapon.Dir[1]) + "," + F(he.Weapon.Dir[2]) : "-") + " INTENT lean " + F(he.Intent?.Lean ?? 0) + " dip " + F(he.Intent?.Dip ?? 0) + " twist " + F(he.Intent?.Twist ?? 0) + " crouch " + F(he.Intent?.Stance?.Crouch ?? 0) + " reach " + F(he.Intent?.WeaponReach ?? 0)
                                 + " lH " + V(he.Intent?.LHand) + " rH " + V(he.Intent?.RHand) + " bladeDir " + V(he.Intent?.BladeDir) + " DESIRED pelvis " + V(he.Desired?[P.Pelvis]) + " neck " + V(he.Desired?[P.Neck]) + " lH " + V(he.Desired?[P.LHand]) + " rH " + V(he.Desired?[P.RHand]) + " lF " + V(he.Desired?[P.LFoot]) + " rF " + V(he.Desired?[P.RFoot])
