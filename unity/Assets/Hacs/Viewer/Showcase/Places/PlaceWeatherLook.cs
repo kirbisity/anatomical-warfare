@@ -166,6 +166,9 @@ namespace Hacs.Viewer.Showcase.Places
         /// <summary>(live5) The sward's colour taken this share toward its own grey (<see cref="BladeGrey"/>: a lawn's saturation down to a meadow's), and varied over
         /// a few metres to tens (<see cref="BladeVary"/>: darker, cooler patches and lighter, warmer ones), where it stood one even green near the camera.</summary>
         public float BladeGrey, BladeVary;
+        /// <summary>(12-25, the storm by night) The level light the exposure's key is taken from, held between these (0: free): a stormy night stays dark whatever the
+        /// probe sees of its sky, and its grain with it (the key at 7.2 on the open meadow bleached the land; 5.9 was the picture wanted, at a level light of 0.033).</summary>
+        public float KeyLightLeast, KeyLightMost;
         /// <summary>(live6) A short lawn of blades between the near map's swards (PlaceBlades: <see cref="BladeLawn"/> of the slots, <see cref="BladeLawnHeight"/> of the sward's
         /// height; 0: bare between them, a flat texture to the camera's feet), none on the paths, the floors and the water.</summary>
         public float BladeLawn, BladeLawnHeight = 0.4f;
@@ -498,7 +501,7 @@ namespace Hacs.Viewer.Showcase.Places
             look.Name = "storm night";
             look.NightZenith = 0x020306; look.NightHorizon = 0x05080d; look.NightSky = 0.5f; look.NightDome = 0.06f; look.Saturation = -45f; look.Temperature = 0f; look.Tint = 0f;
             look.SunGain = 0.15f; look.FillGain = 0.12f; look.Exposure = -0.8f; look.RimR = 0.02f; look.RimG = 0.022f; look.RimB = 0.026f;
-            look.DeckCover = 1.5f; look.DeckShade = 0.004f; look.BreakLight = 0.3f; look.DeckRims = 0f; look.DeckScale = 0.15f; look.DeckWarp = 0.3f; look.DeckRelief = 3f; look.DeckHaze = 0.015f;   // (seen live 12-25 evening: the light of the night's sky was the open sky in the deck's gaps and the haze over it, which NightSky and the dome's colours did not reach: the deck closed (3) and its haze a fifth, the sky a dark blue-grey a little over the black land; a pale band stays along the horizon)   // (seen 12-25: the sky an even grey-violet, lighter than the land; shade and haze halved and more, UNSEEN)
+            look.DeckCover = 1.5f; look.DeckShade = 0.02f; look.BreakLight = 0.3f; look.DeckRims = 0f; look.DeckScale = 0.15f; look.DeckWarp = 0.3f; look.DeckRelief = 3f; look.DeckHaze = 0.03f; look.BladeBlue = 0.67f; look.BladeRed = 0.85f; look.KeyLightLeast = 0.031f; look.KeyLightMost = 0.036f;   // (seen live 12-25 evening: the light of the night's sky was the open sky in the deck's gaps and the haze over it, which NightSky and the dome's colours did not reach: the deck closed (3) and its haze a fifth, the sky a dark blue-grey a little over the black land; a pale band stays along the horizon)   // (seen 12-25: the sky an even grey-violet, lighter than the land; shade and haze halved and more, UNSEEN)
              look.DeckGap = 0.6f;
             look.DeckSoft = 2f; look.DeckVolume = 1f; look.Break = 0.9995f;
             return look;
