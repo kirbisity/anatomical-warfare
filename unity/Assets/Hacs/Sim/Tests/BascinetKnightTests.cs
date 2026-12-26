@@ -107,16 +107,16 @@ namespace Hacs.Sim.Tests
         }
 
         [Test]
-        public void AtAgincourtThreeInFiveFrenchOnFootWearTheOlderHarnessAFewTheNewerInFrontAndAFewAPoorerOneBehind()
+        public void AtAgincourtThreeInFiveFrenchOnFootWearHimAFewTheNewerHarnessInFrontAndAFewAPoorerOneBehind()
         {
             Scenarios levels = OrdersTool.Levels;
             CastSides cast = levels.BattleOf("agincourt").Cast(Rng.Seeded(3));
             var foot = new List<double>();
             var horse = new List<double>();
             foreach (BodyInputs man in cast["red"]) if (man.Outfit.Kind == "knight") (man.Mounted == true ? horse : foot).Add(man.Outfit.Design.Value); // js-for-of
-            Assert.That(foot.FindAll(d => d == 8 || d == 9).Count, Is.EqualTo(8), "of 18");
-            Assert.That(foot.FindAll(d => d == 11).Count, Is.EqualTo(2), "and two of the older harnesses with a breast covered in cloth");
-            Assert.That(foot.GetRange(0, 4), Is.All.EqualTo(10), "the first of the line, who stand in front");
+            // (the knight the owner accepted on 24 December, bare and under the jupon, keeps every place he had: the white harness and the covered breast share those of the old full plate alone)
+            Assert.That(foot.GetRange(4, 10), Is.EqualTo(new[] { 8.0, 9.0, 8.0, 9.0, 8.0, 9.0, 8.0, 9.0, 8.0, 9.0 }), "ten of 18");
+            Assert.That(foot.GetRange(0, 4), Is.EqualTo(new[] { 10.0, 10.0, 11.0, 11.0 }), "the first of the line, who stand in front");
             int poorer = 0;
             foreach (BodyInputs man in cast["red"]) if (man.Outfit.Kind == "footman" && man.Skill == T.Outfits.Outfits["knight"].Skill && man.Outfit.Courage == T.Outfits.Outfits["knight"].Courage) poorer++; // js-for-of
             Assert.That(poorer, Is.EqualTo(4), "a poorer harness, not a poorer man: his skill and heart are the knight's");
@@ -124,7 +124,7 @@ namespace Hacs.Sim.Tests
             Assert.That(horse, Is.EqualTo(new[] { 10.0, 10.0, 8.0 }));
             var english = new List<double>();
             foreach (BodyInputs man in cast["blue"]) if (man.Outfit.Kind == "knight") english.Add(man.Outfit.Design.Value); // js-for-of
-            Assert.That(english, Is.EqualTo(new[] { 10.0, 10.0, 8.0, 9.0, 11.0 }), "the English by the same judgement: two newer in front, three older");
+            Assert.That(english, Is.EqualTo(new[] { 10.0, 11.0, 8.0, 9.0, 8.0 }), "the English by the same judgement: two newer in front, three older");
         }
     }
 }

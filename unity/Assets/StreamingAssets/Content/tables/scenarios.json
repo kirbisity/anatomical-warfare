@@ -1800,9 +1800,9 @@
         "maulEvery": 5,
         "harness": {
           "men": {
-            "newer": 0.4,
-            "older": 0.45,
-            "covered": 0.15
+            "newer": 0.2,
+            "covered": 0.2,
+            "older": 0.6
           }
         }
       },
@@ -1821,9 +1821,9 @@
         "crossbow": 0,
         "harness": {
           "foot": {
-            "newer": 0.2,
-            "older": 0.45,
-            "covered": 0.15,
+            "newer": 0.1,
+            "covered": 0.1,
+            "older": 0.6,
             "brigandine": 0.15,
             "mail": 0.05
           },

@@ -107,11 +107,20 @@ void KitLamellar(float2 uv, float pixel, float3 rest, float3 lace, inout HacsSur
 // The field on a man's legs: caked to the calf, splashed above it, the foot of his coat dark with wet. `mud`: how much of it (0 none), KitRecipes.Mud; by his place at rest (m).
 void KitMud(float3 rest, float mud, int finish, inout HacsSurf s, inout float3 normal)
 {
-    if (mud <= 0.0 || rest.y > 0.95) return;
+    if (mud <= 0.0) return;
     float broad = HacsNoise(rest * 13.0), fine = HacsNoise(rest * 57.0 + 3.0);
-    float caked = smoothstep(-0.05, 0.08, 0.42 * mud + 0.26 * (broad - 0.5) + 0.10 * (fine - 0.5) - rest.y);
-    float drops = smoothstep(0.70, 0.78, 0.55 * HacsNoise(rest * 41.0 + 9.0) + 0.45 * HacsNoise(rest * 95.0)) * saturate(1.15 - rest.y / (0.90 * mud + 0.05));
-    float hem = finish >= 7 ? 0.45 * mud * smoothstep(0.83, 0.70, rest.y + 0.05 * (broad - 0.5)) * smoothstep(0.55, 0.66, rest.y) : 0.0;
+    // (cloth that has been slept and marched in: grey-brown in wide clouds, more of it low down and where the arms rub; a pale dye shows it most)
+    bool cloth = finish == 1 || finish == 6 || finish == 11 || finish == 13 || finish == 14;
+    if (cloth)
+    {
+        float worn = 0.55 * HacsNoise(rest * 4.3 + 1.7) + 0.30 * broad + 0.15 * fine;
+        float soil = (1.0 - s.metallic) * saturate(0.16 + 0.30 * mud) * smoothstep(0.30, 0.72, worn + 0.16 * saturate(1.25 - rest.y));
+        s.albedo = half3(lerp(s.albedo, s.albedo * float3(0.52, 0.46, 0.37), soil));
+    }
+    if (rest.y > 1.35) return;
+    float caked = smoothstep(-0.05, 0.08, 0.50 * mud + 0.26 * (broad - 0.5) + 0.10 * (fine - 0.5) - rest.y);
+    float drops = smoothstep(0.70, 0.78, 0.55 * HacsNoise(rest * 41.0 + 9.0) + 0.45 * HacsNoise(rest * 95.0)) * saturate(1.10 - rest.y / (1.25 * mud + 0.05));
+    float hem = cloth ? 0.45 * mud * smoothstep(0.83, 0.70, rest.y + 0.05 * (broad - 0.5)) * smoothstep(0.55, 0.66, rest.y) : 0.0;
     float on = max(caked, 0.85 * drops);
     float3 earth = float3(0.092, 0.066, 0.043) * (0.75 + 0.5 * fine);
     s.albedo = half3(lerp(s.albedo * (1.0 - hem), earth, 0.92 * on));

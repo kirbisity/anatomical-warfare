@@ -107,7 +107,7 @@ def skirt_(kit, foot, top=1.045):
         o = o + .0045 * smooth(.92, .70, Y) * np.sin(A * 4 + .8)      # (it stands off the thighs in broad waves)
         o = o * smooth(top, top - .045, Y) - .002 + wide
     p, m3 = S.on(Y, A, o)
-    parts = cloth(kit, p, m3, phi, 'sleeve', wrap=True, deep=6, thick=.010)
+    parts = cloth(kit, p, m3, phi, 'sleeve', wrap=True, deep=4, thick=.005)
     if near:
         e = p[-1] - m3[-1] * .004
         parts.append(tube(e, .0062, weigh(kit, e, phi), 'sleeve', 6, True, up=m3[-1], sway=sway(kit, e)))

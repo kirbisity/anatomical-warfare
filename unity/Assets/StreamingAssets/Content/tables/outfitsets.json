@@ -2163,6 +2163,7 @@
     "HELM_NAMES": {
       "bascinet:sallet": "Sallet and bevor",
       "bascinet:hounskull": "Hounskull bascinet",
+      "bascinet:open": "Bascinet without a visor",
       "bascinet:closeHelmet": "Close helmet",
       "bascinet:burgonet": "Plumb Line burgonet",
       "greatHelm": "Great helm",
