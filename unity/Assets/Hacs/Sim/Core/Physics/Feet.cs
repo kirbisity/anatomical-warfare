@@ -98,7 +98,7 @@ namespace Hacs.Sim.Physics
         {
             double ahead = spec.Lead * spec.Seconds;
             double way = JsMath.Hypot(foot.Desired[0] + fighter.RootVelocity[0] * ahead - foot.Planted[0], foot.Desired[2] + fighter.RootVelocity[1] * ahead - foot.Planted[2]);
-            if (!(way > spec.Threshold)) return spec;
+            if (!(way > spec.Threshold) || System.Environment.GetEnvironmentVariable("HACS_X")?.Contains("swung") == true) return spec;
             double leg = fighter.Body.Lengths.Thigh + fighter.Body.Lengths.Shank;
             // (His own leg's time: two men of one pace and unlike build do not keep step.)
             double seconds = Js.Min(SwingMost, spec.Seconds * JsMath.Sqrt(way / spec.Threshold)) * JsMath.Sqrt(leg / SwingLeg);

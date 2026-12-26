@@ -41,7 +41,7 @@ namespace Hacs.Sim.Physics
         {
             if (fighter.Weapon == null || !fighter.Weapon.Held || fighter.Running != true && fighter.RunMode != true && fighter.GaitCarry != true) return 1;
             // (Unity's own, the motion lane: told to run or not. A man told to run whom mud or a slope holds to a walk walks, while no foe is near: he took his guard and waded in it.)
-            if (WalksFree(world, fighter)) return 1;
+            if (!(System.Environment.GetEnvironmentVariable("HACS_X")?.Contains("walk") == true && (fighter.Running == true || fighter.RunMode == true)) && WalksFree(world, fighter)) return 1;
             double[] velocity = fighter.RootVelocity;
             double speed = velocity == null ? 0 : JsMath.Hypot(velocity[0], velocity[1]), full = GaitFns.WalkRunSpeed(world.Tables.Config, fighter);
             if (speed >= full) return 1;
@@ -95,7 +95,7 @@ namespace Hacs.Sim.Physics
             bool stays = want > 0 && fighter.Move == 0 && !JsValueRead.Truthy(fighter.Strafe) && fighter.Running != true && JsMath.Hypot(fighter.RootVelocity[0], fighter.RootVelocity[1]) < 0.3;
             double leg = fighter.RestsLeg + ((stays ? 1 : 0) - fighter.RestsLeg) * Js.Min(1, (stays ? LegSettles : Wakes) * dt);
             fighter.RestsLeg = leg < 0.01 && !stays ? 0 : leg;
-            if (fighter.Began == 1) { fighter.Began = 2; next = want; fighter.RestsLeg = stays ? 1 : 0; }
+            if (fighter.Began == 1 && !(System.Environment.GetEnvironmentVariable("HACS_X")?.Contains("began") == true)) { fighter.Began = 2; next = want; fighter.RestsLeg = stays ? 1 : 0; }
             return fighter.Rest = next < 0.01 && want == 0 ? 0 : next;
         }
 

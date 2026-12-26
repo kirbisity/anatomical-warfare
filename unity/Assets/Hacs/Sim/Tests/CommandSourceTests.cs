@@ -141,7 +141,7 @@ namespace Hacs.Sim.Tests
                     paces[man].Add(man.WalkSpeed.Value);
                     aside[man].Add(man.X[P.Pelvis * 3 + 2] * way[0] - man.X[P.Pelvis * 3] * way[1]);
                     turned.Add(System.Math.Abs(JsMath.Sin(man.Yaw + System.Math.Atan2(way[1], way[0]))));
-                    Assert.That(man.X[P.Head * 3 + 1] - Js.Min(man.X[P.LFoot * 3 + 1], man.X[P.RFoot * 3 + 1]), Is.GreaterThan(0.7 * man.Body.HeightM), "man " + man.Id + " has sunk");
+                    Assert.That(man.X[P.Head * 3 + 1] - Js.Min(man.X[P.LFoot * 3 + 1], man.X[P.RFoot * 3 + 1]), Is.GreaterThan(0.7 * man.Body.HeightM), "man " + man.Id + " has sunk: " + man.Weapon?.Kind + " crawling " + man.Crawling + " punch " + (man.Punch != null) + " defence " + man.Defence?.Name + " kneel " + (man.Kneel != null) + " brace " + (man.Brace != null) + " stamina " + man.Stamina + " speed " + JsMath.Hypot(man.RootVelocity[0], man.RootVelocity[1]) + " runPose " + man.RunPose + " intent dip " + man.Intent?.Dip + " lean " + man.Intent?.Lean + " crouch " + man.Intent?.Stance?.Crouch + " width " + man.Intent?.Stance?.Width + " feet " + (man.X[P.LFoot*3]-man.X[P.RFoot*3]) + "," + (man.X[P.LFoot*3+2]-man.X[P.RFoot*3+2]) + " t " + world.Time);
                 }
             }
             List<Fighter> whole = feet.Keys.Where(man => feet[man].Count == times).ToList();

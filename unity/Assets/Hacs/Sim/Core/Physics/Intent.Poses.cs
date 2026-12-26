@@ -526,7 +526,7 @@ namespace Hacs.Sim.Physics
                 fighter.ClearFor = off;
                 want = off > spec.GuardFrom ? Js.Min(1, (off - spec.GuardFrom) / (spec.RelaxFrom - spec.GuardFrom)) : 0;
             }
-            if (fighter.Began == 0) { fighter.Began = 1; if (atEase) fighter.Carry = want; }
+            if (fighter.Began == 0) { fighter.Began = 1; if (atEase && !(System.Environment.GetEnvironmentVariable("HACS_X")?.Contains("began") == true)) fighter.Carry = want; }
             fighter.Carry = (fighter.Carry ?? 0) + (want - (fighter.Carry ?? 0)) * Js.Min(1, spec.Ease * dt);
             fighter.JsSet("carry");
             if (fighter.Carry < 0.02) return;
