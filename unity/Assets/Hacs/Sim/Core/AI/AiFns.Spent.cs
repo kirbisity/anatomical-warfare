@@ -11,7 +11,7 @@ namespace Hacs.Sim.AI
         /// <summary>
         /// Whether he leaves his place in the ranks and joins the fight: his arrows or his powder are gone and nobody brings him more (Ranged.SpendMissile), no order holds him, and there is an enemy on
         /// foot no further from his place than a man is run down (AI.pursuit `within`) whom his own are fighting already or who is blown, and round whom his own are the stronger. None such: back to
-        /// his place. A man given ground to hold, who never had anything to shoot, stays (HoldRank). Looked at every AI.retarget `every` s.
+        /// his place. Bare-handed, only at one whom his own hold already. A man given ground to hold, who never had anything to shoot, stays (HoldRank). Looked at every AI.retarget `every` s.
         /// </summary>
         private static bool JoinsTheFight(AiData d, World world, Fighter fighter, Formation formation)
         {
@@ -65,7 +65,7 @@ namespace Hacs.Sim.AI
         private static bool MayJoinAt(AiData d, World world, Fighter fighter, Fighter foe)
         {
             double near = d.Ai.Ai.Standing.Near, ours = 0, theirs = 0;
-            bool open = foe.Stamina < d.Ai.Ai.Breather.Below;
+            bool armed = Held(fighter), open = armed ? foe.Stamina < d.Ai.Ai.Breather.Below : foe.Clinch != null || foe.Pin != null;
             for (int i = 0; i < world.Fighters.Count; i++)
             {
                 Fighter other = world.Fighters[i];
@@ -73,7 +73,8 @@ namespace Hacs.Sim.AI
                 double toFoe = JsMath.Hypot(HipX(other) - HipX(foe), HipZ(other) - HipZ(foe));
                 if (other.Corner == fighter.Corner)
                 {
-                    if (other != fighter && toFoe < Wounding.ReachOf(other) + Wounding.ReachOf(foe) + d.Ai.Ai.General.Engaged) open = true;
+                    if (!armed) open |= other != fighter && (other.Clinch?.Target == foe.Id || other.Pin?.Target == foe.Id);
+                    else if (other != fighter && toFoe < Wounding.ReachOf(other) + Wounding.ReachOf(foe) + d.Ai.Ai.General.Engaged) open = true;
                     if (toFoe <= near || JsMath.Hypot(HipX(other) - HipX(fighter), HipZ(other) - HipZ(fighter)) <= near) ours += FightLeft(d, world, other);
                 }
                 else if (toFoe <= near && IntentFns.Hostile(other, fighter)) theirs += FightLeft(d, world, other);

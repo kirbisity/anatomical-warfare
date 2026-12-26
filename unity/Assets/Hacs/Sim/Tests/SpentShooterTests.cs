@@ -81,5 +81,25 @@ namespace Hacs.Sim.Tests
         {
             Assert.That(Spent(2, 25, false, 0.1, 10).Archers, Is.Zero);
         }
+
+        /// <summary>He has let his weapon fall to wrestle a man in plate who is out of his grasp again: he takes it up from the ground beside him, his man on his feet or not.</summary>
+        [Test]
+        public void HisManOutOfHisGraspAgainHeTakesHisWeaponUp()
+        {
+            World world = BodyDumpBench.Started("agincourt", 1, out ControlPlay play, out SimHost _);
+            Fighter knight = world.Fighters.Find(m => m.Corner == "blue" && m.Slot != null && m.Weapon?.Spec.Ranged != true), foe = world.Fighters.Find(m => m.Corner == "red" && m.Mount == null);
+            foreach (Fighter man in world.Fighters) if (man.Corner == "red" && man != foe) man.State = "out";
+            Assert.That(Hands.GoToGrips(world, knight), Is.True);
+            Assert.That(knight.Weapon?.Held, Is.Not.True);
+            Engine.Sim.PlaceFighter(foe, X(knight) - 9, Z(knight));
+            var stand = new OrderedSet<double> { foe.Id };
+            Engine.Sim.Advance(world, 12, (current, dt) =>
+            {
+                Hacs.Sim.AI.Think.ThinkAll(play.Ai, current, dt, stand);
+                foe.Move = 0;
+                foe.Strafe = 0;
+            });
+            Assert.That(knight.Weapon?.Held, Is.True);
+        }
     }
 }

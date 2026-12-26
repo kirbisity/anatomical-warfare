@@ -256,7 +256,9 @@ namespace Hacs.Sim.AI
                 return true;
             }
             bool wantsShield = !string.IsNullOrEmpty(StyleNamed(t, fighter.Style)?.Shield) && fighter.Shield == null && !Arms.ArmGone(t, fighter, "l");
-            bool wrestling = fighter.Style == "ringen" && opponent?.State == "up";
+            // (Unity's own: at grips with him, or about to be (AI.grips `within`). His man a dozen paces off, he stood there bare-handed with his weapon at his feet.)
+            bool wrestling = fighter.Style == "ringen" && opponent?.State == "up"
+                && JsMath.Hypot(HipX(opponent) - HipX(fighter), HipZ(opponent) - HipZ(fighter)) <= Wounding.ReachOf(fighter) + Wounding.ReachOf(opponent) + d.Ai.Ai.Grips.Within;
             bool wantsWeapon = !Held(fighter) && !wrestling && !fighter.Body.Gear.Unarmed && !(Arms.ArmGone(t, fighter, "l") && Arms.ArmGone(t, fighter, "r"));
             bool loose = false;
             for (int i = 0; world.Debris != null && i < world.Debris.Count && !loose; i++)
