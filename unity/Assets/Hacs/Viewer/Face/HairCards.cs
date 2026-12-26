@@ -1029,28 +1029,78 @@ namespace Hacs.Viewer
                 Vector3 side = Vector3.Cross(up, fwd).normalized;
                 // (the web's sizes are the knot's half-axes, of r: it sits down into the cap, not on it)
                 Vector3 centre = p + up * (float)(thick * 0.6 + (sy * 0.75 + lift) * _r);
+                // (hair3 waist) a knot tied with ribbons (Ribbons) is drawn in at the tie: the bundle pinched to WaistWidth of its half-width over the band's
+                // height, its turns swelling out again above, and below it a foot as wide as FootWidth where it goes into the cap's hair; the band lies close
+                // round the waist, a millimetre or two proud of the hair. (Laid outside the knot at 0.86 of its half-width it stood off it like a square
+                // collar, wider than its foot, the turns cutting its upper edge.) An untied knot keeps its cord inside the round ellipsoid, as before.
+                HairPart ribbon = band ? Array.Find(_shape.Parts, q => q.Kind == HairPart.Kinds.Ribbon) : null;
+                bool tied = ribbon != null && Ribboned && !Hatted;
                 int lon = 12, lat = 8;
-                var ids = new int[(lon + 1) * (lat + 1)];
-                for (int j = 0; j <= lat; j++)
+                // the rows' angles from the top: every lat-th of a half turn, and where tied the waist's edges and the swell's ends on rows of their own
+                var rows = new List<double>();
+                for (int j = 0; j <= lat; j++) rows.Add(Math.PI * j / lat);
+                if (tied)
                 {
-                    double th = Math.PI * j / lat;
+                    foreach (double c in new[] { WaistAt + WaistHalf + WaistSwellUp, WaistAt + WaistHalf, WaistAt - WaistHalf })
+                    {
+                        double th = Math.Acos(c);
+                        int near = rows.FindIndex(q => Math.Abs(q - th) < 0.12);
+                        if (near >= 0) rows[near] = th; else rows.Add(th);
+                    }
+                    rows.Sort();
+                }
+                int count = rows.Count;
+                var ids = new int[(lon + 1) * count];
+                for (int j = 0; j < count; j++)
+                {
+                    double th = rows[j];
+                    double c = Math.Cos(th), sn = Math.Sin(th);
+                    // (the waist's share: 1 over the band, out to 0 where the turns have swelled back; the foot's width below it)
+                    double waist = tied ? WaistShare(c) : 0;
+                    double round = tied ? Math.Max(sn, FootWidth * Smooth(WaistAt, WaistAt - 0.2, c)) : sn;
                     for (int i = 0; i <= lon; i++)
                     {
                         double ph = 2 * Math.PI * i / lon;
-                        // a coiled knot is lumpy: its turns stand out a little
-                        double lump = 1 + 0.06 * Math.Sin(3 * ph + 2 * th) * Math.Sin(th);
-                        Vector3 d = fwd * (float)(Math.Sin(th) * Math.Cos(ph) * sx * lump * _r) + up * (float)(Math.Cos(th) * sy * _r) + side * (float)(Math.Sin(th) * Math.Sin(ph) * sz * lump * _r);
-                        Vector3 nn = (fwd * (float)(Math.Sin(th) * Math.Cos(ph) / sx) + up * (float)(Math.Cos(th) / sy) + side * (float)(Math.Sin(th) * Math.Sin(ph) / sz)).normalized;
+                        Vector3 d, nn;
+                        if (!tied)
+                        {
+                            // a coiled knot is lumpy: its turns stand out a little
+                            double lump = 1 + 0.06 * Math.Sin(3 * ph + 2 * th) * Math.Sin(th);
+                            d = fwd * (float)(Math.Sin(th) * Math.Cos(ph) * sx * lump * _r) + up * (float)(Math.Cos(th) * sy * _r) + side * (float)(Math.Sin(th) * Math.Sin(ph) * sz * lump * _r);
+                            nn = (fwd * (float)(Math.Sin(th) * Math.Cos(ph) / sx) + up * (float)(Math.Cos(th) / sy) + side * (float)(Math.Sin(th) * Math.Sin(ph) / sz)).normalized;
+                        }
+                        else
+                        {
+                            Vector3 At(double t2, double p2)
+                            {
+                                double c2 = Math.Cos(t2), s2 = Math.Sin(t2);
+                                double w2 = WaistShare(c2);
+                                double r2 = Math.Max(s2, FootWidth * Smooth(WaistAt, WaistAt - 0.2, c2));
+                                double lump2 = 1 + 0.06 * Math.Sin(3 * p2 + 2 * t2) * s2 * (1 - w2);
+                                double h = r2 * lump2 + (WaistWidth - r2 * lump2) * w2;
+                                return fwd * (float)(h * Math.Cos(p2) * sx * _r) + up * (float)(c2 * sy * _r) + side * (float)(h * Math.Sin(p2) * sz * _r);
+                            }
+                            d = At(th, ph);
+                            // (its normal from the drawn-in shape itself: across the turns by a small step either way, round by another)
+                            Vector3 along = At(Math.Min(Math.PI, th + 0.01), ph) - At(Math.Max(0, th - 0.01), ph), round2 = At(th, ph + 0.01) - At(th, ph - 0.01);
+                            nn = Vector3.Cross(along, round2).normalized;
+                            Vector3 outward = d - up * (float)(c * sy * _r);
+                            if (nn.sqrMagnitude < 0.5f || sn < 1e-3) nn = (fwd * (float)(Math.Sin(th) * Math.Cos(ph) / sx) + up * (float)(Math.Cos(th) / sy) + side * (float)(Math.Sin(th) * Math.Sin(ph) / sz)).normalized;
+                            else if (Vector3.Dot(nn, outward) < 0) nn = -nn;
+                        }
                         // the hair wound round it: along the turns
                         Vector3 t = (-fwd * (float)Math.Sin(ph) + side * (float)Math.Cos(ph)).normalized;
-                        float ao = (float)(0.6 + 0.4 * Smooth(1, 0.2, (double)j / lat));
+                        double share = th / Math.PI;
+                        // (the waist in the band's shade)
+                        float ao = (float)((0.6 + 0.4 * Smooth(1, 0.2, share)) * (1 - 0.15 * waist));
                         // (hair 2: u across the turns, v along them, as a tail's tube has its strands along v: u round the knot drew its strands down its
                         // meridians, across the turns its light runs along. The turns climb a little as they go round, a coil: 0.3 of the way up each time
-                        // round, which is a whole number of the shader's 70 strands, so the seam is unseen)
-                        ids[j * (lon + 1) + i] = _m.Add(centre + d, nn, t, new Vector2((float)((double)j / lat + 0.3 * i / lon), (float)i / lon), new Vector2(0, HairMesh.Knot), new Color(ao, 0.5f, 0, 1), anchor);
+                        // round, which is a whole number of the shader's 70 strands, so the seam is unseen. u is the row's share of the half turn, so the
+                        // waist's own rows carry the coil through unbroken)
+                        ids[j * (lon + 1) + i] = _m.Add(centre + d, nn, t, new Vector2((float)(share + 0.3 * i / lon), (float)i / lon), new Vector2(0, HairMesh.Knot), new Color(ao, 0.5f, 0, 1), anchor);
                     }
                 }
-                for (int j = 0; j < lat; j++)
+                for (int j = 0; j < count - 1; j++)
                     for (int i = 0; i < lon; i++)
                     {
                         int a = ids[j * (lon + 1) + i], b = ids[j * (lon + 1) + i + 1], c = ids[(j + 1) * (lon + 1) + i], d = ids[(j + 1) * (lon + 1) + i + 1];
@@ -1058,29 +1108,39 @@ namespace Hacs.Viewer
                         _m.Tri(b, c, d, true, true);
                     }
                 if (!band) return;
-                // (hair3 ribbon) a knot whose ribbons fall down his back is tied with them: its band is the ribbon's cloth, a little wider than a cord,
-                // and the ribbons start from it (Ribbons)
-                HairPart ribbon = Array.Find(_shape.Parts, q => q.Kind == HairPart.Kinds.Ribbon);
-                bool tied = ribbon != null && Ribboned && !Hatted;
-                _bandCentre = centre - up * (float)(sy * 0.62 * _r);
                 _bandAxis = up;
-                // (a tied band round the knot where it is, not inside it: there, 0.62 of its height down, the knot is some 0.8 of its half-width round,
-                // and its turns stand out by 0.06 of that; the cord's 0.62 is inside it and unseen)
-                _bandRadius = Math.Max(sx, sz) * (tied ? 0.86 : 0.62) * _r;
-                _bandHeight = (tied ? 0.1 : 0.07) * _r;
                 _banded = true;
-                Ring(_bandCentre, up, _bandRadius, _bandHeight, tied ? Hex(ribbon.Tie, new Color(0.16f, 0.23f, 0.36f)) : new Color(0.1f, 0.08f, 0.07f), anchor);
+                if (!tied)
+                {
+                    _bandCentre = centre - up * (float)(sy * 0.62 * _r);
+                    _bandRadius = Math.Max(sx, sz) * 0.62 * _r;
+                    _bandHeight = 0.07 * _r;
+                    Ring(_bandCentre, up, _bandRadius, _bandHeight, new Color(0.1f, 0.08f, 0.07f), anchor);
+                    return;
+                }
+                // the ribbon's band round the waist: a little shorter than it, so its edges lie on it and the turns swell out beyond them, and round (12 sides)
+                _bandCentre = centre + up * (float)(WaistAt * sy * _r);
+                _bandRadius = WaistWidth * Math.Max(sx, sz) * _r + 0.0015;
+                _bandHeight = 2 * WaistHalf * sy * _r * 0.85;
+                Ring(_bandCentre, up, _bandRadius, _bandHeight, Hex(ribbon.Tie, new Color(0.16f, 0.23f, 0.36f)), anchor, sides: 12);
             }
 
+            /// <summary>A ribbon-tied knot's waist (<see cref="Knot"/>): its middle's height (of the knot's half-height, from its centre), its half-height,
+            /// how far below and above it the turns swell back, and its width and the foot's below it (of the knot's half-width).</summary>
+            private const double WaistAt = -0.5, WaistHalf = 0.1, WaistSwell = 0.15, WaistSwellUp = 0.4, WaistWidth = 0.5, FootWidth = 0.68;
+
+            /// <summary>How much of a tied knot's row at <paramref name="c"/> (the cosine of its angle from the top) is drawn in to the waist: 1 over the band,
+            /// out to 0 at the foot below it and, more slowly, up the swell above (the bundle rounds out over the tie, not in a ledge).</summary>
+            private static double WaistShare(double c) => Smooth(WaistHalf + (c > WaistAt ? WaistSwellUp : WaistSwell), WaistHalf, Math.Abs(c - WaistAt));
+
             /// <summary>A tie or a band: a short tube of solid colour round <paramref name="axis"/>.</summary>
-            private void Ring(Vector3 centre, Vector3 axis, double radius, double height, Color colour, int anchor, float swing = 0)
+            private void Ring(Vector3 centre, Vector3 axis, double radius, double height, Color colour, int anchor, float swing = 0, int sides = 8)
             {
                 axis.Normalize();
                 Vector3 a = Vector3.Cross(axis, Vector3.right);
                 if (a.sqrMagnitude < 1e-6f) a = Vector3.Cross(axis, Vector3.up);
                 a.Normalize();
                 Vector3 b = Vector3.Cross(axis, a);
-                int sides = 8;
                 var ids = new int[(sides + 1) * 2];
                 for (int i = 0; i <= sides; i++)
                 {
