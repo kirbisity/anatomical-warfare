@@ -268,19 +268,21 @@ namespace Hacs.Story.Tests
         [Test]
         public void ACarefulManComesThroughAboutFourTimesInFive([Values("wall", "houses", "lanes", "roof")] string name, [Values(true, false)] bool ears)
         {
-            int through = 0, of = 0, dull = 0, most = 0, second = 0;
+            int through = 0, of = 0, dull = 0, most = 0, second = 0, hunts = 0, away = 0;
             var lines = new List<string>();
             foreach (uint seed in new[] { 1u, 2u, 3u })
                 foreach (double from in new[] { 13.0, 30, 47, 110, 140 })
                 {
                     var one = Careful(name, seed, from, ears);
                     of++;
+                    hunts += one.Seen; away += one.Away;
                     if (one.Through) through++;
                     // (and once more, by one who has learned: he creeps the last twenty metres before the spot where he died)
                     else
                     {
                         var again = Careful(name, seed, from, ears, one.Died);
                         if (again.Through) second++;
+                        hunts += again.Seen; away += again.Away;
                         most = Math.Max(most, again.Most);
                         one.Tale += "\n     AGAIN: " + again.Tale;
                     }
@@ -288,7 +290,7 @@ namespace Hacs.Story.Tests
                     most = Math.Max(most, one.Most);
                     lines.Add("night " + seed + " from " + from.ToString("0") + " s: " + one.Tale);
                 }
-            TestContext.Out.WriteLine("share: " + name + (ears ? "" : " DEAF TO STEPS") + ": " + through + " of " + of + " at the first try, " + (through + second) + " by the second, most men within 40 m " + most + "\n  " + string.Join("\n  ", lines));
+            TestContext.Out.WriteLine("share: " + name + (ears ? "" : " DEAF TO STEPS") + ": " + through + " of " + of + " at the first try, " + (through + second) + " by the second; seen " + hunts + " times and got away " + away + "; most men within 40 m " + most + "\n  " + string.Join("\n  ", lines));
             if (!ears) return;
             Assert.That(most, Is.LessThanOrEqualTo(18), "never more than eighteen men within forty metres");
             Assert.That(through / (double)of, Is.GreaterThanOrEqualTo(0.5), "a careful man comes through more often than not");
@@ -314,7 +316,7 @@ namespace Hacs.Story.Tests
 
         // One careful man on one way: he acts on what he sees and hears from where he is, a breath after he notices it. He hides from whom he sees coming, chooses again when that place lies in the man's sight, goes
         // on before him where there is none, and lies still for whom he only hears. He may choose badly.
-        private static (bool Through, bool Quiet, int Most, string Tale, double[] Died) Careful(string name, uint seed, double from, bool ears, double[] died = null, double until = double.NaN)
+        private static (bool Through, bool Quiet, int Most, string Tale, double[] Died, int Seen, int Away) Careful(string name, uint seed, double from, bool ears, double[] died = null, double until = double.NaN)
         {
             const string who = "father";
             StoryRun run = Night(who, seed, false, out StoryStage stage, out StoryLevel level);
@@ -345,9 +347,13 @@ namespace Hacs.Story.Tests
             const double Breath = 0.7;
             double[] noticed = null, sawAt = null;
             double choseAt = -9, onUntil = -9;
+            // (seen: he runs. `turn`: which way along the way he knows, back or on)
+            int hunts = 0, away = 0, turn = 0, run_ = -1;
+            double huntedAt = -9, turnedAt = -9, huntFrom = -1;
             (double At, double Loud, bool Stops) ear = (0, 0, false);
             double still = -1, calm = 0, loudest = 0;
             var listened = new List<string>();
+            var hunted = new List<string>();
             double X(Fighter f) => f.X[P.Pelvis * 3];
             double Z(Fighter f) => f.X[P.Pelvis * 3 + 2];
             for (int second = 0; second < 3000 && walker.Next < points.Count && walker.Stuck == null && blocked == null && me.State != "out" && run.Ended == null && !(StorySpace.Plan(X(me), Z(me))[1] > until); second++)
@@ -356,7 +362,7 @@ namespace Hacs.Story.Tests
                     think(w, dt);
                     int n = w.Fighters.Count;
                     // (the last of the night, every two seconds: himself and whoever is within 25 m, for whoever asks how he was seen)
-                    if (w.Time - lastAt >= 2 && !stage.Minds.Log.Exists(l => l.Contains(">alert")))
+                    if (w.Time - lastAt >= 2)
                     {
                         lastAt = w.Time;
                         string Of(int i)
@@ -425,6 +431,76 @@ namespace Hacs.Story.Tests
                     if (walker.Next >= points.Count || run.Ended != null) return;
                     if (w.Time < from) { me.Move = 0; walker.Nearer = w.Time; return; }
 
+                    // seen: he runs, by the way he knows, back or on, whichever sooner brings a wall between him and who comes nearest, and some way further; then he goes down in the dark and is still
+                    StoryMind hunter = null;
+                    double hunterFar = double.MaxValue;
+                    foreach (StoryMind mind in stage.Minds.Minds)
+                    {
+                        if (mind.State != "alert" || w.Fighters[mind.Fighter].State != "up") continue;
+                        double far = StoryMinds.Flat(w.Fighters[mind.Fighter], new[] { X(me), Z(me) });
+                        if (far < hunterFar) { hunter = mind; hunterFar = far; }
+                    }
+                    if (hunter != null)
+                    {
+                        if (huntFrom < 0) { huntFrom = w.Time; hunts++; turn = 0; hunted.Add(w.Time.ToString("0") + " s " + hunter.Id + " at " + hunterFar.ToString("0") + " m"); }
+                        huntedAt = w.Time;
+                        hidAt = -1; back = null; backWay = null; refuge = -1; returner = null; still = -1;
+                        if (w.Time - huntFrom < Breath) { me.Move = 0; return; }
+                        Fighter f = w.Fighters[hunter.Fighter];
+                        if (turn == 0 || (w.Time - turnedAt > 3 && hunterFar < 6))
+                        {
+                            // (which way: the first point on each side with a wall before it, by how far it is and whether the way there leads past him)
+                            int best = 0, at = walker.Next;
+                            double least = double.MaxValue;
+                            foreach (int side in new[] { -1, 1 })
+                            {
+                                double[] was = { X(me), Z(me) };
+                                double length = 0;
+                                for (int i = side < 0 ? walker.Next - 1 : walker.Next; i >= 0 && i < points.Count && length < 40; i += side)
+                                {
+                                    length += Math.Sqrt(Math.Pow(points[i].At[0] - was[0], 2) + Math.Pow(points[i].At[1] - was[1], 2));
+                                    was = points[i].At;
+                                    if (StoryMinds.Flat(f, was) < 2.5) { length += 40; break; }
+                                    if (Terrain.RayBlocked(w.Arena.Terrain, new[] { X(f), Z(f) }, was, 1.5, points[i].Floor + 1)) { if (length < least) { least = length; best = side; at = i; } break; }
+                                }
+                            }
+                            if (best == 0) best = walker.Next < points.Count && StoryMinds.Flat(f, points[walker.Next].At) > hunterFar ? 1 : -1;
+                            turn = best; turnedAt = w.Time;
+                            run_ = turn < 0 ? walker.Next - 1 : walker.Next;
+                        }
+                        while (run_ >= 0 && run_ < points.Count && StoryMinds.Flat(me, points[run_].At) < (points[run_].Low ? 0.4 : 0.8)) run_ += turn;
+                        if (run_ < 0 || run_ >= points.Count) { turn = -turn; run_ = Math.Max(0, Math.Min(points.Count - 1, run_)); }
+                        walker.Next = Math.Max(0, Math.Min(points.Count - 1, turn < 0 ? run_ + 1 : run_));
+                        walker.Left = double.NaN; walker.Nearer = w.Time;
+                        Point goal = points[run_];
+                        if (goal.Low && me.Crawling != true && StoryMinds.Flat(me, goal.At) < 2) { me.CrawlChosen = true; Hacs.Sim.Physics.IntentFns.StartCrawl(w, me, "goes down", keep: true); }
+                        else if (!goal.Low && me.Crawling == true && !Hacs.Sim.Physics.Roots.LowOver(w, me)) Hacs.Sim.Physics.Timers.RetryFromKnees(w, me);
+                        me.GoTo = new[] { goal.At[0], 0, goal.At[1] };
+                        me.Move = 1; me.Walking = false; me.Running = true; me.RunMode = true;
+                        return;
+                    }
+                    if (huntFrom >= 0)
+                    {
+                        // (out of their sight: on for four seconds more, then flat and still till nobody has stirred near him for a while; after half a minute of it he has got away)
+                        if (w.Time - huntedAt < 4 && run_ >= 0 && run_ < points.Count)
+                        {
+                            while (run_ > 0 && run_ < points.Count - 1 && StoryMinds.Flat(me, points[run_].At) < 0.8) run_ += turn;
+                            walker.Next = Math.Max(0, Math.Min(points.Count - 1, turn < 0 ? run_ + 1 : run_));
+                            me.GoTo = new[] { points[run_].At[0], 0, points[run_].At[1] };
+                            me.Move = 1; me.Walking = false; me.Running = true; me.RunMode = true;
+                            return;
+                        }
+                        me.Running = false; me.RunMode = false; me.Walking = true;
+                        if (w.Time - huntedAt < 30)
+                        {
+                            if (me.Crawling != true && me.State == "up") { me.CrawlChosen = true; Hacs.Sim.Physics.IntentFns.StartCrawl(w, me, "goes down", keep: true); }
+                            me.Move = 0; me.GoTo = null; walker.Nearer = w.Time;
+                            return;
+                        }
+                        away++;
+                        hunted[hunted.Count - 1] += ", away after " + (huntedAt - huntFrom).ToString("0") + " s";
+                        huntFrom = -1; turn = 0; run_ = -1; walker.Left = double.NaN; walker.Nearer = w.Time;
+                    }
                     // he lies hidden, or is on his way back to where he will
                     if (hidAt >= 0 && comer >= 0 && w.Time - choseAt > 2 && comerFar > 4
                         && (stage.Place.Men[comer - 1].Lantern != null || stage.Minds.LitOn(w, level, me) > 0.1 || (comerFar < 7 && me.Crawling != true))
@@ -567,13 +643,14 @@ namespace Hacs.Story.Tests
                 });
             if (world.Time - lastSeenAnybody >= 40) quiet.Add(lastSeenAnybody.ToString("0") + "-" + world.Time.ToString("0"));
             bool seenByThem = stage.Minds.Log.Exists(l => l.Contains(">alert"));
-            bool through = !seenByThem && blocked == null && walker.Stuck == null && me.State == "up" && (run.Ended?.Id == who || StorySpace.Plan(X(me), Z(me))[1] > until);
+            bool through = (!seenByThem || double.IsNaN(until)) && blocked == null && walker.Stuck == null && me.State == "up" && (run.Ended?.Id == who || StorySpace.Plan(X(me), Z(me))[1] > until);
             string tale = (through ? "THROUGH" : "caught") + ", " + walker.Next + " of " + points.Count + " points in " + world.Time.ToString("0") + " s at " + Where(me) + ", " + me.State + ", most men " + most + " at " + mostAt.ToString("0") + " s, crept " + crept.ToString("0")
                 + " s, chill " + (stage.Minds.Breath?.Chill ?? 0).ToString("0.00") + (walker.Stuck != null ? ", STUCK " + walker.Stuck : "") + (blocked != null ? ", BLOCKED " + blocked : "") + (hidAt >= 0 ? ", hidden from " + hidFrom + " since " + hidAt.ToString("0") + " s at " + hidWhere : "")
                 + "\n     " + (rhythm.Count == 0 ? "no wait" : string.Join(" | ", rhythm)) + "\n     alone for 40 s and more: " + (quiet.Count == 0 ? "never" : string.Join(", ", quiet))
+                + (hunted.Count == 0 ? "" : "\n     HUNTED: " + string.Join(" | ", hunted))
                 + (listened.Count == 0 ? "" : "\n     lay still for steps: " + string.Join(" | ", listened));
             if (!through) tale += "\n     " + string.Join(" | ", stage.Minds.Log.Where(l => l.Contains(">alert") || l.Contains("on the prints")).Take(4)) + "\n       " + string.Join("\n       ", last.Skip(Math.Max(0, last.Count - 9))) + (me.State == "up" ? "" : "\n     " + Last(world));
-            return (through, quiet.Count > 0, most, tale, new[] { X(me), Z(me) });
+            return (through, quiet.Count > 0, most, tale, new[] { X(me), Z(me) }, hunts, away);
         }
     }
 }

@@ -124,6 +124,11 @@ namespace Hacs.Story
         public double[] Stance;
         /// <summary>A man who has seen him runs him down (minds.chase): at his own body's run while he sees him further off than his weapon reaches, and pays for it in breath.</summary>
         public bool Chase;
+        /// <summary>Who has lost him from sight knows no more than where he last saw or heard him: he runs there, looks about, and searches from there; and he has eyes before him only, also in the chase. False: for `lose`
+        /// seconds he follows where the player really is, and sees all round, as the fight's own wits have it.</summary>
+        public bool LosesBySight;
+        /// <summary>Where the wind comes from, in the plan's own steps (`lee`: [east, second]): close under a wall on that side the snow keeps no print (StoryPrints.Lee). Null: everywhere.</summary>
+        public double[] Lee;
         /// <summary>What a second of the chase costs him of his breath, under what he stops running and from what he runs again.</summary>
         public double ChaseBreath = 0.02, ChaseSpent = 0.12, ChaseRested = 0.4;
         /// <summary>No light goes through a wall, a carried one or the place's own (minds.lamp_walls; false: as it was once).</summary>
@@ -158,6 +163,8 @@ namespace Hacs.Story
                     case "surf": c.SurfLow = row.Value["low"].Number(); c.SurfHigh = row.Value["high"].Number(); c.SurfHush = row.Value["hush"].Number(); break;
                     case "stance": c.Stance = new[] { row.Value["run"].Number(), row.Value["walk"].Number(), row.Value["still"].Number(), row.Value["crawl"].Number() }; break;
                     case "chase": c.Chase = row.Value.Bool(); break;
+                    case "loses_by_sight": c.LosesBySight = row.Value.Bool(); break;
+                    case "lee": c.Lee = StoryPlace.Numbers(row.Value); break;
                     case "chase_breath": c.ChaseBreath = row.Value.Number(); break;
                     case "lamp_walls": c.LampWalls = row.Value.Bool(); break;
                     case "listens": c.Listens = row.Value.Number(); break;
@@ -293,6 +300,7 @@ namespace Hacs.Story
                 minds.Minds.Add(new StoryMind { Tracker = man.Tracks != null ? new StoryTracker { After = man.Tracks.Value } : null, Id = man.Id, Fighter = i + 1, Kind = man.Kind, Post = man.Post, Facing = man.Facing, Patrol = man.Patrol, Lantern = man.Lantern, Lies = man.Sleeps, State = man.LiesDead ? "dead" : man.Sleeps ? "sleep" : man.Patrol != null && man.Patrol.Count > 1 ? "patrol" : "post", Since = world.Time });
             }
             minds.Prints.Trodden = place.Trodden;
+            if (minds.Config.Lee != null) minds.Prints.Lee = new[] { minds.Config.Lee[0], StorySpace.South ? SimSpace.Plan(minds.Config.Lee[1]) : minds.Config.Lee[1] };
             minds.Hold(world);
             return minds;
         }
@@ -622,7 +630,7 @@ namespace Hacs.Story
                 if (apart > Config.Near)
                 {
                     if (apart > SightRange(mind, fighter, lit, signs, LitOn(world, level, fighter))) continue;
-                    double cone = mind.State == "alert" ? 360 : Slit(fighter, mind) ? Config.HelmetCone : mind.State == "search" ? Config.SearchCone : Config.Cone;
+                    double cone = mind.State == "alert" ? (Config.LosesBySight && apart > 3 ? Math.Max(Config.SearchCone, Config.Cone) : 360) : Slit(fighter, mind) ? Config.HelmetCone : mind.State == "search" ? Config.SearchCone : Config.Cone;
                     if (cone < 360 && (Math.Cos(fighter.Yaw) * dx - Math.Sin(fighter.Yaw) * dz) / apart < Math.Cos(cone * Math.PI / 360)) continue;
                 }
                 else if (!Beside(world, signs, mind, fighter, dx, dz, apart)) continue;
@@ -691,7 +699,7 @@ namespace Hacs.Story
             if (apart > Config.Near)
             {
                 if (apart > SightRange(mind, fighter, lit, signs, Config.Glare > 0 ? LitOn(world, level, fighter) : 0)) return false;
-                double cone = mind.State == "alert" ? 360 : Slit(fighter, mind) ? Config.HelmetCone : mind.State == "search" ? Config.SearchCone : Config.Cone;
+                double cone = mind.State == "alert" ? (Config.LosesBySight && apart > 3 ? Math.Max(Config.SearchCone, Config.Cone) : 360) : Slit(fighter, mind) ? Config.HelmetCone : mind.State == "search" ? Config.SearchCone : Config.Cone;
                 if (cone < 360)
                 {
                     double ahead = (Math.Cos(fighter.Yaw) * dx - Math.Sin(fighter.Yaw) * dz) / apart;
@@ -1005,6 +1013,7 @@ namespace Hacs.Story
                 switch (mind.State)
                 {
                     case "alert":
+                        if (Config.LosesBySight && !seen && meUp && Hears(world, facts, mind)) mind.Last = new[] { X(me), Z(me) };
                         if (!meUp) Set(world, mind, fighter, "return", "he is down");
                         else if (!seen && world.Time - mind.SeenAt > Config.Lose) Set(world, mind, fighter, "search", "lost him");
                         break;
@@ -1099,6 +1108,18 @@ namespace Hacs.Story
                 fighter.RunMode = true;
                 Go(fighter, new[] { X(me), Z(me) }, 1, true);
                 fighter.Stamina = Math.Max(0, fighter.Stamina - Config.ChaseBreath * Math.Max(0, world.Time - mind.Paid));
+            }
+            else if (Config.LosesBySight && mind.Last != null && mind.SeenAt <= world.Time - 0.6 && apart > near && fighter.State == "up" && fighter.Crawling != true && fighter.Punch == null && fighter.Clinch == null)
+            {
+                // (out of sight: to where he saw or heard him last, and there he looks about)
+                fighter.Driven = true;
+                fighter.Walking = false;
+                if (Flat(fighter, mind.Last) > 1)
+                {
+                    fighter.RunMode = !mind.Spent;
+                    Go(fighter, mind.Last, 1, !mind.Spent);
+                }
+                else { fighter.RunMode = false; Stand(fighter, fighter.Yaw + Math.Sin((world.Time - mind.SeenAt) * 1.7) * 0.6); }
             }
             else if (running)
             {
