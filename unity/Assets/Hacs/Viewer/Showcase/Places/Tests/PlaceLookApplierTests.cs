@@ -231,7 +231,8 @@ namespace Hacs.Viewer.Showcase.Places.Tests
             var renderer = phone.rendererDataList[0] as UniversalRendererData;
             Assert.That(renderer, Is.Not.Null);
             Assert.That(renderer.renderingMode, Is.EqualTo(RenderingMode.Forward), "as the PC's: the showcase's shaders have no clustered variant, and under Forward+ their sun is 0");
-            // (its own occlusion: at half size, from the depth alone (no prepass) and laid over the opaque picture (no shader variants), so the iPhone build keeps URP's resources for it)
+            // (URP's feature is there and on so that the iPhone build keeps its resources, which the PC's renderer in the scene asks for; the director turns it off and draws ShowcaseOcclusion)
+            Assert.That(Shader.Find("Hacs/Showcase/Occlusion"), Is.Not.Null, "the phone's own occlusion");
             Assert.That(renderer.TryGetRendererFeature(out ScreenSpaceAmbientOcclusion ao), Is.True, "SSAO at the iPhone tier");
             var settings = new UnityEditor.SerializedObject(ao).FindProperty("m_Settings");
             Assert.That(ao.isActive, Is.True, "kept on in the asset: the build strips the resources of a feature that is off");

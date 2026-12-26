@@ -97,6 +97,7 @@ namespace Hacs.Viewer.Showcase
         private ShowcaseShafts _shafts;
         private ShowcaseBeams _beams;
         private ShowcaseAerial _aerial;
+        private ShowcaseOcclusion _occlusion;
         private ShowcaseLeaves _leaves;
         public ShowcaseLeaves Leaves => _leaves;
         private readonly System.Collections.Generic.List<Light> _torches = new System.Collections.Generic.List<Light>();
@@ -247,6 +248,7 @@ namespace Hacs.Viewer.Showcase
             _volumetric = new ShowcaseVolumetric(volumetricShader != null ? volumetricShader : Shader.Find("Hacs/Showcase/Volumetric"));
             _shafts = new ShowcaseShafts();
             _aerial = new ShowcaseAerial();
+            _occlusion = new ShowcaseOcclusion();
             _quality = new global::Hacs.Viewer.Showcase.Fx.ShowcaseQuality(transform);
             _smoke = new global::Hacs.Viewer.Showcase.Fx.GunSmoke(transform);
             _weather = new global::Hacs.Viewer.Showcase.Fx.WeatherFx(transform);
@@ -280,6 +282,7 @@ namespace Hacs.Viewer.Showcase
             _shafts?.Destroy(); _shafts = null;
             _beams?.Destroy(); _beams = null;
             _aerial?.Destroy(); _aerial = null;
+            _occlusion?.Destroy(); _occlusion = null;
             _leaves?.Destroy(); _leaves = null;
             if (DrawingRenderer is UniversalRendererData drawn) foreach (var feature in drawn.rendererFeatures) if (feature is ScreenSpaceAmbientOcclusion) feature.SetActive(true);
             _dust?.Destroy(); _dust = null;
@@ -1937,14 +1940,12 @@ namespace Hacs.Viewer.Showcase
             Shader.SetGlobalVector("_HacsLacquer", p.Lacquer);
             if (sun != null) sun.shadows = p.SoftShadows ? LightShadows.Soft : LightShadows.Hard;
             Places.PlaceWeatherLook finishAo = OpenAir ? Places.PlaceLookApplier.GroundKit(Shown) : null;
-            // (the renderer in force, the tier's own: the PC's alone was reached, so the phone had no occlusion to turn on or tune. A PC at a Low picture draws with the
-            // phone's renderer and keeps none, as it was)
+            // (the renderer in force, the tier's own. The phone's has the feature only for the build's sake (URP's resources, which the PC's renderer that the scene names asks
+            // for as it loads): what it draws is ShowcaseOcclusion's)
             if (DrawingRenderer is UniversalRendererData drawing) foreach (var feature in drawing.rendererFeatures) if (feature is ScreenSpaceAmbientOcclusion ssao)
             {
-                bool phone = Places.PlaceLookApplier.Tier == Places.PlaceTier.Phone;
-                feature.SetActive(p.Ssao && !caps.NoSsao && !Places.PlaceLookApplier.LoweredForPicture);
-                float strength = finishAo != null && finishAo.Ao >= 0f ? finishAo.Ao : p.Ao;
-                SetAo(ssao, phone ? strength * PhoneAo : strength, finishAo != null && finishAo.AoRadius > 0f ? finishAo.AoRadius : p.AoRadius);
+                feature.SetActive(p.Ssao && !caps.NoSsao && Places.PlaceLookApplier.Tier != Places.PlaceTier.Phone);
+                SetAo(ssao, finishAo != null && finishAo.Ao >= 0f ? finishAo.Ao : p.Ao, finishAo != null && finishAo.AoRadius > 0f ? finishAo.AoRadius : p.AoRadius);
             }
             ApplyGrade();
             ApplyFinishPost(finishAo);
@@ -2055,9 +2056,7 @@ namespace Hacs.Viewer.Showcase
         private static System.Reflection.FieldInfo _aoSettings, _aoIntensity;
         private static System.Reflection.FieldInfo _aoRadius;
         private static float _aoRadiusOwn = -1f;
-        private static System.Reflection.FieldInfo _aoSource;
-
-        /// <summary>The phone's occlusion over the finish's: it is laid over the sun's light too, where the PC's takes a third of it, so it is held back (-hacsKnob ShowcaseDirector.PhoneAo=0: none).</summary>
+        /// <summary>The phone's occlusion (ShowcaseOcclusion) as a share of the finish's strength (-hacsKnob ShowcaseDirector.PhoneAo=0: none).</summary>
         public static float PhoneAo = 0.8f;
 
         /// <summary>The renderer the pipeline in force draws with: the tier's (the phone's has features of its own), else the director's.</summary>
@@ -2078,12 +2077,6 @@ namespace Hacs.Viewer.Showcase
             if (settings == null) return;
             _aoIntensity ??= settings.GetType().GetField("Intensity", any);
             _aoIntensity?.SetValue(settings, intensity);
-            // (the phone's tier in a PC player, for pictures: that build keeps only the PC's occlusion shader, which reads the normals' prepass)
-            if (!Application.isEditor && !Application.isMobilePlatform)
-            {
-                _aoSource ??= settings.GetType().GetField("Source", any);
-                _aoSource?.SetValue(settings, System.Enum.ToObject(_aoSource.FieldType, 1));
-            }
             _aoRadius ??= settings.GetType().GetField("Radius", any);
             if (_aoRadius == null) return;
             if (_aoRadiusOwn < 0f) _aoRadiusOwn = (float)_aoRadius.GetValue(settings);
@@ -2144,6 +2137,13 @@ namespace Hacs.Viewer.Showcase
             if (_begun && viewer != null && camera == viewer.ViewCamera && _shafts != null && _shafts.Ready && OpenAir
                 && Places.PlaceLookApplier.WeatherLook(Shown) is Places.PlaceWeatherLook rays && rays.ScreenShafts > 0f)
                 _shafts.Enqueue(camera, sun, rays.ScreenShafts, RenderSettings.fogColor.linear);
+            // (the phone's occlusion, its own; a PC at a Low picture draws with the phone's renderer and keeps none, as it was)
+            if (_begun && viewer != null && camera == viewer.ViewCamera && _occlusion != null && _occlusion.Ready && Profile.Ssao && Places.PlaceLookApplier.Tier == Places.PlaceTier.Phone
+                && !Places.PlaceLookApplier.LoweredForPicture && !Places.PlaceLookApplier.CapsFor(Shown).NoSsao)
+            {
+                Places.PlaceWeatherLook shade = OpenAir ? Places.PlaceLookApplier.GroundKit(Shown) : null;
+                _occlusion.Enqueue(camera, (shade != null && shade.Ao >= 0f ? shade.Ao : Profile.Ao) * PhoneAo, shade != null && shade.AoRadius > 0f ? shade.AoRadius : ShowcaseOcclusion.RadiusMost);
+            }
             // (live3: the land's aerial perspective, where the weather's finish asks for it)
             // (12-26: and in every open air by day, at least the weather's own (WeatherPresets.AirTaken): what the finish's haze and the fog leave missing of it. The pass
             // is over the finished picture, so trees, grass, water, horses and men all stand in the same air whatever shader drew them)
