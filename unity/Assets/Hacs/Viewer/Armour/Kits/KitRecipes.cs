@@ -57,7 +57,7 @@ namespace Hacs.Viewer
             DenseCoat = { "coat.dense", "lSleeve.dense", "rSleeve.dense" }, Belts = { "girdle", "strap" }, QingCut = { "collar", "coat.vest", "coat.border", "lBoard", "rBoard", "apron", "skirt.border" };
 
         private static readonly string[]
-            Legs = { "lHose", "rHose", "lShoe", "rShoe" }, Quilted = { "quilt.collar", "lSleeve.quilt", "rSleeve.quilt" }, Kettle = { "helmet.kettle", "helmet.kettleLow", "helmet.hood", "helmet.coif" }, Sallet = { "helmet.sallet", "helmet.hood", "helmet.coif" }, SalletAndCap = { "helmet.sallet", "helmet.coif" }, KettleAndCape = { "helmet.kettle", "helmet.kettleLow", "helmet.coif" },
+            Legs = { "lHose", "rHose", "lShoe", "rShoe" }, LegsAndMore = { "lShoe", "rShoe", "lAnkleBoot", "rAnkleBoot", "lRoll", "rRoll", "lGarter", "rGarter", "lHose", "rHose" }, Quilted = { "quilt.collar", "lSleeve.quilt", "rSleeve.quilt" }, Under = { "quilt.collar", "lSleeve.under", "rSleeve.under" }, Kettle = { "helmet.kettle", "helmet.kettleLow", "helmet.hood", "helmet.coif" }, Sallet = { "helmet.sallet", "helmet.hood", "helmet.coif" }, SalletAndCap = { "helmet.sallet", "helmet.coif" }, KettleAndCape = { "helmet.kettle", "helmet.kettleLow", "helmet.coif" },
             Gear = { "purse", "knife", "belt", "hipBelt" }, Brigandine = { "brigandine", "brigandine.straps", "quilt.yoke", "quilt.hem" }, Jack = { "jack", "quilt.body" },
             Mail = { "mail.coat", "lMail.sleeve", "rMail.sleeve", "quilt.body" };
 
@@ -65,6 +65,8 @@ namespace Hacs.Viewer
         private static readonly string[] FootRoles = { "cloth", "top", "leather", "kit" };
         // (two kettle hats, the older one dark from the forge; a hood under it or a plain arming cap)
         private static readonly string[][] OnTheHead = { new[] { "helmet.kettle", "helmet.kettle", "helmet.kettleLow" } }, HoodOrCap = { new[] { "helmet.hood", "helmet.hood", "helmet.coif" } };
+        // (low shoes or laced ankle boots; his hose as it is, rolled down to below the knee, or tied there with a strap; no breeches gathered at the knee: those are of the next century)
+        private static readonly string[][] OnTheLegs = { new[] { "lShoe+rShoe", "lShoe+rShoe", "lAnkleBoot+rAnkleBoot" }, new[] { "", "", "lRoll+rRoll", "lGarter+rGarter" } };
         private static readonly string[][] AtTheBelt = { new[] { "purse", "knife", "purse+knife", "" }, new[] { "belt", "belt", "hipBelt" } };
 
         private static readonly string[] MingRoles = { "cloth", "top", "cloth2", "cloth*0.45" }, LacedRoles = { "cloth", "top", "cloth2", "lace" }, QingRoles = { "cloth", "top", "leather", "cloth2" };
@@ -144,18 +146,18 @@ namespace Hacs.Viewer
                 "rK80.pauldron", "lK80.tasset", "rK80.tasset", "k80.lanceRest", "k80.bevor", "lK80.arm", "rK80.arm", "lK80.leg", "rK80.leg", "lK80.sabaton", "rK80.sabaton", "k80.fauld", "k80.belt", "k80.mail", "k80.breast", "k80.back", "k80.collar", "k80.doublet" } } },
             { "KnightWhite", ManAtArms(new[] { "top", "top", "corner", "armor" }, "k00.breast", "k00.back", "k00.fauld") },
             { "KnightCovered", ManAtArms(new[] { "cloth", "top", "corner", "armor" }, "k00.covered", "k00.covered.straps") },
-            { "FootBrigandine", Foot(Kettle, Gear, Brigandine, Quilted, Legs) },
-            { "FootBrigandineSallet", Foot(Sallet, Gear, Brigandine, Quilted, Legs) },
-            { "FootBreastplate", LetOut(1.08, Foot(SalletAndCap, new[] { "belt.low", "breast", "back", "fauld", "breast.straps", "quilt.laces", "quilt.skirt", "quilt.body" }, Quilted, Legs)) },   // (plate gives less than a coat: wider, a stout man's arms hung inside it)
-            { "FootMail", Foot(Kettle, Gear, Mail, Quilted, Legs) },
-            { "Foot1200", Foot(new[] { "helmet.nasal", "helmet.mail" }, new[] { "belt.over", "surcoat" }, Mail, Quilted, Legs) },
-            { "Jack", Foot(Kettle, Gear, Jack, new[] { "jack.laces" }, Quilted, Legs) },
-            { "JackSallet", Foot(Sallet, Gear, Jack, new[] { "brigandine.straps" }, Quilted, Legs) },
-            { "JackBare", Foot(new[] { "helmet.linen" }, Gear, Jack, new[] { "jack.laces" }, Quilted, Legs) },
+            { "FootBrigandine", Foot(Kettle, Gear, LegsAndMore, Brigandine, Quilted) },
+            { "FootBrigandineSallet", Foot(Sallet, Gear, LegsAndMore, Brigandine, Quilted) },
+            { "FootBreastplate", LetOut(1.08, Foot(SalletAndCap, LegsAndMore, new[] { "belt.low", "breast", "back", "fauld", "breast.straps", "quilt.laces", "quilt.skirt", "quilt.body" }, Quilted)) },   // (plate gives less than a coat: wider, a stout man's arms hung inside it)
+            { "FootMail", Foot(Kettle, Gear, LegsAndMore, Mail, Under) },
+            { "Foot1200", Foot(new[] { "helmet.nasal", "helmet.mail" }, new[] { "belt.over", "surcoat" }, Mail, Under, Legs) },
+            { "Jack", Foot(Kettle, Gear, LegsAndMore, Jack, new[] { "jack.laces" }, Quilted) },
+            { "JackSallet", Foot(Sallet, Gear, LegsAndMore, Jack, new[] { "brigandine.straps" }, Quilted) },
+            { "JackBare", Foot(new[] { "helmet.linen" }, Gear, LegsAndMore, Jack, new[] { "jack.laces" }, Quilted) },
             // (the continental crossbowman's, its sleeve heads stuffed out: photographs 57, 59, 71; a third of the Gascons at Cerignola)
             { "JackPuffed", Foot(Sallet, Gear, Jack, new[] { "jack.laces", "quilt.collar", "lSleeve.puff", "rSleeve.puff" }, Legs) },
-            { "JackMail", Foot(KettleAndCape, Gear, new[] { "mail.cape" }, Jack, new[] { "brigandine.straps" }, Quilted, Legs) },
-            { "JackCape", Foot(KettleAndCape, Gear, new[] { "quilt.cape" }, Jack, new[] { "jack.laces" }, Quilted, Legs) },
+            { "JackMail", Foot(KettleAndCape, Gear, LegsAndMore, new[] { "mail.cape" }, Jack, new[] { "brigandine.straps" }, Quilted) },
+            { "JackCape", Foot(KettleAndCape, Gear, LegsAndMore, new[] { "quilt.cape" }, Jack, new[] { "jack.laces" }, Quilted) },
             // ---- the Japanese
             { "AshigaruSpear", Ashigaru("helmet.jingasa", "gear.rations") },
             { "AshigaruGun", Ashigaru("helmet.jingasa", "gear.box", "gear.flask", "gear.match") },
@@ -188,6 +190,7 @@ namespace Hacs.Viewer
             if (all.Contains("purse")) one.AddRange(AtTheBelt);
             if (all.Contains("helmet.kettleLow")) one.AddRange(OnTheHead);
             if (all.Contains("helmet.coif") && all.Contains("helmet.hood")) one.AddRange(HoodOrCap);
+            if (all.Contains("lAnkleBoot")) one.AddRange(OnTheLegs);
             return new KitRecipe { File = Euro, Roles = FootRoles, Parts = all, One = one.Count > 0 ? one.ToArray() : null, Weathered = 0.16f };
         }
 
@@ -206,6 +209,14 @@ namespace Hacs.Viewer
 
         /// <summary>What a tint of his is multiplied by (1: as dyed); each of his garments its own.</summary>
         public static float Wear(KitRecipe recipe, string man, int tint) => recipe.Weathered == 0 ? 1f : 1f + recipe.Weathered * (Number(man, 7 + tint) % 2001 / 1000f - 1f);
+
+        /// <summary>How much of the field is on his legs, 0 to 1 (HacsKitSurf.hlsl KitMud): on a field of mud to the calf and beyond, elsewhere the road's; nobody the same. For kits whose cloth is worn at all.</summary>
+        public static float Mud(KitRecipe recipe, string man, bool muddy)
+        {
+            if (recipe.Weathered == 0) return 0f;
+            float his = Number(man, 23) % 1001 / 1000f;
+            return muddy ? 0.75f + 0.25f * his : 0.18f + 0.30f * his;
+        }
 
         /// <summary>A number from a man's name, the same every time.</summary>
         private static uint Number(string man, int salt)

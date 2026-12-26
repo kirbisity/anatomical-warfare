@@ -104,6 +104,24 @@ void KitLamellar(float2 uv, float pixel, float3 rest, float3 lace, inout HacsSur
     normal.xy = lerp(plate, over * 0.75, max(wide, small)) * near;
 }
 
+// The field on a man's legs: caked to the calf, splashed above it, the foot of his coat dark with wet. `mud`: how much of it (0 none), KitRecipes.Mud; by his place at rest (m).
+void KitMud(float3 rest, float mud, int finish, inout HacsSurf s, inout float3 normal)
+{
+    if (mud <= 0.0 || rest.y > 0.95) return;
+    float broad = HacsNoise(rest * 13.0), fine = HacsNoise(rest * 57.0 + 3.0);
+    float caked = smoothstep(-0.05, 0.08, 0.42 * mud + 0.26 * (broad - 0.5) + 0.10 * (fine - 0.5) - rest.y);
+    float drops = smoothstep(0.70, 0.78, 0.55 * HacsNoise(rest * 41.0 + 9.0) + 0.45 * HacsNoise(rest * 95.0)) * saturate(1.15 - rest.y / (0.90 * mud + 0.05));
+    float hem = finish >= 7 ? 0.45 * mud * smoothstep(0.83, 0.70, rest.y + 0.05 * (broad - 0.5)) * smoothstep(0.55, 0.66, rest.y) : 0.0;
+    float on = max(caked, 0.85 * drops);
+    float3 earth = float3(0.092, 0.066, 0.043) * (0.75 + 0.5 * fine);
+    s.albedo = half3(lerp(s.albedo * (1.0 - hem), earth, 0.92 * on));
+    s.metallic *= half(1.0 - on);
+    s.smoothness = half(lerp(s.smoothness, 0.16 + 0.20 * caked * mud, on));
+    s.sheen *= half(1.0 - on);
+    s.coat *= half(1.0 - on);
+    normal.xy *= 1.0 - 0.55 * on;
+}
+
 void HacsSurface(Varyings i, inout HacsSurf s)
 {
     int finish = (int)(i.uv1.w + 0.5);
@@ -280,6 +298,7 @@ void HacsSurface(Varyings i, inout HacsSurf s)
     if (finish == 0 || finish == 4) s.occlusion = half(1.0 - 0.5 * KitRim(i.color.a, 0.004, pixel));
     // (not on its laces and straps, which lie over it)
     if (i.uv1.x > KIT_BADGE_SLOTS - 1.5 && finish != 2 && finish != 3) normal.xy *= 1.0 - HacsBadge(i.restOS, _Bones[(int)(UNITY_ACCESS_INSTANCED_PROP(Props, _BoneBase) + 0.5) * 3 + 4].yzw, finish == 1 || finish == 6, s);
+    KitMud(i.restOS, _Bones[(int)(UNITY_ACCESS_INSTANCED_PROP(Props, _BoneBase) + 0.5) * 3 + 2].w, finish, s, normal);
     normal.z *= s.facing;
     s.normalTS = half3(normalize(normal));
     s.useTS = 1;
