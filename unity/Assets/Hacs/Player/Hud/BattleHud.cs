@@ -299,7 +299,11 @@ namespace Hacs.Player
             DrawCommand(watch, bout, r, over);
             DrawMarks(watch, bout, r, over);
             if (_concludePlayed != watch.Played) PadCaps();
-            HudKit.Show(_conclude, (bout.Hud.VerdictPending && bout.Status.Winner == 0 || EveryButton) && !over && !PauseOpen);
+            // (a side beaten, or in a battle he plays the field stood still: then too the end is his to call, BattleEnd.StoodStill)
+            bool still = watch.Played && r != null && r.StoodStill;
+            _mayEnd = (bout.Hud.VerdictPending || still) && bout.Status.Winner == 0 && !over;
+            HudKit.Show(_conclude, (_mayEnd || EveryButton && !over) && !PauseOpen);
+            _conclude.tooltip = W(still && !bout.Hud.VerdictPending ? "concludeStill" : "concludeTitle");
             DrawPanels(watch, bout, told, over);
             bool idle = Time.unscaledTime - _activeAt > IdleAfter && !Touch && !PauseOpen;
             _corner.style.opacity = _camera.style.opacity = idle ? 0.4f : 1f;
@@ -446,7 +450,7 @@ namespace Hacs.Player
             HudKit.Set(_byHand, watch.Played ? W("hud.byHand").Replace("{n}", r.ByHand.ToString()) : "");
         }
 
-        private bool _sidesDrawn, _playedDrawn;
+        private bool _mayEnd, _sidesDrawn, _playedDrawn;
         private int _handDrawn, _clockSecond = -1;
 
         private void SetClock(double time)

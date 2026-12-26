@@ -87,6 +87,8 @@ namespace Hacs.Game.Host
         public bool CanFire, HoldingFire, CanFinalCharge;
         /// <summary>The field has stood still its minute (BattleEnd.StoodStill): "conclude" would be taken now. False again once somebody comes on, strikes or shoots.</summary>
         public bool StoodStill;
+        /// <summary>The corner that has ground to hold in this battle (world.HeldGround), or null.</summary>
+        public string HeldGround;
         /// <summary>The verdict's winning corner ("red", "blue", "draw") and how; null while the battle goes on.</summary>
         public string Winner, How;
         public bool Over => Winner != null;
@@ -373,6 +375,7 @@ namespace Hacs.Game.Host
                 }
             }
             reading.StoodStill = BattleEnd.StoodStill(world);
+            reading.HeldGround = world.HeldGround;
             if (world.Verdict != null)
             {
                 reading.Winner = world.Verdict.Winner ?? "draw";
