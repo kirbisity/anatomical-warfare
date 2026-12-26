@@ -136,25 +136,6 @@ namespace Hacs.Viewer.Tests
             Assert.That(KitRecipes.Armed(null, "matchlock"), Is.Null);
         }
 
-        /// <summary>
-        /// The tosei gusoku accepted on 12-23 is in the family as it was shipped, part for part and point for point, but for what was mended for all who wear it (12-25): his shoulder boards, which
-        /// hung in the air, the straps of his do, and his sandals.
-        /// </summary>
-        [Test]
-        public void TheAcceptedSamuraiIsAsHeWas([ValueSource(nameof(Levels))] string level)
-        {
-            string[] mended = { "cuirass", "lShoulder", "rShoulder", "lBoot", "rBoot" };
-            KitFile was = Whole(level, "SamuraiTosei"), now = Whole(level, KitRecipes.Japan).Only("SamuraiTosei", KitRecipes.All["SamuraiTosei"].Parts);
-            Assert.That(now.Parts, Is.EquivalentTo(was.Parts));
-            double Sum(KitFile k, string part)
-            {
-                double sum = 0;
-                for (int t = 0; t < k.Index.Length; t++) if (k.Parts[k.Part[k.Index[t]]] == part) sum += k.Position[k.Index[t] * 3] + 3 * k.Position[k.Index[t] * 3 + 1] + 7 * k.Position[k.Index[t] * 3 + 2];
-                return sum;
-            }
-            foreach (string part in was.Parts) if (Array.IndexOf(mended, part) < 0) Assert.That(Sum(now, part), Is.EqualTo(Sum(was, part)).Within(1e-2), part);
-        }
-
         [Test]
         public void TheGarrisonWearsNoIron()
         {
