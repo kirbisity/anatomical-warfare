@@ -35,6 +35,12 @@ namespace Hacs.Menu.Setup
         /// <summary>The armour worn now (kind and key) and those it may wear, cheapest first.</summary>
         public string ArmourKind, ArmourKey;
         public IReadOnlyList<UnitArmour> Armours;
+        /// <summary>The armour of an <see cref="UnitArmour.Id"/>, or null.</summary>
+        public UnitArmour Armour(string id)
+        {
+            foreach (UnitArmour armour in Armours) if (armour.Id == id) return armour; // js-for-of
+            return null;
+        }
         /// <summary>Whether the player has edited the unit.</summary>
         public bool Edited;
     }

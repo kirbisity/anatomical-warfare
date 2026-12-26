@@ -720,7 +720,7 @@ namespace Hacs.Player
             foreach ((HomeAction action, string key) in new[] { (HomeAction.Armour, "armour"), (HomeAction.Weapons, "weapons"), (HomeAction.Units, "units") })
             {
                 yield return Step(key + " roster lists its entries", RosterOpen(action), "01-" + key);
-                yield return Step(key + " filter narrows the list", RosterFilter(), "02-" + key + "-filter");
+                yield return Step(key + " by group", RosterGroups(), "02-" + key + "-group");
                 yield return Step(key + " entry's pop-up", RosterPop(), "03-" + key + "-pop");
                 yield return Step(key + " Test bench runs", RosterBench(key), "04-" + key + "-bench");
                 yield return Home();
@@ -735,18 +735,19 @@ namespace Hacs.Player
             Note(n + " entries");
         }
 
-        private IEnumerator RosterFilter()
+        // The two-step picker's first step: every group opens its own entries.
+        private IEnumerator RosterGroups()
         {
-            int all = MenuRoot.Query(className: "roster-entry").ToList().Count;
-            var select = MenuRoot.Q<DropdownField>(className: "roster-select");
-            if (select == null) { Note("no filters on this roster"); yield break; }
-            select.index = Math.Min(1, select.choices.Count - 1);
-            yield return null;
-            int some = MenuRoot.Query(className: "roster-entry").ToList().Count;
-            Note("'" + select.value + "': " + some + " of " + all);
-            Expect(some <= all, "the filter grew the list");
-            select.index = 0;
-            yield return null;
+            VisualElement view = MenuRoot.Q("pick-view");
+            Expect(view != null, "no picker on this roster");
+            var groups = view.Q("pick-groups").Query<Button>().ToList();
+            Expect(groups.Count > 1, "one group only");
+            for (int i = 0; i < groups.Count; i++)
+            {
+                yield return Press(groups[i], groups[i].name);
+                Expect(view.Query(className: "roster-entry").ToList().Count > 0, groups[i].name + " is empty");
+            }
+            Note(groups.Count + " groups; the last: " + view.Query(className: "roster-entry").ToList().Count + " entries");
         }
 
         private IEnumerator RosterPop()

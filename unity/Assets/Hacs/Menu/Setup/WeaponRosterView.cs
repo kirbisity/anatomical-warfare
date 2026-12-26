@@ -71,7 +71,7 @@ namespace Hacs.Menu.Setup
         public string KgText => Kg.ToString(Kg < 10 ? "F2" : "F1", CultureInfo.InvariantCulture);
     }
 
-    /// <summary>The weapon roster page (weaponrosterview.js over weaponroster.js): every weapon and shield the builders offer, filtered by kind and people.</summary>
+    /// <summary>The weapon roster page (weaponrosterview.js over weaponroster.js): every weapon and shield the builders offer.</summary>
     public static class WeaponRosterView
     {
         /// <summary>The whole roster; <paramref name="notes"/>: the style notes the descriptions come from (RosterNotes.None: cards without them).</summary>
@@ -100,18 +100,9 @@ namespace Hacs.Menu.Setup
                     if (entry.Harm.Swing != null) card.Harm.Add(new BlowHarm("swing", entry.Harm.Swing.Cut, entry.Harm.Swing.Pierce, entry.Harm.Swing.Blunt));
                     if (entry.Harm.Thrust != null) card.Harm.Add(new BlowHarm("thrust", entry.Harm.Thrust.Cut, entry.Harm.Thrust.Pierce, entry.Harm.Thrust.Blunt));
                 }
-                card.Filters["kind"] = entry.Kind;
-                card.Filters["people"] = entry.Faction;
                 cards.Add(card);
             }
-            var kinds = new List<RosterOption>();
-            foreach (string kind in RosterView<WeaponCard>.Held(cards, "kind", Rosters.WeaponRosterKinds)) kinds.Add(new RosterOption(kind, WeaponCard.KindWords(kind), null));
-            var peoples = new List<RosterOption>();
-            foreach (string people in RosterView<WeaponCard>.Held(cards, "people", rosters.PeopleKeys)) peoples.Add(new RosterOption(people, null, rosters.PeopleLabel(people)));
-            return new RosterView<WeaponCard>(cards, new[]
-            {
-                new RosterFilter("kind", "roster.weapons.kind", kinds), new RosterFilter("people", "roster.armour.people", peoples),
-            });
+            return new RosterView<WeaponCard>(cards);
         }
 
         /// <summary>weaponroster.js weaponBlurb: the note of the carrier's style where it fights with the weapon, else of the first of its styles that has one.</summary>

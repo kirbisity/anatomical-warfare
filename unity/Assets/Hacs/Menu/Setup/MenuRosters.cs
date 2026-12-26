@@ -32,6 +32,9 @@ namespace Hacs.Menu.Setup
         public static MenuRosters Load(Func<string, string> readData, string notesJson) =>
             new MenuRosters(GameContent.FromData(readData), RosterNotes.FromJson(notesJson));
 
+        /// <summary>How everything picked is grouped (PickBook).</summary>
+        public PickBook Picks => PickBook.Of(_content);
+
         public RosterView<ArmourCard> Armour => _armour ??= ArmourRosterView.Of(_content);
         public RosterView<WeaponCard> Weapons => _weapons ??= WeaponRosterView.Of(_content, _notes);
         public RosterView<UnitCard> Units => _units ??= UnitRosterView.Of(_content, _notes);

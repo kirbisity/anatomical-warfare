@@ -91,6 +91,9 @@ namespace Hacs.Menu.Setup
         /// <summary>The content these fighters were made from (the picker reads regions, factions and cards from it).</summary>
         public GameContent Content => _content;
 
+        /// <summary>How everything picked is grouped (PickBook).</summary>
+        public PickBook Picks => PickBook.Of(_content);
+
         /// <summary>The rating, cost and Random fight of these fighters (<see cref="VersusMatch"/>).</summary>
         public VersusMatch Match => _match ??= new VersusMatch(_content, this);
 

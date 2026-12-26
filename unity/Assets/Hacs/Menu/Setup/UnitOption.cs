@@ -25,7 +25,7 @@ namespace Hacs.Menu.Setup
         }
 
         // The unit's pre-drawn portrait (musterpanel.js portraitKeyOf): a named fighter's key, else its rank's "rank:army/rank".
-        private static string PortraitOf(SetupUnit unit) =>
+        internal static string PortraitOf(SetupUnit unit) =>
             unit.Warrior ?? (!string.IsNullOrEmpty(unit.Army) && !string.IsNullOrEmpty(unit.Rank) ? "rank:" + unit.Army + "/" + unit.Rank : null);
 
         /// <summary>The units of <paramref name="units"/>, in order, each priced by the content.</summary>

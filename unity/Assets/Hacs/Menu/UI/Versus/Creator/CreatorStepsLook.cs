@@ -31,16 +31,7 @@ namespace Hacs.Menu.UI
             if (look.HasOrigin)
             {
                 _body.Add(Heading(Wiz("origin")));
-                var words = new List<string>();
-                var keys = new List<string>();
-                foreach (CreatorGroup group in _creator.Origins()) // js-for-of
-                    foreach (CreatorChoice choice in group.Choices) // js-for-of
-                    {
-                        words.Add(_strings.Name(group.Name) + " · " + _strings.Name(choice.Name));
-                        keys.Add(choice.Key);
-                    }
-                int at = keys.IndexOf(look.Origin);
-                _body.Add(Drop("look-origin", words, at < 0 ? 0 : at, picked => { _creator.SetOrigin(keys[picked]); Draw(); }));
+                _body.Add(PickField("look-origin", Wiz("origin"), OriginWords(look.Origin), _creator.OriginPicks(), look.Origin, _creator.SetOrigin));
             }
 
             _body.Add(Heading(Wiz("skin")));

@@ -15,6 +15,8 @@ namespace Hacs.Menu.UI
         private readonly MusterSheet _sheet;
         private readonly Strings _strings;
         private readonly Func<string> _corner, _unit;
+        private readonly VisualElement _host;
+        private readonly PortraitSheets _portraits;
         private readonly Label _tierWord, _budgetWord, _note;
         private readonly Button _edit;
         private readonly VisualElement _editor;
@@ -22,11 +24,14 @@ namespace Hacs.Menu.UI
 
         /// <param name="corner">The side picked ("red" or "blue").</param>
         /// <param name="unit">The unit picked on that side (its key), or null.</param>
-        public CustomTools(MusterSheet sheet, Strings strings, Func<string> corner, Func<string> unit)
+        /// <param name="host">The screen the armour picker opens over.</param>
+        public CustomTools(MusterSheet sheet, Strings strings, Func<string> corner, Func<string> unit, VisualElement host, PortraitSheets portraits)
         {
             _sheet = sheet ?? throw new ArgumentNullException(nameof(sheet));
             _strings = strings ?? throw new ArgumentNullException(nameof(strings));
             _corner = corner;
+            _host = host;
+            _portraits = portraits;
             _unit = unit;
             style.flexDirection = FlexDirection.Column;
             style.marginBottom = 6;
@@ -156,21 +161,18 @@ namespace Hacs.Menu.UI
             _editor.Add(share);
 
             _editor.Add(SetupKit.Text(_strings.T("muster.ed.armour"), 12f, false, SetupKit.Muted));
-            var names = new List<string>();
-            int at = 0;
-            for (int i = 0; i < view.Armours.Count; i++)
-            {
-                names.Add(_strings.Name(view.Armours[i].Name));
-                if (view.Armours[i].Kind == view.ArmourKind && view.Armours[i].Key == view.ArmourKey) at = i;
-            }
-            var armour = new DropdownField(names, at);
+            PickList list = _sheet.ArmourPicks(view);
+            string worn = view.ArmourKind + "/" + view.ArmourKey;
+            Button armour = null;
+            string Word() => list.Entry(worn)?.Name(_strings) ?? "—";
+            armour = PickSheet.Field("unit-armour", Word(), () => PickSheet.Open(_host, _strings, _strings.T("muster.ed.armour"), list, worn, id => { worn = id; armour.text = Word(); }, _portraits));
             _editor.Add(armour);
             _editor.Add(SetupKit.Text(_strings.T("muster.ed.onField", new Dictionary<string, string> { ["arm"] = UnitName(unit), ["n"] = view.OnField.ToString() }), 11f, false, SetupKit.Muted));
 
             VisualElement buttons = SetupKit.Row();
             buttons.Add(SetupKit.Pill(_strings.T("muster.ed.apply"), () =>
             {
-                _sheet.SetEdit(corner, unit, fed.value, view.Armours[Math.Max(0, armour.index)], women.value);
+                _sheet.SetEdit(corner, unit, fed.value, view.Armour(worn), women.value);
                 _editor.style.display = DisplayStyle.None;
                 Changed?.Invoke();
             }, 13f));

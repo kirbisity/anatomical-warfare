@@ -214,6 +214,24 @@ namespace Hacs.Menu.Setup
             return false;
         }
 
+        // ---- what he may be given, grouped as everything picked is (PickBook) ----
+
+        public PickList UnitPicks()
+        {
+            var fits = new HashSet<string>();
+            foreach (UnitCard card in Rosters.Units.Entries) if (UnitFits(card.Style)) fits.Add(card.Id); // js-for-of
+            return _fighters.Picks.Units(fits.Contains);
+        }
+
+        public PickList StylePicks() => _fighters.Picks.Styles(StyleGroups());
+        public PickList ArmourPicks() => _fighters.Picks.Armour();
+        public PickList HelmPicks() => _fighters.Picks.Slot(Gear.Helms);
+        public PickList ArmGuardPicks() => _fighters.Picks.Slot(Gear.ArmGuards);
+        public PickList OriginPicks() => PickList.Of(Origins());
+
+        /// <summary>The weapons of <paramref name="offered"/>, by class.</summary>
+        public PickList WeaponPicks(ICollection<string> offered) => _fighters.Picks.Weapons(offered.Contains);
+
         /// <summary>A unit of the unit roster's build copied into him (the roster's `id`); his name stays. False for no such unit or one that fights in a style a fighter may not.</summary>
         public bool UseUnit(string id)
         {

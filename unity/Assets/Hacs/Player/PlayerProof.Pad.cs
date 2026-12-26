@@ -280,13 +280,11 @@ namespace Hacs.Player
             Note("A on " + on + (opened ? " opened its card" : " opened nothing") + (opened && MenuRoot.Q("info-pop") == null ? ", which closed again" : ""));
             yield return On("info-pop");
             yield return Tap(GamepadButton.East, 0.4f);
-            yield return Steer(() => MenuRoot.Q<DropdownField>(), "a filter");
-            yield return Tap(GamepadButton.South, 0.4f);
-            yield return On("pad-list");
-            yield return Tap(GamepadButton.DpadDown, 0.1f);
+            VisualElement groups = MenuRoot.Q("pick-groups");
+            yield return Steer(() => groups.Query<Button>().ToList()[1], "the second people");
             yield return Tap(GamepadButton.South, 0.6f);
-            Note("filter now " + MenuRoot.Q<DropdownField>()?.value);
-            Expect(MenuRoot.Q<DropdownField>().index == 1, "the list's second was not chosen");
+            Expect(groups.Query<Button>().ToList()[1].ClassListContains(PadMarks.On), "the second people's armour is not open");
+            Note("open: " + groups.Query<Button>().ToList()[1].text);
             yield return Outside("home");
         }
 
@@ -438,8 +436,9 @@ namespace Hacs.Player
             // (a unit added from the list, one more of it by its +)
             yield return Steer("add-red");
             yield return Tap(GamepadButton.South, 0.4f);
-            yield return On("pad-list");
-            yield return Tap(GamepadButton.DpadDown, 0.1f);
+            yield return On("pick-sheet");
+            yield return Tap(GamepadButton.RightShoulder, 0.4f);
+            yield return Steer(() => MenuRoot.Q("pick-entries").Q<Button>(), "a unit of the second people");
             yield return Tap(GamepadButton.South, 0.5f);
             Expect(Pads.ScopeName == "sandbox", "the list did not close: " + Pads.ScopeName);
             yield return On("sandbox");

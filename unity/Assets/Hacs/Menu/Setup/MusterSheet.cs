@@ -188,6 +188,17 @@ namespace Hacs.Menu.Setup
         /// <summary>The side's units, in the level's order, each priced.</summary>
         public IReadOnlyList<UnitOption> Units(string corner) => UnitOption.All(_content, _units[Side(corner)]);
 
+        /// <summary>The side's units by the people each is of.</summary>
+        public PickList UnitPicks(string corner) => PickBook.Of(_content).Side(_units[Side(corner)]);
+
+        /// <summary>The armours of a unit's editor, by people.</summary>
+        public PickList ArmourPicks(UnitEditView view)
+        {
+            var ids = new HashSet<string>();
+            foreach (UnitArmour armour in view.Armours) ids.Add(armour.Id); // js-for-of
+            return PickBook.Of(_content).Armour(ids.Contains);
+        }
+
         public SideZone Zone(string corner) => SideZone.Of(_content, _level, corner);
 
         public int Count(string corner) => _men[Side(corner)].Count;

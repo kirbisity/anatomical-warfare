@@ -3,12 +3,11 @@
     <ui:Style src="../Levels/WarScreen.uss" />
     <ui:Style src="RostersScreen.uss" />
     <ui:Template name="ScreenHead" src="../ScreenHead.uxml" />
-    <!-- src/rosterview.js openRoster(): the head, a select per filter with the count, then the list of cards. Built by RostersScreen.cs. -->
+    <!-- src/rosterview.js openRoster(): the head, the count, the groups, then the cards of the one opened. Built by RostersScreen.cs. -->
     <ui:ScrollView name="rosters" class="screen" horizontal-scroller-visibility="Hidden" vertical-scroller-visibility="Hidden">
         <ui:Instance template="ScreenHead" name="head-instance" style="width: 100%; max-width: 980px;" />
         <ui:VisualElement name="body" class="screen-body roster-body">
-            <ui:VisualElement name="filters" class="roster-filters" />
-            <ui:VisualElement name="list" class="roster-list" />
+            <ui:VisualElement name="list" />
         </ui:VisualElement>
     </ui:ScrollView>
 </ui:UXML>

@@ -34,9 +34,7 @@ namespace Hacs.Menu.UI
             AddSlider("age", Wiz("age"), FighterCreator.AgeLeast, FighterCreator.AgeMost, _creator.Age, _creator.SetAge, v => Wiz("years", ("n", Num(v))));
 
             // The unit roster as a picker: a unit's build copied into him (only those who fight in a style a fighter may).
-            _body.Add(Browse("browse-units", _strings.T("roster.units.browse"), () => _picker.Open(_strings.T("roster.units.browse"), _creator.Rosters.Units,
-                card => card.DisplayName(_strings) + "  ·  " + card.Line(_strings), card => _creator.UnitFits(card.Style), null,
-                card => { _creator.UseUnit(card.Id); Draw(); })));
+            _body.Add(PickField("browse-units", _strings.T("roster.units.browse"), _strings.T("roster.units.browse"), _creator.UnitPicks(), null, id => _creator.UseUnit(id)));
 
             // The fighter he is made from, found as the corners find theirs: region, people, then the people's own fighters in their pictures. Turning them changes nothing
             // of him till the button says so.

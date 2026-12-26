@@ -114,6 +114,7 @@ namespace Hacs.Menu.UI
                 for (int i = 0; i < units.Count; i++) if (units[i].Key == _floor.Unit) at = i;
                 UnitOption next = units[((at + step) % units.Count + units.Count) % units.Count];
                 PickUnit(next.Key);
+                _pickView.Choose(next.Key);
                 Say(_strings.Name(next.Name));
             };
             body.Add(_floor);
@@ -214,7 +215,7 @@ namespace Hacs.Menu.UI
             if (sheet.IsCustom)
             {
                 // a custom battle's own tools: the weather, a random army by tier and budget, the unit editor (fed, armour, women)
-                _tools = new CustomTools(sheet, strings, () => _corner, () => _floor.Unit);
+                _tools = new CustomTools(sheet, strings, () => _corner, () => _floor.Unit, Root, portraits);
                 _tools.Changed += () => { _floor.Deselect(); PickPlay(Sheet.PlayAs); Refresh(); _tools.Update(); };
                 panel.Add(_tools);
             }
@@ -401,14 +402,23 @@ namespace Hacs.Menu.UI
             _unitAdds.Clear();
             _unitCounts.Clear();
             _units.Clear();
-            IReadOnlyList<UnitOption> options = Sheet.Units(corner);
-            foreach (UnitOption unit in options) _units.Add(UnitCard(corner, unit)); // js-for-of
-            if (options.Count > 0) PickUnit(options[0].Key);
+            var options = new Dictionary<string, UnitOption>();
+            foreach (UnitOption unit in Sheet.Units(corner)) options[unit.Key] = unit; // js-for-of
+            // (the peoples of a side of several, then the units of the one opened: a side of three peoples has a hundred and more)
+            _picks = Sheet.UnitPicks(corner);
+            _pickView = null;
+            _pickView = new PickView(_strings, _picks, null, null, null, entry => UnitCard(corner, options[entry.Id]), true);
+            _pickView.Opened += () => { MarkUnits(); CountUnits(); };
+            _units.Add(_pickView);
+            if (_picks.Count > 0) PickUnit(_picks.Groups[0].Parts[0].Entries[0].Id);
             Refresh();
         }
 
         // A unit's card (musterpanel.js stripCard): its picture, name, what one man costs, a horse or shooter mark, how many are on the side; the one picked has
         // +5 and +50 to put more on open ground.
+        private PickList _picks;
+        private PickView _pickView;
+
         private VisualElement UnitCard(string corner, UnitOption unit)
         {
             string key = unit.Key;
@@ -512,9 +522,25 @@ namespace Hacs.Menu.UI
             _floor.Erase = false;
             SetupKit.Mark(_erase, false);
             EndGeneral();
+            MarkUnits();
+            _tools?.Update();
+        }
+
+        // The unit picked is lit with its adds, where its group is the one open.
+        private void MarkUnits()
+        {
+            string key = _floor.Unit;
             foreach (KeyValuePair<string, Button> each in _unitButtons) { SetupKit.Mark(each.Value, each.Key == key); InkCard(each.Value, each.Key == key); } // js-for-of
             foreach (KeyValuePair<string, VisualElement> each in _unitAdds) each.Value.style.display = each.Key == key ? DisplayStyle.Flex : DisplayStyle.None; // js-for-of
-            _tools?.Update();
+        }
+
+        private void CountUnits()
+        {
+            foreach (KeyValuePair<string, Label> each in _unitCounts) // js-for-of
+            {
+                int n = Sheet.CountOf(_corner, each.Key);
+                each.Value.text = n > 0 ? n.ToString() : "";
+            }
         }
 
         // The tabs say each side's men and cost; the floor is drawn again; Fight is lit when both sides have men.
@@ -535,11 +561,7 @@ namespace Hacs.Menu.UI
             if (!double.IsInfinity(Sheet.TotalCap))
                 line += T("muster.inAll", "n", (Sheet.Count("red") + Sheet.Count("blue")).ToString(), "total", Math.Round(Sheet.TotalCap).ToString());
             _lines.text = line;
-            foreach (KeyValuePair<string, Label> each in _unitCounts) // js-for-of
-            {
-                int n = Sheet.CountOf(_corner, each.Key);
-                each.Value.text = n > 0 ? n.ToString() : "";
-            }
+            CountUnits();
             _tools?.Refresh();
             _fight.style.opacity = Sheet.CanFight ? 1f : 0.5f;
             _floor.Redraw();

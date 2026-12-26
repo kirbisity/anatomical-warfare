@@ -65,11 +65,11 @@ namespace Hacs.Menu.Setup
             HasPeriod ? strings.Name(PeriodLabel) + (string.IsNullOrEmpty(PeriodYears) ? "" : " " + strings.Years(PeriodYears)) : strings.T(EraKey);
     }
 
-    /// <summary>The unit roster page (unitrosterview.js over unitroster.js): every fighter and every Battle Mode rank, filtered by source, faction, period and type.</summary>
+    /// <summary>The unit roster page (unitrosterview.js over unitroster.js): every fighter and every Battle Mode rank.</summary>
     public static class UnitRosterView
     {
         // unitrosterview.js ERA_ORDER
-        private static readonly string[] EraOrder = { "ancient", "medieval", "eastAsia", "qing", "industrial", "modern" };
+        internal static readonly string[] EraOrder = { "ancient", "medieval", "eastAsia", "qing", "industrial", "modern" };
 
         /// <summary>The whole roster; <paramref name="notes"/>: the notes the descriptions come from (RosterNotes.None: cards without them).</summary>
         public static RosterView<UnitCard> Of(GameContent content, RosterNotes notes)
@@ -92,25 +92,9 @@ namespace Hacs.Menu.Setup
                 foreach (string weapon in entry.Kit.Weapons) card.KitWeapons.Add(rosters.WeaponLabel(weapon));
                 if (!string.IsNullOrEmpty(entry.Kit.Shield)) card.KitShield = rosters.ShieldLabel(entry.Kit.Shield);
                 card.Blurb = Blurb(entry, notes);
-                card.Filters["source"] = entry.Source;
-                card.Filters["faction"] = entry.Faction;
-                card.Filters["era"] = entry.Era;
-                card.Filters["type"] = entry.Type;
                 cards.Add(card);
             }
-            var sources = new List<RosterOption>();
-            foreach (string source in new[] { "fighter", "army" }) sources.Add(new RosterOption(source, "roster.units.source." + source, null));
-            var factions = new List<RosterOption>();
-            foreach (string faction in RosterView<UnitCard>.Held(cards, "faction", rosters.PolityKeys)) factions.Add(new RosterOption(faction, null, rosters.PolityLabel(faction)));
-            var eras = new List<RosterOption>();
-            foreach (string era in RosterView<UnitCard>.Held(cards, "era", EraOrder)) eras.Add(new RosterOption(era, "roster.armour.era." + era, null));
-            var types = new List<RosterOption>();
-            foreach (string type in Rosters.UnitTypes) types.Add(new RosterOption(type, "roster.units.type." + type, null));
-            return new RosterView<UnitCard>(cards, new[]
-            {
-                new RosterFilter("source", "roster.units.source", sources), new RosterFilter("faction", "roster.units.faction", factions),
-                new RosterFilter("era", "roster.units.period", eras), new RosterFilter("type", "roster.units.type", types),
-            });
+            return new RosterView<UnitCard>(cards);
         }
 
         /// <summary>unitrosterview.js unitBlurb: his note, else his legend's line, else his style's note.</summary>

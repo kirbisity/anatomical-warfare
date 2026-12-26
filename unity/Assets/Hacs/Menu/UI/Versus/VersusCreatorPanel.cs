@@ -20,7 +20,6 @@ namespace Hacs.Menu.UI
         private readonly Strings _strings;
         private readonly VersusFighters _fighters;
         private readonly FighterCreator _creator;
-        private readonly CreatorPicker _picker;
         private readonly Label _title, _count, _note, _cost, _copied;
         private readonly VisualElement _body, _dots;
         private readonly Button _back, _next;
@@ -148,8 +147,6 @@ namespace Hacs.Menu.UI
             Root.Add(middle);
             Root.Add(_note);
             Root.Add(nav);
-            _picker = new CreatorPicker(_strings);
-            Root.Add(_picker.Root);
             _strings.LangChanged += Draw;
         }
 
@@ -294,14 +291,14 @@ namespace Hacs.Menu.UI
             _from = null;
             _note.text = "";
             _copied.style.display = DisplayStyle.None;
-            _picker.Close();
+            PickSheet.Close();
             Root.style.display = DisplayStyle.Flex;
             Draw();
         }
 
         public void Close()
         {
-            _picker.Close();
+            PickSheet.Close();
             Root.style.display = DisplayStyle.None;
             HeadDone?.Invoke();
             Closed?.Invoke();
@@ -399,7 +396,6 @@ namespace Hacs.Menu.UI
                 case "hair": DrawHair(); break;
                 default: DrawReady(); break;
             }
-            _picker.Redraw();
         }
 
         /// <summary>The man's cost (what Battle Mode's setup shows for him), as he now stands (menu.js refreshCost).</summary>
@@ -455,6 +451,10 @@ namespace Hacs.Menu.UI
             _body.Add(line);
         }
 
+        /// <summary>A choice of the two-step picker (<see cref="PickSheet"/>): the button says what is chosen, a press opens the picker on it.</summary>
+        private Button PickField(string name, string title, string now, PickList list, string chosen, Action<string> set, IReadOnlyList<(string, string)> plain = null) =>
+            PickSheet.Field(name, now, () => PickSheet.Open(Root, _strings, title, list, chosen, id => { set(id); Draw(); }, Portraits, plain));
+
         /// <summary>The roster's browse button (menu.js browse-armour): opens a picker over a roster.</summary>
         private Button Browse(string name, string text, Action open)
         {
@@ -486,7 +486,7 @@ namespace Hacs.Menu.UI
                 _note.text = W("saveFailed");
                 return false;
             }
-            _picker.Close();
+            PickSheet.Close();
             Root.style.display = DisplayStyle.None;
             HeadDone?.Invoke();
             MineChanged?.Invoke();

@@ -7,11 +7,12 @@ namespace Hacs.Menu.Setup
     /// <summary>A choice of one of the creator's pickers: what is kept, its name in English (for the screen to put in the language in force) and its weight where it has one (a helm), else NaN.</summary>
     public sealed class CreatorChoice
     {
-        public readonly string Key, Name;
+        public readonly string Key, Name, People;
         public readonly double Kg;
 
-        public CreatorChoice(string key, string name, double kg = double.NaN)
+        public CreatorChoice(string key, string name, double kg = double.NaN, string people = null)
         {
+            People = people;
             Key = key;
             Name = name;
             Kg = kg;
@@ -20,7 +21,7 @@ namespace Hacs.Menu.Setup
         internal static List<CreatorChoice> Of(IReadOnlyList<MakerChoice> from)
         {
             var list = new List<CreatorChoice>();
-            for (int i = 0; i < from.Count; i++) list.Add(new CreatorChoice(from[i].Key, from[i].Name, from[i].Kg));
+            for (int i = 0; i < from.Count; i++) list.Add(new CreatorChoice(from[i].Key, from[i].Name, from[i].Kg, from[i].People));
             return list;
         }
     }
