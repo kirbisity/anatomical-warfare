@@ -223,14 +223,14 @@ namespace Hacs.Viewer.Showcase.Places.Tests
             Assert.That(_table, Is.Not.Null, "run PlaceLookBuilder.Build");
             var phone = _table.PhonePipeline as UniversalRenderPipelineAsset;
             Assert.That(phone, Is.Not.Null, "the table names the iPhone tier's URP asset");
-            Assert.That(phone.mainLightShadowmapResolution, Is.EqualTo(2048));
+            Assert.That(phone.mainLightShadowmapResolution, Is.EqualTo(4096));
             Assert.That(phone.shadowCascadeCount, Is.EqualTo(2));
             Assert.That(phone.msaaSampleCount, Is.EqualTo(1), "STP, not MSAA");
             Assert.That(phone.upscalingFilter, Is.EqualTo(UpscalingFilterSelection.STP));
             Assert.That(phone.renderScale, Is.LessThan(1f));
             var renderer = phone.rendererDataList[0] as UniversalRendererData;
             Assert.That(renderer, Is.Not.Null);
-            Assert.That(renderer.renderingMode, Is.EqualTo(RenderingMode.ForwardPlus));
+            Assert.That(renderer.renderingMode, Is.EqualTo(RenderingMode.Forward), "as the PC's: the showcase's shaders have no clustered variant, and under Forward+ their sun is 0");
             // (its own occlusion: at half size, from the depth alone (no prepass) and laid over the opaque picture (no shader variants), so the iPhone build keeps URP's resources for it)
             Assert.That(renderer.TryGetRendererFeature(out ScreenSpaceAmbientOcclusion ao), Is.True, "SSAO at the iPhone tier");
             var settings = new UnityEditor.SerializedObject(ao).FindProperty("m_Settings");

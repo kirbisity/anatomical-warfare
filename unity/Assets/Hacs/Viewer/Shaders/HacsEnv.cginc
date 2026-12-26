@@ -88,6 +88,15 @@ float3 envSky(float3 dir)
     return tex2Dlod(uEnvSky, float4(across, sqrt(saturate(dir.y)), 0, 0)).rgb * HACS_SKY_MOST * uEnvNight.rgb;
 }
 
+// (12-26, the owner: "even in sunny weather a white, light blueish fog at a far distance") The air's own colour led toward a white-blue of the same light, all of it away
+// from the sun and none within some 15 degrees of it: rgb that colour (its luma 1), a how far. 0, unset: the page's. The land's haze and the sky dome's both read it.
+float4 uHacsAirCool;
+float3 envAirCool(float3 sky, float3 dir)
+{
+    float away = 1.0 - HacsSmooth(0.5, 0.966, dot(normalize(dir), uEnvSunDir));
+    return lerp(sky, dot(sky, float3(0.2126, 0.7152, 0.0722)) * uHacsAirCool.rgb, uHacsAirCool.a * away);
+}
+
 // The air's light into a sight line, share of the sun on the air along it (envAirShare).
 float3 envAirlightRising(float3 dir, float share, float3 rise)
 {
@@ -101,7 +110,7 @@ float3 envAirlightRising(float3 dir, float share, float3 rise)
     float fore = aureole * max(lobe - 1.0, 0.0);
     float once = (uEnvShade.x + fore) / (1.0 + fore);
     float3 glare = uEnvSunColour * uEnvGlare.x * lerp(pow(max(dot(normalize(dir), sun), 0.0), uEnvGlare.y), 1.0, uEnvGlare.z);
-    float3 sky = lerp(envSky(float3(dir.x, 0.0, dir.z)), envSky(dir), rise);
+    float3 sky = envAirCool(lerp(envSky(float3(dir.x, 0.0, dir.z)), envSky(dir), rise), dir);
     return sky * (1.0 + aureole * (lobe - 1.0)) * (1.0 - once * (1.0 - share)) + glare * share;
 }
 

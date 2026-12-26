@@ -271,6 +271,7 @@ namespace Hacs.Viewer.Showcase
             ShaderLookup.Override = null;
             Shader.SetGlobalFloat(Hacs.Viewer.Env.EnvGlobals.HacsLook, _hacsLookBefore);
             Shader.SetGlobalVector("_HacsAirTone", Vector4.zero);
+            Shader.SetGlobalVector(AirCoolId, Vector4.zero);
             Shader.SetGlobalVector(SkyFlashId, Vector4.zero);   // (the hunt, 12-25: a battle left in a flash left the next sky lit)
             Hacs.Viewer.Env.Plants.PlantField.TreesCast = false;
             RenderPipelineManager.beginContextRendering -= OnBeginRendering;
@@ -1044,6 +1045,7 @@ namespace Hacs.Viewer.Showcase
             Shader.SetGlobalVector("_HacsSkyGlow", new Vector4(l.SkyGlow.r, l.SkyGlow.g, l.SkyGlow.b, Mathf.Max(1f, l.SkyGlowTight)));
             Shader.SetGlobalVector("_HacsSkySunDir", new Vector4(toSun.x, toSun.y, toSun.z, l.SkyCloud));
             // (the land's airlight is the dome's sky too: the far ridges in the page's units drew as a cream wall under the director's exposure)
+            Shader.SetGlobalVector(AirCoolId, AirCoolNow());
             Color airTone = Color.Lerp(Color.white, l.AirTone, l.AirTone.a) * domeGain;
             Shader.SetGlobalVector("_HacsAirTone", domeGain != 1f ? new Vector4(airTone.r, airTone.g, airTone.b, 1f) : (Vector4)l.AirTone);
             _ambientHave = false;
@@ -1440,6 +1442,23 @@ namespace Hacs.Viewer.Showcase
 
         private double _sunOverSky, _pageDirect;
         private Color _pageSunTint, _pageHorizon, _pageRing;
+        private static readonly int AirCoolId = Shader.PropertyToID("uHacsAirCool");
+
+        /// <summary>The air's white-blue here (uHacsAirCool: rgb the hue, a how far), of the weather by day in the open air; none by night.</summary>
+        private Vector4 AirCoolNow()
+        {
+            float far = !OpenAir || NightNow || Shown == null ? 0f : Mathf.Clamp01((float)Places.WeatherPresets.AirCool(Places.PlaceLookApplier.Resolve(Shown)?.Data?.WeatherName) * ShowcaseAerial.Cool);
+            double[] hue = Places.WeatherPresets.AirCoolHue;
+            return new Vector4((float)hue[0], (float)hue[1], (float)hue[2], far);
+        }
+
+        /// <summary>A fog's colour as envAirCool has the air away from the sun.</summary>
+        private Color Cooled(Color sky)
+        {
+            Vector4 cool = AirCoolNow();
+            float luma = Luma(sky);
+            return Color.Lerp(sky, new Color(cool.x * luma, cool.y * luma, cool.z * luma, sky.a), cool.w);
+        }
         private float _domeGain = 1f;
         // (12-21, next16) the men's fog as the look gives it (the page's exponential-squared density) and the place's haze height (m; 0: none known)
         private float _fogSquared;
@@ -1556,7 +1575,7 @@ namespace Hacs.Viewer.Showcase
                     _pageDirect = (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) * Math.Max(0, air.Sun[1]);
                     double peak = Math.Max(c[0], Math.Max(c[1], Math.Max(c[2], 1e-6)));
                     _pageSunTint = new Color((float)(c[0] / peak), (float)(c[1] / peak), (float)(c[2] / peak), 1f);
-                    _pageHorizon = new Color((float)air.Horizon[0], (float)air.Horizon[1], (float)air.Horizon[2], 1f);
+                    _pageHorizon = Cooled(new Color((float)air.Horizon[0], (float)air.Horizon[1], (float)air.Horizon[2], 1f));
                     // (next18: the page's sky a few degrees over the horizon, the mean all the way round: the haze's colour as its far hills take it, blue-grey under the
                     // meadow's cloud, where the horizon toward the low sun (Horizon) is a warm cream and fogged the far land beige)
                     var ring = new double[3]; double rr = 0, rg = 0, rb = 0;
@@ -1566,7 +1585,7 @@ namespace Hacs.Viewer.Showcase
                         Hacs.Viewer.Env.EnvAir.SkyAt(air, Math.Cos(a) * 0.9986, 0.0523, Math.Sin(a) * 0.9986, ring);
                         rr += ring[0] / 24; rg += ring[1] / 24; rb += ring[2] / 24;
                     }
-                    _pageRing = new Color((float)rr, (float)rg, (float)rb, 1f);
+                    _pageRing = Cooled(new Color((float)rr, (float)rg, (float)rb, 1f));
                     _pageFill = PageFill(air, data.Day.MeterSky ?? 1);
                     _pageFillHave = true;
                 }
@@ -4115,6 +4134,7 @@ namespace Hacs.Viewer.Showcase
                 _padDrag += new Vector2(pad.x, pad.y);
                 return new MouseCamera.Pointer { View = pad.x != 0f || pad.y != 0f, Position = _padDrag, Wheel = pad.z };
             }
+            if (ReadGlass(out MouseCamera.Pointer glass)) return glass;
             var mouse = UnityEngine.InputSystem.Mouse.current;
             if (mouse == null) return default;
             var keys = UnityEngine.InputSystem.Keyboard.current;
@@ -4135,6 +4155,43 @@ namespace Hacs.Viewer.Showcase
         }
 
         private bool _pressSeen, _hudPress;
+
+        // (the fingers on the glass, each with whether it came down on the HUD, whose it then is until it lifts)
+        private readonly System.Collections.Generic.Dictionary<int, bool> _fingers = new System.Collections.Generic.Dictionary<int, bool>();
+        private bool _glassHeld;
+        private Vector2 _glassAt;
+
+        /// <summary>
+        /// The fingers as the watching camera's pointer (main.js's canvas takes a finger as it takes the mouse): one drags or taps, two pinch. False with no finger
+        /// on the glass, and while he plays, when the touch controls have them (LiveTouch). The lift is given once, where the finger was, for the tap.
+        /// </summary>
+        private bool ReadGlass(out MouseCamera.Pointer pointer)
+        {
+            pointer = default;
+            var screen = UnityEngine.InputSystem.Touchscreen.current;
+            if (screen == null || Live != null && Live.Played) { _fingers.Clear(); _glassHeld = false; return false; }
+            int down = 0, ours = 0;
+            Vector2 first = default, second = default;
+            var touches = screen.touches;
+            for (int i = 0; i < touches.Count; i++)
+            {
+                var touch = touches[i];
+                if (!touch.isInProgress) continue;
+                down++;
+                int id = touch.touchId.ReadValue();
+                if (!_fingers.TryGetValue(id, out bool hud)) _fingers[id] = hud = OverHud(touch.startPosition.ReadValue());
+                if (hud) continue;
+                ours++;
+                if (ours == 1) first = touch.position.ReadValue(); else if (ours == 2) second = touch.position.ReadValue();
+            }
+            if (down == 0) _fingers.Clear();
+            if (ours == 0 && !_glassHeld) return down > 0;
+            _mouse.PagePixel = Mathf.Max(1e-3f, HudPanelScale.WebScale(Screen.dpi, HudPanelScale.Phone));
+            if (ours > 0) _glassAt = first;
+            _glassHeld = ours > 0;
+            pointer = new MouseCamera.Pointer { Down = ours > 0, Position = _glassAt, Apart = ours >= 2 ? Mathf.Max(1f, (second - first).magnitude) : 0f };
+            return true;
+        }
 
         /// <summary>Round 21: whether a screen point (pixels, y up) is over one of the HUD's own elements.</summary>
         private bool OverHud(Vector2 at) => OverUi(new Vector2(at.x, Screen.height - at.y));

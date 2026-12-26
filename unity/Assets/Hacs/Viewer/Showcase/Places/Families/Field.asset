@@ -98,7 +98,7 @@ MonoBehaviour:
     MarchSteps: 24
     MarchHalf: 1
     Cascades: 2
-    ShadowResolution: 2048
+    ShadowResolution: 4096
     Msaa: 1
     TerrainResolution: 513
     NoSsao: 0

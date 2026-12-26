@@ -21,6 +21,8 @@ namespace Hacs.Viewer.Showcase
         public static bool Off;
         /// <summary>The weather's own air (WeatherPresets.AirTaken) times this: 0, the places' tuned haze alone, as before 12-26 (-hacsKnob ShowcaseAerial.Air=0).</summary>
         public static float Air = 1f;
+        /// <summary>The fair weathers' white-blue (WeatherPresets.AirCool) times this (-hacsKnob ShowcaseAerial.Cool=0: the page's own horizon colour).</summary>
+        public static float Cool = 1f;
 
         private readonly Material _material;
         private readonly AerialPass _pass;
