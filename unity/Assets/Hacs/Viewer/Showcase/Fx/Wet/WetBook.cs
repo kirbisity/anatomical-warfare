@@ -128,7 +128,7 @@ namespace Hacs.Viewer.Showcase.Fx
         /// reach dries by it). <paramref name="bodies"/>: the men's cloth takes its weight from here (ClothSwing.Wet).
         /// </summary>
         public void Update(FrameBuffer drawn, float seconds, Camera camera, Func<Vector3, float> ground, float snow, float groundWet, float wind, IReadOnlyList<Light> fires,
-            BodyRenderer bodies, SplashFx fords, float particles)
+            BodyRenderer bodies, SplashFx fords, float particles, Vector3? from = null)
         {
             if (!On || drawn == null || camera == null) { Hide(); _last = float.NaN; return; }
             int n = drawn.FighterCount;
@@ -143,7 +143,8 @@ namespace Hacs.Viewer.Showcase.Fx
             _open = sky.Top;
             Soak = ForcedSoak >= 0f ? ForcedSoak : _open;
 
-            Vector3 eye = camera.transform.position;
+            // (from: where the picture is taken from when that is not yet where the camera stands; a held still's eye is set on the camera after this)
+            Vector3 eye = from ?? camera.transform.position;
             float texel = Metres / Size;
             var corner = new Vector2(Mathf.Floor((eye.x - Metres * 0.5f) / texel) * texel, Mathf.Floor((eye.z - Metres * 0.5f) / texel) * texel);
             ClearField();
@@ -209,7 +210,7 @@ namespace Hacs.Viewer.Showcase.Fx
             if ((ForcedDepth > 0f || ForcedSoak >= 0f) && n > 0 && Time.unscaledTime - _told > 1f)
             {
                 _told = Time.unscaledTime;
-                Debug.Log($"[wet] forced soak {ForcedSoak:0.##} depth {ForcedDepth:0.##}: {n} men, {wet} wet, dt {dt:0.###}; man 0 top {_men[0].Top:0.##} low {_men[0].Low:0.##} line {_men[0].Line:0.##} m; field texels {_touched.Count}");
+                Debug.Log($"[wet] forced soak {ForcedSoak:0.##} depth {ForcedDepth:0.##}: {n} men, {wet} wet, dt {dt:0.###}; man 0 top {_men[0].Top:0.##} low {_men[0].Low:0.##} line {_men[0].Line:0.##} m; field texels {_touched.Count}; eye {eye.x:0.#},{eye.y:0.#},{eye.z:0.#}, man 0 at {_was[0].x:0.#},{_was[0].z:0.#}, corner {corner.x:0.#},{corner.y:0.#}");
             }
             Wet = wet;
             ShowField(corner, wet > 0 || Soak > 0.003f, rain, seconds, snow);
