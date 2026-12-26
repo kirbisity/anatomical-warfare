@@ -99,17 +99,26 @@ namespace Hacs.Viewer.Showcase.Places
         /// <summary>
         /// (owner, 12-26: "the air needs a slightly foggy feeling ... even in sunny weather a white, light blueish fog at a far distance") How much of what stands
         /// <see cref="AirAt"/> m off the air has taken, by day, in its place the sky's own light at the horizon that way: one number a weather, for every place
-        /// and tier. A place whose tuned haze already takes more keeps its own (<see cref="AirMissing"/>). At 0.3 a man at 50 m has lost 6 in a hundred, a tree line
-        /// at 300 m is a third gone, a ridge at 1 km two thirds. A weather's own name first, else the weather it is a town's variant of, else <see cref="AirElse"/>.
+        /// and tier. A place whose tuned haze already takes more keeps its own (<see cref="AirMissing"/>). At 0.36 a man at 50 m has lost 7 in a hundred, a tree line
+        /// at 300 m over a third, a ridge at 1 km three quarters. A weather's own name first, else the weather it is a town's variant of, else <see cref="AirElse"/>.
         /// </summary>
         public static readonly Dictionary<string, double> AirTaken = new Dictionary<string, double>
         {
-            ["clear"] = 0.30, ["cloudy"] = 0.30, ["heavy"] = 0.32, ["overcast"] = 0.36, ["dust"] = 0.40, ["flurries"] = 0.40, ["showers"] = 0.42,
+            ["clear"] = 0.36, ["cloudy"] = 0.36, ["heavy"] = 0.32, ["overcast"] = 0.38, ["dust"] = 0.40, ["flurries"] = 0.40, ["showers"] = 0.42,
             ["rain"] = 0.48, ["snow"] = 0.48, ["rainstorm"] = 0.55, ["heavysnow"] = 0.58, ["mist"] = 0.60, ["fog"] = 0.65,
-            ["canalmist"] = 0.55, ["canalshowers"] = 0.45, ["canalcloudy"] = 0.34,
-            ["siegeclear"] = 0.30, ["siegemorning"] = 0.32, ["siegelate"] = 0.36, ["siegeovercast"] = 0.40, ["siegedawn"] = 0.45,
+            ["canalmist"] = 0.55, ["canalshowers"] = 0.45, ["canalcloudy"] = 0.36,
+            ["siegeclear"] = 0.36, ["siegemorning"] = 0.36, ["siegelate"] = 0.36, ["siegeovercast"] = 0.40, ["siegedawn"] = 0.45,
         };
         public const double AirAt = 300, AirElse = 0.34;
+
+        /// <summary>
+        /// How far a fair weather's air is led from the page's horizon to a white-blue away from the sun (envAirCool in HacsEnv.cginc: the land's haze and the dome's
+        /// alike; the fog, which has one colour, as it is away from the sun). The dust, the grey and the wet weathers keep their own colour.
+        /// </summary>
+        public static readonly Dictionary<string, double> AirCoolness = new Dictionary<string, double> { ["clear"] = 0.85, ["cloudy"] = 0.7, ["siegeclear"] = 0.85, ["siegemorning"] = 0.7, ["canalcloudy"] = 0.6 };
+        /// <summary>The white-blue (linear), its luma 1.</summary>
+        public static readonly double[] AirCoolHue = { 0.855, 1.018, 1.242 };
+        public static double AirCool(string weather) => weather != null && AirCoolness.TryGetValue(weather, out double c) ? c : 0;
 
         /// <summary>The air's least extinction under <paramref name="weather"/> (per metre, at the ground), its number times <paramref name="strength"/> (1: as it is).</summary>
         public static double AirLeast(string weather, double strength = 1)

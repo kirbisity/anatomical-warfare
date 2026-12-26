@@ -87,6 +87,10 @@ namespace Hacs.Viewer.Showcase.Places.Tests
             Assert.That(Taken("clear", 50), Is.LessThan(0.08), "a sunny day's men at 50 m read clearly");
             Assert.That(Taken("clear", 300), Is.InRange(0.25, 0.4), "the tree line visibly paler");
             Assert.That(Taken("clear", 1500), Is.GreaterThan(0.75), "the far ridges nearly the sky's");
+            Assert.That(WeatherPresets.AirCool("clear"), Is.GreaterThan(0.5), "white-blue under the sun");
+            Assert.That(WeatherPresets.AirCool("dust"), Is.EqualTo(0), "the desert keeps its own");
+            double[] hue = WeatherPresets.AirCoolHue;
+            Assert.That(0.2126 * hue[0] + 0.7152 * hue[1] + 0.0722 * hue[2], Is.EqualTo(1).Within(2e-3), "a hue, not a gain: the exposure is not moved");
             Assert.That(WeatherPresets.AirLeast("rain"), Is.GreaterThan(WeatherPresets.AirLeast("overcast")));
             Assert.That(WeatherPresets.AirLeast("overcast"), Is.GreaterThan(WeatherPresets.AirLeast("clear")));
             Assert.That(WeatherPresets.AirLeast("a weather unknown"), Is.GreaterThan(0));
