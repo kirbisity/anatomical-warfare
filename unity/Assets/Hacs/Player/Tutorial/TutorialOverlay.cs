@@ -113,8 +113,12 @@ namespace Hacs.Player.Tutorial
         {
             GameSession session = GameSession.Current;
             TutorialView view = session.Phase == GamePhase.Playing || session.Phase == GamePhase.Ended ? Link()?.Current : null;
-            _card.style.display = view == null || view.Finished ? DisplayStyle.None : DisplayStyle.Flex;
-            _skipAll.style.display = view == null || view.Finished || PadDevice.Using ? DisplayStyle.None : DisplayStyle.Flex;
+            // (away while a screen of the battle's own is open: the pause has a Skip of its own, and on a phone this card's lay on its Resume; there also the wheel and the list of what
+            // happened stand where the card does)
+            BattleHud hud = BattleHud.Running;
+            bool away = hud != null && (hud.PauseOpen || hud.EndOpen || _phone && (hud.LogOpen || hud.WheelOpen));
+            _card.style.display = view == null || view.Finished || away ? DisplayStyle.None : DisplayStyle.Flex;
+            _skipAll.style.display = view == null || view.Finished || away || PadDevice.Using ? DisplayStyle.None : DisplayStyle.Flex;
             _finish.style.display = view != null && view.Finished ? DisplayStyle.Flex : DisplayStyle.None;
             if (view != null && !view.Finished) { if (_phone) Stand(); else KeepAboveBars(); }
             // (the language may be changed in the pause)
@@ -134,11 +138,11 @@ namespace Hacs.Player.Tutorial
             _fitted = size;
             TouchLayout.Insets safe = LiveTouch.SafeOverride ?? TouchLayout.FromSafeArea(Screen.safeArea, new Vector2(Screen.width, Screen.height), size);
             bool side = size.y <= 480f;
-            float wide = side ? 320f : Mathf.Min(520f, size.x - safe.Left - safe.Right - 24f);
+            float wide = side ? 448f : Mathf.Min(520f, size.x - safe.Left - safe.Right - 24f);
             _card.style.bottom = StyleKeyword.Auto;
             _card.style.marginLeft = 0;
             _card.style.width = wide;
-            _card.style.left = (safe.Left + size.x - safe.Right - wide) / 2f;
+            _card.style.left = side ? safe.Left + 12f : (safe.Left + size.x - safe.Right - wide) / 2f;
             _card.style.top = safe.Top + (side ? 60f : 136f);
         }
 
@@ -232,13 +236,27 @@ namespace Hacs.Player.Tutorial
                 _skipAll.style.top = _skipAll.style.right = 0;
                 _skipAll.style.marginLeft = 8;
                 row.Add(_skipAll);
+                row.Remove(_padSkip);
+                _card.Add(_padSkip);
+                // (and the title beside them: on its side the card has to end over the thumbs' controls, which its steps ask for)
+                _title.style.flexShrink = 1;
+                _title.style.flexGrow = 1;
+                _title.style.marginLeft = 12;
+                _title.style.whiteSpace = WhiteSpace.Normal;
+                row.Add(_title);
+                row.style.alignItems = Align.Center;
                 row.style.justifyContent = Justify.FlexStart;
                 row.style.marginTop = 0;
-                row.style.marginBottom = 8;
+                row.style.marginBottom = 4;
                 _card.Insert(0, row);
+                _card.style.paddingTop = _card.style.paddingBottom = 8;
+                _card.style.paddingLeft = _card.style.paddingRight = 10;
+                track.style.marginTop = 5;
+                track.style.height = _bar.style.height = 3;
+                foreach (Button each in new[] { _skip, _skipAll }) each.style.paddingLeft = each.style.paddingRight = 12;
                 foreach (Button each in new[] { _skip, _skipAll, _dismiss }) each.style.minHeight = 44;
-                _title.style.fontSize = 18;
-                _body.style.fontSize = 14;
+                _title.style.fontSize = 16;
+                _body.style.fontSize = 13;
             }
 
             // The done card: over the middle, the one way on.
@@ -330,7 +348,8 @@ namespace Hacs.Player.Tutorial
                 return;
             }
             _count.text = Say("step") + " " + (view.Index + 1) + " / " + view.Count + (view.Fell ? "  \u00b7  " + Say(view.Part == TutorialGuide.Battle ? "tut.lost" : "tut.fell") : "");
-            _title.text = view.TitleIn(lang);
+            _title.text = (_phone ? (view.Index + 1) + "/" + view.Count + "  " : "") + view.TitleIn(lang);
+            if (_phone) _count.style.display = view.Fell ? DisplayStyle.Flex : DisplayStyle.None;
             // (said for the hand he has: a finger, the keys, or a pad with his own buttons)
             string pad = PadDevice.Using ? PadLessons.Of(view.Key, _lang) : null;
             _body.text = pad != null ? PadDevice.Say(pad, _lang) : KeyLessons.Fill(Words(view.BodyIn(lang, _touch)), _touch ? null : BattleHud.Book, _lang);

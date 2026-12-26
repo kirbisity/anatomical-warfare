@@ -52,7 +52,7 @@ namespace Hacs.Player
             var sheet = Resources.Load<StyleSheet>("BattleHud/BattleHud");
             if (sheet != null) top.styleSheets.Add(sheet);
             top.style.flexGrow = 1;
-            _root = HudKit.Box(top, "bh");
+            _root = HudKit.Box(top, "bh", true);   // (a finger on it is its own: beneath it the fight's buttons may stand already)
             _root.name = "loading-card";
             _root.style.backgroundColor = new Color(0.04f, 0.035f, 0.03f, 1f);
             _root.style.alignItems = Align.Center;

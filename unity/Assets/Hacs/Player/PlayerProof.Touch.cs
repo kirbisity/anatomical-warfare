@@ -73,7 +73,7 @@ namespace Hacs.Player
                     LiveTouch.EveryPart = BattleHud.EveryButton = false;
                     yield return Step(phone.Name + ": what happened, open", Then(() => Hud.LogOpen = true, Fingers(phone, true)), phone.Name + "-3-log");
                     Hud.LogOpen = false;
-                    if (Hud.WheelStart()) yield return Step(phone.Name + ": the wheel", Fingers(phone, false, "wheel-field"), phone.Name + "-4-wheel");
+                    if (!lesson) yield return Step(phone.Name + ": the wheel", Then(() => Expect(Hud.WheelStart(), "the wheel would not open"), Wheel(phone)), phone.Name + "-4-wheel");
                     Hud.WheelCancel();
                     yield return Step(phone.Name + ": the pause", Then(() => Hud.PauseOpen = true, Fingers(phone, false, "pause")), phone.Name + "-5-pause");
                     Hud.PauseOpen = false;
@@ -177,7 +177,35 @@ namespace Hacs.Player
                     if (_felt == null || _felt.name != "touch-surface") wrong.Add("the ground at " + p + " is " + Say(_felt) + "'s");
                 }
             }
+            // (the bar at the top has its two names: turned from its side to upright it was a sliver)
+            VisualElement bar = panels.Select(p => p.rootVisualElement.Q(className: "strength")).FirstOrDefault(b => b != null && Shown(b));
+            if (bar != null && scope == null && bar.worldBound.width < 0.27f * bar.panel.visualTree.layout.width) wrong.Add("the bar at the top is only " + bar.worldBound.width.ToString("0") + " wide");
             Note(asked.Count + " buttons, " + free + " places between them: " + string.Join(", ", asked.Select(a => Say(a.E))));
+            Expect(wrong.Count == 0, wrong.Count + " wrong: " + string.Join("; ", wrong));
+        }
+
+        // The wheel is one ground of its own, with buttons only for the shapes and the last charge: its sectors and the ground beside it are asked for too.
+        private IEnumerator Wheel(Glass phone)
+        {
+            Expect(Hud.WheelOpen, "the wheel closed again");
+            VisualElement field = UnityEngine.Object.FindObjectsByType<UIDocument>(FindObjectsSortMode.None).Select(d => d.rootVisualElement?.Q("wheel-field")).FirstOrDefault(f => f != null && Shown(f));
+            Expect(field != null, "the wheel is open and not drawn");
+            float scale = Screen.width / field.panel.visualTree.layout.width;
+            var wrong = new List<string>();
+            int sectors = 0;
+            foreach (VisualElement sector in field.Query<VisualElement>(className: "sector").ToList())
+            {
+                sectors++;
+                Rect r = sector.worldBound;
+                yield return Press(r.center * scale);
+                if (_felt == null || !field.Contains(_felt) && _felt != field) wrong.Add("a sector at " + r.center * scale + " is " + Say(_felt) + "'s");
+                if (r.xMin * scale < phone.Safe.Left || r.xMax * scale > phone.Wide - phone.Safe.Right || r.yMin * scale < phone.Safe.Top) wrong.Add("a sector outside the safe area: " + r);
+            }
+            Expect(sectors > 0, "the wheel has no sectors");
+            yield return Press(new Vector2(phone.Wide * 0.5f, phone.Safe.Top + 30f));
+            if (_felt != field) wrong.Add("the ground over the wheel is " + Say(_felt) + "'s");
+            Note(sectors + " sectors");
+            if (field.Query<Button>().ToList().Any(b => Shown(b) && !Faint(b))) yield return Fingers(phone, false, "wheel-field");
             Expect(wrong.Count == 0, wrong.Count + " wrong: " + string.Join("; ", wrong));
         }
 
