@@ -92,6 +92,7 @@ Shader "Hacs/SkyEnv"
             // (next20, the showcase's weather finish: PlaceWeatherLook via ShowcaseDirector.SetSkyFinish; unset (0) in the page's own look: as it is)
             float4 uHacsSkyTint;    // rgb the dome's colour scaled; w 1 when set
             float4 uHacsNightHigh;  // rgb a night's zenith colour (linear); w the floor: the least light, a share of that colour's
+            float uHacsNightDome;   // (12-25, the storm by night) by night the open sky's light and the haze's looked up through, times this (0, unset: as they are): no light stands behind a storm's cloud, its gaps are the darkest of the sky
             float4 uHacsNightLow;   // rgb its horizon colour; w 1: the night re-hued
             float4 uHacsSkyBreak;   // x the break round the sun (the cos of its edge off the sun; 0 none); z (live3) the deck's edges' softness (0: 1); w (live4) the deck's volume (0: flat)
             float4 uHacsDeckForm;   // (round 2) x the deck's lumps' scale; y their warp; z the relief's light; w the haze's share over it
@@ -370,6 +371,7 @@ Shader "Hacs/SkyEnv"
                 float open_ = uHacsSkyDeck.x > 0.0 ? pow(1.0 - saturate(max(density, deckVeil)), 4.0) : 1.0;
                 if (uEnvNight.w > 0.5) sun += (envSkyMoon(dir) + envSkyStars(dir) * uEnvMoon.w) * (1.0 - uEnvMirrorShot) * open_;
                 colour += sun * (1.0 - density) * step(0.0, dir.y + 0.01);
+                if (uEnvNight.w > 0.5 && uHacsNightDome > 0.0) colour *= uHacsNightDome;
                 colour = lerp(colour, cloud, density);
 
                 // The ground haze looked up through: all of it along the horizon, little of it overhead.
@@ -399,7 +401,9 @@ Shader "Hacs/SkyEnv"
                 // (toward the sun most: away from it the sky stood a deep blue where the reference's sun-behind sky is a pale washed one)
                 if (uHacsSkySun.x > 0.0) seen *= lerp(1.0, uHacsSkySun.x, HacsSmooth(0.0, max(uHacsSkySun.y, 1e-3), dir.y) * saturate(0.5 + 0.5 * toSun));
                 float clearSight = dir.y > 0.0 ? exp(-column * seen) : 0.0;
-                colour = lerp(NightHue(envAirlightIn(dir, max(share, 0.0)), dir), colour, clearSight);
+                float3 hazeLight = NightHue(envAirlightIn(dir, max(share, 0.0)), dir);
+                if (uEnvNight.w > 0.5 && uHacsNightDome > 0.0) hazeLight *= uHacsNightDome;
+                colour = lerp(hazeLight, colour, clearSight);
                 // (live10: the sun's disc and its glare seen through the haze, which had swallowed them: the steppe facing its sun showed no sun)
                 if (uHacsSkySun.z > 0.0 && uEnvNight.w < 0.5)
                 {

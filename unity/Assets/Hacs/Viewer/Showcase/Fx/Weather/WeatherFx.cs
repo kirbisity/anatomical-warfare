@@ -219,6 +219,10 @@ namespace Hacs.Viewer.Showcase.Fx
 
         /// <summary>A rain streak's light by night, a share of the day's (1: as by day, every battle's; a story's black night sets its own and puts it back).</summary>
         public static float RainNight = 1f;
+        /// <summary>(the coordinator, 12-25 evening: "pillars of light standing on the houses... if it cannot be that yet, take it out") The far curtains of rain:
+        /// off. They are pale sheets added to the picture; a curtain is darker than the lit sky behind it and paler than the hills, broad, slanting, without an
+        /// edge below, which a sheet that only adds light cannot be.</summary>
+        public static bool Curtains = false;
         /// <summary>(seen live 12-25 evening) A storm's rain by night at most this share of the day's white: at 1 the streaks stood as white bars over a black land.</summary>
         public static float StormRainNight = 0.4f;
 
@@ -258,7 +262,7 @@ namespace Hacs.Viewer.Showcase.Fx
             {
                 // (seen 12-25: none showed. At the storm's start its strength is low and the square of it left two faint sheets: now a third of them always, the
                 // rest with the squalls, and each three times as dense)
-                _curtains = swell < 0f || _plan.Fall != FallKind.Rain ? 0 : Mathf.RoundToInt(CurtainCount * (0.35f + 0.65f * swell));
+                _curtains = !Curtains || swell < 0f || _plan.Fall != FallKind.Rain ? 0 : Mathf.RoundToInt(CurtainCount * (0.35f + 0.65f * swell));
                 ParticleSystem c = _curtain.System;
                 var cm = c.main;
                 cm.maxParticles = Mathf.Max(1, _curtains);
