@@ -111,19 +111,16 @@ namespace Hacs.Viewer
             // (the pointed kabuto and black dou of about 1590 to 1600: the One-Eyed Dragon on his cards, and his outfit in the battles of those years)
             { "samuraiTosei/*@tosei", "SamuraiTosei" },
             { "samuraiTosei/*@duel-sengoku", "SamuraiTosei" },
-            { "samuraiTosei/2@pyongyang", "SamuraiTosei" },
-            { "samuraiTosei/2@byeokjegwan", "SamuraiTosei" },
-            { "samuraiTosei/2@sekigahara", "SamuraiTosei" },
-            // (russet, under the same bowl, which has no crest)
-            { "samuraiTosei/1@pyongyang", "SamuraiTosei-helmet.crest" },
-            { "samuraiTosei/1@byeokjegwan", "SamuraiTosei-helmet.crest" },
-            { "samuraiTosei/1@sekigahara", "SamuraiTosei-helmet.crest" },
             // (the other samurai of those battles, KitRecipes.Japan; his duel cards wear what they wore)
             { "samuraiTosei/0@nagashino", "SamuraiSuji" }, { "samuraiTosei/3@nagashino", "SamuraiZunari" }, { "samuraiTosei/4@nagashino", "SamuraiAntlers" },
-            { "samuraiTosei/0@pyongyang", "SamuraiSuji" }, { "samuraiTosei/3@pyongyang", "SamuraiZunari" }, { "samuraiTosei/4@pyongyang", "SamuraiAntlers" },
-            { "samuraiTosei/0@byeokjegwan", "SamuraiSuji" }, { "samuraiTosei/3@byeokjegwan", "SamuraiZunari" }, { "samuraiTosei/4@byeokjegwan", "SamuraiAntlers" },
-            { "samuraiTosei/0@sekigahara", "SamuraiSuji" }, { "samuraiTosei/3@sekigahara", "SamuraiZunari" }, { "samuraiTosei/4@sekigahara", "SamuraiAntlers" },
             { "samuraiTosei/1@nagashino", "SamuraiZunari-helmet.crest.sun" }, { "samuraiTosei/2@nagashino", "SamuraiSuji" },
+            // (the one samurai of a wokou band, 1554 and 1561, without his helmet: BareHeaded; the pointed bowl's harness is of his grandsons' time)
+            { "samuraiTosei/0@wokou", "SamuraiSuji" }, { "samuraiTosei/1@wokou", "SamuraiZunari" }, { "samuraiTosei/2@wokou", "SamuraiSuji" }, { "samuraiTosei/3@wokou", "SamuraiZunari" }, { "samuraiTosei/4@wokou", "SamuraiSuji" },
+            { "samuraiTosei/0@qiJiguang", "SamuraiSuji" }, { "samuraiTosei/1@qiJiguang", "SamuraiZunari" }, { "samuraiTosei/2@qiJiguang", "SamuraiSuji" }, { "samuraiTosei/3@qiJiguang", "SamuraiZunari" }, { "samuraiTosei/4@qiJiguang", "SamuraiSuji" },
+            // (in every other battle, made by the player or by chance, as at Sekigahara and in Korea: russet under the pointed bowl, which has no crest)
+            { "samuraiTosei/0", "SamuraiSuji" }, { "samuraiTosei/1", "SamuraiTosei-helmet.crest" }, { "samuraiTosei/2", "SamuraiTosei" }, { "samuraiTosei/3", "SamuraiZunari" }, { "samuraiTosei/4", "SamuraiAntlers" },
+            // (the raiders in a do-maru)
+            { "wokouArmoured/0", "RaiderMaru" }, { "wokouArmoured/1", "RaiderMaruSode" }, { "wokouArmoured/2", "RaiderMaruHat" }, { "wokouArmoured/3", "RaiderMaruSode" },
             // (the ashigaru, the same way as the rest of the foot: KitRecipes.Japan; what hangs on him by the weapon he has, KitRecipes.Armed)
             { "ashigaru/0", "AshigaruSpear" }, { "ashigaru/1", "AshigaruSpear" }, { "ashigaru/2", "AshigaruSpear" }, { "ashigaru/3", "AshigaruSpear" }, { "ashigaru/4", "AshigaruSpear" },
             { "ashigaru/5", "AshigaruBare" }, { "ashigaru/6", "AshigaruBare" },
@@ -231,7 +228,17 @@ namespace Hacs.Viewer
             return set;
         }
 
-        private static string NameOf(DressInputs dress) => KitRecipes.Armed(Worn.Of(dress.Kind, (int)dress.Design, Carded.TryGetValue(dress, out int corner) ? corner : -1), dress.Inputs.Get("style").AsString()) ?? StandIn(dress);
+        /// <summary>Roster men the owner chose as they are, in a duel and as a random army's general, though their outfit has a kit on others.</summary>
+        private static readonly HashSet<string> AsChosen = new HashSet<string> { "odachi" };
+
+        private static string NameOf(DressInputs dress)
+        {
+            if (AsChosen.Contains(dress.Raw("rosterKey").AsString(""))) return StandIn(dress);
+            string kit = KitRecipes.Armed(Worn.Of(dress.Kind, (int)dress.Design, Carded.TryGetValue(dress, out int corner) ? corner : -1), dress.Inputs.Get("style").AsString());
+            // (BareHeaded: a samurai who fights without his helmet has neither it nor its mask)
+            if (kit != null && dress.BareHead && KitRecipes.IsSamurai(kit.Split('-')[0])) kit += "-helmet";
+            return kit ?? StandIn(dress);
+        }
 
         private static string NameOfMan(DressInputs dress) => dress.Raw("name").AsString("");
 
@@ -304,7 +311,7 @@ namespace Hacs.Viewer
                     set.Levels[level] = new KitModel(read, set.Bind);
                     // (the nearest level's covers and what it brings are the kit's: its levels are one kit)
                     set.Covers ??= read.Covers;
-                    set.Replaces ??= read.Replaces;
+                    set.Replaces ??= KitRecipes.All.TryGetValue(name, out KitRecipe left) && left.Leaves != null ? Array.FindAll(read.Replaces, piece => Array.IndexOf(left.Leaves, piece) < 0) : read.Replaces;
                     any = true;
                 }
                 catch (InvalidDataException e) { Debug.LogError("[kits] " + e.Message); }
@@ -373,7 +380,7 @@ namespace Hacs.Viewer
             if (kit.Covers == null || kit.Covers.Length == 0) return f;
             int[] indices = KitCovers.Kept(f.Indices, KitCovers.Inside(f.Positions, f.Regions, f.SkinIndex, f.SkinWeight, frames, kit.Covers), out int[] order);
             float[] positions = KitCovers.Pick(f.Positions, order, 3);
-            KitTuck[] tucks = Tucked.TryGetValue(MadeAs(kit.Name), out KitTuck[] his) ? his : KitRecipes.All.TryGetValue(kit.Name, out KitRecipe recipe) ? recipe.File == KitRecipes.Family ? SkirtTucked : FamilyTucked : null;
+            KitTuck[] tucks = Tucked.TryGetValue(MadeAs(kit.Name), out KitTuck[] his) ? his : KitRecipes.All.TryGetValue(kit.Name, out KitRecipe recipe) ? recipe.Leaves != null ? null : recipe.File == KitRecipes.Family ? SkirtTucked : FamilyTucked : null;
             if (tucks != null) KitCovers.TuckIn(positions, KitCovers.Pick(f.SkinIndex, order, 4), KitCovers.Pick(f.SkinWeight, order, 4), frames, tucks, girth, kit.Most);
             return new FitFinal
             {

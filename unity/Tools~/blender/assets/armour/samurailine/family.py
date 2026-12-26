@@ -27,7 +27,7 @@ from kitfile import ZONES, read
 
 NAME = 'SamuraiFamily'
 BODY = 'standard'
-MODULES = ['okegawa', 'lacedo', 'tassets', 'dress', 'jingasa', 'gear', 'helmets', 'signs', 'harness']
+MODULES = ['okegawa', 'lacedo', 'tassets', 'dress', 'jingasa', 'gear', 'helmets', 'signs', 'maru', 'harness']
 REPLACES = samurai_set.REPLACES
 wardrobe.NAME, wardrobe.BODY, wardrobe.REPLACES = NAME, BODY, REPLACES
 SHIPPED = 'SamuraiTosei'
@@ -67,10 +67,14 @@ PANELS = ['front', 'lFront', 'rFront', 'lSide', 'rSide', 'lBack', 'rBack']
 MUNITION = ['do.okegawa', 'do.straps', 'do.cords', 'robe', 'trousers.plain', 'sash.plain'] + ['tasset.' + p for p in PANELS] + pair('Arm.plain', 'Gaiter', 'Sandal')
 BAREFOOT, SOCKS = pair('Bare'), pair('Sock')
 HARNESS = [p for p in samurai_set.PARTS if not p.startswith('helmet.') and p != 'cuirass']
+MARU = ['do.maru', 'do.straps', 'do.cords', 'robe', 'sash.plain'] + ['maru.' + p for p in PANELS] + pair('Sleeve.short')
 OUTFITS = {
     'ashigaru.gun': ['helmet.jingasa', 'mon.ring', 'helmet.mon.ring', 'gear.box', 'gear.flask', 'gear.match'] + MUNITION + BAREFOOT,
     'ashigaru.spear': ['helmet.jingasa', 'mon.leaves', 'helmet.mon.leaves', 'sashimono', 'sashimono.leaves', 'gear.rations'] + MUNITION + SOCKS,
     'ashigaru.bare': ['hat.band'] + MUNITION + BAREFOOT,
+    'raider': MARU,
+    'raider.sode': MARU + pair('Shoulder'),
+    'raider.hat': ['helmet.jingasa'] + MARU,
     'tosei': samurai_set.PARTS,
     'nuinobe': ['helmet.suji', 'helmet.neck', 'helmet.crest.crescent', 'helmet.mask', 'do.nuinobe', 'do.straps', 'do.cords'] + HARNESS,
     'maru': ['helmet.suji', 'helmet.nape', 'do.maru', 'do.straps', 'do.cords'] + HARNESS,

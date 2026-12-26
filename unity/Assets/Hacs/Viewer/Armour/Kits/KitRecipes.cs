@@ -24,6 +24,10 @@ namespace Hacs.Viewer
         /// <summary>How much brighter (linear) than his dye its first tint is worn (0: as dyed): lacing, narrow cords over dark lacquer, is lost in shade (<see cref="KitShelf.LiftOf"/>).</summary>
         public float Lift;
 
+        /// <summary>What of the man the kit leaves as the game has it, though its file brings its own ("bottom", "feet", "head"): a raider's loincloth, his bare legs and feet, the cloth on his head.
+        /// His arms are bare below a short sleeve then.</summary>
+        public string[] Leaves;
+
         public KitRecipe WithCloth() { Cloth = true; return this; }
     }
 
@@ -175,7 +179,17 @@ namespace Hacs.Viewer
             { "SamuraiTosei", Samurai("helmet.bowl", "helmet.crest", "helmet.plume", "helmet.nape", "helmet.mask", "cuirass").WithCloth() },
             { "SamuraiSuji", Samurai("helmet.suji", "helmet.neck", "helmet.crest.crescent", "helmet.mask", "do.nuinobe", "do.straps", "do.cords") },
             { "SamuraiZunari", Samurai("helmet.zunari", "helmet.neck", "helmet.crest.sun", "helmet.mask", "do.okegawa", "do.straps", "do.cords") },
+            // (the wokou in a do-maru, 1540 to 1567: close laced, its own skirt, a short sleeve; sode on some, one iron hat among them)
+            { "RaiderMaru", Raider(false) },
+            { "RaiderMaruSode", Raider(false, "lShoulder", "rShoulder") },
+            { "RaiderMaruHat", Raider(true, "helmet.jingasa") },
             { "SamuraiAntlers", Samurai("helmet.suji", "helmet.nape", "helmet.crest.antlers", "helmet.mask", "cuirass") },
+        };
+
+        private static KitRecipe Raider(bool hat, params string[] his) => new KitRecipe
+        {
+            File = Japan, Roles = AshigaruRoles, Weathered = 0.18f, Lift = 1.6f, Leaves = hat ? new[] { "bottom", "feet" } : new[] { "bottom", "feet", "head" },
+            Parts = his.Concat(new[] { "do.maru", "do.straps", "do.cords", "maru.front", "maru.lFront", "maru.rFront", "maru.lSide", "maru.rSide", "maru.lBack", "maru.rBack", "robe", "sash.plain", "lSleeve.short", "rSleeve.short" }).ToArray(),
         };
 
         private static KitRecipe Finish(KitRecipe recipe)

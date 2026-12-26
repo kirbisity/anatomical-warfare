@@ -11,7 +11,9 @@ The tosei gusoku accepted on 12-23 (`../samurai`) is taken in from its files as 
 | sashimono, sashimono.* | small flag on a pole, one stiff hinge, the lord's mark dyed on both faces | 19 | one ashigaru in eight, and who leads |
 | do.okegawa | seven riveted lames, edges bare, the black worn thin on them (zone lacquer_edge; drawn on the coarse levels, lamed) | 17, 19 | ashigaru, samurai |
 | do.nuinobe | five broad lames in spaced lacing under a solid plate | 11 left, 19 left | samurai |
-| do.maru | eight narrow rows in close lacing | 05, 11 right | made; no recipe yet (monks, raiders) |
+| do.maru | eight narrow rows in close lacing | 05, 11 right | raiders (RaiderMaru*) |
+| maru.* | seven panels of the skirt in the same close lacing, on the ashigaru's hinges | 11 right | raiders |
+| lSleeve.short | cotton sleeve, open above the elbow; arms, legs and feet are the man's own | no photograph | raiders |
 | do.straps, do.cords | shoulder straps; toggles, knots, side ties | 17, 19 | all three |
 | tasset.* | seven panels of four plain lames on long open cords | 17 | ashigaru |
 | robe, sash.plain, trousers.plain | crossed collar, narrow sash, trousers hanging over the band under the knee | 19, 11 | ashigaru |
@@ -35,7 +37,8 @@ A side's men as the battle makes them (scenarios.json). Samurai draw one of five
 | Pyongyang, 1593 | 29 | 5 and 3 | Konishi's men, black lacquer, dark blue lacing |
 | Byeokjegwan, 1593 | 42 | 8 | the same campaign, other lords |
 | Sekigahara, 1600 | East 28, West 29 | 3 and 3 a side | the munition armour at its commonest; the accepted harness is of this year |
-| Wokou raids, 1554 and 1561 | none (owner, 11-09) | 1, bare-headed | unchanged here; he should have a do-maru |
+| Wokou raids, 1554 and 1561 | none (owner, 11-09); about half the Chinese raiders in a do-maru | 1, bare-headed | he in the do of Nagashino's men, his armour in the simulation being plate; they close laced |
+| Custom and random battles | as rolled | as rolled, and a general's guard | as at Sekigahara |
 | 47 ronin, 1703; Shiroyama, 1877 | none | none in armour | cloth only |
 
 Until 12-25 the maker dressed every second samurai of these battles in o-yoroi, three centuries old by then; now none. O-yoroi stays on its cards, the Daimyo's (the owner's choice of general) among them.

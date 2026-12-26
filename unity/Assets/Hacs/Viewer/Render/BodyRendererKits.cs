@@ -80,7 +80,7 @@ namespace Hacs.Viewer
         public bool KitHead(int i) => i < _men.Length && _men[i]?.Kit != null && _men[i].Kit.Set.Takes("head");
         public bool KitFeet(int i) => i < _men.Length && _men[i]?.Kit != null && _men[i].Kit.Set.Takes("feet");
         /// <summary>Whether his kit has sleeves of its own, over the hand's wrist.</summary>
-        public bool KitSleeves(int i) => i < _men.Length && _men[i]?.Kit != null && _men[i].Kit.Set.Takes("top");
+        public bool KitSleeves(int i) => i < _men.Length && _men[i]?.Kit != null && _men[i].Kit.Set.Takes("top") && !(KitRecipes.All.TryGetValue(_men[i].Kit.Set.Name, out KitRecipe recipe) && recipe.Leaves != null);
         /// <summary>At the hands' build: what the game's own jointed hands wear in the place of his kit's (<see cref="KitShelf.HandsOf"/>), which are then not drawn; null: his kit has none.</summary>
         public string KitHands(int i)
         {

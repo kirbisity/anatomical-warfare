@@ -47,7 +47,8 @@ namespace Hacs.Viewer.Tests
                 for (int b = 0; b < kit.Bones.Length; b++) if (kit.Bones[b].Hinge) Assert.That(kit.Bones[b].Parent, Is.LessThan(Rig.BoneCount + b), kit.Bones[b].Name);
                 // (a man is never without a coat, and nothing of him is drawn under it)
                 Assert.That(kit.Covers.Any(c => c.Bone == Rig.Chest), "the trunk hidden");
-                foreach (int limb in new[] { Rig.LUpperArm, Rig.RForearm, Rig.LShin, Rig.RFoot }) Assert.That(kit.Covers.Any(c => c.Bone == limb), Rig.Names[limb]);
+                // (but a raider's forearms, legs and feet, which are bare)
+                foreach (int limb in KitRecipes.All[name].Leaves != null ? new[] { Rig.LUpperArm } : new[] { Rig.LUpperArm, Rig.RForearm, Rig.LShin, Rig.RFoot }) Assert.That(kit.Covers.Any(c => c.Bone == limb), Rig.Names[limb]);
             }
         }
 
