@@ -18,7 +18,7 @@ namespace Hacs.Viewer.Showcase.Places
         public static Color HeathGround = new Color(0.2f, 0.17f, 0.14f), GrassGround = new Color(0.4f, 0.37f, 0.25f), EarthGround = new Color(0.34f, 0.27f, 0.2f), WaterGround = new Color(0.03f, 0.035f, 0.04f);
         public static float NightKept = 0.8f;
         /// <summary>The blades' colours by night against their colours by day: they take the page's sky light, far weaker by night than the fill the ground takes, and stood black on it.</summary>
-        public static float NightBlade = 5f;
+        public static float NightBlade = 1f;
         /// <summary>A tile of each scan (m), the relief of their normals, and how smooth each lies in rain (the water's is a mirror's).</summary>
         public static float HeathTile = 3.2f, GrassTile = 2.6f, EarthTile = 2.2f, Relief = 1.5f;
         public static float HeathSmooth = 0.18f, GrassSmooth = 0.12f, EarthSmooth = 0.5f, WaterSmooth = 0.94f;

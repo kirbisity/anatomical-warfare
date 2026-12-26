@@ -182,7 +182,8 @@ void Grow(uint3 group : SV_GroupID, uint thread : SV_GroupIndex)
         b.emerge = lerp(shorter, 1.0, saturate(full));
 
         // (live6: the lawn's height share, the shader's floor under the near map's grass share (thin or none between the swards))
-        b.pad = lawn > 0.0 ? _Lawn.y : 0.0;
+        // (12-25: a sward of its own stands by its own density map, whatever the near map holds there: its blades at their full height)
+        b.pad = lawn > 0.0 ? _Lawn.y : (_ClumpDrift.z > 0.0 ? 1.0 : 0.0);
         _Blades[at] = b;
     }
 }
