@@ -86,7 +86,7 @@ namespace Hacs.Player
             _field.RegisterCallback<PointerMoveEvent>(e => FieldMove(e.localPosition));
             // (an order is given by a finger that was put down here and is lifted here: one that was called off, by a call or the screen's edge, gives none)
             _field.RegisterCallback<PointerDownEvent>(e => { if (e.button == 1 || e.button == 2) return; _fieldBy = e.pointerId; if (ReferenceEquals(e.target, _field)) FieldDown(e.localPosition); });
-            _field.RegisterCallback<PointerUpEvent>(e => { if (e.button == 1 || e.button == 2 || _fieldBy != e.pointerId) return; _fieldBy = -1; FieldUp(e.localPosition); });
+            _field.RegisterCallback<PointerUpEvent>(e => { if (e.button == 1 || e.button == 2 || _fieldBy != e.pointerId) return; _fieldBy = -1; _field.ReleasePointer(e.pointerId); FieldUp(e.localPosition); });
             _field.RegisterCallback<PointerCancelEvent>(e => { if (_fieldBy == e.pointerId) { _fieldBy = -1; _placed = _dragging = false; } });
             HudKit.Show(_field, false);
             _drum = HudKit.Press(_root, "hud-orders", null, () => { if (WheelOpen) WheelCancel(); else { _sticky = true; WheelStart(); } }, "drum");
@@ -94,6 +94,7 @@ namespace Hacs.Player
             drum.AddToClassList("sector-icon");
             _drum.Add(drum);
             HudKit.Text(_drum, "press-word", W("hud.orders"));
+            SlideFrom(_drum);
             HudKit.Show(_drum, false);
         }
 
@@ -193,7 +194,32 @@ namespace Hacs.Player
 
         // ---- the pointer on the open wheel ----------------------------------------------------------------------------------------
 
-        private Vector2 WheelCentre => _wheel.layout.center;
+        // (as it is drawn: its layout alone leaves out that the wheel is moved half its width to the left, and every order was read 128 to the side of where it stands)
+        private Vector2 WheelCentre => _wheel.ChangeCoordinatesTo(_field, new Vector2(WheelOut, WheelOut));
+
+        /// <summary>The order aimed at, or null (the proof's walk).</summary>
+        public string WheelAt => WheelOpen && _sector >= 0 ? Sectors[_sector] : null;
+
+        private int _drumBy = -1;
+        private Vector2 _drumAt;
+
+        /// <summary>A thumb that slides off the drum has the wheel at once, and gives the order it is lifted on; lifted anywhere else it leaves the wheel open.</summary>
+        private void SlideFrom(Button drum)
+        {
+            drum.RegisterCallback<PointerDownEvent>(e => { _drumBy = e.pointerId; _drumAt = e.position; }, TrickleDown.TrickleDown);
+            drum.RegisterCallback<PointerUpEvent>(e => _drumBy = -1, TrickleDown.TrickleDown);
+            drum.RegisterCallback<PointerCancelEvent>(e => _drumBy = -1, TrickleDown.TrickleDown);
+            drum.RegisterCallback<PointerMoveEvent>(e =>
+            {
+                if (_drumBy != e.pointerId || WheelOpen || ((Vector2)e.position - _drumAt).magnitude < 14f) return;
+                _drumBy = -1;
+                _sticky = true;
+                if (!WheelStart()) return;
+                HudKit.Show(_field, true);
+                _fieldBy = e.pointerId;
+                _field.CapturePointer(e.pointerId);
+            }, TrickleDown.TrickleDown);
+        }
 
         private void FieldMove(Vector2 at)
         {
