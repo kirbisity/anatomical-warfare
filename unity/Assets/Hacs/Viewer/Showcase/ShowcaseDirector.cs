@@ -1137,7 +1137,7 @@ namespace Hacs.Viewer.Showcase
         /// the lens fade out, soft and dithered (Forest.shader NearCut: trees, bushes, large leaves, at every place; their shadows stay): gone under LeafNear m
         /// of the eye's depth, whole from LeafNearOver m beyond it, so from 2.5 m. The old way: -hacsKnob ShowcaseDirector.LeafNear=0,ShowcaseDirector.LeafNearOver=0.
         /// Seen once at 1 to 1.5 m from inside Pavia's hedge (pale ghosts of the leaves in the fade's band, the lens not cleared); at these values UNSEEN.</summary>
-        public static float LeafNear = 1.5f, LeafNearOver = 1f;
+        public static float LeafNear = 2.5f, LeafNearOver = 0.3f;   // (seen live 12-25 evening at Pavia, the lens 1 m before the hedge: 1.5 and 1 left it a dark wall with dotted leaves on top; 2.5 and 0.3 opened it and the men behind stood in the picture)
         private bool NightNow => Shown != null && (Places.PlaceLookApplier.Resolve(Shown)?.Data?.Night ?? false);
         private float NightFill => NightNow ? Places.PlaceDress.For(Shown).NightFill * NightFillKnob : 1f;
         private float FinishFill => OpenAir && Places.PlaceLookApplier.WeatherLook(Shown) is Places.PlaceWeatherLook f ? f.FillGain * NightFill * (Places.PlaceLookApplier.Resolve(Shown)?.Data?.WeatherName == "mist" ? f.MistFill : 1f) : 1f;
@@ -1478,6 +1478,7 @@ namespace Hacs.Viewer.Showcase
             Color high = night ? Places.PlaceGround.Hex(finish.NightZenith).linear : Color.black, low = night ? Places.PlaceGround.Hex(finish.NightHorizon).linear : Color.black;
             Shader.SetGlobalVector(NightHighId, new Vector4(high.r, high.g, high.b, night ? finish.NightFloor : 0f));
             Shader.SetGlobalVector(NightLowId, new Vector4(low.r, low.g, low.b, night ? 1f : 0f));
+            Shader.SetGlobalFloat("uHacsNightDome", finish != null ? finish.NightDome : 0f);
             Shader.SetGlobalVector(BreakId, new Vector4(finish != null ? finish.Break : 0f, finish != null ? finish.DeckGap : 1f, finish != null ? finish.DeckSoft : 0f, finish != null ? finish.DeckVolume : 0f));
             Places.PlaceWeatherLook blades = finish ?? kit;
             Shader.SetGlobalFloat(BladeCalmId, blades != null ? blades.BladeCalm : 0f);
