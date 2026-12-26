@@ -12,10 +12,10 @@ namespace Hacs.Sim.Tests
 {
     /// <summary>
     /// Where the camera stands does not change a battle: the same one run with a view, with another and with none, and the worlds compared with each other, no stored value. (A battle large
-    /// enough for the table of duels is another thing by design: it thinks by detail tiers about what the camera looks at, SimHost.Tick.) The recorded courses of four battles that stood here
+    /// enough for the table of duels is another thing by design: it thinks by detail tiers about what the camera looks at, SimHost.Tick.) The recorded courses of five battles that stood here
     /// went on the owner's order of 12-18: no recordings.
     /// </summary>
-    public class StepAllocExactnessTests
+    public class CameraLeavesTheBattleTests
     {
         private const string Camera = "{\"view\":{\"eye\":[-30,0],\"at\":[0,0],\"half\":0.6}}";
 
@@ -55,7 +55,5 @@ namespace Hacs.Sim.Tests
             Assert.That(Entry(rebellion, -1, 60, "{\"view\":{\"eye\":[3,25],\"at\":[3,0],\"half\":0.3}}"), Is.EqualTo(without), "seen from the south, close");
             Assert.That(Entry(rebellion, -1, 61, "{}").Split('@')[0], Is.Not.EqualTo(without.Split('@')[0]), "the comparison tells one world from another");
         }
-
-        [Test, Timeout(900000)] public void SandboxInTheColosseum() => Assert.That(Entry("{\"mode\":\"sandbox\",\"red\":[\"murmillo\",\"secutor\"],\"blue\":[\"retiarius\"],\"place\":\"colosseum\"}", 1, 200, Camera), Is.EqualTo("65e07f27@1200/3"));
     }
 }
