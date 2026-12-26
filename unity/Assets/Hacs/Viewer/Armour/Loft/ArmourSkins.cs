@@ -21,6 +21,9 @@ namespace Hacs.Viewer
         public string Kind = "";
         public bool[] SteelMask, SkinMask;
         public SplitParts Parts;
+        /// <summary>What his bare skin shows of muscle and bone, and which sex's maps it is drawn with.</summary>
+        public SkinBuild Skin;
+        public bool Female;
     }
 
     /// <summary>A man's lofted armour made ready to draw: one Unity mesh (a submesh a part) and a material a part (<c>Hacs/Armour</c>).</summary>
@@ -87,6 +90,7 @@ namespace Hacs.Viewer
             public bool Matte, Lacquer;
             public double Cord = double.NaN;
             public string Kind = "";
+            public double MuscleKg, StatureM, Exercise;
         }
 
         /// <summary>The plan of <see cref="Paint(BodyRecord, BaseRig, PaintPlan, FitFinal)"/> (main thread), from the man's <see cref="ArmourPipeline.DressOf(DressInputs)"/>.</summary>
@@ -103,7 +107,7 @@ namespace Hacs.Viewer
             var paint = new ArmourPaint
             {
                 Final = final, Dress = plan.Dress, Palette = plan.Palette, Matte = plan.Matte, Kind = plan.Kind, Lacquer = plan.Lacquer, Cord = plan.Cord,
-                SteelMask = first.SteelMask, SkinMask = first.SkinMask, Parts = first.Parts,
+                SteelMask = first.SteelMask, SkinMask = first.SkinMask, Parts = first.Parts, Skin = first.Skin, Female = first.Female,
             };
             paint.Colors = PaintRoles.Colors(final.Regions, paint.Palette, new R128Color(plan.SkinHex));
             if (!(plan.Wear > 0)) { ArmourFinish.Darken(paint); return paint; }
@@ -120,7 +124,7 @@ namespace Hacs.Viewer
         public static PaintPlan Plan(DressInputs record, ArmourDress dress, int skinHex, int cornerHex)
         {
             if (dress == null || !DressTables.Get(out Tables t, out MemoTables memo)) return null;
-            var plan = new PaintPlan { Record = record, SkinHex = skinHex };
+            var plan = new PaintPlan { Record = record, SkinHex = skinHex, MuscleKg = dress.MuscleKg, StatureM = dress.StatureM, Exercise = dress.Exercise };
             // render.js paintBody: dressFor(inputs, corner), roleColors(dress, skin)
             plan.Dress = HandsFeetDress.DressFor(record, dress.Look);
             plan.Palette = PaintRoles.RoleColors(plan.Dress, cornerHex, new R128Color(skinHex));
@@ -154,6 +158,9 @@ namespace Hacs.Viewer
         public static ArmourPaint Paint(BodyRecord body, BaseRig rig, PaintPlan plan, FitFinal final)
         {
             var paint = new ArmourPaint { Final = final, Dress = plan.Dress, Palette = plan.Palette };
+            paint.Skin = SkinBuild.Of(ArmourSculpt.SculptTraits(body, plan.MuscleKg, plan.StatureM, plan.Exercise), plan.MuscleKg / (plan.StatureM * plan.StatureM));
+            paint.Female = body.Has(BodyRecord.Female);
+            _ = SkinRelief.Of(paint.Female);
             var skin = new R128Color(plan.SkinHex);
             paint.Colors = PaintRoles.Colors(final.Regions, paint.Palette, skin);
             // clothwear.js wearCloth(colors, built, clothWearOf(inputs.outfit), P): over the bind pose's joints
@@ -222,7 +229,9 @@ namespace Hacs.Viewer
                 DrawState(materials[p], part.Role, paint.Lacquer);
                 Finish(materials[p], part.Role, part.Kind, paint);
                 // (round 15, review B#9: the bare skin in the body's part lit as the face and a bare body are, not as the toon cloth beside it)
-                if (part.Role == SplitRole.Body) materials[p].SetFloat(SkinInUv1, 1f);
+                if (part.Role != SplitRole.Body) continue;
+                materials[p].SetFloat(SkinInUv1, 1f);
+                SkinMaps.Set(materials[p], paint.Skin, paint.Female);
             }
             return new ArmourSkin { Paint = paint, Split = split, Materials = materials };
         }

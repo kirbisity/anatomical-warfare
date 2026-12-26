@@ -19,6 +19,10 @@
   <ItemGroup>
     <Compile Include="Records.cs" />
     <Compile Include="FootOnTheGroundTests.cs" />
+    <Compile Include="SkinReliefTests.cs" />
+    <Compile Include="..\Assets\Hacs\Viewer\Armour\Loft\SkinRelief.cs" Link="Loft\SkinRelief.cs" />
+    <Compile Include="..\Assets\Hacs\Viewer\Armour\Loft\BuildSculpt.cs" Link="Loft\BuildSculpt.cs" />
+    <Compile Include="..\Assets\Hacs\Viewer\Armour\Loft\FitFinishTables.g.cs" Link="Loft\FitFinishTables.g.cs" />
     <Compile Include="LoadStepsTests.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Render\LoadSteps.cs" Link="Render\LoadSteps.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Audio\Core\*.cs" Link="Audio\%(Filename)%(Extension)" />
