@@ -26,6 +26,8 @@ namespace Hacs.Viewer.Showcase.Places
         public double X0, X1, Z0, Z1, Y;
         /// <summary>The line the moor's heave keeps clear of, and by how much (the piece's own "points" and "width").</summary>
         public double[] Keep;
+        /// <summary>Where men stand and things lie on the moor ([east, north, radius] each): the place's kept points, its tents, fires and carts. No tussock, hollow or pool there.</summary>
+        public readonly List<double[]> Clearings = new List<double[]>();
         public double Clear;
         public readonly List<Way> Ways = new List<Way>();
         /// <summary>The ids of the ground's solids the moor lies on (their tops at its floor's height, the moor's middle on them).</summary>
@@ -76,7 +78,33 @@ namespace Hacs.Viewer.Showcase.Places
                     if (inside * 2 >= corners) moor.Ways.Add(new Way { Id = p.Id, Points = p.Points, Width = p.Width > 0 ? p.Width : 1.5 });
                 }
             }
+            // (12-25, by reading: the story's man begins two paces off the way and sits by a fire, and a tussock to the knee or a pool could stand
+            // on either spot: the kept points and what is pitched or burns on the moor are cleared a pace round)
+            foreach (ScotsMoorGround moor in moors)
+            {
+                for (int i = 0; moor.Keep != null && i + 1 < moor.Keep.Length; i += 2) moor.Clearings.Add(new[] { moor.Keep[i], moor.Keep[i + 1], Math.Max(1.0, moor.Clear) });
+                foreach (DataNode n in file["dress"].Items)
+                {
+                    string kind = n["kind"].Text();
+                    if (kind != "tent" && kind != "deadfire" && kind != "campfire" && kind != "cart") continue;
+                    ScotsPiece p = ScotsPlace.Piece(n);
+                    if (p.At == null || !moor.Holds(p.At[0], p.At[1])) continue;
+                    moor.Clearings.Add(new[] { p.At[0], p.At[1], 1.2 + (p.Size != null ? Math.Max(p.Size[0], p.Size[1]) / 2 : 0) });
+                }
+            }
             return moors;
+        }
+
+        /// <summary>How far a plan point is kept clear (1 inside a clearing, 0 a pace outside its edge).</summary>
+        public double Kept(double x, double z)
+        {
+            double kept = 0;
+            foreach (double[] c in Clearings)
+            {
+                double d = Math.Sqrt((x - c[0]) * (x - c[0]) + (z - c[1]) * (z - c[1]));
+                kept = Math.Max(kept, 1 - Smooth((d - c[2]) / 1.0));
+            }
+            return kept;
         }
 
         /// <summary>The ids of the pieces this ground draws itself: the moor's skin and the ways' ribbons are left out of the kit's mesh.</summary>
@@ -161,6 +189,8 @@ namespace Hacs.Viewer.Showcase.Places
             double low = 0.65 * N(x, z, 10, 263) + 0.35 * N(x, z, 2.6, 269);
             s.Hollow = (1 - Smooth((low - 0.3) / 0.1)) * open * border;
             s.Water = Math.Max(s.Water, (1 - Smooth((low - 0.22) / 0.04)) * open * border);
+            double clear = 1 - Kept(x, z);
+            s.Hollow *= clear; s.Water *= clear;
             return s;
         }
 
@@ -235,7 +265,7 @@ namespace Hacs.Viewer.Showcase.Places
             double clump = 0.25 + 0.75 * Smooth((N(x, z, 3.1, 287) - 0.3) / 0.3);
             double own = 0.45 + 0.55 * N(x, z, 0.9, 293);
             double sward = stand * clump * own * (1 - 0.55 * s.Verge) * (1 - 0.5 * s.Heath);
-            return Math.Min(1, edge * Math.Max(0, 1 - s.Worn * (1 - 0.6 * s.Crown) * 1.4) * (1 - s.Water) * (1 - 0.75 * s.Hollow) * sward);
+            return Math.Min(1, edge * Math.Max(0, 1 - s.Worn * (1 - 0.6 * s.Crown) * 1.4) * (1 - s.Water) * (1 - 0.75 * s.Hollow) * sward * (1 - Kept(x, z)));
         }
     }
 }

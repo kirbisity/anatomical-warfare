@@ -28,6 +28,22 @@ namespace Hacs.Viewer.Showcase.Places.Tests
         }
 
         [Test]
+        public void WhereTheManBeginsAndWhereTheFireLiesNoTussockAndNoPoolStands()
+        {
+            ScotsMoorGround moor = ScotsMoorGround.Of(File())[0];
+            Assert.That(moor.Clearings.Count, Is.GreaterThanOrEqualTo(4), "the kept points, two tents and the fire");
+            foreach (double[] c in moor.Clearings)
+                for (int k = 0; k < 24; k++)
+                {
+                    double a = 2 * Math.PI * k / 24, r = c[2] * (k % 3) / 2.0, x = c[0] + Math.Cos(a) * r, z = c[1] + Math.Sin(a) * r;
+                    if (!moor.Holds(x, z)) continue;
+                    Assert.That(moor.Blades(x, z), Is.EqualTo(0).Within(1e-9), "a tussock at " + x.ToString("0.0") + ", " + z.ToString("0.0"));
+                    Assert.That(moor.At(x, z).Water, Is.EqualTo(0).Within(1e-9), "a pool at " + x.ToString("0.0") + ", " + z.ToString("0.0"));
+                    Assert.That(moor.High(x, z) - moor.Y, Is.LessThanOrEqualTo(0.02));
+                }
+        }
+
+        [Test]
         public void TheDrawnGroundIsNeverOverAMansSolesAndNotAtAllOnTheWay()
         {
             ScotsMoorGround moor = ScotsMoorGround.Of(File())[0];
