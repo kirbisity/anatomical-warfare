@@ -127,6 +127,10 @@
    "en": "The fire killed you.",
    "zh": "你被火烧死了。"
   },
+  "say.older_night": {
+   "en": "This night has changed since you left it. You wake where you last rested, with what you carried.",
+   "zh": "你离开之后，这一夜已经变了。你在上次歇脚的地方醒来，身上的东西还在。"
+  },
   "teach.still": {
    "en": "Lie still.",
    "zh": "别动。"

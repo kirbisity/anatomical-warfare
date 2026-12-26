@@ -274,7 +274,7 @@ namespace Hacs.Story.Tests
                 case "cellar to pavilion, houses": return ("hide1", Join(Legs(content, "cellar", 1, 1), Legs(content, "houses", 3, 21)));
                 case "cellar to pavilion, lanes": return ("hide1", Join(Legs(content, "cellar", 1, 1), gate, Legs(content, "lanes", 1, 6), Legs(content, "houses", 21, 3)));
                 case "cellar to pavilion, roof": return ("hide1", Join(Legs(content, "cellar", 1, 1), gate, Legs(content, "roof", 1, 12), Legs(content, "houses", 21, 3)));
-                case "pavilion to far bank": return ("hide2", Legs(content, "houses", 24));
+                case "pavilion to far bank": return ("hide2", Legs(content, "houses", 22, 99));
                 default: return (null, Join(Legs(content, "slow", 0, ToTheDrain), Legs(content, "wall")));
             }
         }
@@ -350,6 +350,8 @@ namespace Hacs.Story.Tests
             World world = stage.World;
             Fighter me = world.Fighters[0];
             var walker = new Walker();
+            // (woken at a fire: from the point of the way nearest to where he lies)
+            if (rest != null) walker.Next = Enumerable.Range(0, Math.Min(12, points.Count)).OrderBy(i => StoryMinds.Flat(me, points[i].At) + Math.Abs(points[i].Floor - (me.Lift ?? 0)) * 2).First();
             Walker back = null, returner = null;
             List<Point> backWay = null, returning = null;
             Point cameFrom = null;

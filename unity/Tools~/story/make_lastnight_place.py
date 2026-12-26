@@ -348,7 +348,7 @@ def stands(at, apart=2.6):
         spot = land.near([at[0] + x, at[1] + z], 0.0, land.MAN, 0.4)
         if spot is None: continue
         p = land.at(spot)
-        if all(math.dist(p, [m["post"][0], m["post"][2]]) >= apart for m in men) and land.way(p, at, near=0.8, round=8): return p
+        if all(math.dist(p, [m["post"][0], m["post"][2]]) >= apart for m in men) and land.near(at, 0.0, land.MAN, 0.8) and land.straight(spot, land.near(at, 0.0, land.MAN, 0.8), land.MAN, 0.46): return p     # (no wall between: not in the lane behind it)
     raise SystemExit("no place to stand near %s" % at)
 
 
