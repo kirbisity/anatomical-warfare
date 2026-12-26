@@ -5,7 +5,7 @@ namespace Hacs.Menu
     {
         public int Start, Fit, Hurt, Dead, Fled, Broke, Taken, Rallied;
         /// <summary>What its men went out of: arrows and shot, cannon, horsemen, men on foot.</summary>
-        public int ToShot, ToGuns, ToHorse, ToHand, ToOther;
+        public int ToShot, ToGuns, ToHorse, ToHand, ToSmothered, ToOther;
         /// <summary>Who led it, and when he was out of the fight (NaN: he is not).</summary>
         public string General;
         public double GeneralFell;
@@ -16,7 +16,7 @@ namespace Hacs.Menu
 
         // (field by field: a struct's own Equals boxes and reflects over every field, and the HUD asks at every tick. NaN is NaN.)
         public bool Equals(SideNumbers o) => Start == o.Start && Fit == o.Fit && Hurt == o.Hurt && Dead == o.Dead && Fled == o.Fled && Broke == o.Broke && Taken == o.Taken && Rallied == o.Rallied
-            && ToShot == o.ToShot && ToGuns == o.ToGuns && ToHorse == o.ToHorse && ToHand == o.ToHand && ToOther == o.ToOther && General == o.General && GeneralFell.Equals(o.GeneralFell);
+            && ToShot == o.ToShot && ToGuns == o.ToGuns && ToHorse == o.ToHorse && ToHand == o.ToHand && ToSmothered == o.ToSmothered && ToOther == o.ToOther && General == o.General && GeneralFell.Equals(o.GeneralFell);
         public override bool Equals(object o) => o is SideNumbers other && Equals(other);
         public override int GetHashCode() => Start * 31 + Fit;
     }
