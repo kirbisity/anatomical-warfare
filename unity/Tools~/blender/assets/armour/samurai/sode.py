@@ -53,7 +53,8 @@ def bones(kit, side, t):
     J, E = f(np.array([0.0]), np.array([1 / 6]))[0], f(np.array([0.0]), np.array([1.0]))[0]
     d = unit((E - J) * [0, 1, 1])
     c = lambda y: S + (down * y + np.array([-.016, 0, 0])) * k
-    lift = hang.chain(kit, t + 'Shoulder.lift', swing, [J, E], axis=[-side, 0, 0], limits=(7,), stops=[[Capsule(t + 'UpperArm', c(.060), c(.235), .066 * k, .066 * k)]], halves=(WIDE,), pushed=LIFT_MOST, hang=.5)[0]
+    # (the arm in its sleeve, from below the board's own hinge: a fuller one, up to the joint, held the board off like a wing now that it lies lower)
+    lift = hang.chain(kit, t + 'Shoulder.lift', swing, [J, E], axis=[-side, 0, 0], limits=(7,), stops=[[Capsule(t + 'UpperArm', c(.095), c(.235), .056 * k, .058 * k)]], halves=(WIDE,), pushed=LIFT_MOST, hang=.5)[0]
     return swing.index, lift.index
 
 
