@@ -85,6 +85,7 @@ namespace Hacs.Sim.Tests.Bench
                         gone[i] = true;
                         if (firstGone < 0) firstGone = now;
                         Add(side[i] + " lost");
+                        Add(side[i] + " " + arm[i] + " lost");
                         if (contact < 0) Add(side[i] + " lost before contact");
                         if (world.Fighters[i].Fled != true)
                         {
