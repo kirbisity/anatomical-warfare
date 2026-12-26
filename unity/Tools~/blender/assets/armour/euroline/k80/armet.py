@@ -42,8 +42,9 @@ def visor_r(az, y):
     """Drawn out to a point before: sharp down the middle, its farthest just under the sight."""
     a = np.abs(np.degrees(az))
     r = round_(az, y, [(-.12, .118), (-.02, .124), (.05, .1225), (.09, .113)], [(-.12, .101), (0, .1045), (.09, .098)], AFT)
-    far = keyed([(-.105, .012), (-.075, .024), (-.040, .036), (-.005, .038), (.012, .036), (.030, .016), (.075, .003)], y, True)
-    return r + far * np.clip(1 - a / 74, 0, 1) ** 1.55
+    far = keyed([(-.105, .014), (-.075, .030), (-.040, .045), (-.005, .049), (.012, .046), (.030, .018), (.075, .003)], y, True)
+    # (nearly flat from the point back to the temples, as a ploughshare; the middle sharp)
+    return r + far * np.clip(1 - a / 80, 0, 1) ** 1.06 + .0105 * np.clip(1 - a / 9, 0, 1) * smooth(-.11, -.07, y) * smooth(.06, .02, y)
 
 
 def lay(kit, radius, az, y, bone, over=0.0, wrap=False, **more):
@@ -106,9 +107,9 @@ def build(kit):
     P = lay(kit, skull_r, r_(d), np.array([.026 + (top - .026) * t for t in np.linspace(0, 1, 5)]), bone, over=.0026, rims={'foot': ('roll', .0014), 'left': ('roll', .0012), 'right': ('roll', .0012)})
     bowl += P.rivets([(2.2, 1.3), (2.2, len(d) - 2.3)], .0032).parts
     # the two cheek-pieces, meeting before the chin, the seam a line of shadow with a pin through it
-    d = np.concatenate([mirrored([0, 5, 14, 26, 40, 56, 72, 88, 104, 120, 136, 152]), []])
+    d = np.concatenate([mirrored([0, 5, 14, 26, 40, 56, 72, 88, 104, 120, 138, 156, 177]), []])
     b = np.abs(d)
-    head_ = keyed([(0, -.040), (60, -.030), (88, .012), (104, .016), (120, -.030), (152, -.080)], b, True)
+    head_ = keyed([(0, -.040), (60, -.030), (88, .012), (104, .016), (120, -.030), (150, -.075), (177, -.088)], b, True)
     foot = np.full(len(d), -.166)
     t = np.array([0, .06, .16, .34, .52, .76, 1])[:, None]
     P = lay(kit, lambda q, y: round_(q, y, CHIN, JAW, NAPE), r_(d), foot + (head_ - foot) * t, bone, over=lambda q, y: .0050 * np.clip(1 - np.abs(np.degrees(q)) / 9, 0, 1), inner=2,
@@ -120,9 +121,9 @@ def build(kit):
     bowl.append(border(tube(q, .0013, W(6), 'steel_dark', 3, up=fwd)))
     bowl.append(border(studs(q[[2]], fwd[:1], .0050, W(1), 'gilt', 8, .5, rings=2)))
     P.parts = []
-    bowl += P.rivets([(1.6, c) for c in (2, 5, 8, 14, 17, 20)], .0030).parts
+    bowl += P.rivets([(1.6, c) for c in (3, 6, 9, 15, 18, 21)], .0030).parts
     # the visor: the plate above the sight, and the pointed one below it, from pivot to pivot
-    d = mirrored([0, 5, 12, 21, 32, 44, 56, 68, 80, 92, 101])
+    d = mirrored([0, 5, 10, 21, 32, 44, 56, 68, 80, 92, 101])
     b = np.abs(d)
     arm = lambda e, y0: np.where(b > e, y0, 0)
     up0 = keyed([(0, SIGHT[0]), (58, SIGHT[0]), (66, .017), (101, .024)], b, True)

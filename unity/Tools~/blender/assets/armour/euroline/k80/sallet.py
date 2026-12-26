@@ -192,13 +192,13 @@ def plume(kit, foot=None, way=None, name='helmet.plume'):
     if kit.near:
         line = np.array([base, base + (up * .085 - fwd * .025) * k, base + (up * .165 - fwd * .110) * k])
         chain = hang.chain(kit, name, 'head', line, limits=(9, 14), hang=(.35, .5))
-        s = np.array([base - N[0] * .006, base + up * .020 * k, base + up * .034 * k])
-        parts.append(tube(s, np.array([.0085, .0070, .0082]) * k, many(head, 3), 'gilt', 7).named(name))
+        s = np.array([base - N[0] * .006, base + up * .010 * k, base + up * .018 * k])
+        parts.append(tube(s, np.array([.0110, .0085, .0095]) * k, many(head, 3), 'gilt', 7).named(name))
     for lean, size, back in ([(.10, 1.10, .004), (.62, .92, -.008), (-.62, .95, -.004), (-.16, .74, -.020)] if kit.near else [(0, 1.0, 0)]):
         t = np.linspace(0, 1, kit.pick(12, 6, 0))
         # its stem from the side: up, over, down behind
         x = -(.004 + .030 * t + .195 * t ** 1.9) * size + back
-        y = (.022 + .185 * np.sin(t * 2.25) * (1 - .10 * t)) * size
+        y = (.007 + .195 * np.sin(t * 2.25) * (1 - .10 * t)) * size
         z = lean * (.10 * t + .02 * t ** 2) * size
         stem = base + (fwd * x[:, None] + up * y[:, None] + across * z[:, None]) * k
         d = unit(np.gradient(stem, axis=0))
@@ -206,7 +206,7 @@ def plume(kit, foot=None, way=None, name='helmet.plume'):
         wide = unit(wide - d * (d @ wide)[:, None])
         n = np.cross(wide, d)
         n = n * np.where(n @ up < 0, -1, 1)[:, None] if lean == 0 else n * np.sign((n @ up).mean())
-        half = keyed([(0, .012), (.15, .038), (.45, .060), (.75, .062), (.93, .048), (1, .018)], t, True) * size * k
+        half = keyed([(0, .019), (.12, .038), (.45, .060), (.75, .062), (.93, .048), (1, .018)], t, True) * size * k
         sway = t ** 1.5
         along = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(stem, axis=0), axis=1))])
         if kit.near:
@@ -220,18 +220,18 @@ def plume(kit, foot=None, way=None, name='helmet.plume'):
 def quill(kit, parts, stem, d, wide, n, half, along, chain, sway, seed, name='helmet.plume'):
     """One feather close to: its vane as curled barbs, each a tapered leaf swept to the tip and drooping, over one another from the root up."""
     rng = np.random.default_rng(7 + seed)
-    count = 8
+    count = 11
     V, F, S, A, N = [], [], [], [], []
     at = lambda x, q: np.stack([np.interp(q, np.linspace(0, 1, len(x)), x[:, i]) for i in range(x.shape[1])], -1)
     one_ = lambda x, q: np.interp(q, np.linspace(0, 1, len(x)), x)
     for i in range(count):
         for s in (-1, 1):
             q = min(1.0, (i + .5 + .25 * s) / count)
-            h = one_(half, q) * rng.uniform(.88, 1.14)
-            broad = .74 * along[-1] / count * rng.uniform(.95, 1.2)
+            h = one_(half, q) * rng.uniform(.80, 1.16) * (1.06 if i % 2 else .94)
+            broad = .80 * along[-1] / count * rng.uniform(.95, 1.2)
             m = len(V)
             # (out from the stem, over and down, its end curling in and on towards the tip)
-            for x, drop, sweep, size in ((0, 0, 0, 1.0), (.45, .02, .16, 1.15), (.82, .24, .40, 1.05), (.98, .62, .72, .70), (.86, .98, .98, .10)):
+            for x, drop, sweep, size in ((0, 0, 0, 1.0), (.56, .05, .22, 1.10), (.93, .38, .55, .66), (.96, .92, .98, .06)):
                 qq = min(1.0, q + sweep * h / along[-1] * .35)
                 c, dd, w, nn = at(stem, qq), at(d, qq), at(wide, qq), at(n, qq)
                 mid = c + w * s * h * x - nn * h * drop + dd * h * sweep * .65
@@ -240,7 +240,7 @@ def quill(kit, parts, stem, d, wide, n, half, along, chain, sway, seed, name='he
                     S.append(one_(sway, q))
                     A.append(one_(along, q))
                     N.append(unit(nn * (1 - .75 * drop) + w * s * (.25 + .9 * drop)))
-            F += [f for j in range(0, 8, 2) for f in ([m + j, m + j + 1, m + j + 2], [m + j + 1, m + j + 3, m + j + 2])]
+            F += [f for j in range(0, 6, 2) for f in ([m + j, m + j + 1, m + j + 2], [m + j + 1, m + j + 3, m + j + 2])]
     V, N = np.array(V), np.array(N)
     W = hang.share_out(chain, many(one(kit, B['head']), len(V)), np.array(A), .025)
     m = face_out(Mesh(V, F, W, 'tuft', np.stack([np.array(A), np.array(S)], 1), np.array(S)), N).named(name)

@@ -7,7 +7,9 @@ The arms are cut as shapes in the cloth itself: the field in the wearer's first 
 import numpy as np
 import skirt
 import whiteharness as wh
-from core import B, Mesh, keyed, smooth, unit
+from core import B, Mesh, keyed, smooth, weights
+from drape import Ring
+from hang import Capsule
 from around import mirrored, oval
 from plates import border, buckle
 from shapes import face_out, sheet, studs, tube
@@ -20,10 +22,24 @@ FIELD, SECOND = 'cloth', 'trim'
 # ---- the charges, drawn flat: x to the viewer's right, y up, one unit high
 LILY = [(0, .50), (.09, .30), (.10, .10), (.07, .0), (.20, .14), (.33, .13), (.38, -.02), (.30, -.10), (.24, -.02), (.16, -.06), (.10, -.14), (.17, -.14), (.17, -.22), (.08, -.22), (.12, -.38), (0, -.50)]
 LILY = LILY + [(-x, y) for x, y in LILY[-2:0:-1]]
-PASSANT = [(-.62, .10), (-.55, .30), (-.40, .34), (-.30, .26), (-.10, .22), (.20, .24), (.42, .22), (.55, .34), (.52, .48), (.36, .46), (.40, .56), (.62, .54), (.70, .38), (.58, .18), (.58, -.04), (.50, -.18), (.60, -.40), (.46, -.42),
-           (.36, -.20), (.26, -.08), (.04, -.06), (-.14, -.10), (-.12, -.40), (-.27, -.42), (-.28, -.16), (-.38, -.04), (-.48, -.06), (-.58, -.22), (-.72, -.16), (-.58, .0)]
-RAMPANT = [(-.10, .50), (-.30, .46), (-.36, .34), (-.28, .28), (-.22, .20), (-.42, .20), (-.46, .10), (-.24, .06), (-.40, -.04), (-.34, -.14), (-.16, -.08), (-.06, -.16), (-.26, -.30), (-.28, -.46), (-.12, -.44), (-.08, -.32), (.06, -.26),
-           (.02, -.40), (.10, -.52), (.24, -.48), (.20, -.34), (.26, -.16), (.38, .02), (.46, .24), (.36, .40), (.30, .24), (.24, .06), (.18, .24), (.10, .40), (.02, .46)]
+# (one of a crowd's, seen from 20 m)
+LILY_CROWD = [(0, .50), (.13, .10), (.37, .06), (0, -.50), (-.37, .06), (-.13, .10)]
+# (the leopard of England: walking, his face to the viewer, a paw raised, the tail over his back)
+PASSANT = [(-.70, .20), (-.80, .26), (-.84, .40), (-.76, .52), (-.66, .50), (-.56, .54), (-.46, .50), (-.38, .38), (-.36, .24), (-.12, .15), (.14, .18), (.36, .16), (.52, .20), (.60, .32), (.52, .42), (.30, .40), (.22, .50), (.34, .58), (.46, .52), (.62, .52),
+           (.74, .38), (.70, .18), (.62, .04), (.64, -.10), (.56, -.22), (.62, -.36), (.72, -.44), (.46, -.45), (.44, -.32), (.36, -.18), (.24, -.08), (.04, -.12), (-.14, -.12), (-.10, -.34), (.00, -.44), (-.26, -.45), (-.28, -.32), (-.32, -.16),
+           (-.46, -.08), (-.60, -.10), (-.80, -.22), (-.92, -.16), (-.86, -.06), (-.94, -.02), (-.80, .02), (-.66, .06)]
+PASSANT_CROWD = [(-.84, .50), (-.44, .50), (-.30, .16), (.44, .16), (.66, .50), (.70, .10), (.60, -.45), (.30, -.10), (-.24, -.10), (-.22, -.45), (-.60, -.08), (-.94, -.10)]
+# (the lion rampant: upright, three paws before him, mouth open, the tail curled out behind)
+RAMPANT = [(-.14, .50), (-.28, .49), (-.40, .42), (-.46, .34), (-.34, .33), (-.40, .26), (-.28, .25), (-.22, .17), (-.34, .16), (-.46, .24), (-.58, .22), (-.52, .16), (-.60, .10), (-.42, .06), (-.24, .04), (-.18, -.02), (-.32, -.06), (-.46, -.02),
+           (-.56, -.08), (-.48, -.12), (-.54, -.18), (-.34, -.18), (-.12, -.14), (-.04, -.22), (-.14, -.32), (-.30, -.32), (-.42, -.40), (-.32, -.42), (-.34, -.50), (-.12, -.48), (.02, -.38), (.10, -.34), (.10, -.44), (-.02, -.50), (.28, -.50),
+           (.26, -.34), (.26, -.18), (.34, -.12), (.42, .00), (.38, .12), (.30, .20), (.34, .30), (.46, .34), (.42, .42), (.50, .50), (.34, .48), (.24, .38), (.20, .26), (.28, .12), (.26, .02), (.20, .10), (.14, .24), (.08, .38), (-.02, .46)]
+
+
+def rounded(poly):
+    """Its corners cut once, as a needle rounds them."""
+    p = np.asarray(poly, float)
+    q = np.roll(p, -1, 0)
+    return np.stack([p * .78 + q * .22, p * .22 + q * .78], 1).reshape(-1, 2)
 
 
 def ears(poly):
@@ -49,13 +65,33 @@ def ears(poly):
     return np.array(out + [left])
 
 
-def charge(kit, on, poly, y, phi, high, zone, broad=1.0):
+def divided(q, f, most):
+    """Its long triangles halved until they follow a round cloth: a flat one across a man's flank sinks into it."""
+    q, todo, out, mid = list(map(tuple, q)), [tuple(t) for t in f], [], {}
+    while todo:
+        t = todo.pop()
+        e = [np.hypot(q[t[i]][0] - q[t[(i + 1) % 3]][0], (q[t[i]][1] - q[t[(i + 1) % 3]][1]) * .4) for i in range(3)]      # (the cloth is nearly straight up and down)
+        i = int(np.argmax(e))
+        if e[i] <= most:
+            out.append(t)
+            continue
+        a, b, c = t[i], t[(i + 1) % 3], t[(i + 2) % 3]
+        k = (min(a, b), max(a, b))
+        if k not in mid:
+            mid[k] = len(q)
+            q.append(((q[a][0] + q[b][0]) / 2, (q[a][1] + q[b][1]) / 2))
+        todo += [(a, mid[k], c), (mid[k], b, c)]
+    return np.array(q), np.array(out)
+
+
+def charge(kit, on, poly, y, phi, high, zone, broad=1.0, lift=.0032):
     """A charge sewn on a cloth. `on`(y, phi, out): places on it, the way out there, what they ride. The viewer's right is the way the azimuth falls."""
+    poly = (rounded(poly) if len(poly) > 40 else poly) if kit.near or len(poly) < 9 else LILY_CROWD if poly is LILY else PASSANT_CROWD if poly is PASSANT else poly[::3]
     q = np.asarray(poly, float) * [high * broad, high]
-    f = ears(poly)
+    q, f = divided(q, ears(poly), .036 if kit.near else .2)
     p, _, _ = on(np.array([y]), np.array([phi]), .003)
     r = np.hypot(p[0, 0] + .022, p[0, 2]) / kit.k
-    p, n, W = on(y + q[:, 1], phi + q[:, 0] / r, .0032 if kit.near else .006)          # (the game draws him mirrored: the rig's azimuth runs to the viewer's right there)
+    p, n, W = on(y + q[:, 1], phi + q[:, 0] / r, lift if kit.near else .006)          # (the game draws him mirrored: the rig's azimuth runs to the viewer's right there)
     return border(face_out(Mesh(p, f, W, zone), n))
 
 
@@ -76,11 +112,11 @@ MID = 1.085                       # where the quarters part
 def tabard_out(kit, y, phi):
     y, phi = np.broadcast_arrays(np.asarray(y, float), np.asarray(phi, float))
     behind = smooth(1.35, 1.80, np.abs(phi))
-    body = kit.pick(.0072, .0105, .012) + .0052 * behind
-    hoops = np.interp(y, [.80, .878, .93, .968, 1.006, 1.044, 1.082], [.0200, .0205, .0190, .0158, .0126, .0094, .0062]) * wh.beside(phi) + kit.pick(.0066, .009, .010)
+    body = kit.pick(.0072, .0225, .012) + .0052 * behind
+    hoops = np.interp(y, [.80, .878, .93, .968, 1.006, 1.044, 1.082], [.0165, .0150, .0128, .0105, .0085, .0070, .0055]) * wh.beside(phi, .97) + kit.pick(.0044, .0060, .008)          # (no hoops are worn under it; close at the hips, where the arms hang)
     out = np.where(y > 1.082, body, np.maximum(hoops, body - .001))
     if kit.near:
-        arms = 1 - .75 * np.exp(-((np.abs(np.abs(phi) - r_(92)) / r_(24)) ** 2))
+        arms = 1 - .95 * np.exp(-((np.abs(np.abs(phi) - r_(92)) / r_(24)) ** 2))
         out = out + smooth(1.02, .86, y) * arms * (.0070 * (1 - np.abs(np.sin(phi * 5 + .4))) + .0024 * np.sin(phi * 13)) - .0030 * np.exp(-((y - BELT) / .012) ** 2) + .0022 * np.exp(-((y - 1.075) / .014) ** 2)
     return out
 
@@ -160,14 +196,14 @@ def quarters(first, second):
     return f
 
 
-def lilies(y, phi, size):
+def lilies(y, phi, size, near=1.0):
     """Three, two and one."""
-    d = .29 * size / .075
+    d = .29 * size / .075 * near
     return [(LILY, y + size * .62, phi - d, size, GOLD), (LILY, y + size * .62, phi + d, size, GOLD), (LILY, y - size * .62, phi, size, GOLD)]
 
 
 def leopards(y, phi, size):
-    return [(PASSANT, y + d * size * 1.12, phi, size, GOLD) for d in (1, 0, -1)]
+    return [(PASSANT, y + d * size * 1.22, phi, size, GOLD) for d in (1, 0, -1)]
 
 
 def faces(q):
@@ -177,40 +213,94 @@ def faces(q):
 
 # ---- the pleated skirt of 1500 to 1525
 
-BASE = [(.660, .186, .192, .214), (.72, .182, .190, .211), (.80, .176, .186, .205), (.88, .168, .179, .196), (.95, .157, .165, .180), (1.00, .139, .146, .155), (1.04, .112, .116, .127), (1.066, .0865, .0820, .0950), (1.085, .0845, .0795, .0925)]
-WAIST80, FOOT80, PLEATS = 1.070, .690, 18
+BASE = [(.660, .190, .198, .196), (.72, .189, .197, .195), (.80, .186, .194, .192), (.88, .179, .187, .187), (.95, .167, .174, .177), (1.00, .144, .150, .151), (1.04, .115, .118, .129), (1.066, .0865, .0820, .0950), (1.085, .0845, .0795, .0925)]
+WAIST80, FOOT80, PLEATS = 1.070, .690, 20
 
 
-def base_on(kit, y, phi, out=0.0):
+def base_ring(kit):
+    """The skirt's own hinges. The family's ring is made for the bascinet knight's slimmer cuisse and for mail that lies on it: over the Gothic cuisse, high on the outside of the hip, a kneeling
+    man's thigh came right through a skirt hung on it. Nobody wears another garment with this one, so nothing can cross it."""
+    if 'k80.base' in kit.chains or kit.far:
+        return kit.chains.get('k80.base')
+    # (it is cut open before and behind, so nothing hangs in the middle: each half has three panels of its own)
+    P = {n: (np.sign(v[0]) * r_(FRONT[0]), v[1], FRONT[1], v[3]) if 'Front' in n and kit.near else v for n, v in skirt.panels(kit).items() if n not in ('mid', 'tail')}
+    L = np.array(BASE)
+
+    def line(phi, y):
+        r = oval(np.array([phi]), *[np.interp(y / kit.k, L[:, 0], L[:, i]) for i in (1, 2, 3)], n=2.1)[0] - .004
+        return np.array([-.022 + r * np.cos(phi), y / kit.k, r * np.sin(phi)]) * kit.k
+
+    def leg(n, more):
+        # (how far out his thigh in its cuisse is: more before than beside)
+        wide = SIDE if 'Side' in n else .108 if 'Back' in n else .117
+        out = []
+        for t in 'lr' if n in ('mid', 'tail') else n[0]:
+            T = kit.of(t + 'Thigh')
+            p = lambda y: T.world(np.array([y * kit.k]), np.array([0.0]), np.array([0.0]))[0]
+            out += [Capsule(t + 'Thigh', p(.04), p(.20), (wide + more) * kit.k, (wide + .002 + more) * kit.k), Capsule(t + 'Thigh', p(.20), p(.36), (wide + .002 + more) * kit.k, (wide - .022 + more) * kit.k)]
+        return out
+    y = np.array([1.040, .865, FOOT80] if kit.near else [1.040, FOOT80]) * kit.k
+    loose = {n: ((1, 3) if 'Side' in n else (6, 9)) if kit.near else (3,) for n in P}
+    R = Ring(kit, 'k80.base', 'pelvis', {n: v[0] for n, v in P.items()}, line, y, (lambda n: [leg(n, m) for m in (.006, .010)]) if kit.near else (lambda n: [leg(n, .012)]), {n: (v[1],) for n, v in P.items()},
+             hold={n: v[2] for n, v in P.items()}, limits=loose, pushed=kit.pick((125, 60), (125,), 0), hang=kit.pick((.55, .5), (.55,), 0), slide=kit.pick((.010, 0.0), (.010,), 0), ground=True)
+    kit.chains['k80.base'] = R
+    return R
+
+
+def base_weigh(kit, p, phi, half):
+    if kit.far:
+        return skirt.weigh(kit, p, phi)
+    R = base_ring(kit)
+    mine = np.abs(R.faces)
+    phi = half * np.clip(phi * half + np.where(phi * half < -np.pi / 2, 2 * np.pi, 0), mine.min(), mine.max())          # (a half knows nothing of the other's legs)
+    y = p[:, 1]
+    up = smooth(1.045 * kit.k, 1.075 * kit.k, y)
+    return R.weigh(weights(len(p), {'pelvis': 1 - .5 * up, 'chest': .5 * up}, kit.bones), y, phi, .026 * kit.k)
+
+
+def base_on(kit, y, phi, out=0.0, pleated=True, half=None):
     y, phi = (np.array(x, float) for x in np.broadcast_arrays(y, phi))
     L = np.array(BASE)
     r = oval(phi, *[np.interp(y, L[:, 0], L[:, i]) for i in (1, 2, 3)], n=2.1)
-    fold = smooth(1.060, .90, y) * (.0085 if kit.near else 0) * (np.cos(phi * PLEATS) * .5 - .5)
+    fold = -smooth(1.064, .95, y) * (.0085 if kit.near and pleated else 0) * np.clip(-np.cos(phi * PLEATS), 0, 1) ** .8 * (1 - .9 * np.exp(-((np.abs(np.abs((phi + np.pi) % (2 * np.pi) - np.pi) - r_(95)) / r_(24)) ** 2)))          # (smooth at the hips: his arms hang there, and the thigh lies close)
     r = r + fold + out
     c, s = np.cos(phi), np.sin(phi)
     p = np.stack([-.022 + r * c, y, r * s], -1) * kit.k
     turn = (phi.ravel() + np.pi) % (2 * np.pi) - np.pi
-    W = skirt.weigh(kit, p.reshape(-1, 3), turn)
+    W = base_weigh(kit, p.reshape(-1, 3), turn, np.where(turn < 0, -1, 1) if half is None else half)
     return p, np.stack([c, .15 + 0 * c, s], -1), np.pad(W, ((0, 0), (0, max(0, kit.bones - W.shape[1]))))
+
+
+def lapped(kit, y, phi):
+    """How far his left half lies out where it goes over the other."""
+    a = (phi + np.pi / 2) % (2 * np.pi) - np.pi / 2
+    return .0075 * smooth(LAP * 2, LAP, np.minimum(a, np.pi - a)) * smooth(1.05, 1.0, y) * (a > -LAP * 1.01) * (a < np.pi + LAP * 1.01) if kit.near else 0.0
 
 
 def base(kit, field, charges, lines=()):
     """`lines`: heights its colours part at."""
-    cols = kit.pick(PLEATS * 4, 14, 8)
-    phi = np.linspace(-np.pi, np.pi, cols + 1)
-    y = np.unique(np.round(np.concatenate([kit.pick([WAIST80, 1.058, 1.045, 1.028, 1.005], [WAIST80, 1.02], [WAIST80]), np.linspace(.975, FOOT80, kit.pick(8, 3, 2)), lines]), 4))[::-1]
-    Y, F = np.repeat(y[:, None], len(phi), 1), np.repeat(phi[None], len(y), 0)
-    p, n, W = base_on(kit, Y, F)
-    g = p.reshape(-1, 3)
-    m = face_out(sheet(g, *Y.shape, W, FIELD, sway=(.45 * smooth(1.0, FOOT80, Y)).ravel()), n.reshape(-1, 3))
-    parts = [painted(m, *Y.shape, Y, F, field)]
-    if kit.near:
-        back = m.copy(g - n.reshape(-1, 3) * .003)
-        back.f, back.side, back.zone = m.f[:, ::-1], np.ones(len(m.f), int), np.array(['cloth_dark'] * len(m.f), dtype=object)
-        row = np.repeat(np.arange(len(y) - 1), cols * 2)
-        parts.append(back.keep(row >= len(y) - 4))
-        parts.append(border(tube(p[-1][::2], .0026, W.reshape(Y.shape + (-1,))[-1][::2], GOLD, 3, up=n[-1][::2])))
-    on = lambda yy, f, o: base_on(kit, yy, f, o)
+    cols = kit.pick(PLEATS * 2, 7, 8)
+    y = np.unique(np.round(np.concatenate([kit.pick([WAIST80, 1.058, 1.045, 1.028, 1.005], [WAIST80, 1.02], [WAIST80]), np.linspace(.975, FOOT80, kit.pick(8 if len(lines) < 4 else 5, 3, 2)), lines]), 4))[::-1]
+    parts = []
+    for half in (1, -1) if not kit.far else (0,):
+        # (two halves, open before and behind as a rider's were: the steel skirt that copies one is cut out there for the saddle, Met 22285; standing, his left laps over)
+        way = np.linspace(-LAP, np.pi + LAP, cols + 3) if half > 0 and kit.near else np.linspace(0, np.pi, cols + 1)
+        phi = half * way if half else np.linspace(-np.pi, np.pi, cols + 1)
+        Y, F = np.repeat(y[:, None], len(phi), 1), np.repeat(phi[None], len(y), 0)
+        p, n, W = base_on(kit, Y, F, lapped(kit, Y, F) if half > 0 else 0.0, half=half or None)
+        g = p.reshape(-1, 3)
+        m = face_out(sheet(g, *Y.shape, W, FIELD, sway=(.45 * smooth(1.0, FOOT80, Y)).ravel()), n.reshape(-1, 3))
+        parts.append(painted(m, *Y.shape, Y, F, field))
+        if kit.near:
+            back = m.copy(g - n.reshape(-1, 3) * .003)
+            back.f, back.side, back.zone = m.f[:, ::-1], np.ones(len(m.f), int), np.array(['cloth_dark'] * len(m.f), dtype=object)
+            row = np.repeat(np.arange(len(y) - 1), (len(phi) - 1) * 2)
+            parts.append(back.keep(row >= 5))
+            w = W.reshape(Y.shape + (-1,))
+            edge = [(slice(4, None), 0), (-1, slice(None, None, 2)), (slice(None, 3, -1), -1)]          # (up the one slit, round the hem, up the other)
+            for e in edge:
+                parts.append(border(tube(p[e], .0026, w[e], GOLD, 3, up=n[e])))
+    on = lambda yy, f, o: base_on(kit, yy, f, o + lapped(kit, yy, f), False)        # (sewn over the pleats)
     if not kit.far:
         parts += [charge(kit, on, *c) for c in charges]
     return Mesh.join(parts)
@@ -229,6 +319,9 @@ def cross(y, phi):
 CROSS = .846
 CORDOBA = [(.930, .882), (.834, .786), (.738, .702)]
 MIDDLE = .845
+FRONT, SIDE = (47.0, .36), .089       # the front panels' way round and hold; how far out the thigh is beside
+LAP = r_(13)                      # how far one half goes over the other at the slits, standing
+LIONS = 41.0                      # how far round from the middle a charge stands
 
 
 def lions(kit):
@@ -238,7 +331,7 @@ def lions(kit):
         for s in (-1, 1):
             for up in (1, 0):
                 first = (up == 1) == (s < 0)
-                out.append((RAMPANT, MIDDLE + (.070 if up else -.078), b + s * r_(36), .130, SECOND if first else GOLD))
+                out.append((RAMPANT, MIDDLE + (.070 if up else -.078), b + s * r_(LIONS), .130, SECOND if first else GOLD))
     return out
 
 
@@ -255,19 +348,23 @@ def crown(kit):
     import bascinet
     w = np.zeros((1, kit.bones))
     w[0, B['head']] = 1
-    n = kit.pick(32, 12, 6)
+    n = kit.pick(32, 8, 6)
     a = np.linspace(0, 2 * np.pi, n, endpoint=False)
     lo, hi = .092, .112
     at = lambda az, y, out: (bascinet.place(kit, bascinet.skull_at(az, y, out)), np.stack([np.cos(az), 0 * az, np.sin(az)], -1))
     parts = []
     g = [at(a, 0 * a + y, o)[0] for y, o in ((lo, .0030), (lo, .0068), (hi, .0068), (hi, .0030))]
     way = at(a, 0 * a + lo, 0)[1]
-    parts.append(face_out(sheet(np.array(g).reshape(-1, 3), 4, n, np.repeat(w, 4 * n, 0), 'gilt', wrap=True), np.concatenate([way * .2 - [0, 1, 0], way, way, way * .2 + [0, 1, 0]])))
+    ways = [way * .2 - [0, 1, 0], way, way, way * .2 + [0, 1, 0]]
+    if not kit.near:
+        g, ways = g[1:3], ways[1:3]
+    parts.append(face_out(sheet(np.array(g).reshape(-1, 3), len(g), n, np.repeat(w, len(g) * n, 0), 'gilt', wrap=True), np.concatenate(ways)))
     if kit.far:
         return Mesh.join(parts)
     count, size = 8, .052
-    q = np.asarray(LILY) * size
-    f = ears(LILY)
+    lily = LILY if kit.near else LILY_CROWD
+    q = np.asarray(lily) * size
+    f = ears(lily)
     for i in range(count):
         c = i * 2 * np.pi / count
         for s in (1, -1) if kit.near else (1,):
@@ -290,19 +387,20 @@ def billets(kit):
     """Eleven: four, three and four, between the straps of the covered breast and on its skirt."""
     on = lambda y, f, o: wh.lay(kit, y, f, o)
     parts = []
-    for y, at in ((1.206, (-50, -21, 29, 56)), (1.108, (-40, 4, 47)), (.968, (-50, -20, 28, 57))):
+    for y, at in ((1.206, (-47, -20, 28, 55)), (1.106, (-38, 4, 46)), (.966, (-50, -21, 29, 58))):
         for a in at:
-            parts.append(charge(kit, on, [(-.5, -.5), (.5, -.5), (.5, .5), (-.5, .5)], y, r_(a), .052, WHITE, .56))
+            parts.append(charge(kit, on, [(-.5, -.5), (.5, -.5), (.5, .5), (-.5, .5)], y, r_(a), .052, WHITE, .56, .0058))
     return Mesh.join(parts)
 
 
 def build(kit):
-    f, e, s = .090, .076, .30
-    chief, foot = 1.215, .950
-    france = lambda y, a: lilies(y, a, f)
-    royal = faces(france(chief, -s * 1.15) + leopards(chief, s * 1.30, e) + leopards(foot, -s * 1.35, e) + france(foot, s * 1.15))
-    albret = faces(france(chief, -s * 1.15) + france(foot, s * 1.15))
-    many = [(LILY, y, (i + .5 * (j % 2)) * 2 * np.pi / 12, .072, GOLD) for j, y in enumerate((.930, .840, .750)) for i in range(12)]
+    f, e, s = .080, .061, .32
+    chief, foot = 1.172, .935
+    france = lambda y, a, near=1.0: lilies(y, a, f, near)
+    low = r_(43)            # (below the belt a quarter's charges lie on the front panel, not over its seam: there a kneeling man's thigh drew them out)
+    royal = faces(france(chief, -s * 1.15) + leopards(chief + .004, .37, e) + leopards(foot, -low, e) + france(foot, low, .78))
+    albret = faces(france(chief, -s * 1.15) + france(foot, low, .78))
+    many = [(LILY, y, s * r_(a), .072, GOLD) for j, y in enumerate((.930, .840, .750)) for a in range(15 if j % 2 == 0 else 30, 180, 30) for s in (1, -1)]          # (none across a slit)
     out = {'k00.tabard.england': tabard(kit, quarters(FIELD, SECOND), royal), 'k00.tabard.albret': tabard(kit, quarters(FIELD, SECOND), albret),
            'k80.base.france': base(kit, lambda y, a: np.full(np.shape(y), FIELD, dtype=object), many), 'k80.base.cordoba': base(kit, bars(CORDOBA), [], [v for q in CORDOBA for v in q]),
            'k80.base.nemours': base(kit, nemours, lions(kit), [MIDDLE]), 'k80.base.order': base(kit, cross, [], [CROSS - .036, CROSS + .036]),
@@ -312,7 +410,7 @@ def build(kit):
     return out
 
 
-COVERS = {}
+COVERS = {'k80.base.' + n: [('pelvis', .24, .45, 24, 156, 'all'), ('pelvis', .24, .45, -156, -24, 'all'), ('lThigh', -.4, -.08, 24, 156, 'all'), ('rThigh', -.4, -.08, -156, -24, 'all')] for n in ('france', 'cordoba', 'nemours', 'order')}      # (his hips only: his hose is seen in the slits)
 # who wears what: (the harness's own list, what goes, what comes)
 _1480 = {'helmet.k80.bowl', 'helmet.k80.visor', 'helmet.k80.nape', 'k80.bevor', 'k80.fauld', 'k80.mail', 'lK80.tasset', 'rK80.tasset'}
 
@@ -322,8 +420,9 @@ def _dressed():
     harness = [p for p in knight1480.OUTFITS['knight1480'] if p not in _1480]
     helm = ['helmet.k80.armet', 'helmet.k80.armetVisor', 'k80.gorget']
     out = {n: helm + harness + ['k80.base.' + b] for n, b in (('general.cordoba', 'cordoba'), ('general.nemours', 'nemours'), ('general.order', 'order'), ('general.france', 'france'))}
-    out['general.england'] = ['helmet.crown'] + wh.OUTFITS['white1415'] + ['k00.tabard.england']
-    out['general.albret'] = wh.OUTFITS['white1415'] + ['k00.tabard.albret']
+    white = [p for p in wh.OUTFITS['white1415'] if p != 'k00.fauld']        # (all under the tabard)
+    out['general.england'] = ['helmet.crown'] + white + ['k00.tabard.england']
+    out['general.albret'] = white + ['k00.tabard.albret']
     out['general.beaumanoir'] = wh.OUTFITS['covered1351'] + ['k00.billets']
     return out
 
