@@ -58,7 +58,7 @@ namespace Hacs.Viewer.Showcase.Places
             Surfaces["moss"] = new Surface("large_sandstone_blocks_01", new Color(0.2f, 0.27f, 0.15f), 2.6f, 0.7f, 1.2f) { Shaded = true, Age = 0.7f, AgeTint = new Color(0.6f, 0.7f, 0.5f, 1f) };
             Surfaces["oldpaper"] = new Surface("painted_plaster_wall", new Color(0.3f, 0.27f, 0.22f), 2f, 1f, 0.2f);
             // (12-25, The Last Night: a room's floor of oiled paper over the ondol's stone, worn smooth: it takes a sheen from the door's light, where the plain paper was a dark plane)
-            Surfaces["floorpaper"] = new Surface("painted_plaster_wall", new Color(0.33f, 0.27f, 0.18f), 2f, 0.5f, 0.2f);
+            Surfaces["floorpaper"] = new Surface("painted_plaster_wall", new Color(0.2f, 0.165f, 0.11f), 2f, 0.82f, 0.2f);   // (seen 12-26 at rough 0.5: the whole floor a bright lilac mirror of the sky)
             Surfaces["redpaper"] = new Surface("painted_plaster_wall", new Color(0.62f, 0.12f, 0.07f), 1f, 0.9f, 0.2f);
             Surfaces["boatwood"] = new Surface("weathered_planks", new Color(0.36f, 0.28f, 0.21f), 1.6f, 0.85f, 1f, true) { Shaded = true };
             Surfaces["matting"] = new Surface("weathered_planks", new Color(0.55f, 0.47f, 0.33f), 0.5f, 1f, 1.3f, true) { Shaded = true };

@@ -511,7 +511,8 @@ namespace Hacs.Viewer.Showcase.Places
                 case "bedding": case "quilts":
                 {
                     double sx = size != null ? size[0] : 1.8, sz = size != null ? size[1] : 0.9, high = size != null ? Math.Max(0.25, y1 - y0) : 0.12;
-                    if (kind == "bedding") { l.M.Lump("palecloth", l.P(at[0], y0 + high * 0.25, at[1]), new P3(sx * 0.5, high * 0.45, sz * 0.5), 0, 0.12, 2, seed, 0.25, 10, 3); break; }
+                    // (seen 12-26: the mat as a cut lump was a flat-faced octagon. A sleeping mat with a thin quilt half thrown back on it)
+                    if (kind == "bedding") { l.Box("palecloth", at[0] - sx * 0.5, at[0] + sx * 0.5, y0, y0 + 0.035, at[1] - sz * 0.5, at[1] + sz * 0.5); l.Box("indigocloth", at[0] - sx * 0.08, at[0] + sx * 0.46, y0 + 0.035, y0 + 0.085, at[1] - sz * 0.46, at[1] + sz * 0.42); break; }
                     // (12-25, seen: three lumps cut flat by their joints stood as one grey faceted block a third of the first picture. Quilts folded and stacked: each one two
                     // folds of padded cotton, the lower a finger wider, indigo and undyed by turns, none lying square on the one under it; and a bolster on top)
                     int quilts = Math.Max(2, (int)Math.Round(high / 0.11));
