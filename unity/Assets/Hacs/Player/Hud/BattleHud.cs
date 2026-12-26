@@ -374,6 +374,9 @@ namespace Hacs.Player
             return _short.TryGetValue(english, out string said) ? said : _short[english] = HudNames.Short(N(english));
         }
 
+        /// <summary>The two sides as the screen names them now (the walks read them).</summary>
+        public string SidesNamed => _leftName + " / " + _rightName;
+
         private string SideName(string[] names, bool red)
         {
             int side = red ? 0 : 1;
@@ -391,7 +394,8 @@ namespace Hacs.Player
 
         private void DrawBattle(LiveWatch watch, BattleReading r, bool fresh)
         {
-            if (!fresh) return;
+            // (built anew, as when the language is changed on the end's card: the sides are named again though the fight stands still)
+            if (!fresh && _namesSaid[0] != null) return;
             SetClock(r.Time);
             bool flip = !watch.Played && r.Corner != "red";
             _leftRed = r.Corner == "red" ^ flip;

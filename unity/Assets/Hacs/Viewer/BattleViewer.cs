@@ -152,6 +152,7 @@ namespace Hacs.Viewer
             _bodies?.Dispose();
             _heads?.Dispose();
             _figures?.HandsFeet?.Dispose();
+            _figures?.Free();
             _horses?.Dispose();
             _machines?.Dispose();
             _helmets?.Dispose();

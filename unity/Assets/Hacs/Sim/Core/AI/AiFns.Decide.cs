@@ -35,6 +35,16 @@ namespace Hacs.Sim.AI
         private static StyleSpec StyleAt(Tables t, string key) => key != null && t.Moves.Styles.TryGetValue(key, out StyleSpec style) ? style : null;
 
         /// <summary>MOVES[name] (null for undefined).</summary>
+        /// <summary>(duel-guard) The shove he has, as a man played's press held finds it (control.js pressHeld): a shield's bash, his style's push, else both hands.</summary>
+        private static string ShoveOf(Tables t, Fighter fighter, StyleSpec style)
+        {
+            if (fighter.Shield != null) return "shieldBash";
+            if (style?.Attacks != null)
+                foreach (KeyValuePair<string, double> entry in style.Attacks) // js-for-of (find: the predicate writes nothing)
+                    if (MoveAt(t, entry.Key)?.Push == true) return entry.Key;
+            return "oshi";
+        }
+
         private static MoveSpec MoveAt(Tables t, string name) => name != null && t.Moves.All.TryGetValue(name, out MoveSpec move) ? move : null;
 
         /// <summary>ai.js:5426 HAND_BLOCKS.has(name): 'guard', 'weaponBlock', 'parry' (a constant Set of the source; Sim holds no static collection).</summary>
@@ -123,6 +133,27 @@ namespace Hacs.Sim.AI
             var WORLD = t.Config.World;
             // :4617
             Rng random = world.Rng;
+            // (The port's own, duel-feint.) A feint is a real stroke given up: begun as any (its wind and its moment spent), and let go as
+            // its wind-up ends, the last moment a stroke can be let go (as a man played lets his go for the guard, control.js defend).
+            if (fighter.AiFeint != null)
+            {
+                // (That stroke itself, and only within its wind-up: another stroke of his thrown since, or a think that came too late for it, is left alone.)
+                Punch feint = fighter.AiFeint;
+                double windup = feint.Spec.Windup ?? 0;
+                if (!ReferenceEquals(fighter.Punch, feint) || feint.Landed || feint.T > windup) fighter.AiFeint = null;
+                // (By the stroke's own pace, the step it made since his last think: a quick hand's stroke goes more than a step's time in a step,
+                // and would be past its wind-up before he let it go.)
+                else if (feint.T + Js.Max(dt, feint.T - fighter.AiFeintT) < windup) fighter.AiFeintT = feint.T;
+                else
+                {
+                    fighter.AiFeint = null;
+                    fighter.Punch = null;
+                    fighter.JsSet("punch");
+                    fighter.AiCombo = null;
+                    fighter.JsSet("aiCombo");
+                    fighter.Cooldown = 0;
+                }
+            }
             KeepGuard(d, world, fighter);
             TimedBeat(world, fighter);
             fighter.Strafe = 0;
@@ -356,12 +387,15 @@ namespace Hacs.Sim.AI
             bool pressing = ai.Press.On;
             // (Gloves in a ring are a sport paced over its rounds.)
             bool paced = pressing && RingBout(world, fighter, opponent);
+            bool turtled = false;
             if (pressing)
             {
                 var press = ai.Press;
                 fighter.AiGuardSeen = opponent.GuardHeld == true ? fighter.AiGuardSeen ?? world.Time : (double?)null;
                 fighter.JsSet("aiGuardSeen");
-                bool turtled = fighter.AiGuardSeen != null && world.Time - fighter.AiGuardSeen.Value >= press.GuardFor;
+                // (The guard down, the wall he struck is gone with it: duel-guard, below.)
+                if (fighter.AiGuardSeen == null) fighter.AiWalled = null;
+                turtled = fighter.AiGuardSeen != null && world.Time - fighter.AiGuardSeen.Value >= press.GuardFor;
                 plan.Tempo *= (paced ? 1 : press.Tempo) * (turtled ? press.GuardTempo : 1);
                 if (turtled) plan.Heavy += press.GuardHeavy;
             }
@@ -529,6 +563,25 @@ namespace Hacs.Sim.AI
             double striking = atHalf ? halfRange.Value : inside ? reach * 0.75 : reach + opponent.Body.Lengths.HeadRadius + ai.RangeExtra + N(plan.Range) + (kicker ? ai.KickerExtra : 0);
             // :4926 Waiting his turn (AI.attackRing): outside his own reach of him and his man's of him, still and facing him, ready to step in.
             double range = waiting ? Js.Max(striking, Wounding.ReachOf(opponent) + fighter.Body.Lengths.HeadRadius + ai.RangeExtra) + ai.WaitingDistance : striking;
+            // (The port's own, duel-guard.) A guard held up against him that has stopped his blow is not knocked on again and again: he goes
+            // at the man behind it with what everyone has, the shove a man played makes with a press held (control.js pressHeld: the
+            // shield's bash, his style's push or kick, else both hands). He must come inside his own weapon to do it, and does so only if
+            // he gives no length away by it: the man with much the longer reach (AI.blade outreachedBy) keeps it and goes on striking,
+            // the heavier as the guard stays (AI.press guardHeavy). Not at the half-sword, in a clinch, mounted or against a rider.
+            string shove = null;
+            double shoveReach = 0;
+            if (turtled && fighter.AiWalled != null && !atHalf && !waiting && fighter.Clinch == null && fighter.Mount == null && opponent.Mount == null
+                && opponent.State == "up" && !(Wounding.ReachOf(fighter) - Wounding.ReachOf(opponent) > ai.Blade.OutreachedBy))
+            {
+                string name = ShoveOf(t, fighter, style);
+                MoveSpec push = MoveAt(t, name);
+                if (push != null && !IntentFns.LimbGone(world, fighter, push.Limb))
+                {
+                    shove = name;
+                    shoveReach = Moves.MoveRange(push, fighter.Body, null) + opponent.Body.Lengths.HeadRadius;
+                    range = Js.Min(range, shoveReach - ai.RangeSlack);
+                }
+            }
             if (waiting)
             {
                 fighter.Strafe = 0;
@@ -767,6 +820,20 @@ namespace Hacs.Sim.AI
             if (fighter.Cooldown > 0) return;
             // (At the half-sword: not till his left hand has the blade, physics.js updateWeapon.)
             if (atHalf && !HalfGripTaken(fighter.Weapon)) return;
+            // (duel-guard: within the shove's reach of the guard that stopped him, the shove; what it opens he strikes into as into any
+            // opening, AI.press punish.)
+            if (shove != null && distance <= shoveReach)
+            {
+                // (Tried once: a shove he cannot make, winded or his hands not free for it, does not keep him standing inside his own weapon.)
+                fighter.AiWalled = null;
+                if (IntentFns.ThrowPunch(world, fighter, shove, "body"))
+                {
+                    fighter.AiCombo = null;
+                    fighter.JsSet("aiCombo");
+                    fighter.Cooldown = ai.Press.Punish;
+                    return;
+                }
+            }
             // :5104 Choose among the moves that reach from here; in the clinch, knees. (Pressing, timed to where the two of them will be
             // when it is out, AI.press timing; not with a comrade at his shoulder or ahead, AI.kickClearance.)
             bool reachOut = pressing && spacing.KickRoom;
@@ -930,14 +997,41 @@ namespace Hacs.Sim.AI
             }
             MoveSpec spec = MoveAt(t, move);
             string zone = spec.Zones != null ? AimZone(d, world, fighter, opponent, spec, random) : null;
-            if (IntentFns.ThrowPunch(world, fighter, move, zone, heavy: heavy, gap: AimsForGap(d, t, fighter, opponent, spec, zone, random)))
+            // (The port's own, duel-feint.) The blow after a feint goes where the feint did not.
+            if (fighter.AiFeintZone != null)
+            {
+                if (zone == fighter.AiFeintZone && spec.Zones != null)
+                    for (int z = 0; z < spec.Zones.Length; z++)
+                        if (spec.Zones[z] != fighter.AiFeintZone) { zone = spec.Zones[z]; break; }
+                fighter.AiFeintZone = null;
+            }
+            // (duel-feint.) A man whose last blow was turned aside by a guard timed to it does not offer the next one honestly: he begins a
+            // stroke to draw that guard and gives it up, as surely as he reads blades himself (WORLD.guardRead: a novice hardly feints),
+            // then strikes at another place. A guard pressed at the feint is spent when the true blow comes (its deflect window, and a
+            // guard pressed again at once is not fresh: WORLD.deflect spam); a guard only held stops both. The feint costs him its wind
+            // and its moment, in which he can be struck. Not a heavy blow, an art, a shot, a couched point; not a stroke with no wind-up to show.
+            bool feints = false;
+            if (fighter.AiTurned != null)
+            {
+                feints = !heavy && fighter.Clinch == null && spec.Kind == "strike" && spec.Path != "aim" && spec.Art != true && spec.Couched == null && (spec.Windup ?? 0) > 2 * dt
+                    && random.Next() < (WeaponIntentFns.GuardReading(t, fighter) ?? 0);
+                fighter.AiTurned = null;
+            }
+            if (IntentFns.ThrowPunch(world, fighter, move, zone, heavy: heavy, gap: !feints && AimsForGap(d, t, fighter, opponent, spec, zone, random)))
             {
                 PlantNearPoint(d, t, fighter, opponent);
+                if (feints)
+                {
+                    fighter.AiFeint = fighter.Punch;
+                    fighter.AiFeintT = fighter.Punch.T;
+                    fighter.AiFeintZone = zone;
+                    combo = null;
+                }
                 fighter.AiCombo = combo;
                 fighter.JsSet("aiCombo");
                 fighter.AiComboZone = zone;
                 fighter.JsSet("aiComboZone");
-                fighter.Cooldown = combo != null ? 0 : NextGap(d, world, fighter, style, plan, cadence);
+                fighter.Cooldown = feints || combo != null ? 0 : NextGap(d, world, fighter, style, plan, cadence);
             }
         }
     }

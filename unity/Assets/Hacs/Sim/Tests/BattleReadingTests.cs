@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using Hacs.Game;
@@ -163,22 +164,53 @@ namespace Hacs.Sim.Tests
             Assert.That(host.World.Time - was, Is.EqualTo(0.2 + 6 * 0.3 / 60).Within(1.5 * SimStep.Step));
         }
 
-        /// <summary>What the men went out of is counted for both sides, never more than were lost: the raiders at Taizhou fall to spears and guns on foot, none to a horse.</summary>
-        [Test, Timeout(600000)]
-        public void WhatBroughtTheMenDown_IsCounted()
+        private static string Custom150()
         {
-            LiveHost host = Start("{\"mode\":\"battle\",\"key\":\"qiJiguang\"}", -1, out string error);
+            string[] red = { "commons.rebel.pitchfork", "lords.foot.spear", "england.archer.longbow", "commons.rebel.spear", "commons.rebel.bow", "england.archer.shortSword" }, blue = { "west.ashigaru.yari", "east.ashigaru.yari", "west.ashigaru.matchlock", "west.ashigaru.archerYumi", "west.ashigaru.naginata", "east.ashigaru.matchlock" };
+            string Side(string[] units, string general, int dir)
+            {
+                var men = new StringBuilder();
+                for (int i = 0; i < 75; i++)
+                    men.Append(i > 0 ? "," : "").Append("{\"unit\":\"").Append(i == 0 ? general : units[i % units.Length]).Append("\",\"at\":[")
+                        .Append((dir * (4 + i / 37 * 1.8)).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)).Append(',')
+                        .Append(((i % 37 - 18) * 1.5).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)).Append(i == 0 ? "],\"leads\":true}" : "]}");
+                return "{\"men\":[" + men + "],\"formation\":\"hand\",\"generated\":true}";
+            }
+            return "{\"mode\":\"custom\",\"battle\":{\"version\":1,\"map\":\"field\",\"weather\":null,\"factions\":{\"red\":\"england\",\"blue\":\"japanese\"},\"allies\":{\"red\":[],\"blue\":[]},\"sides\":{\"red\":"
+                + Side(red, "plate@england", -1) + ",\"blue\":" + Side(blue, "nanban", 1) + "},\"lead\":{\"corner\":\"red\",\"index\":0},\"rolls\":0,\"tier\":0.5,\"budgetScale\":1}}";
+        }
+
+        /// <summary>What the men went out of is counted for both sides from what the fight logged, and next to nobody is left without a cause; the few that are, are written out.</summary>
+        [TestCase("qiJiguang"), TestCase("agincourt"), TestCase("hattin"), TestCase("cerignola"), TestCase("sekigahara"), TestCase("custom150"), Timeout(600000)]
+        public void WhatBroughtTheMenDown_IsCounted(string key)
+        {
+            // (custom150: England against Japan, seventy-five a side as the walks fight it; the men far from the eye fight by their strength, and no blow of theirs is logged)
+            LiveHost host = Start(key == "custom150" ? Custom150() : "{\"mode\":\"battle\",\"key\":\"" + key + "\"}", -1, out string error, key == "custom150" ? 1 : 5);
             Assert.That(error, Is.Null);
-            for (int i = 0; i < 30 && !HostData.Value.Battle.Over; i++) Tick(host, 20);
+            for (int i = 0; i < 40 && !HostData.Value.Battle.Over; i++) Tick(host, 20);
             BattleReading r = HostData.Value.Battle;
+            var out_ = new SortedDictionary<string, int>(StringComparer.Ordinal);
+            var seen = new HashSet<double>();
+            foreach (SimEvent e in host.World.Events)
+            {
+                if (e.Kind != "killed" && e.Kind != "bledOut" && e.Kind != "died" && e.Kind != "drowned" && e.Kind != "knockout" && !(e.Kind == "severed" && e.Joint == "neck")) continue;
+                if (e.Fighter == null || !seen.Add(e.Fighter.Value)) continue;
+                string why = e.Kind + ": " + (e.Effects != null && e.Effects.Count > 0 ? e.Effects[0] : "");
+                out_.TryGetValue(why, out int n);
+                out_[why] = n + 1;
+            }
+            foreach (KeyValuePair<string, int> each in out_) TestContext.WriteLine(each.Value + " " + each.Key);
+            TestContext.WriteLine("put down by their strength alone: " + host.World.Fighters.FindAll(f => f.TableStruck == true).Count);
+            int all = 0, other = 0;
             foreach (BattleCount side in new[] { r.Mine, r.Theirs })
             {
-                Assert.That(side.ToHorse, Is.EqualTo(0));
-                Assert.That(side.ToShot + side.ToGuns + side.ToHorse + side.ToHand, Is.LessThanOrEqualTo(side.Start));
+                TestContext.WriteLine("lost " + side.Lost + ", dead " + side.Dead + ": shot " + side.ToShot + ", guns " + side.ToGuns + ", horse " + side.ToHorse + ", hand " + side.ToHand + ", other " + side.ToOther);
+                all += side.ToShot + side.ToGuns + side.ToHorse + side.ToHand + side.ToOther;
+                other += side.ToOther;
             }
-            BattleCount raiders = r.Mine;
-            TestContext.WriteLine("raiders lost " + raiders.Lost + ": shot " + raiders.ToShot + ", hand " + raiders.ToHand);
-            Assert.That(raiders.ToShot + raiders.ToHand, Is.GreaterThan(raiders.Dead / 2), "most of the falls are known");
+            Assert.That(all, Is.EqualTo(r.Mine.Dead + r.Theirs.Dead), "each of the dead once");
+            Assert.That(all, Is.GreaterThan(0));
+            Assert.That(other * 10, Is.LessThanOrEqualTo(all), "a cause for nine in ten");
         }
 
         [Test, Timeout(600000)]

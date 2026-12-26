@@ -238,6 +238,9 @@ namespace Hacs.Sim.Engine
     {
         /// <summary>chooseFocus's `crowds`: the others of his side on each man, by id.</summary>
         public readonly CrowdCounts Crowds = new CrowdCounts();
+        /// <summary>CommandFns.StrikerAt's: the nearest enemy who strikes at each man, by the man's id, as the step's first asker found them, and when (world.Time).</summary>
+        public Fighter[] Strikers;
+        public double StrikersAt = double.NaN;
         /// <summary>chooseFocus's `standing`, `worth` and `facing`.</summary>
         public readonly List<Fighter> Standing = new List<Fighter>();
         public readonly List<Fighter> Worth = new List<Fighter>();

@@ -101,7 +101,10 @@ namespace Hacs.Sim.AI
         /// </summary>
         public static void KeepPlace(AiData d, World world, Fighter fighter)
         {
+            double[] wayTo = fighter.WayTo;
+            fighter.WayTo = null;
             if (KeepByGeneral(d, world, fighter)) return;
+            if (wayTo != null) CommandFns.KeepWay(d, world, fighter, wayTo);
             if (CommandFns.OrderKeepsPlace(d, world, fighter)) return;
             if (DoctrineFns.DoctrineKeepsPlace(d, world, fighter)) return;
             if (fighter.GunCrew != null && fighter.Panicked != true && Artillery.AtGun(world, fighter)) return;

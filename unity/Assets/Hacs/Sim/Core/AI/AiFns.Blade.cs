@@ -62,7 +62,15 @@ namespace Hacs.Sim.AI
                 // first) is not thrown blind into a guard that has just stopped him; his next attack comes after the rest that follows any
                 // attack, and till then the time is his man's to answer in. (The web threw the rest of the combination: after a blow stopped
                 // the striker struck again in 52 of 100, the man who stopped it answered in 39.)
-                if ((guarded || onShield) && e.Attacker == fighter.Id && fighter.Player != true) AttackStopped(d, world, fighter);
+                if ((guarded || onShield) && e.Attacker == fighter.Id && fighter.Player != true)
+                {
+                    // (duel-feint: turned aside by a guard timed to his blow, AiFns.Decide.)
+                    if (Js.SameText(kind, "deflect")) fighter.AiTurned = e.Time;
+                    AttackStopped(d, world, fighter);
+                    // (duel-guard: stopped on a guard that is held up against him, AiFns.Decide: the wall he has struck.)
+                    Fighter stopper = JsObj.At(world.Fighters, (onShield ? e.Defender : e.Fighter) ?? -1);
+                    if (stopper != null && stopper.GuardHeld == true) fighter.AiWalled = e.Time;
+                }
                 if (Js.SameText(kind, "clash") && e.Struck == true)
                 {
                     double? strong = ClashStrength(e, fighter.Id);
