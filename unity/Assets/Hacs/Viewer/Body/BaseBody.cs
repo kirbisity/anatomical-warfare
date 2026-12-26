@@ -104,11 +104,19 @@ namespace Hacs.Viewer
 
         private static LoftMesh BuildWith(BodyRecord body, BaseRecord rec, BaseRig rig, FaceData face, bool photoHead)
         {
-            float[] drawn = Placed(body, rec, rig, face, photoHead, out BoneFrame[] frames, out BoneFrame[] bindFrames, out NeckJoin join);
+            float[] placed = Placed(body, rec, rig, face, photoHead, out BoneFrame[] frames, out BoneFrame[] bindFrames, out NeckJoin join, out D3[] skinJoints);
+            float[] drawn = Shaped(body, rig, placed, skinJoints);
             int count = rig.Render;
             // addBaseSkin :3397-3426: the drawn points, then the triangles
             var positions = new float[count * 3];
             for (int i = 0; i < count; i++) Array.Copy(drawn, rig.RenderSource[i] * 3, positions, i * 3, 3);
+            // (the points the weights are made from: as placed)
+            float[] weightPositions = positions;
+            if (drawn != placed)
+            {
+                weightPositions = new float[count * 3];
+                for (int i = 0; i < count; i++) Array.Copy(placed, rig.RenderSource[i] * 3, weightPositions, i * 3, 3);
+            }
             // loftbody.js :6213-6214 computeNormals, weldBaseNormals
             float[] normals = LoftBody.ComputeNormals(positions, rig.Triangles);
             WeldNormals(normals, rig);
@@ -131,8 +139,8 @@ namespace Hacs.Viewer
             }
             var skinIndex = new int[count * 4];
             var skinWeight = new float[count * 4];
-            if (rig.Crowd) CrowdWeights(rig, body, positions, frames, skinIndex, skinWeight);
-            else HeatWeights(rig, body, positions, frames, skinIndex, skinWeight);
+            if (rig.Crowd) CrowdWeights(rig, body, weightPositions, frames, skinIndex, skinWeight);
+            else HeatWeights(rig, body, weightPositions, frames, skinIndex, skinWeight);
             var starts = new int[BaseRig.PartCount + 1];
             for (int p = 0; p < BaseRig.PartCount; p++) starts[p] = rig.Ranges[p * 2];
             starts[BaseRig.PartCount] = count;
@@ -141,6 +149,9 @@ namespace Hacs.Viewer
 
         /// <summary>The placed points of the rig's sources (placeBaseBody), the neck's top run up under the photo head where the man has one.</summary>
         private static float[] Placed(BodyRecord body, BaseRecord rec, BaseRig rig, FaceData face, bool photoHead, out BoneFrame[] frames, out BoneFrame[] bindFrames, out NeckJoin join)
+            => Placed(body, rec, rig, face, photoHead, out frames, out bindFrames, out join, out _);
+
+        private static float[] Placed(BodyRecord body, BaseRecord rec, BaseRig rig, FaceData face, bool photoHead, out BoneFrame[] frames, out BoneFrame[] bindFrames, out NeckJoin join, out D3[] skinJoints)
         {
             var rigBody = new Rig(body);
             D3[] bindPoints = Rig.BindPoints(body);
@@ -154,7 +165,24 @@ namespace Hacs.Viewer
             join = photoHead && face != null && body.Face != null
                 ? new NeckJoin { Data = face, Frame = bindFrames[Rig.Head], Morph = FaceMorph.Weights(body.Has(BodyRecord.Female), body.Face.Morph) }
                 : null;
+            skinJoints = joints.Skin;
             return Place(rig, rec, body, joints, frames, join);
+        }
+
+        /// <summary>
+        /// (Unity's own) The placed points as they are drawn: mended by <see cref="BodyForm"/> (the shoulder's cap, the waist, the leg's line), in a copy; the
+        /// points as placed themselves where nothing is mended (the switch off, the crowd's mesh, a man under a kit modelled on the old body). The bone
+        /// weights are made from the points as placed, so a man moves as he did.
+        /// </summary>
+        private static float[] Shaped(BodyRecord body, BaseRig rig, float[] placed, D3[] skinJoints)
+        {
+            if (!BodyForm.On || body.KitShape || (rig.Crowd ? !BodyForm.Crowd : rig.BuildCoords.Length == 0)) return placed;
+            var shaped = (float[])placed.Clone();
+            BodyForm.Mend(shaped, rig, skinJoints, body.HeightM, body.SkinRadius(BodyRecord.LUpperArmSegment));
+            // (the neck to the man's own girth: on the points as drawn, below where the neck's top is run up into the head, which stays as placed)
+            if (BodyForm.Neck && !NeckSlim && body.Base != null)
+                SlimNeck(rig, shaped, FrameOf(skinJoints[AxisFrom[BaseRig.Neck]], skinJoints[AxisTo[BaseRig.Neck]], D3.UnitX), body.HeightM, body.Base.NeckGirth, rig.Female);
+            return shaped;
         }
 
         /// <summary>
@@ -163,10 +191,21 @@ namespace Hacs.Viewer
         /// (`neckNormals`: by source, in the order neckUnderHead met them, each wall's share and normal; empty where no head is drawn).
         /// </summary>
         internal static float[] DrawnForLoft(BodyRecord body, BaseRig rig, out int[] neckSources, out double[] neckShares, out double[] neckNormals)
+            => DrawnForLoft(body, rig, out neckSources, out neckShares, out neckNormals, out _);
+
+        /// <summary>As above, and <paramref name="weightPoints"/>: the drawn points as placed, before <see cref="BodyForm"/> (the same array where nothing is mended), which the weights are made from.</summary>
+        internal static float[] DrawnForLoft(BodyRecord body, BaseRig rig, out int[] neckSources, out double[] neckShares, out double[] neckNormals, out float[] weightPoints)
         {
-            float[] placed = Placed(body, body.Base ?? throw new InvalidOperationException("no base record"), rig, body.Face != null ? FaceData.Shared() : null, true, out _, out _, out NeckJoin join);
+            float[] asPlaced = Placed(body, body.Base ?? throw new InvalidOperationException("no base record"), rig, body.Face != null ? FaceData.Shared() : null, true, out _, out _, out NeckJoin join, out D3[] skinJoints);
+            float[] placed = Shaped(body, rig, asPlaced, skinJoints);
             var drawn = new float[rig.Render * 3];
             for (int i = 0; i < rig.Render; i++) Array.Copy(placed, rig.RenderSource[i] * 3, drawn, i * 3, 3);
+            weightPoints = drawn;
+            if (placed != asPlaced)
+            {
+                weightPoints = new float[rig.Render * 3];
+                for (int i = 0; i < rig.Render; i++) Array.Copy(asPlaced, rig.RenderSource[i] * 3, weightPoints, i * 3, 3);
+            }
             int n = join?.Walls?.Count ?? 0;
             neckSources = new int[n];
             neckShares = new double[n];

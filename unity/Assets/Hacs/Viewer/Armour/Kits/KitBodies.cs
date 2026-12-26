@@ -35,13 +35,19 @@ namespace Hacs.Viewer
         /// <summary>The standard's body.segments skinRadius: trunk, upper arm, forearm, thigh, shank (m).</summary>
         private static readonly double[] StandardGirth = { 0.153874, 0.045817, 0.037929, 0.065717, 0.049682 };
 
+        /// <summary>
+        /// A kit file's <c>body</c> when it is modelled on the standard man as <see cref="BodyForm"/> mends him (the dump made by unity/dotnet-body/tools/mended_dump.py):
+        /// the same bind frames and girths, the skin's shape the game now draws. Under a kit of the plain "standard" the man keeps the old skin.
+        /// </summary>
+        public const string Mended = "standard-mended";
+
         private static BoneFrame[] _standard;
 
         /// <summary>A body's bind frames and its head's radius, or null for a name not known.</summary>
         public static BoneFrame[] Bind(string body, out double head)
         {
             head = StandardHead;
-            return body == "standard" ? _standard ??= Standard() : null;
+            return body == "standard" || body == Mended ? _standard ??= Standard() : null;
         }
 
         private static BoneFrame[] Standard()
