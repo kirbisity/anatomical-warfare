@@ -35,6 +35,9 @@ def coat(kit):
     rows = [S.up(s0 + (neck(phi) - s0) * t, phi, OVER + (.0050 * ridge(phi) - .0030 if kit.near else .003)) for t in np.linspace(1, 0, kit.pick(7, 3, 2))[:-1]]
     rows += [S.on(np.full(cols, y), phi, out(kit, y, phi)) for y in np.linspace(1.33, FOOT, kit.pick(24, 7, 5))]
     p, n = (np.array([r[i] for r in rows]) for i in (0, 1))
+    if kit.near:                      # (its channels stitched flat round the armholes, the edge over the sleeve's head)
+        rim = smooth(.34, .04, hole(kit, p.reshape(-1, 3))).reshape(p.shape[:2])
+        p = p + n * (rim * (.0085 + .0050 * (1 - ridge(phi))))[..., None] * kit.k
     whole, *inside = cloth(kit, p, n, phi, 'cloth', wrap=True, lining='cloth_dark', deep=3, thick=.010)
     m, cut_ = clip(whole, hole(kit, whole.v))
     parts = [m, *inside]

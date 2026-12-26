@@ -47,12 +47,19 @@ LETTER = {'KnightBascinet': 'b', 'KnightGothic': 'g'}
 COVERS = {n: [(bone, a, b, *ALL, 'all') for bone, a, b in rows] for n, rows in {
     'quilt.body': (('pelvis', .46, 1.02), ('spine', 0, 1), ('chest', 0, .86), ('lClavicle', .1, 1.4), ('rClavicle', .1, 1.4)),
     'brigandine': (('pelvis', .46, 1.02), ('spine', 0, 1), ('chest', 0, .86), ('lClavicle', .1, 1.4), ('rClavicle', .1, 1.4)),
-    'quilt.collar': (('chest', .80, 1.1),),
+    'quilt.collar': (),
     'jack': (('pelvis', .46, 1.02), ('spine', 0, 1), ('chest', 0, .86), ('lClavicle', .1, 1.4), ('rClavicle', .1, 1.4)),
     'mail.coat': (('pelvis', .46, 1.02), ('spine', 0, 1), ('chest', 0, .86), ('lClavicle', .1, 1.4), ('rClavicle', .1, 1.4)),
     'lSleeve.quilt': (('lUpperArm', -.12, 1.02), ('lForearm', 0, .68)), 'rSleeve.quilt': (('rUpperArm', -.12, 1.02), ('rForearm', 0, .68)),
     'lSleeve.puff': (('lUpperArm', -.12, 1.02), ('lForearm', 0, .68)), 'rSleeve.puff': (('rUpperArm', -.12, 1.02), ('rForearm', 0, .68)),
     'lShoe': (('lFoot', -.5, 1.6), ('lShin', .93, 1.1)), 'rShoe': (('rFoot', -.5, 1.6), ('rShin', .93, 1.1))}.items()}
+
+# (his own breeches under a coat that hangs over them: on a stout man they stood through it)
+for n in ('quilt.hem', 'quilt.skirt', 'jack', 'mail.coat'):
+    COVERS.setdefault(n, []).append(('pelvis', -.6, .48, *ALL, 'all'))
+    COVERS[n] += [(t + 'Thigh', -.2, .12, *ALL, 'all') for t in 'lr']
+# (before, his throat shows between its ends: the skin stays there)
+COVERS['quilt.collar'] = [('chest', .80, 1.1, 35, 180, 'all'), ('chest', .80, 1.1, -180, -35, 'all'), ('chest', .80, .90, -35, 35, 'all')]
 
 
 class Lent:
@@ -181,12 +188,12 @@ OUTFITS = {
     'jack.laced': ['helmet.kettle', 'helmet.hood', 'jack.laces', 'purse', 'knife'] + JACK,
     'jack.puff': ['helmet.sallet', 'helmet.hood', 'jack.laces', 'purse', 'knife', 'jack', 'quilt.body', 'quilt.collar', 'belt'] + pair('Sleeve.puff') + LEGS,
     'jack.mail': ['helmet.kettle', 'helmet.coif', 'brigandine.straps', 'mail.cape', 'purse'] + JACK,
-    'jack.cape': ['helmet.sallet', 'helmet.coif', 'quilt.cape', 'jack.laces', 'knife'] + JACK,
+    'jack.cape': ['helmet.kettle', 'helmet.coif', 'quilt.cape', 'jack.laces', 'knife'] + JACK,
     'jack.bare': ['helmet.linen', 'jack.laces', 'purse', 'knife'] + JACK,
     'brigandine': ['helmet.kettle', 'helmet.hood', 'brigandine', 'brigandine.straps', 'quilt.hem', 'belt', 'purse', 'knife', 'quilt.yoke', 'quilt.collar'] + pair('Sleeve.quilt') + LEGS,
     'mail': ['helmet.kettle', 'helmet.hood', 'mail.coat', 'lMail.sleeve', 'rMail.sleeve', 'belt', 'knife'] + QUILT,
     'mail.1200': ['helmet.nasal', 'helmet.mail', 'mail.coat', 'lMail.sleeve', 'rMail.sleeve', 'surcoat', 'belt.over'] + QUILT,
-    'breastplate': ['helmet.sallet', 'helmet.hood', 'breast', 'back', 'fauld', 'breast.straps', 'quilt.laces', 'quilt.skirt', 'belt.low'] + QUILT,
+    'breastplate': ['helmet.sallet', 'helmet.coif', 'breast', 'back', 'fauld', 'breast.straps', 'quilt.laces', 'quilt.skirt', 'belt.low'] + QUILT,
 }
 
 if __name__ == '__main__':
