@@ -111,10 +111,14 @@ namespace Hacs.Menu.UI
             _randomFight = new VersusMatchPanel.RandomFightButton(strings, () => RandomFight());
             _randomFight.style.alignSelf = Align.Center;
             _randomFight.style.flexShrink = 0;
-            _randomFight.style.marginTop = 8;
-            // (Fight and Random fight sit in a bar of their own: on a phone it stays at the bottom while the rest scrolls)
+            _randomFight.style.marginTop = 14;
+            _fight.style.marginRight = 14;
+            // (Fight and Random fight sit in a bar of their own: on a phone it stays at the bottom while the rest scrolls. Side by side: one over the other they took the line that the corners
+            // need for a kit with many armours, Japan's)
             _fightBar = new VisualElement { name = "fight-bar" };
             _fightBar.style.flexShrink = 0;
+            _fightBar.style.flexDirection = FlexDirection.Row;
+            _fightBar.style.justifyContent = Justify.Center;
             _fightBar.style.alignItems = Align.Center;
             _fightBar.Add(_fight);
             _fightBar.Add(_randomFight);
@@ -317,13 +321,11 @@ namespace Hacs.Menu.UI
             _row.style.flexBasis = narrow ? new StyleLength(StyleKeyword.Auto) : new StyleLength(0f);
             _vs.style.marginLeft = _vs.style.marginRight = narrow ? 0 : 14;
             _vs.style.marginTop = _vs.style.marginBottom = narrow ? 4 : 0;
-            _fightBar.style.flexDirection = narrow ? FlexDirection.Row : FlexDirection.Column;
             _fightBar.style.flexWrap = narrow ? Wrap.Wrap : Wrap.NoWrap;
-            _fightBar.style.justifyContent = narrow ? Justify.Center : Justify.FlexStart;
             _fight.style.marginTop = narrow ? 8 : 14;
             _fight.style.paddingLeft = _fight.style.paddingRight = narrow ? 28 : 48;
-            _fight.style.marginRight = narrow ? 8 : 0;
-            _randomFight.style.marginTop = 8;
+            _fight.style.marginRight = narrow ? 8 : 14;
+            _randomFight.style.marginTop = narrow ? 8 : 14;
             foreach (Corner corner in _corners) corner.Narrow(narrow);
         }
 
