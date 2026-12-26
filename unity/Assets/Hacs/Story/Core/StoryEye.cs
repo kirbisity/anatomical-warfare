@@ -73,7 +73,8 @@ namespace Hacs.Story
         private bool _within;
 
         // Another place for the eye, out of him by a hand's breadth and by nothing solid from him: round him on every side and from low by his flank to well over his shoulder. The farther out the better,
-        // to 0.8 m; behind him before beside him, beside him before before him; and rather where it is now. Null: none is free.
+        // to 0.8 m; behind him before beside him, and rather where it is now. Never before him: from there he is behind the lens, and whoever plays sees a yard and not where he is (lastnight-3, by the door
+        // step). Well over him the view is tilted down to him (LivePad.InRoom). Null: none is free.
         private double[] Around(double[] him, double bx, double bz)
         {
             double[] best = null;
@@ -83,6 +84,7 @@ namespace Hacs.Story
                     for (int r = 0; r < Reaches.Length; r++)
                     {
                         double turn = k * Math.PI / 8, cos = Math.Cos(turn), sin = Math.Sin(turn);
+                        if (cos < -0.1) continue;
                         double[] to = { (bx * cos + bz * sin) * Reaches[r], Heights[h], (bz * cos - bx * sin) * Reaches[r] };
                         double free = Free(him, to);
                         to = Times(to, free);
@@ -97,7 +99,7 @@ namespace Hacs.Story
             return best;
         }
 
-        private readonly double[] Heights = { 0.35, 0.6, 0.9, 0.1 }, Reaches = { 0.5, 0.8, 1.2, 1.6 };
+        private readonly double[] Heights = { 0.35, 0.6, 0.9, 1.2, 0.1 }, Reaches = { 0.15, 0.5, 0.8, 1.2, 1.6 };
 
         /// <summary>Begin anew: the next eye stands at once where it should.</summary>
         public void Reset() { _offset = null; _way = 0; }

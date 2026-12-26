@@ -197,10 +197,27 @@ namespace Hacs.Viewer
                 }
             }
             FollowCam.WithinHim = stand.Room.Within(eye);
+            Tilt(way, eye, _firstShare > 0 || FollowCam.WithinHim, dt);
             Stood(eye, new[] { eye[0] + way[0] * 2, eye[1] + way[1] * 2, eye[2] + way[2] * 2 });
         }
 
-        private double _firstShare;
+        private double _firstShare, _tilt;
+
+        // Close over him, where a corner has left it no other place, it looks down as far as he needs to be in the picture's lower part, and no farther: he is to know where he is. (rad; the picture is 50 degrees high.)
+        private const double InPicture = 20 * Math.PI / 180, TiltMost = 50 * Math.PI / 180, TiltRate = 4;
+        private void Tilt(double[] way, double[] eye, bool none, double dt)
+        {
+            double[] to = Way(eye, Orbit.Subject);
+            double angle = Math.Acos(Math.Max(-1, Math.Min(1, way[0] * to[0] + way[1] * to[1] + way[2] * to[2])));
+            double wanted = none || to[1] > way[1] ? 0 : Math.Max(0, Math.Min(TiltMost, angle - InPicture));
+            // (a shoulder's breadth to the side is no reason to look down)
+            if (wanted < 0.06) wanted = 0;
+            _tilt += (wanted - _tilt) * (1 - Math.Exp(-Math.Max(0, dt) * TiltRate));
+            if (_tilt < 1e-4) return;
+            double flat = Math.Max(1e-6, Math.Sqrt(way[0] * way[0] + way[2] * way[2])), pitch = Math.Atan2(way[1], flat) - _tilt;
+            double x = way[0] / flat, z = way[2] / flat;
+            way[0] = x * Math.Cos(pitch); way[1] = Math.Sin(pitch); way[2] = z * Math.Cos(pitch);
+        }
 
         private static double[] Way(double[] from, double[] to)
         {
