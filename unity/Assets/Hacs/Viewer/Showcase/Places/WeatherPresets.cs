@@ -212,7 +212,7 @@ namespace Hacs.Viewer.Showcase.Places
             Own("blizzard", "snow", w => { w.Visibility = 260; w.HazeHeight = 400; w.Gloom = 0.75; w.Wind = 2.4; w.Gust = 0.35; w.FallShare = 1; }),
             // (Christmas Eve, 12-24: the common snow three times as thick, on a fresher wind, the flakes near the lens larger (WeatherFx.Set); the far town still seen through it)
             Own("heavysnow", "snowday", w => { w.Cover = 1; w.Sun = 0.55; w.Gloom = 0.3; w.Visibility = 1200; w.Wind = 2.2; w.Gust = 0.25; w.FallShare = 3; }),
-            Own("rainstorm", "rain", w => { w.Visibility = 1500; w.Gloom = 0.9; w.Wind = 2.3; w.Gust = 0.35; w.FallShare = 1; }),
+            Own("rainstorm", "rain", w => { w.Visibility = 450;   /* (12-25, was 1500: the hills stood clear; lost in the veil from some 300 m, the wood at a hundred half. UNSEEN) */ w.Gloom = 0.9; w.Wind = 2.3; w.Gust = 0.35; w.FallShare = 1; }),
         };
 
         // (`fall: { kind, share, under, least, thick }`, or `fall: null`: none)

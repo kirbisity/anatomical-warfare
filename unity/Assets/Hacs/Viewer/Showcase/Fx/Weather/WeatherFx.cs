@@ -35,7 +35,11 @@ namespace Hacs.Viewer.Showcase.Fx
             /// <summary>The box (m across, m high), its middle ahead of the camera and above its eye, the flakes' life (s).</summary>
             public float Across, High, Ahead, Up, Life;
         }
-        private readonly Layer _near, _big, _far;
+        private readonly Layer _near, _big, _far, _curtain;
+        /// <summary>The storm's rain curtains: how many at its height, a sheet's width and height (m), how see-through, its life (s) and its speed down the wind (m/s). FIRST VALUES, not seen.</summary>
+        public static float CurtainCount = 26f, CurtainWide = 22f, CurtainHigh = 34f, CurtainAlpha = 0.45f, CurtainSpeed = 9f;
+        private const float CurtainLife = 10f;
+        private int _curtains;
         private readonly Layer[] _depth;
         private readonly ParticleSystem[] _falling;
         private Vector3 _wind;
@@ -79,6 +83,10 @@ namespace Hacs.Viewer.Showcase.Fx
             _big = Depth("Snow by the lens", _softMaterial, 6f, 4.5f, 2.2f, 1.8f, 4.5f, 0.05f, 0.45f);
             _far = Depth("Snow far", _snowMaterial, 90f, 30f, 42f, 9f, 10f, 0.004f, 0f);
             _depth = new[] { _near, _big, _far };
+            // (12-25, the storm: the rain in curtains one sees coming over the field: tall soft sheets far out, driven by the wind, thick in the squalls)
+            _curtain = Depth("Rain curtains", _softMaterial, 160f, 4f, 60f, 14f, CurtainLife, 3f, 0f);
+            var sheets = _curtain.System.GetComponent<ParticleSystemRenderer>();
+            sheets.renderMode = ParticleSystemRenderMode.VerticalBillboard;
             _falling = new[] { _rain, _snow, _near.System, _big.System, _far.System };
         }
 
@@ -185,6 +193,7 @@ namespace Hacs.Viewer.Showcase.Fx
             Deepen(_far, snow ? plan : default, FarShare, FarSize, FarSizeMost, FarAlpha);
             _wind = plan.Wind;
             _last = float.NaN;
+            _swell = -2f; _slant = 1f; _curtains = 0;
         }
 
         private static void Configure(ParticleSystem s, WeatherPlan plan, FallKind kind)
@@ -210,6 +219,12 @@ namespace Hacs.Viewer.Showcase.Fx
 
         /// <summary>A rain streak's light by night, a share of the day's (1: as by day, every battle's; a story's black night sets its own and puts it back).</summary>
         public static float RainNight = 1f;
+        /// <summary>(the coordinator, 12-25 evening: "pillars of light standing on the houses... if it cannot be that yet, take it out") The far curtains of rain:
+        /// off. They are pale sheets added to the picture; a curtain is darker than the lit sky behind it and paler than the hills, broad, slanting, without an
+        /// edge below, which a sheet that only adds light cannot be.</summary>
+        public static bool Curtains = false;
+        /// <summary>(seen live 12-25 evening) A storm's rain by night at most this share of the day's white: at 1 the streaks stood as white bars over a black land.</summary>
+        public static float StormRainNight = 0.4f;
 
         private static void Deepen(Layer layer, WeatherPlan plan, float share, float size, float sizeMost, float alpha)
         {
@@ -230,6 +245,62 @@ namespace Hacs.Viewer.Showcase.Fx
             v.y = new ParticleSystem.MinMaxCurve(-speed * 1.05f, -speed * 0.8f);
             v.z = new ParticleSystem.MinMaxCurve(plan.Wind.z * 0.8f, plan.Wind.z * 1.2f);
             if (count == 0) s.Clear(true);
+        }
+
+        /// <summary>The rain's least share in a storm's lull, and how many times the wind pushes the fall at its height (the rain slanting in the squalls).</summary>
+        public static float StormRainLeast = 0.25f, StormSlant = 3f, StormFine = 2.5f, StormRainLight = 0.35f;
+        private float _slant = 1f, _swell = -1f;
+
+        /// <summary>(12-25) A storm's strength now, 0..1 (Places.StormCourse.Strength; under 0: no storm, the plan's even fall): the rain thinner in its lulls and
+        /// thick in its squalls, slanting with the wind at its height.</summary>
+        public void Storm(float strength)
+        {
+            float swell = strength < 0f ? -1f : Mathf.Round(Mathf.Clamp01(strength) * 20f) / 20f;
+            if (swell == _swell) return;
+            _swell = swell;
+            _slant = swell < 0f ? 1f : Mathf.Lerp(1f, StormSlant, swell);
+            {
+                // (seen 12-25: none showed. At the storm's start its strength is low and the square of it left two faint sheets: now a third of them always, the
+                // rest with the squalls, and each three times as dense)
+                _curtains = !Curtains || swell < 0f || _plan.Fall != FallKind.Rain ? 0 : Mathf.RoundToInt(CurtainCount * (0.35f + 0.65f * swell));
+                ParticleSystem c = _curtain.System;
+                var cm = c.main;
+                cm.maxParticles = Mathf.Max(1, _curtains);
+                cm.startLifetime = CurtainLife;
+                cm.startSize3D = true;
+                cm.startSizeX = new ParticleSystem.MinMaxCurve(CurtainWide * 0.6f, CurtainWide * 1.4f);
+                cm.startSizeY = new ParticleSystem.MinMaxCurve(CurtainHigh * 0.8f, CurtainHigh * 1.2f);
+                cm.startSizeZ = 1f;
+                float lit = _plan.Night ? Mathf.Min(RainNight, 0.3f) : 0.62f;
+                cm.startColor = new Color(lit * 0.92f, lit * 0.96f, lit * 1.04f, CurtainAlpha);
+                var ce = c.emission;
+                ce.rateOverTime = _curtains > 0 ? _curtains / CurtainLife : 0f;
+                Vector3 way = _plan.Wind.sqrMagnitude > 1e-6f ? _plan.Wind.normalized : new Vector3(1f, 0f, 0f);
+                var cv = c.velocityOverLifetime;
+                cv.enabled = true;
+                cv.space = ParticleSystemSimulationSpace.World;
+                cv.x = new ParticleSystem.MinMaxCurve(way.x * CurtainSpeed * 0.8f, way.x * CurtainSpeed * 1.2f);
+                cv.y = new ParticleSystem.MinMaxCurve(-0.5f, -0.4f);
+                cv.z = new ParticleSystem.MinMaxCurve(way.z * CurtainSpeed * 0.8f, way.z * CurtainSpeed * 1.2f);
+                if (_curtains == 0) c.Clear(true);
+            }
+            if (_plan.Fall != FallKind.Rain || _plan.Count <= 0) return;
+            float now = swell < 0f ? 1f : Mathf.Lerp(StormRainLeast, 1f, swell);
+            // (12-25, the coordinator: many fine, faint streaks in gusts, the bars at half their width and a third of their brightness: StormFine times as many)
+            {
+                var (_, size, life) = WeatherRules.Body(FallKind.Rain);
+                var rm = _rain.main;
+                float fine = swell < 0f ? 1f : StormFine, lit = _plan.Night ? Mathf.Min(RainNight, swell < 0f ? 1f : StormRainNight) : 1f, faint = swell < 0f ? 1f : StormRainLight;
+                rm.maxParticles = Mathf.Max(1, Mathf.RoundToInt(_plan.Count * fine));
+                rm.startSize = new ParticleSystem.MinMaxCurve(size * 0.7f / (swell < 0f ? 1f : 2f), size * 1.3f / (swell < 0f ? 1f : 2f));
+                rm.startColor = _plan.Night && lit < 1f ? new Color(lit * 0.9f, lit * 0.95f, lit * 1.1f, faint) : new Color(1f, 1f, 1f, faint);
+                now *= fine;
+                _ = life;
+            }
+            var emission = _rain.emission;
+            emission.rateOverTime = _plan.Count / WeatherRules.Body(FallKind.Rain).life * now;
+            // (the rain falling now, for the rings on standing water and for wet men: _HacsRain)
+            Shader.SetGlobalFloat(RainId, Mathf.Clamp01(_plan.Share) * now / (swell < 0f ? 1f : StormFine));
         }
 
         /// <summary>The wind on everything falling, now: the plan's, gusting and turning as the cloth's air does (<see cref="WeatherRules.WindAt"/>).</summary>
@@ -255,7 +326,7 @@ namespace Hacs.Viewer.Showcase.Fx
             _root.transform.position = new Vector3(at.x, camera.transform.position.y - 2f, at.z);
             float dt = float.IsNaN(_last) ? float.PositiveInfinity : seconds - _last;
             ParticleSystem s = _plan.Fall == FallKind.Rain ? _rain : _snow;
-            Blow(WeatherRules.WindAt(_plan, seconds));
+            Blow(WeatherRules.WindAt(_plan, seconds) * _slant);
             // (a seek, or the camera set elsewhere: the flakes fall in the world, and stay where the lens had been, the air before the new one empty)
             float jump = float.IsNaN(_last) ? 0f : (camera.transform.position - _eye).magnitude;
             bool fill = dt < 0f || dt > 0.5f || jump > 3f;
@@ -267,6 +338,14 @@ namespace Hacs.Viewer.Showcase.Fx
                 s.Simulate(WeatherRules.Body(_plan.Fall).life, false, true, false);
             }
             else if (dt > 0f) s.Simulate(dt, false, false, false);
+            if (_curtains > 0)
+            {
+                Vector3 way = _plan.Wind.sqrMagnitude > 1e-6f ? _plan.Wind.normalized : new Vector3(1f, 0f, 0f);
+                Vector3 flat = Vector3.ProjectOnPlane(camera.transform.forward, Vector3.up).normalized;
+                _curtain.System.transform.position = camera.transform.position + flat * _curtain.Ahead + Vector3.up * _curtain.Up - way * (CurtainSpeed * CurtainLife * 0.5f);
+                if (fill) { _curtain.System.Clear(true); _curtain.System.Simulate(CurtainLife, false, true, false); }
+                else if (dt > 0f) _curtain.System.Simulate(dt, false, false, false);
+            }
             if (_plan.Fall == FallKind.Snow)
             {
                 Vector3 eye = camera.transform.position, ahead = camera.transform.forward;

@@ -533,8 +533,9 @@ ${I}    s.albedo = i.color.rgb * lerp(float3(1, 1, 1), side, i.color.a);
 ${I}    s.metallic = saturate(i.uv.y);
 ${I}    s.smoothness = saturate(i.uv.x) * 0.93;
 ${I}    s.coat = s.metallic > 0.5 ? 0.5 : 0;`, { pragmas: `${I}#pragma multi_compile_local_vertex _ _SHOE_PAINT\n`, fade: `${I}#pragma multi_compile_local_fragment _ _HACS_FADE\n` }),  // (w4s: _SHOE_PAINT, the crowd's shoes by shape: see HacsUrp.hlsl)
+  // (HACS_WET_OFF: the ground and the track on it are no figure's: a man's wetness, HacsWet.hlsl, is not drawn on them)
   // the ground: the painted speckle with a broad patchiness, and a detail normal made of the speckle's own light and dark (a height), so that it catches the sun
-  'Ground.shader': gen('Hacs/Showcase/Ground', `${I}#define HACS_INST_COLOR`, '',
+  'Ground.shader': gen('Hacs/Showcase/Ground', `${I}#define HACS_INST_COLOR\n${I}#define HACS_WET_OFF`, '',
 `${I}    float2 uv = i.uv.xy;
 ${I}    float3 t = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, uv).rgb;
 ${I}    float2 e = _MainTex_TexelSize.xy * 1.5;
@@ -548,7 +549,7 @@ ${I}    s.normalWS = normalize(s.normalWS + half3(h - hx, 0, h - hz) * 7.0);
 ${I}    s.metallic = 0;
 ${I}    s.smoothness = 0.08 + 0.12 * h;`),
   // the track laid over the field: the same, blended
-  'Overlay.shader': gen('Hacs/Showcase/Overlay', `${I}#define HACS_INST_COLOR`, '',
+  'Overlay.shader': gen('Hacs/Showcase/Overlay', `${I}#define HACS_INST_COLOR\n${I}#define HACS_WET_OFF`, '',
 `${I}    float4 c = UNITY_ACCESS_INSTANCED_PROP(Props, _Color);
 ${I}    s.albedo = c.rgb;
 ${I}    s.alpha = c.a;

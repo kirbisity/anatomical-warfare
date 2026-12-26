@@ -92,9 +92,11 @@ Shader "Hacs/SkyEnv"
             // (next20, the showcase's weather finish: PlaceWeatherLook via ShowcaseDirector.SetSkyFinish; unset (0) in the page's own look: as it is)
             float4 uHacsSkyTint;    // rgb the dome's colour scaled; w 1 when set
             float4 uHacsNightHigh;  // rgb a night's zenith colour (linear); w the floor: the least light, a share of that colour's
+            float uHacsNightDome;   // (12-25, the storm by night) by night the open sky's light and the haze's looked up through, times this (0, unset: as they are): no light stands behind a storm's cloud, its gaps are the darkest of the sky
             float4 uHacsNightLow;   // rgb its horizon colour; w 1: the night re-hued
             float4 uHacsSkyBreak;   // x the break round the sun (the cos of its edge off the sun; 0 none); z (live3) the deck's edges' softness (0: 1); w (live4) the deck's volume (0: flat)
             float4 uHacsDeckForm;   // (round 2) x the deck's lumps' scale; y their warp; z the relief's light; w the haze's share over it
+            float4 uHacsSkyFlash;   // (12-25) xz the way to a lightning strike (unit), w its light in the cloud now (0: none)
             float4 uHacsSkyDeck;    // (round 2) x the storm deck's cover (0: the page's sheet); y its shade; z the break's light; w the torn edges' light
             float4 uHacsSkyHigh;    // (live10) rgb the dome's colour scaled overhead, toward the sun most (1: as it is), w the height (sine) it is reached by; w 0: unset
             float4 uHacsSkySun;     // (live10) x the haze's share looked up through overhead (0: unset, the page's); y the height (sine) it is reached by; z the sun's disc and glare through the haze; w the glare's tightness
@@ -325,6 +327,18 @@ Shader "Hacs/SkyEnv"
                         float zenith = 1.0 - 0.45 * vol * HacsSmooth(0.12, 0.75, dir.y) * (1.0 - glow * 0.8);
                         deck *= zenith; colour *= zenith;
                     }
+                    // (12-25, the storm: lightning in the cloud. uHacsSkyFlash.xz the way to the strike, w its light now: the deck lit from within, most toward the
+                    // strike and where it is thin, its thick bellies staying dark against it; the sky in the rents a little)
+                    if (uHacsSkyFlash.w > 0.0)
+                    {
+                        // (seen 12-25: with the thin parts taking nearly all of it the flash was a few white scraps on a dark deck. The whole deck takes it from within,
+                        // brightest in one place low toward the strike and falling off across the sky, its thick bellies half as light: the relief dark against it)
+                        float toward = pow(saturate(dot(normalize(dir.xz + float2(1e-4, 0.0)), uHacsSkyFlash.xz) * 0.5 + 0.5), 3.0);
+                        float low = 1.0 - 0.55 * HacsSmooth(0.15, 0.9, dir.y);
+                        float3 flash = float3(0.82, 0.88, 1.0) * uHacsSkyFlash.w * (0.1 + 0.9 * toward * low);
+                        deck += flash * lerp(0.75, 0.38, thick);
+                        colour += flash * 0.35;
+                    }
                     cloud = deck;
                     density = cover;
                 }
@@ -356,8 +370,11 @@ Shader "Hacs/SkyEnv"
                 float disc = HacsSmooth(cos(HACS_DISC_RADIUS * 1.25), cos(HACS_DISC_RADIUS), toSun);
                 float glare = HACS_GLOW_GAIN * pow(max(toSun, 0.0), 900.0) + 0.12 * pow(max(toSun, 0.0), 90.0) + uEnvGlare.x * pow(max(toSun, 0.0), uEnvGlare.y);
                 float3 sun = sunTint * sunPower * (disc * HACS_DISC_GAIN * (1.0 - uEnvMirrorShot) * (1.0 - uEnvNight.w) + glare);
-                if (uEnvNight.w > 0.5) sun += (envSkyMoon(dir) + envSkyStars(dir) * uEnvMoon.w) * (1.0 - uEnvMirrorShot);
+                // (12-25, seen: the stars shone through the storm's deck. Under a deck the moon and the stars only where it is open, and not through its veil)
+                float open_ = uHacsSkyDeck.x > 0.0 ? pow(1.0 - saturate(max(density, deckVeil)), 4.0) : 1.0;
+                if (uEnvNight.w > 0.5) sun += (envSkyMoon(dir) + envSkyStars(dir) * uEnvMoon.w) * (1.0 - uEnvMirrorShot) * open_;
                 colour += sun * (1.0 - density) * step(0.0, dir.y + 0.01);
+                if (uEnvNight.w > 0.5 && uHacsNightDome > 0.0) colour *= uHacsNightDome;
                 colour = lerp(colour, cloud, density);
 
                 // The ground haze looked up through: all of it along the horizon, little of it overhead.
@@ -387,7 +404,9 @@ Shader "Hacs/SkyEnv"
                 // (toward the sun most: away from it the sky stood a deep blue where the reference's sun-behind sky is a pale washed one)
                 if (uHacsSkySun.x > 0.0) seen *= lerp(1.0, uHacsSkySun.x, HacsSmooth(0.0, max(uHacsSkySun.y, 1e-3), dir.y) * saturate(0.5 + 0.5 * toSun));
                 float clearSight = dir.y > 0.0 ? exp(-column * seen) : 0.0;
-                colour = lerp(NightHue(envAirlightIn(dir, max(share, 0.0)), dir), colour, clearSight);
+                float3 hazeLight = NightHue(envAirlightIn(dir, max(share, 0.0)), dir);
+                if (uEnvNight.w > 0.5 && uHacsNightDome > 0.0) hazeLight *= uHacsNightDome;
+                colour = lerp(hazeLight, colour, clearSight);
                 // (live10: the sun's disc and its glare seen through the haze, which had swallowed them: the steppe facing its sun showed no sun)
                 if (uHacsSkySun.z > 0.0 && uEnvNight.w < 0.5)
                 {
