@@ -58,6 +58,8 @@ namespace Hacs.Viewer
             public readonly Vector4[] SwingRows = new Vector4[SwayBones], HemRows = new Vector4[SwayBones];
             /// <summary>The first bone of his block of the buffer (<see cref="PlanBones"/>), his skirts' swing, and his modelled kit (null: none).</summary>
             public int Block;
+            /// <summary>His body's record, for the skeleton of a half of him (BodyRendererSevered).</summary>
+            public BodyRecord CutBody;
             public double SkirtAt = double.NaN;
             public KitSwing SkirtSwing;
             public Worn Kit;
@@ -691,6 +693,7 @@ namespace Hacs.Viewer
             GeometryUtility.CalculateFrustumPlanes(camera, _planes);
             double scale = CrowdLod.ScreenScale(camera.pixelHeight, camera.fieldOfView);
             Vector3 eye = camera.transform.position;
+            CutsRead(source);
             DressFrameBegin();
             CloseFrameBegin(source, frame, eye, scale);
             KitFrameBegin(frame, eye, scale);
@@ -738,6 +741,7 @@ namespace Hacs.Viewer
                 _posed.CopyFighter(frame, i);
                 Pose(man, frame, i);
                 PoseMore(man, frame, source, i);
+                CutBlocks(man, i);
                 Sway(man, DrawnAt(frame));
                 PosedMen++;
             }
@@ -746,6 +750,14 @@ namespace Hacs.Viewer
             if (_bones != null) _bones.SetData(_boneRows);
             ClothFrame(source, frame, eye);
             PumpCrowdDress();
+            DrawSkins();
+            DrawClose();
+            DrawKits(eye);
+            DrawParted(eye);
+        }
+
+        private void DrawSkins()
+        {
             for (int s = 0; s < _skins.Length; s++)
             {
                 Skin skin = _skins[s];
@@ -755,8 +767,6 @@ namespace Hacs.Viewer
                 DrawSkin(skin, skin.Far, far: true, shadow: true);
                 DrawSkin(skin, skin.Far, far: true, shadow: false);
             }
-            DrawClose();
-            DrawKits(eye);
         }
 
         /// <summary>The floor the drawn men stand on (IFrameSource.Floor): their feet roll on it.</summary>
@@ -775,10 +785,11 @@ namespace Hacs.Viewer
             D3 crown = D3.Sub(_points[P.Head], _points[P.Neck]);
             double off = D3.Length(crown), most = man.NeckM * NeckStretch;
             if (off > most && most > 0) _points[P.Head] = D3.Add(_points[P.Neck], D3.Scale(crown, most / off));
-            man.Rig.BoneFrames(_points, man.Frames, FrameFlags.State(frame.Flags[i]) == FrameFlags.Up && !FrameFlags.Mounted(frame.Flags[i]) ? _floor : null);
+            if (!TrunkBones(man, frame, i)) man.Rig.BoneFrames(_points, man.Frames, FrameFlags.State(frame.Flags[i]) == FrameFlags.Up && !FrameFlags.Mounted(frame.Flags[i]) ? _floor : null);
             Rig.CoherentFrames(man.Frames, man.HasPrevious ? man.Previous : null);
             Array.Copy(man.Frames, man.Previous, Rig.BoneCount);
             man.HasPrevious = true;
+            CutBones(man, frame, i);
         }
 
         /// <summary>The man's cloth springs moved on to <paramref name="now"/> (s of the fight; clothsway.js ClothSwing.update: none while the moment is the same).</summary>
@@ -960,6 +971,7 @@ namespace Hacs.Viewer
             _skins = Array.Empty<Skin>();
             ReleaseCrowdDress();
             ClothRelease();
+            CutsRelease();
             _bones?.Release();
             _bones = null;
         }

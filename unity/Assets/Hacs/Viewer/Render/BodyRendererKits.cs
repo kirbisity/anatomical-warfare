@@ -120,7 +120,7 @@ namespace Hacs.Viewer
             for (int i = 0; i < _men.Length; i++)
             {
                 Man man = _men[i];
-                if (man != null) man.Block = at;
+                if (man != null) { man.Block = at; man.CutBody = source.Fighter(i).Body; }
                 at += LoftSkirts.On ? SwayBones : Rig.BoneCount;
                 KitSet set = man == null ? null : KitOf(source, i, man);
                 if (set == null) continue;
