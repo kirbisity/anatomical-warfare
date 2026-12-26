@@ -3602,7 +3602,7 @@ namespace Hacs.Viewer.Showcase
                     Vector3 eye = camera.transform.position, aim = Live.Pad.Target;
                     // (the player leading the camera himself at the end keeps it)
                     bool led = over && Live.Pad.Follow.WasManual;
-                    Rise(frame, me, frame.Particle(me, P.Pelvis), !led && (FrameFlags.State(frame.Flags[me]) == FrameFlags.Out || over), over && !led, Time.unscaledDeltaTime, ref eye, ref aim);
+                    Rise(frame, me, frame.Particle(me, P.Pelvis), !led && (FrameFlags.State(frame.Flags[me]) == FrameFlags.Out || over), over && !led, false, Time.unscaledDeltaTime, ref eye, ref aim);
                     if (_rise > 0f && _riseStep > 0) { camera.transform.position = eye; camera.transform.LookAt(aim, Vector3.up); }
                 }
             }
@@ -3623,6 +3623,17 @@ namespace Hacs.Viewer.Showcase
         public float Risen => _rise;
         private float _rise;
         private int _riseStep;
+        private object _riseBout;
+        private float _riseDown;
+        /// <summary>Seconds off his feet (crawling, kneeling) after which the man followed is taken as fallen for the rise.</summary>
+        public static float RiseDownAfter = 1f;
+        /// <summary>How far below the ground on both sides of him (m, 5 m off) a man stands to count as in a ditch: taken as the fallen are.</summary>
+        public static float RiseManDeep = 1.7f;
+        /// <summary>The day decided (a defeat called, the verdict): the camera high over where the most men still stand turns this many degrees a second.</summary>
+        public static float RiseTurn = 4f;
+        private bool _riseField;
+        private float _riseFieldAge;
+        private Vector3 _riseFieldAt, _riseFieldWant, _riseBack;
         private bool _riseHave;
         private Vector3 _riseEye, _riseAim;
         private readonly System.Collections.Generic.List<Vector4> _riseMen = new System.Collections.Generic.List<Vector4>();
@@ -3657,9 +3668,65 @@ namespace Hacs.Viewer.Showcase
         /// otherwise it goes back and up, the least that leaves the line open (the place's solids, the ground, men and riders), looking between where he lies and the men
         /// still on their feet about him. Height first on the way up, so it leaves a ditch before it moves back; it comes down again when it follows a man on his feet.
         /// </summary>
-        private void Rise(FrameBuffer frame, int man, Vector3 lies, bool want, bool ended, float dt, ref Vector3 eye, ref Vector3 aim)
+        private void Rise(FrameBuffer frame, int man, Vector3 lies, bool want, bool ended, bool field, float dt, ref Vector3 eye, ref Vector3 aim)
         {
-            if (!RiseOn || frame == null) { _rise = 0f; _riseHave = false; return; }
+            // (a new bout, "Fight again" too, opens with the camera down: the last one's rise is not carried into it; and a battle only: a story's camera is its own)
+            object bout = Live?.Shown;
+            if (!ReferenceEquals(bout, _riseBout)) { _riseBout = bout; _rise = 0f; _riseHave = false; _riseStep = 0; _riseDown = 0f; _riseField = false; }
+            string key = Live?.Shown?.Key;
+            bool battle = IsBattleCard(key) || key != null && (key.StartsWith("custom", StringComparison.Ordinal) || key.StartsWith("versus", StringComparison.Ordinal));
+            if (!RiseOn || !battle || frame == null) { _rise = 0f; _riseHave = false; _riseStep = 0; return; }
+            // (seen at Cerignola 12-25: the next man followed crawled along the ditch's bottom, not out, and the camera came down to him behind a horse's belly. A man
+            // who stays off his feet this long is taken as the fallen are)
+            _riseDown = man >= 0 && man < frame.FighterCount && FrameFlags.State(frame.Flags[man]) != FrameFlags.Up ? _riseDown + dt : 0f;
+            want |= _riseDown > RiseDownAfter;
+            if (!field) _riseField = false;
+            if (field)
+            {
+                // (the day decided: nobody is followed any more. The camera stays high over the place where the most men still stand, found twice a second among a
+                // sample of them, and turns slowly about it)
+                want = true; ended = true;
+                _riseFieldAge += dt;
+                if (!_riseField || _riseFieldAge > 0.5f)
+                {
+                    _riseFieldAge = 0f;
+                    int n = frame.FighterCount, stride = Mathf.Max(1, n / 48), most = -1;
+                    Vector3 best = lies;
+                    for (int c = 0; c < n; c += stride)
+                    {
+                        if (FrameFlags.State(frame.Flags[c]) != FrameFlags.Up) continue;
+                        Vector3 p = frame.Particle(c, P.Pelvis), sum = Vector3.zero; int near = 0;
+                        for (int i = 0; i < n; i++)
+                        {
+                            if (FrameFlags.State(frame.Flags[i]) != FrameFlags.Up) continue;
+                            Vector3 q = frame.Particle(i, P.Pelvis);
+                            float dx = q.x - p.x, dz = q.z - p.z;
+                            if (dx * dx + dz * dz < 12f * 12f) { sum += q; near++; }
+                        }
+                        if (near > most) { most = near; best = sum / near; }
+                    }
+                    _riseFieldWant = best;
+                    if (!_riseField)
+                    {
+                        _riseField = true; _riseFieldAt = lies;
+                        Vector3 b = Flat(eye - lies);
+                        _riseBack = b.sqrMagnitude > 0.04f ? b.normalized : Vector3.back;
+                    }
+                }
+                _riseFieldAt = Vector3.Lerp(_riseFieldAt, _riseFieldWant, 1f - Mathf.Exp(-0.7f * Mathf.Max(0f, dt)));
+                _riseBack = Quaternion.AngleAxis(RiseTurn * dt, Vector3.up) * _riseBack;
+                lies = _riseFieldAt; man = -1;
+            }
+            else if (!want)
+            {
+                // (a man on his feet at the bottom of a ditch: the ground higher than a man on both sides of him, on any of four axes)
+                float g0 = GroundAt(lies);
+                for (int a = 0; a < 4 && !want; a++)
+                {
+                    Vector3 off = Quaternion.AngleAxis(45f * a, Vector3.up) * Vector3.right * 5f;
+                    want = Mathf.Min(GroundAt(lies + off), GroundAt(lies - off)) - g0 > RiseManDeep;
+                }
+            }
             _rise = Mathf.Clamp01(_rise + (want ? dt : -dt) / Mathf.Max(0.1f, ended && _riseStep <= 1 ? RiseEndSeconds : RiseSeconds));
             if (_rise <= 0f) { _riseHave = false; _riseStep = 0; return; }
             if (want || !_riseHave)
@@ -3679,14 +3746,14 @@ namespace Hacs.Viewer.Showcase
                 }
                 float ground = GroundAt(lies);
                 Vector3 at = new Vector3(lies.x, ground + 1.0f, lies.z);
-                if (ups > 0)
+                if (ups > 0 && !field)
                 {
                     Vector3 to = Flat(up / ups - lies);
                     at += Vector3.ClampMagnitude(to * 0.5f, 7f);
                     at.y = GroundAt(at) + 1.0f;
                 }
                 Vector3 back = Flat(eye - at);
-                back = back.sqrMagnitude > 0.04f ? back.normalized : Vector3.back;
+                back = field ? _riseBack : back.sqrMagnitude > 0.04f ? back.normalized : Vector3.back;
                 Vector3 Stand(int k)
                 {
                     Vector3 p = at + back * (RiseBack + 0.5f * (k - 1));
@@ -3696,9 +3763,13 @@ namespace Hacs.Viewer.Showcase
                 int most = 1 + Mathf.Max(0, Mathf.CeilToInt((RiseMost - RiseUp) / 1.4f));
                 // (never down again while it holds: a camera that sank whenever a man stepped out of the line would bob)
                 int step = _riseStep;
+                // (it stops under what is overhead: a roof, eaves, the Colosseum's arcades. A stand is taken only if the way up to it from the one below, or from the
+                // camera's own place, is open of the place's solids; under a ceiling it stays where it is, though the line is shut)
+                ICameraWorld solid = Live?.Pad.World;
+                bool Way(Vector3 from, Vector3 to) => solid == null || Sight(solid, from, to) > 0.98f;
                 // (the battle over: always the climb, the field and those who hold it in the picture)
-                if (step == 0 && (ended || !RiseClear(eye, aim))) step = 1;
-                while (step > 0 && step < most && !RiseClear(Stand(step), at)) step++;
+                if (step == 0 && (ended || !RiseClear(eye, aim)) && Way(eye, Stand(1))) step = 1;
+                while (step > 0 && step < most && !RiseClear(Stand(step), at) && Way(Stand(step), Stand(step + 1))) step++;
                 _riseStep = step;
                 Vector3 wantEye = step == 0 ? eye : Stand(step), wantAim = step == 0 ? aim : at;
                 if (!_riseHave) { _riseEye = wantEye; _riseAim = wantAim; _riseHave = true; }
@@ -3806,13 +3877,15 @@ namespace Hacs.Viewer.Showcase
             }
             float dt = v.Playback.Playing ? Time.unscaledDeltaTime : 0f;
             int state = FrameFlags.State(frame.Flags[_chaseMan]);
+            // (12-25: the day decided, a defeat called or the verdict given: the camera passes to nobody any more, it stays high over the field: Rise)
+            bool decided = bout.Banner != null || bout.Hud != null && bout.Hud.VerdictPending;
             // (main.js keepHandOff: the man followed falls; his death is seen HAND_OFF.faint s, the camera where he lies; then it stands behind the
             //  nearest man of his side still up, and again at each later fall; with nobody left to wake as it stays where he lies)
             if (state != FrameFlags.Out) _chaseOut = -1;
             else
             {
                 _chaseOut = _chaseOut < 0 ? 0 : _chaseOut + dt;
-                if (_chaseOut >= HandOffFaint)
+                if (_chaseOut >= HandOffFaint && !decided)
                 {
                     int next = HandOffTarget(frame, _chaseMan, i => bout.Fighter(i).Corner, i => bout.Hud != null && bout.Hud.IsGeneral(i));
                     if (next >= 0)
@@ -3873,7 +3946,7 @@ namespace Hacs.Viewer.Showcase
             }
             // (12-25: the man followed out, or the battle over: the camera rises until nothing stands between it and the field)
             bool battleOver = bout.Banner != null;
-            Rise(frame, _chaseMan, me, state == FrameFlags.Out || battleOver, battleOver, battleOver ? Time.unscaledDeltaTime : dt, ref chaseEye, ref chaseAim);
+            Rise(frame, _chaseMan, me, state == FrameFlags.Out || battleOver, battleOver, decided, battleOver ? Time.unscaledDeltaTime : dt, ref chaseEye, ref chaseAim);
             camera.transform.position = chaseEye;
             camera.transform.LookAt(chaseAim, Vector3.up);
             camera.fieldOfView = LivePad.Fov;
