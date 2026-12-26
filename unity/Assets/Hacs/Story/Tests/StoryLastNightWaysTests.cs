@@ -103,8 +103,9 @@ namespace Hacs.Story.Tests
             StoryEye eye = new StoryEye(stage.Place), blind = new StoryEye(stage.Place), gauge = new StoryEye(stage.Place);
             // (the first picture's view: from his bed to the door, plan 1.1 east and 2.0 north)
             double cos = 1.1 / 2.283, sin = 2.0 / 2.283;
-            int without = 0, inside = 0, solids = 0, of = 0;
+            int without = 0, inside = 0, solids = 0, of = 0, quilts = 0;
             double nearest = 9, looks = 0;
+            Assert.That(place.Soft.Exists(s => s.Holds(StorySpace.Ground(20.85, 29.5)[0], StorySpace.Ground(20.85, 29.5)[1], 1)), Is.True, "his quilts lie where they are drawn");
             var tale = new List<string>();
             Hacs.Sim.Engine.Sim.Advance(world, 40, (w, dt) =>
             {
@@ -128,11 +129,13 @@ namespace Hacs.Story.Tests
                 if (gap < 0) { inside++; Assert.That(within, Is.True, "in him, and he is drawn"); }
                 string solid = eye.Between(him, at);
                 if (solid != null) solids++;
+                if (place.Soft.Exists(s => s.Holds(at[0], at[2], at[1]))) quilts++;
                 if (of % 8 == 1) tale.Add(w.Time.ToString("0") + " s: he at " + string.Join(",", StorySpace.Plan(him[0], him[2]).Select(v => v.ToString("0.0"))) + " hips " + me.X[hips + 1].ToString("0.0") + (lies ? " low" : "") + ", breast " + him[1].ToString("0.0") + ", eye " + gap.ToString("0.00") + " m off him at "
                     + string.Join(",", StorySpace.Plan(at[0], at[2]).Select(v => v.ToString("0.0"))) + " height " + at[1].ToString("0.0") + " (minding only the walls: " + gauge.Gap(was).ToString("0.00") + ")" + (within ? " NOT DRAWN" : "") + (solid != null ? " THROUGH " + solid : ""));
             });
             TestContext.Out.WriteLine("eye: the dead corner, " + who + " " + how + ": of " + of + " looks in his clothes " + inside + " times (minding only the walls: " + without + "), at the nearest " + nearest.ToString("0.00") + " m, a solid between " + solids + " times\n  " + string.Join("\n  ", tale));
             Assert.That(solids, Is.EqualTo(0));
+            Assert.That(quilts, Is.EqualTo(0), "nor in the quilts");
             if (how != "creeps") Assert.That(inside, Is.LessThan(of / 10.0), "on his feet there is mostly a place out of him");
         }
 

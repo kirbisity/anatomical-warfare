@@ -429,7 +429,6 @@ namespace Hacs.Story
             for (int i = 0; i < Noise.Count; i++) Noise[i].At = StorySpace.Ground(Noise[i].At[0], Noise[i].At[1]);
             if (Water != null) foreach (List<StoryBox> boxes in new[] { Water.Boxes, Water.Ledges }) for (int i = 0; i < boxes.Count; i++) boxes[i].At = StorySpace.Ground(boxes[i].At[0], boxes[i].At[1]);
             if (Hung != null) { double[] hangs = StorySpace.Ground(Hung[0], Hung[2]); Hung = new[] { hangs[0], Hung[1], hangs[1] }; }
-            for (int i = 0; i < Soft.Count; i++) Soft[i].At = StorySpace.Ground(Soft[i].At[0], Soft[i].At[1]);
             for (int i = 0; i < Pools.Count; i++) Pools[i].At = StorySpace.Ground(Pools[i].At[0], Pools[i].At[1]);
             for (int i = 0; i < Covered.Count; i++) Covered[i].At = StorySpace.Ground(Covered[i].At[0], Covered[i].At[1]);
             for (int i = 0; i < Ground.Count; i++)

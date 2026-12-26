@@ -147,6 +147,9 @@ namespace Hacs.Viewer
         /// </summary>
         public void StepOn(FollowCam.Input input, double now, double dt)
         {
+            // (a story's man put somewhere new, as a waking after a death does: his camera begins there anew, with the first picture where it has one)
+            if (FollowCam.Now.Room != null && _wasMe != null && CameraArm.Hypot(input.Me[0] - _wasMe[0], 0, input.Me[2] - _wasMe[2]) > CutJump) Follow.Reset();
+            _wasMe = (double[])input.Me.Clone();
             Orbit = Follow.Update(input, now, dt);
             AboveGround();
             // (camerarig.js update: a cut, a look point that jumped more than CUT m since the frame before (a man put somewhere new, a respawn, a hand-off to the next
@@ -208,7 +211,7 @@ namespace Hacs.Viewer
         /// <summary>camerarig.js CUT (m): a look point further than this from where it was a frame before has been put somewhere (no man moves 2 m in a frame).</summary>
         public const double CutJump = 2;
 
-        private double[] _lastAt;
+        private double[] _lastAt, _wasMe;
 
         // camerarig.js update's `jumped`: the look point moved more than CutJump m since the last step (the first step is no cut: the arm is not ready yet)
         private bool Cuts(double[] at)
