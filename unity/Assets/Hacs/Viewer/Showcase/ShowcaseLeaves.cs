@@ -24,6 +24,8 @@ namespace Hacs.Viewer.Showcase
         // config.js:741 and 743; the sizes, particles.js ENV_PARTICLE_DRAWN (leaves 2, motes 1)
         /// <summary>F5: the falling leaves' count times this (the motes are left as they are).</summary>
         public static float Gain = 1f;
+        /// <summary>(12-26, The Last Night: leaves fell green through a burnt winter night) No leaf and no mote falls: a place's own night says so.</summary>
+        public static bool None;
         /// <summary>
         /// (live9, a deliberate difference from the page) A mote fades in from <see cref="MoteNearFrom"/> to <see cref="MoteNearTo"/> m from the eye, and none is brighter
         /// than <see cref="MoteCap"/>: within a few metres of a close camera the page's motes drew as glowing green-yellow orbs (bloomed). At range they are as before.
@@ -173,7 +175,7 @@ namespace Hacs.Viewer.Showcase
                 DriftOf(place, out _leafShare, out _leafColours, out _moteShare, out _moteColours);
                 Clear();
             }
-            bool any = On && (_leafShare > 0 || _moteShare > 0);
+            bool any = On && !None && (_leafShare > 0 || _moteShare > 0);
             _root.SetActive(any);
             if (!any) return;
             FrameBuffer frame = v.Drawn;

@@ -336,6 +336,27 @@ namespace Hacs.Player
         public static float TorchLight = 3.3f;
         /// <summary>The least a carried torch's light reaches on the screen, metres: from a dark room one sees where its bearer walks by the light on walls and snow before one sees him (lead, 12-25).</summary>
         public static float TorchReach = 6f;
+        /// <summary>
+        /// (lastnight-5, the coordinator: a torch held half a metre from the man one plays burnt the floor under him to pure white and his black hair blond.) The eye
+        /// closes for a fire at hand: a carried torch's light is no more than leaves a surface beside the played man, or the floor he is on, at this much after the
+        /// exposure (times its own colour: boards stay boards). A torch two metres off and more burns as it did. UNSEEN.
+        /// </summary>
+        public static float TorchNearMost = 2.2f;
+        private Hacs.Viewer.BattleViewer _viewer;
+
+        /// <summary>The most a carried torch at <paramref name="at"/> (world) may shine, for how near it is to the played man (man 0) and to the floor under him.</summary>
+        private float TorchMost(Vector3 at)
+        {
+            if (_viewer == null) _viewer = FindAnyObjectByType<Hacs.Viewer.BattleViewer>();
+            if (_viewer == null || _viewer.Drawn == null || _viewer.Drawn.FighterCount == 0) return float.MaxValue;
+            Vector3 pelvis = _viewer.Drawn.Particle(0, Hacs.Sim.P.Pelvis), head = _viewer.Drawn.Particle(0, Hacs.Sim.P.Head), foot = _viewer.Drawn.Particle(0, Hacs.Sim.P.LFoot);
+            float way = Mathf.Min((at - pelvis).magnitude, (at - head).magnitude, (at - foot).magnitude) - 0.15f;
+            // (the floor he is on, where the torch is over it within a few steps of him)
+            Vector2 flat = new Vector2(at.x - pelvis.x, at.z - pelvis.z);
+            if (flat.magnitude < 2.5f) way = Mathf.Min(way, Mathf.Abs(at.y - Mathf.Min(foot.y, pelvis.y)));
+            way = Mathf.Max(way, Hacs.Viewer.Showcase.Fx.FireRules.FlameSize);
+            return TorchNearMost * way * way * Mathf.Pow(2f, -Hacs.Viewer.Showcase.ShowcaseDirector.ExposureNow);
+        }
         /// <summary>How many of the carried lights cast shadows, the nearest the camera first: each is six views of every man near it.</summary>
         public static int CarriedShadows = 2;
 
@@ -434,7 +455,7 @@ namespace Hacs.Player
                 // (the light ends where the watch's eyes have it end: a torch of 6.5 m shows a floor at 6 and none at 8)
                 _lanterns[i].range = torch ? Mathf.Max((float)l[3] * 1.25f, TorchReach) : (float)l[3] * 1.25f;
                 _lanterns[i].color = torch ? new Color(1f, 0.5f, 0.17f) : new Color(1f, 0.78f, 0.46f);
-                _lanterns[i].intensity = torch ? TorchLight * (float)l[4] * Hacs.Viewer.Showcase.Fx.FireRules.Flicker(Time.time, i)
+                _lanterns[i].intensity = torch ? Mathf.Min(TorchLight * (float)l[4], TorchMost(transform.TransformPoint(at))) * Hacs.Viewer.Showcase.Fx.FireRules.Flicker(Time.time, i)
                     : 5f * (float)l[4] * (0.9f + 0.1f * Mathf.PerlinNoise(Time.time * 2.3f, i * 5.1f));
             }
             ShadowNearest(carried);

@@ -170,7 +170,7 @@ namespace Hacs.Viewer.Showcase.Places
                 case "ash": l.Box(Ash, x0, x1, low, top, z0, z1, 0.6); return;
                 case "stone": l.Box(st.Stone, x0, x1, low, top, z0, z1, 0.75); if (st.Snow > 0.2 && H(seed, 1, 3) < 0.5) l.Box(st.White, x0 + 0.05, x1 - 0.1, top, top + 0.04, z0 + 0.06, z1 - 0.05); return;
                 case "footing": l.Box(st.Rubble, x0, x1, low, top, z0, z1, 0.7); return;
-                case "rubble": Heap(l, x0, x1, z0, z1, top, seed, kind == "wall"); return;
+                case "rubble": if (id.Contains("slid-heap")) Fallen(l, x0, x1, z0, z1, top, seed); else Heap(l, x0, x1, z0, z1, top, seed, kind == "wall"); return;
                 case "loft": l.Box(st.Under, x0, x1, bottom, top, z0, z1, 0.6, true, false); return;
                 case "citywall": l.Box("citystone", x0, x1, low, top, z0, z1, 0.8, !grounded); return;
                 case "ice": l.Box(Ice, x0, x1, top - 0.02, top, z0, z1); return;
@@ -330,6 +330,28 @@ namespace Hacs.Viewer.Showcase.Places
             }
         }
 
+        /// <summary>
+        /// (12-26) What came down with a roof, heaped: clay and broken tile, sherds lying every way on it, burnt beam ends in it, snow on its crown. No flat face; nothing
+        /// stands over the solid's top by more than a sherd, for a man steps out over it.
+        /// </summary>
+        private static void Fallen(Lay l, double x0, double x1, double z0, double z1, double top, int seed)
+        {
+            double w = x1 - x0, d = z1 - z0;
+            l.M.Lump(l.St.Rubble, l.P((x0 + x1) / 2, top * 0.15, (z0 + z1) / 2), new P3(w * 0.58, top * 0.88, d * 0.62), 0, 0.22, 0, seed, 0.3, 14, 5, l.St.White, l.St.Snow * 0.6, 0.75, true);
+            for (int k = 0; k < 30; k++)
+            {
+                double u = H(seed, k, 121), v = H(seed, k, 122), s = 0.08 + 0.12 * H(seed, k, 123), fall = Math.Max(0.15, 1 - 2.4 * ((u - 0.5) * (u - 0.5) + (v - 0.5) * (v - 0.5)));
+                l.M.Lump(H(seed, k, 124) < 0.8 ? l.St.Tile : l.St.Rubble, l.P(x0 - 0.08 + (w + 0.16) * u, top * fall * 0.92, z0 - 0.1 + (d + 0.2) * v), new P3(s, s * 0.28, s * 0.62), 360 * H(seed, k, 125), 0.2, 2, seed + k, 0.1, 6, 3);
+            }
+            for (int k = 0; k < 4; k++)
+            {
+                // (a beam's burnt end, lying in the heap and out of its yard side)
+                double x = x0 + w * (0.15 + 0.7 * H(seed, k, 126)), lean = (H(seed, k, 127) - 0.5) * 0.7, y = top * (0.3 + 0.35 * H(seed, k, 128));
+                l.Pole(Charred, x, y + 0.08, z1 - 0.05, x + lean, Math.Max(0.06, y - 0.2), z0 - 0.25 - 0.3 * H(seed, k, 129), 0.06, 0.035, 5);
+            }
+            if (l.St.Snow > 0.2) l.M.Lump(l.St.White, l.P((x0 + x1) / 2 + w * 0.1 * (H(seed, 1, 130) - 0.5), top * 0.9, (z0 + z1) / 2), new P3(w * 0.36, 0.06, d * 0.4), 0, 0.15, 0, seed, 0.0, 10, 3, null, 0, 0.55, true);
+        }
+
         /// <summary>Split wood stacked: rows of billets end on.</summary>
         private static void Logs(Lay l, double x0, double x1, double z0, double z1, double top, int seed)
         {
@@ -384,16 +406,80 @@ namespace Hacs.Viewer.Showcase.Places
                 }
                 case "slidroof":
                 {
-                    // the slope that slid: its head against the wall 1.45 over the floor line, its eave in the yard; tile on top, the rafters under, some burnt through
+                    // the slope that slid: its head against the wall 1.45 over the floor line, its eave in the yard.
+                    // (12-26, the coordinator: it stood as one grey plate with a hole. A roof that came down: courses of tiles, a column of them slipped here and there, many
+                    // gone, most of all toward the eave and round two holes; the laths and the charred rafters showing where they are gone, some rafters burnt off short;
+                    // the eave broken into the snow, sherds before it; what snow did not slide off lying in a few drifts and banked at the foot)
                     double x0 = at[0] - size[0] / 2, x1 = at[0] + size[0] / 2, zh = at[1] + size[1] * 0.58, zf = at[1] - size[1] * 0.42, yh = Math.Min(y1, 2.3), yf = 0.12;
-                    P3 a = l.P(x0, yf, zf), b = l.P(x1, yf, zf), c = l.P(x1, yh, zh), d = l.P(x0, yh, zh), up = P3.Cross(b - a, d - a); if (up.Y < 0) up = -up;
-                    int rows = Math.Max(2, (int)(size[0] / 0.5));
-                    for (int k = 0; k < rows; k++)
+                    // (lane C, 12-26: drawn as one straight slope from the yard to the wall it went through the man who creeps under it, a rafter across his body. It lies
+                    // where the solids have it: its upper part nearly level over the veranda, nothing of it under 2.05 there (the solid n1-slid-roof is 2.05 to 2.25, the
+                    // tunnel under it 1.2 high), its back broken over the fallen eave (a wall to 1.55 at z 24.65 to 24.9), the lower part hanging from the break into the
+                    // yard. East of the ridge beam, where nothing holds it and no one goes under it, the break sags lower)
+                    double zk = zf + 0.36, zl = zf - 0.3, hold = x0 + 1.25;
+                    double Knee(double u) { double x = x0 + (x1 - x0) * u; return x <= hold ? 2.24 : 2.24 - 0.55 * Math.Min(1, (x - hold) / 1.6); }
+                    double Head(double u) => Math.Max(yh + 0.04, Knee(u) + 0.08);
+                    double low = Math.Sqrt((zk - zl) * (zk - zl) + 2.1 * 2.1), high = zh - zk, slope = low + high, tk = low / slope;
+                    int cols = Math.Max(4, (int)Math.Round(size[0] / 0.3)), courses = Math.Max(4, (int)Math.Round(slope / 0.28));
+                    P3 Bare(double u, double t)
                     {
-                        double u0 = k / (double)rows, u1 = (k + 1) / (double)rows;
-                        if (H(seed, k, 81) < 0.8) l.M.Quad(H(seed, k, 82) < 0.5 ? st.White : st.Tile, P3.Lerp(a, b, u0), P3.Lerp(a, b, u1), P3.Lerp(d, c, u1), P3.Lerp(d, c, u0), up);
-                        P3 foot = P3.Lerp(a, b, u0) - P3.Up * 0.08, head = P3.Lerp(d, c, u0) - P3.Up * 0.08;
-                        l.M.Pole(Charred, foot, head, 0.055, 0.05, 5, true);
+                        double x = x0 + (x1 - x0) * u;
+                        return t < tk ? P3.Lerp(l.P(x, yf, zl), l.P(x, Knee(u), zk), t / tk) : P3.Lerp(l.P(x, Knee(u), zk), l.P(x, Head(u), zh), (t - tk) / (1 - tk));
+                    }
+                    P3 Up(double u, double t)
+                    {
+                        P3 along = t < tk ? Bare(u, tk) - Bare(u, 0) : Bare(u, 1) - Bare(u, tk), n = P3.Cross(Bare(1, 0) - Bare(0, 0), along);
+                        return (n.Y < 0 ? -n : n).Unit;
+                    }
+                    P3 On(double u, double t, double lift) => Bare(u, t) + Up(u, t) * lift;
+                    double h1u = 0.2 + 0.2 * H(seed, 1, 91), h1t = 0.45 + 0.25 * H(seed, 2, 91), h2u = 0.62 + 0.25 * H(seed, 3, 91), h2t = 0.3 + 0.3 * H(seed, 4, 91);
+                    bool Gone(int col, int row)
+                    {
+                        double u = (col + 0.5) / cols, t = (row + 0.5) / courses;
+                        double hole = Math.Min(Math.Sqrt((u - h1u) * (u - h1u) * 4 + (t - h1t) * (t - h1t)), Math.Sqrt((u - h2u) * (u - h2u) * 4 + (t - h2t) * (t - h2t)));
+                        if (hole < 0.16) return true;
+                        return H(seed, col * 53 + row, 92) < 0.14 + 0.62 * (1 - t) * (1 - t) * (1 - t) + (hole < 0.28 ? 0.35 : 0);
+                    }
+                    for (int col = 0; col < cols; col++)
+                    {
+                        double u0 = col / (double)cols, u1 = (col + 1) / (double)cols, slip = H(seed, col, 93) < 0.3 ? 0.2 + 0.7 * H(seed, col, 94) : 0.08 * H(seed, col, 94);
+                        for (int row = 0; row < courses; row++)
+                        {
+                            if (Gone(col, row)) continue;
+                            double t0 = Math.Max(0.0, (row - slip) / courses), t1 = Math.Min(1.0, t0 + 1.18 / courses); if (t0 < tk && t1 > tk) { if (tk - t0 > t1 - tk) t1 = tk - 1e-4; else t0 = tk; }
+                            P3 up = Up((u0 + u1) / 2, (t0 + t1) / 2);
+                            double skew = 0.012 * (H(seed, col * 53 + row, 95) - 0.5);
+                            // (a tile: its lower edge proud over the course below, a hair askew)
+                            P3 p0 = On(u0 + 0.004, t0, 0.055 + skew), p1 = On(u1 - 0.004, t0, 0.055 - skew), p2 = On(u1 - 0.004, t1, 0.02), p3 = On(u0 + 0.004, t1, 0.02);
+                            l.M.Quad(st.Tile, p0, p1, p2, p3, up);
+                            l.M.Quad(st.Under, p1, p0, p3, p2, -up);
+                            l.M.Quad(st.Tile, On(u0 + 0.004, t0, 0.0), On(u1 - 0.004, t0, 0.0), p1, p0, (Bare(u0, t0) - Bare(u0, t1)).Unit);
+                            // (the round tile over the joint, where both its neighbours lie)
+                            if (col + 1 < cols && !Gone(col + 1, row) && H(seed, col * 53 + row, 96) < 0.85) l.M.Pole(st.Tile, On(u1, t0, 0.075), On(u1, t1, 0.05), 0.05, 0.045, 4, false, 0.85);
+                        }
+                    }
+                    // the laths across, each in lengths, some burnt away; the rafters under them, some burnt off short
+                    for (int row = 0; row <= courses; row++)
+                        for (int part = 0; part < cols; part += 3)
+                            if (H(seed, row * 17 + part, 97) < 0.78) l.M.Pole(Charred, On(part / (double)cols, row / (double)courses, -0.015), On(Math.Min(cols, part + 3) / (double)cols, row / (double)courses, -0.015), 0.016, 0.016, 4, false);
+                    int rafters = Math.Max(2, (int)(size[0] / 0.5));
+                    for (int k = 0; k <= rafters; k++)
+                    {
+                        double u = k / (double)rafters, to = H(seed, k, 98) < 0.3 ? 0.5 + 0.35 * H(seed, k, 99) : 1, from = H(seed, k, 100) < 0.25 ? 0.12 + 0.15 * H(seed, k, 101) : 0;
+                        // (in two lengths, broken at the roof's back; the lower hangs)
+                        if (from < tk) l.M.Pole(Charred, On(u, from, -0.09), On(u, Math.Min(to, tk - 0.01), -0.09), 0.055, 0.05, 5, true);
+                        if (to > tk) l.M.Pole(Charred, On(u, Math.Max(from, tk + 0.01), -0.09), On(u, to, -0.09), 0.055, 0.05, 5, true);
+                    }
+                    // the snow that stayed, and the eave in the yard: a bank at its foot, sherds before it
+                    for (int k = 0; k < 4 && st.Snow > 0.2; k++)
+                    {
+                        double u = 0.12 + 0.76 * H(seed, k, 102), t = 0.35 + 0.55 * H(seed, k, 103);
+                        if (!Gone((int)(u * cols), (int)(t * courses))) l.M.Lump(st.White, On(u, t, 0.05), new P3(0.3 + 0.35 * H(seed, k, 104), 0.07, 0.25 + 0.2 * H(seed, k, 105)), 0, 0.1, 0, seed + k, 0.0, 10, 3, null, 0, 0.55, true);
+                    }
+                    if (st.Snow > 0.2) l.M.Lump(st.White, l.P(at[0], 0.0, zl - 0.1), new P3(size[0] * 0.5, 0.16, 0.42), 0, 0.12, 0, seed, 0.0, 16, 3, null, 0, 0.55, true);
+                    for (int k = 0; k < 16; k++)
+                    {
+                        double sx = x0 + size[0] * H(seed, k, 106), sz = zl + 0.1 - 0.85 * H(seed, k, 107) * H(seed, k, 107), big = 0.07 + 0.1 * H(seed, k, 108);
+                        l.M.Lump(st.Tile, l.P(sx, 0.1 + 0.08 * H(seed, k, 109), sz), new P3(big, big * 0.3, big * 0.65), 360 * H(seed, k, 110), 0.2, 2, seed + k, 0.1, 6, 3);
                     }
                     break;
                 }
