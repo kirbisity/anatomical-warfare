@@ -129,6 +129,7 @@ namespace Hacs.Game
                 Climate = level?.Climate,
                 General = setup.General,
                 TimeLimit = (level as ScenarioBoutLevel)?.TimeLimit,
+                HeldGround = level is ScenarioBoutLevel fought ? GroundToHold.Of(fought.Level.Key) : null,
             };
         }
 

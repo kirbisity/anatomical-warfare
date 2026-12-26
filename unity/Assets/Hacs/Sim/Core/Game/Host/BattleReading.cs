@@ -85,6 +85,8 @@ namespace Hacs.Game.Host
         /// <summary>The order standing over the arm he addresses ("free" if none), and the arm ("all", "foot", "shot", "horse").</summary>
         public string Standing = "free", Group = "all";
         public bool CanFire, HoldingFire, CanFinalCharge;
+        /// <summary>The field has stood still its minute (BattleEnd.StoodStill): "conclude" would be taken now. False again once somebody comes on, strikes or shoots.</summary>
+        public bool StoodStill;
         /// <summary>The verdict's winning corner ("red", "blue", "draw") and how; null while the battle goes on.</summary>
         public string Winner, How;
         public bool Over => Winner != null;
@@ -370,6 +372,7 @@ namespace Hacs.Game.Host
                     Arms(ai, world, me, reading);
                 }
             }
+            reading.StoodStill = BattleEnd.StoodStill(world);
             if (world.Verdict != null)
             {
                 reading.Winner = world.Verdict.Winner ?? "draw";
