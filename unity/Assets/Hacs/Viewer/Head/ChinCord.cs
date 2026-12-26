@@ -247,7 +247,12 @@ namespace Hacs.Viewer
                 foreach (int v in list) { low = Math.Min(low, at[v * 3 + 1]); z += at[v * 3 + 2]; }
                 z /= list.Count;
                 if (low > Below * r) continue;
-                if (Math.Abs(z) < 0.2 * r) { parts.Knots.Add(list.ToArray()); taken.Add(part.Key); continue; }
+                if (Math.Abs(z) < 0.2 * r)
+                {
+                    // (a knot is small, under a fifth of the head's radius across: a deep hat's own shell reaching under the face is no knot, and stays the hat's)
+                    if (Across(at, list) < KnotMost * r) { parts.Knots.Add(list.ToArray()); taken.Add(part.Key); }
+                    continue;
+                }
                 int[][] rings = Rings(at, list, r);
                 if (rings == null) continue;
                 parts.Cords.Add(rings);
@@ -256,6 +261,22 @@ namespace Hacs.Viewer
             for (int t = 0; t + 2 < indices.Length; t += 3)
                 if (taken.Contains(Root(indices[t]))) parts.Triangles.Add(t);
             return parts;
+        }
+
+        /// <summary>The most a knot measures across (head radii): the kasa's is 0.14.</summary>
+        private const double KnotMost = 0.2;
+
+        /// <summary>A part's size: the longest side of its bounding box.</summary>
+        private static double Across(float[] at, List<int> list)
+        {
+            double x0 = double.PositiveInfinity, y0 = x0, z0 = x0, x1 = double.NegativeInfinity, y1 = x1, z1 = x1;
+            foreach (int v in list)
+            {
+                x0 = Math.Min(x0, at[v * 3]); x1 = Math.Max(x1, at[v * 3]);
+                y0 = Math.Min(y0, at[v * 3 + 1]); y1 = Math.Max(y1, at[v * 3 + 1]);
+                z0 = Math.Min(z0, at[v * 3 + 2]); z1 = Math.Max(z1, at[v * 3 + 2]);
+            }
+            return Math.Max(x1 - x0, Math.Max(y1 - y0, z1 - z0));
         }
 
         /// <summary>
@@ -529,6 +550,8 @@ namespace Hacs.Viewer
                 }
                 var now = new double[m][];
                 for (int k = 0; k < m; k++) now[k] = Along(path, lengths, k / (double)(m - 1));
+                // (a ring spread between two of the path's points is on their chord, which cuts in under the chin's curve: off the skin again, all but the knot's)
+                for (int k = 1; k < m - 1; k++) Clear(skin, now[k], CordClear * r);
                 Frames(was, out double[][] t0, out double[][] u0, out double[][] w0);
                 Frames(now, out double[][] t1, out double[][] u1, out double[][] w1);
                 for (int k = 0; k < m; k++)

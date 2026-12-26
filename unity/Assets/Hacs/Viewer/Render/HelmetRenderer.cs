@@ -118,7 +118,8 @@ namespace Hacs.Viewer
             if (_cords.TryGetValue(key, out InstanceBatch batch)) return batch;
             HelmetPiece cord = ChinCord.CordOf(_meshes.File.Pieces[piece]);
             Mesh mesh = HelmetMeshes.Make(cord, fit.CordLaid[k], fit.CordNormals[k]);
-            batch = new InstanceBatch(mesh, _meshes.MaterialOf(piece), _shadows);
+            // (casting no shadow: a 6 mm cord's is not seen, and a shadow pass a lead and a template is not worth it)
+            batch = new InstanceBatch(mesh, _meshes.MaterialOf(piece), false);
             _cords[key] = batch;
             _cordMeshes[key] = mesh;
             _used.Add(batch);

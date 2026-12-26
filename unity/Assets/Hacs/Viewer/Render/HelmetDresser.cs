@@ -44,6 +44,10 @@ namespace Hacs.Viewer
         private string[] _crowdLaidIds = System.Array.Empty<string>();
         /// <summary>Whether a man's look has a hat tied on under his chin (ChinCord.Tied): a crowd man's cords are laid on his template's head even with the crowd's fits off.</summary>
         private bool[] _tied = System.Array.Empty<bool>();
+        /// <summary>A crowd man's key for his template's look fit (CrowdLookFitOf), built once.</summary>
+        private string[] _crowdKeys = System.Array.Empty<string>();
+        /// <summary>(lane hair 3) Each man's headgear open on top for his topknot (<see cref="OpenTop"/>), asked once a battle.</summary>
+        private bool[] _openTop = System.Array.Empty<bool>();
         // ---- a look's clear visor (HelmetLookDress.Visor), drawn see-through over its helmet
         private InstanceBatch[] _visor = System.Array.Empty<InstanceBatch>();
         private readonly Dictionary<string, InstanceBatch> _visors = new Dictionary<string, InstanceBatch>();
@@ -90,6 +94,10 @@ namespace Hacs.Viewer
         {
             _renderer.Meshes.ReleaseSheets();
             _lookRenderer?.Meshes.ReleaseSheets();
+            // (and the laid meshes: the leads' cloth and cords, the crowd templates' cords)
+            _renderer.ForgetLaid();
+            _lookRenderer?.ForgetLaid();
+            _source = null;
         }
         public HelmetRenderer LookRenderer => _lookRenderer;
 
@@ -128,6 +136,8 @@ namespace Hacs.Viewer
             _crowd = new bool[_keys.Length];
             _renderer.ForgetLaid();
             for (int i = 0; i < _keys.Length; i++) _keys[i] = source.Key + "/" + i;
+            _openTop = new bool[_keys.Length];
+            for (int i = 0; i < _keys.Length; i++) _openTop[i] = OpenTop(source, i);
             _events = DressEvents.Of(source.Events);
             BindLooks(source);
         }
@@ -145,6 +155,7 @@ namespace Hacs.Viewer
             _lookFitted = new bool[n];
             _crowdLaidIds = new string[n];
             _tied = new bool[n];
+            _crowdKeys = new string[n];
             _crowdFits.Clear();
             _crowdAsked.Clear();
             _crowdMade = new System.Collections.Concurrent.ConcurrentDictionary<string, ManFit>();
@@ -293,7 +304,7 @@ namespace Hacs.Viewer
                 HelmetPlacement.Hips(frames[Rig.Pelvis], new D3(pelvis.x, pelvis.y, SimDrawn.Z(pelvis.z)), _m);
                 Matrix4x4 hips = HelmetMeshes.ToUnity(_m);
                 ManFit fit = crowd ? CrowdFitOf(source, i, heads, key) : FitOf(source, i, heads);
-                _renderer.Add(key, head, hips, HiddenOf(source, posed, i, frame, key), fit, _headJs, crowd, OpenTop(source, i));
+                _renderer.Add(key, head, hips, HiddenOf(source, posed, i, frame, key), fit, _headJs, crowd, _openTop[i]);
             }
             _renderer.End();
             _lookRenderer?.End();
@@ -331,7 +342,7 @@ namespace Hacs.Viewer
             string laidId = crowdMan && fit != null ? _crowdLaidIds[i] : _lookNames[i] ??= "look#" + i;
             // (a chin cord, 6 mm across, is under a pixel about as far off as a crowd man is drawn on his far body (CrowdLod.LodDistance, 12 m and on): not drawn there)
             bool cords = !crowdMan || !bodies.Far(i);
-            _lookRenderer.AddPieces(_lookPieces[i], laidId, head, hips, hidden, fit, _headJs, true, _looks, _colours[i], _paintKeys[i], OpenTop(source, i), cords);
+            _lookRenderer.AddPieces(_lookPieces[i], laidId, head, hips, hidden, fit, _headJs, true, _looks, _colours[i], _paintKeys[i], _openTop[i], cords);
         }
 
         /// <summary>
@@ -346,7 +357,8 @@ namespace Hacs.Viewer
             HeadGeometry g = heads?.CrowdLatticeOf(i);
             int template = heads?.TemplateOf(i) ?? -1;
             if (g == null || template < 0 || _lookRadius[i] <= 0) return null;
-            string key = (CrowdFit ? "crowd#" : "cords#") + template + "#" + _lookRadius[i].ToString("R") + "#" + string.Join(",", _lookPieces[i]);
+            // (built once a man: asked every frame while his template's fit is on its way)
+            string key = _crowdKeys[i] ??= (CrowdFit ? "crowd#" : "cords#") + template + "#" + _lookRadius[i].ToString("R") + "#" + string.Join(",", _lookPieces[i]);
             if (!CrowdMade(key))
             {
                 if (_crowdAsked.Contains(key)) return null;
@@ -389,11 +401,18 @@ namespace Hacs.Viewer
         /// <summary>A crowd's fit made (<paramref name="make"/>): in a player on a worker, his hat worn as baked till it is there (false); in the editor's captures and tests at once.</summary>
         private bool MakeCrowd(string key, System.Func<ManFit> make)
         {
-            if (UnityEngine.Application.isEditor) { _crowdFits[key] = make(); return true; }
+            if (UnityEngine.Application.isEditor) { _crowdFits[key] = Safely(key, make); return true; }
             if (!_crowdAsked.Add(key)) return false;
             System.Collections.Concurrent.ConcurrentDictionary<string, ManFit> made = _crowdMade;
-            ViewerWorkers.Queue(_ => made[key] = make(), null);
+            ViewerWorkers.Queue(_ => made[key] = Safely(key, make), null);
             return false;
+        }
+
+        /// <summary>A crowd's fit, or null where it failed (logged): his hat then worn as baked, no cord, and not asked again.</summary>
+        private static ManFit Safely(string key, System.Func<ManFit> make)
+        {
+            try { return make(); }
+            catch (System.Exception e) { Debug.LogWarning("[helmets] the crowd's fit " + key + " failed: " + e.Message); return null; }
         }
 
         /// <summary>
