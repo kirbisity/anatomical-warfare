@@ -196,6 +196,10 @@ namespace Hacs.Viewer
         // lunged, knelt and rode. Nobody up to that girth is touched: KitCovers.TuckIn takes in by how much he is over it, and by nothing else here)
         private static readonly KitTuck[] FamilyTucked = Both(Rig.LForearm, Rig.RForearm, 0.6, 1.02, 0.009).Concat(Both(Rig.LThigh, Rig.RThigh, -0.4, 1.3, 0, true)).Concat(Both(Rig.LShin, Rig.RShin, -0.3, 1.3, 0, true))
             .Append(new KitTuck { Bone = Rig.Pelvis, From = -2, To = 1.3, Whole = true }).ToArray();
+        // (the Ming and Qing foot's hose besides, clear of the long skirt at the hips and the seat: as he marched a buttock came through it below the belt at every other step. It runs out down the
+        // thigh in small steps: it is seen in the open side of the skirt. Not the other families': there hose is worn with nothing over it)
+        private static readonly KitTuck[] SkirtTucked = FamilyTucked.Concat(Both(Rig.LThigh, Rig.RThigh, -0.4, 0.3, 0.013)).Concat(Both(Rig.LThigh, Rig.RThigh, -0.4, 0.42, 0.011))
+            .Concat(Both(Rig.LThigh, Rig.RThigh, -0.4, 0.54, 0.008)).Append(new KitTuck { Bone = Rig.Pelvis, From = -2, To = 1.3, By = 0.032 }).ToArray();
         private static KitTuck[] Both(int left, int right, double from, double to, double by, bool whole = false) =>
             new[] { new KitTuck { Bone = left, From = from, To = to, By = by, Whole = whole }, new KitTuck { Bone = right, From = from, To = to, By = by, Whole = whole } };
 
@@ -369,7 +373,7 @@ namespace Hacs.Viewer
             if (kit.Covers == null || kit.Covers.Length == 0) return f;
             int[] indices = KitCovers.Kept(f.Indices, KitCovers.Inside(f.Positions, f.Regions, f.SkinIndex, f.SkinWeight, frames, kit.Covers), out int[] order);
             float[] positions = KitCovers.Pick(f.Positions, order, 3);
-            KitTuck[] tucks = Tucked.TryGetValue(MadeAs(kit.Name), out KitTuck[] his) ? his : KitRecipes.All.ContainsKey(kit.Name) ? FamilyTucked : null;
+            KitTuck[] tucks = Tucked.TryGetValue(MadeAs(kit.Name), out KitTuck[] his) ? his : KitRecipes.All.TryGetValue(kit.Name, out KitRecipe recipe) ? recipe.File == KitRecipes.Family ? SkirtTucked : FamilyTucked : null;
             if (tucks != null) KitCovers.TuckIn(positions, KitCovers.Pick(f.SkinIndex, order, 4), KitCovers.Pick(f.SkinWeight, order, 4), frames, tucks, girth, kit.Most);
             return new FitFinal
             {
