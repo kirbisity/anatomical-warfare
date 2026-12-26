@@ -226,6 +226,9 @@ namespace Hacs.Viewer
             float[] at = piece.Positions;
             var root = new int[n];
             for (int v = 0; v < n; v++) root[v] = v;
+            // (only the points a triangle uses: a hat whose cords were cut out keeps their points, and each alone would pass for a knot)
+            var used = new bool[n];
+            foreach (int v in indices) used[v] = true;
             int Root(int v) { while (root[v] != v) v = root[v] = root[root[v]]; return v; }
             for (int t = 0; t + 2 < indices.Length; t += 3)
             {
@@ -235,6 +238,7 @@ namespace Hacs.Viewer
             var members = new Dictionary<int, List<int>>();
             for (int v = 0; v < n; v++)
             {
+                if (!used[v]) continue;
                 int k = Root(v);
                 if (!members.TryGetValue(k, out List<int> list)) members[k] = list = new List<int>();
                 list.Add(v);
