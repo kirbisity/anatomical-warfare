@@ -298,6 +298,18 @@ namespace Hacs.Sim.Physics
                 double inward = march ? 0 : spec.Pole.Hand[2];
                 hand = fighter.Vec.Add(fighter.Vec.Add(trunk.Shoulder, fighter.Vec.Scale(trunk.Front, forward * H)), fighter.Vec.Add(fighter.Vec.Scale(trunk.Spine, -down * H), fighter.Vec.Of(0, 0, -side * inward * H)));
                 dir = march ? UprightWay(fighter, weapon, hand[1], side) : fighter.Vec.Of(spec.Pole.Dir[0], spec.Pole.Dir[1], side * spec.Pole.Dir[2]);
+                // A shaft he keeps both hands on at a run whose other hand holds BEHIND the main one (a heavy spear, a lance, a wolf brush: no `leadAhead`): the carry's place is the
+                // rear hand's, by its own shoulder, and the shaft slopes away from that side, as a pike's does from its rear hand; the main hand is then the one ahead on it. Placed by
+                // the main hand's shoulder, as it was for every pole, the other hand was asked half a metre back and down across his own body, where no arm goes: the trunk went after
+                // it to the floor and over, every second stride (the Bayara's lancers, the Han and Jin lancers, the wolf-brush men, a knight afoot with his lance).
+                double behind = -N(Weapons.OffHandAlong(weapon.Spec)) * PoleGrip.OffHandSide(weapon);
+                if (!march && behind > 0 && weapon.Spec.Hands == "two" && !string.IsNullOrEmpty(weapon.Off))
+                {
+                    RunTrunkFrame rear = RunTrunk(t, fighter, weapon.Off);
+                    dir = fighter.Vec.Normalize(fighter.Vec.Of(spec.Pole.Dir[0], spec.Pole.Dir[1], -side * spec.Pole.Dir[2]));
+                    double[] place = fighter.Vec.Add(fighter.Vec.Add(rear.Shoulder, fighter.Vec.Scale(rear.Front, forward * H)), fighter.Vec.Add(fighter.Vec.Scale(rear.Spine, -down * H), fighter.Vec.Of(0, 0, side * inward * H)));
+                    hand = fighter.Vec.Add(place, fighter.Vec.Scale(dir, behind * (1 - t.Weapons.LeadGrip.RearShare)));
+                }
             }
             else
             {
