@@ -142,8 +142,9 @@ namespace Hacs.Viewer.Showcase.Places
                 return;
             }
             // (the leaguer's bounds on the Black Hill keep a man from walking off its sides: a metre thick and three high, drawn they stood as a
-            // straight beam along the brink. The brink's own turf bank (the dress's, hill-edge-*) lies along the same line and is what one sees)
-            if (kind == "wall" && id != null && id.StartsWith("leaguer-", StringComparison.Ordinal)) return;
+            // straight beam along the brink. The coordinator: "a bank one cannot climb must look so, steep, wet, with a palisade stump or the fall
+            // behind it; a player who walks into nothing believes in a fault": a steep wet face of cut earth on the brink's turf bank, a stockade on it)
+            if (kind == "wall" && id != null && id.StartsWith("leaguer-", StringComparison.Ordinal)) { Stockade(l, st, x0, x1, y0, y1, z0, z1); return; }
             // (a roof's mass keeps men out from among the rafters: the roof itself is the dress's, and this is not seen)
             if (id != null && id.StartsWith("roof-mass", StringComparison.Ordinal)) return;
             // (a parapet of the leads: its rubble under a cope of dressed stone, a thumb wider than the wall)
@@ -170,8 +171,68 @@ namespace Hacs.Viewer.Showcase.Places
             // and a shade apart, so no two walls that meet carry the same rows)
             if (kind == "wall" && stone == "rubble" && z1 - z0 > x1 - x0) surface = st.RubbleAcross;
             Box(l, skin ? st.Rock : surface, x0, x1, y0, skin ? y1 - 0.02 : y1, z0, z1, foot, !skin, kind != "wall" && y0 > 0.5);
+            if (kind == "wall" && stone == "rubble" && CopeHigh > 0 && y1 - y0 >= 2.2 && Math.Min(x1 - x0, z1 - z0) <= 1.0 && Math.Max(x1 - x0, z1 - z0) >= 4 && !Walked(id)) Copes(l, surface, x0, x1, y1, z0, z1);
             // (a moor drawn as Terrain lies on this floor and dips under it: its turf's face is left out, ScotsStyle.Skip "top:id")
             if (skin && !(st.Skip != null && id != null && st.Skip.Contains("top:" + id))) Top(l, surface, x0, x1, y1, z0, z1);
+        }
+
+        /// <summary>A wall whose top is a floor, is leaned on or is climbed over, by its name (the story's host, 12-25): no drawn stone on it, a man's hands would go through.</summary>
+        private static bool Walked(string id)
+        {
+            if (id == null) return false;
+            foreach (string part in new[] { "parapet", "rail", "sill", "ledge", "walk", "curtain", "keep", "head" })
+                if (id.IndexOf(part, StringComparison.Ordinal) >= 0) return true;
+            return false;
+        }
+
+        /// <summary>The most a cope stone stands over its wall's top (m; 0: none). Under the hand and a half a drawn thing may stand off a walked face.</summary>
+        public static float CopeHigh = 0.13f;
+        /// <summary>
+        /// (The coordinator, 12-25: the castle's outline is ruled lines.) A thin rubble wall's top is no ruled line: its cope is stones set on edge,
+        /// each of its own length and height, one missing here and there. Drawn only, on walls a man's breadth thick or less, which nobody walks.
+        /// </summary>
+        private static void Copes(Lay l, string surface, double x0, double x1, double y, double z0, double z1)
+        {
+            bool along = x1 - x0 >= z1 - z0;
+            double length = along ? x1 - x0 : z1 - z0, thick = along ? z1 - z0 : x1 - x0;
+            int seed = (int)Math.Floor(x0 * 5 + z0 * 3 + y * 2);
+            int k = 0;
+            for (double d = 0; d < length - 0.05; k++)
+            {
+                double len = Math.Min(length - d, 0.6 + 1.2 * TownMesh.Hash(k, 1, seed)), h = TownMesh.Hash(k, 2, seed);
+                if (h > 0.14)
+                {
+                    double high = CopeHigh * (0.25 + 0.75 * h * h), inset = Math.Min(thick * 0.4, Math.Max(0.2, thick * (0.2 + 0.1 * TownMesh.Hash(k, 3, seed))));  // (back from both faces: a roof's eave lying on the wall's edge covers it)
+                    if (along) Box(l, surface, x0 + d + 0.01, x0 + d + len - 0.01, y - 0.01, y + high, z0 + inset, z1 - inset, 1, true, false);
+                    else Box(l, surface, x0 + inset, x1 - inset, y - 0.01, y + high, z0 + d + 0.01, z0 + d + len - 0.01, 1, true, false);
+                }
+                d += len;
+            }
+        }
+
+        /// <summary>
+        /// A bound a man cannot cross on open ground, in the solid's own footprint and to its own top: a face of cut wet earth standing two thirds of
+        /// its height, and on it a stockade of riven stakes of unlike height, some broken to stumps, a few gone. (The Black Hill's leaguer-* walls.)
+        /// </summary>
+        public static float StockadeEarth = 0.62f;
+        private static void Stockade(Lay l, ScotsStyle st, double x0, double x1, double y0, double y1, double z0, double z1)
+        {
+            TownMesh m = l.M;
+            bool along = x1 - x0 >= z1 - z0;
+            double length = along ? x1 - x0 : z1 - z0, thick = along ? z1 - z0 : x1 - x0, show = Math.Min(y1 - y0, 3.2), bank = y1 - show + show * StockadeEarth;
+            Box(l, st.Earth, x0, x1, y0, bank, z0, z1, 1, true, false);
+            int seed = (int)Math.Floor(x0 * 3 + z0 * 7), n = Math.Max(1, (int)(length / 0.62));
+            for (int i = 0; i < n; i++)
+            {
+                double h = TownMesh.Hash(i, 1, seed);
+                if (h > 0.93) continue;
+                double t = (i + 0.5 + 0.3 * (TownMesh.Hash(i, 2, seed) - 0.5)) / n, off = (TownMesh.Hash(i, 3, seed) - 0.5) * thick * 0.35;
+                double x = along ? x0 + length * t : (x0 + x1) / 2 + off, z = along ? (z0 + z1) / 2 + off : z0 + length * t;
+                // (a stump now and then, the rest to the bound's top give or take a hand)
+                double top = h < 0.12 ? bank + 0.25 + 0.5 * TownMesh.Hash(i, 4, seed) : y1 - 0.22 * TownMesh.Hash(i, 5, seed);
+                double lx = (TownMesh.Hash(i, 6, seed) - 0.5) * 0.14, lz = (TownMesh.Hash(i, 7, seed) - 0.5) * 0.14, r = 0.1 + 0.06 * TownMesh.Hash(i, 8, seed);
+                m.Pole(st.Timber, l.A(x, bank - 0.3, z), l.A(x + lx, top, z + lz), r, r * (h < 0.12 ? 0.9 : 0.45), 4);
+            }
         }
 
         /// <summary>
@@ -1723,9 +1784,9 @@ namespace Hacs.Viewer.Showcase.Places
                     }
                     m.Pole(st.Wicker, l.A(x, y - 0.03, z), l.A(x + lx, y + h, z + lz), girth, girth * 0.92, 10, false, 0.9);
                     m.Lump(st.Earth, l.A(x + lx, y + h - 0.06, z + lz), new P3(girth * 0.9, 0.16 + 0.14 * TownMesh.Hash(k, 11, seed), girth * 0.9), 0, 0.15, 0, seed + k, 0, 8, 2, null, 0, 0.55, true);
-                    for (int q = 0; q < 7; q++)
+                    for (int q = 0; q < 5; q++)
                     {
-                        double a = 2 * Math.PI * (q + TownMesh.Hash(k, q, seed + 9)) / 7, up = 0.1 + 0.3 * TownMesh.Hash(k, q, seed + 5), r = girth * 0.93;
+                        double a = 2 * Math.PI * (q + TownMesh.Hash(k, q, seed + 9)) / 5, up = 0.1 + 0.3 * TownMesh.Hash(k, q, seed + 5), r = girth * 0.93;
                         m.Pole(st.Timber, l.A(x + lx * 0.8 + Math.Cos(a) * r, y + h * 0.8, z + lz * 0.8 + Math.Sin(a) * r), l.A(x + lx * 1.1 + Math.Cos(a) * r, y + h + up, z + lz * 1.1 + Math.Sin(a) * r), 0.03, 0.022, 4);
                     }
                 }
