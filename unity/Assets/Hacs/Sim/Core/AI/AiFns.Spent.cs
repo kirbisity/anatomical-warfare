@@ -36,6 +36,34 @@ namespace Hacs.Sim.AI
             return came && !(weapon != null && weapon.Held && weapon.Spec.Ranged == true && weapon.Spent != true);
         }
 
+        /// <summary>
+        /// He let his bow fall when the enemy was upon him, has arrows left, and nobody is near any more: what he fights with falls beside it, and he takes the bow up again (GoForWeapon does the rest).
+        /// </summary>
+        private static bool TakesHisBowAgain(AiData d, World world, Fighter fighter)
+        {
+            AiPickup spec = d.Ai.Ai.Pickup;
+            if (!Held(fighter) || fighter.Weapon.Spec.Ranged == true || !spec.Enabled || world.Debris == null || !SpentAll(fighter) || fighter.Player == true || fighter.Punch != null || fighter.Clinch != null) return false;
+            Debris bow = null;
+            double nearest = spec.MaxDistance;
+            for (int i = 0; i < world.Debris.Count; i++)
+            {
+                Debris debris = world.Debris[i];
+                if (debris.Kind != "weapon" || debris.Taken == true || !debris.Resting || debris.Owner != fighter.Id) continue;
+                WeaponSpec named = WeaponNamed(world.Tables, debris.Weapon);
+                if (named?.Ranged != true || Ranged.AmmoLeft(fighter, new Weapon { Spec = named }) <= 0) continue;
+                double apart = JsMath.Hypot(debris.X[0] - HipX(fighter), debris.X[2] - HipZ(fighter));
+                if (apart >= nearest) continue;
+                bow = debris;
+                nearest = apart;
+            }
+            if (bow == null || NearestFoeAt(d, world, fighter) <= CommandFns.EaseFrom) return false;
+            Hands.ReleaseWeapon(world, fighter, "puts it by for his bow", new double[] { 0, 0, 0 }, fighter.Weapon);
+            fighter.Weapon = null;
+            fighter.JsSet("weapon");
+            fighter.AiPickupFor = bow.Id;
+            return true;
+        }
+
         /// <summary>The nearest enemy he may go in at, or null; of the three nearest his place.</summary>
         private static Fighter WhomToJoin(AiData d, World world, Fighter fighter, Formation formation)
         {

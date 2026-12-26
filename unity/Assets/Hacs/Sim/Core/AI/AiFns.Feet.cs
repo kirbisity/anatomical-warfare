@@ -97,6 +97,11 @@ namespace Hacs.Sim.AI
             if (onHim || squad || (fighter.InFront == true && onSlot) || HeldByMyBrush(d, world, fighter) == opponent) return false;
             // (Unity's own: a shooter with nothing left to shoot joins the fight beside him.)
             if (JoinsTheFight(d, world, fighter, formation)) return false;
+            if (TakesHisBowAgain(d, world, fighter))
+            {
+                fighter.Move = 0;
+                return true;
+            }
             FormationFns.WalkToSlot(d, fighter, formation, opponent);
             return true;
         }

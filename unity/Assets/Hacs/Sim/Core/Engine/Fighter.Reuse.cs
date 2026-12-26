@@ -13,6 +13,9 @@ namespace Hacs.Sim.Engine
         /// </summary>
         internal bool MarchesAtEase;
 
+        /// <summary>The man he means to close with and wrestle, by id; NaN: none (AiFns.GoesToGrips).</summary>
+        internal double ClosesOn = double.NaN;
+
         /// <summary>A shooter with nothing left to shoot has left his place in the ranks for the fight beside it, and when he looks again whether to (AiFns.JoinsTheFight).</summary>
         internal bool Joins;
         internal double JoinsLookAt = double.NegativeInfinity;
