@@ -166,7 +166,9 @@ namespace Hacs.Sim.Tests
             sources.AddRange(Directory.GetFiles(Path.Combine(player, "Hud"), "*.cs"));
             var hand = new Regex(@"(?<=[,(=?:]\s?|\(float\))-(?:\((?:float|double)\))?[A-Za-z_]\w*(?:\.\w+|\[[^\[\]]*\])*?(?:\.[zZ]\b|\[[^\[\]]*\+ ?2\]|\b[zZ]\b)(?=\s*[,);*])");
             var allowed = new[] { "PlaceMeshes.cs", "PlaceView.cs", "ArenaView.cs", "HrplReader.cs:feature.P1.z = -feature.P1.z", "HrplReader.cs:return new Vector3(x, y, -z)", "HeadLattice.cs", "FaceSolver.cs", "HeadRendererBank.cs", "ShotMeshes.cs",
-                "HandView.cs", "FollowCam.cs", "CameraArm.cs", "LivePad.cs", "WeaponRenderer.cs:shape.", "BloodSim.cs", "SteamAudioBridge.cs", "BodyRenderer.cs:ClothWind.WayZ", "BodyRendererCloth.cs:ClothWind.AirZ" };
+                "HandView.cs", "FollowCam.cs", "CameraArm.cs", "LivePad.cs", "WeaponRenderer.cs:shape.", "BloodSim.cs", "SteamAudioBridge.cs", "BodyRenderer.cs:ClothWind.WayZ", "BodyRendererCloth.cs:ClothWind.AirZ",
+                // (no conversion: the flag's air is the picture's already, turned once through SimDrawn.Z where FlagCloths.cs makes it; this is the level right angle to it, the way the eddies swing, and they swing to both sides alike)
+                "FlagCloth.cs:cx = -air.Z, cz = air.X" };
             var found = new StringBuilder();
             foreach (string file in sources)
             {
