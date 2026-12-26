@@ -315,6 +315,12 @@ namespace Hacs.Sim.Physics
             {
                 hand = fighter.Vec.Of(spec.LongHand[0] * H, spec.LongHand[1] * H, side * spec.LongHand[2] * H);
                 dir = spec.LongDir;
+                // Too heavy to slope in the one hand, so both stay on it at a run, and the other hand holds BELOW the main one (the kanabo): out by the main hand's side that other
+                // hand was asked across his own belly to beyond the far shoulder, and a stout man in armour went over after it. The grip's middle is then before the middle of his
+                // chest, where both arms reach it alike; the weapon still leans as it did.
+                double below = -N(Weapons.OffHandAlong(weapon.Spec)) * PoleGrip.OffHandSide(weapon);
+                if (below > 0 && weapon.Spec.Hands == "two" && !string.IsNullOrEmpty(weapon.Off) && !InOneHandAtARun(t, weapon))
+                    hand[2] = fighter.Vec.Normalize(dir)[2] * below / 2;
             }
             if (fighter.Slopes > 0)
             {
