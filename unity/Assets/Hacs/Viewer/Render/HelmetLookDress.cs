@@ -142,7 +142,7 @@ namespace Hacs.Viewer
 
         /// <summary>
         /// The straw hat: the pad ring it rests by drawn in on the head (a hand wider than it, it stood out before the forehead as a black slab), and its stitches near the straw's own colour,
-        /// a hairline each: dark, a few metres off they broke up into rows of holes.
+        /// a hairline each: dark, a few metres off they broke up into rows of holes. Its chin cords are laid on each man's own head by the fit (<see cref="ChinCord"/>).
         /// </summary>
         public static void Straw(HelmetPiece p)
         {
@@ -151,25 +151,8 @@ namespace Hacs.Viewer
                 byte r = p.Rgba[v * 4], g = p.Rgba[v * 4 + 1];
                 if (r == 42 && g == 36) { p.Positions[v * 3] *= 0.78f; p.Positions[v * 3 + 2] *= 0.7f; }
                 else if (r == 124 && g == 104) { p.Rgba[v * 4] = 178; p.Rgba[v * 4 + 1] = 149; p.Rgba[v * 4 + 2] = 92; }
-                else if (r == 216 && g == 208) Cord(p.Positions, v * 3);
             }
             p.Exact = null;
-        }
-
-        // (by a point's height on the cord as made: how much lower, and how much further out, it goes)
-        private static readonly float[] CordAt = { -0.113f, -0.105f, -0.094f, -0.083f, -0.070f, -0.055f, -0.038f, -0.021f, 0f }, CordDown = { 0.022f, 0.022f, 0.026f, 0.024f, 0.020f, 0.015f, 0.010f, 0.004f, 0f },
-            CordOut = { 0f, 0.001f, 0.005f, 0.009f, 0.009f, 0.008f, 0.005f, 0.002f, 0f };
-
-        /// <summary>A point of the hat's chin cord, down outside the jaw and knotted under the chin: it was made for a narrower one, ran into his cheeks and ended there.</summary>
-        private static void Cord(float[] at, int v)
-        {
-            float y = at[v + 1];
-            if (y >= 0f) return;
-            int k = 1;
-            while (k < CordAt.Length - 1 && CordAt[k] < y) k++;
-            float share = Mathf.Clamp01((y - CordAt[k - 1]) / (CordAt[k] - CordAt[k - 1]));
-            at[v + 1] = y - Mathf.Lerp(CordDown[k - 1], CordDown[k], share);
-            at[v + 2] += Mathf.Clamp(at[v + 2] / 0.01f, -1f, 1f) * Mathf.Lerp(CordOut[k - 1], CordOut[k], share);
         }
 
         /// <summary>Whether piece <paramref name="index"/> of the looks takes a finish.</summary>

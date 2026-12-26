@@ -107,6 +107,8 @@ namespace Hacs.Viewer
             public float[][] Laid;
             public float[][] LaidNormals;
             public bool Soft;
+            /// <summary>Per piece: its chin cords and knot (a hat tied on, <see cref="ChinCord"/>), or null.</summary>
+            public ChinCord.Parts[] Cords;
 
             public double Wx => Fx;
             public double Wz => Widen * Fz;
@@ -129,11 +131,23 @@ namespace Hacs.Viewer
             return list.ToArray();
         }
 
-        private static Group GroupOf(HelmetPiece[] pieces, string kind, double widen)
+        private static Group GroupOf(HelmetPiece[] pieces, string kind, double widen, double r)
         {
             var group = new Group { Pieces = pieces, Front = new int[pieces.Length][], Kind = kind, Widen = widen, Soft = SoftKinds.Contains(kind), Laid = new float[pieces.Length][], LaidNormals = new float[pieces.Length][] };
             group.Origin = new double[] { pieces[0].Origin[0], pieces[0].Origin[1], pieces[0].Origin[2] };
             for (int i = 0; i < pieces.Length; i++) group.Front[i] = FrontTriangles(pieces[i]);
+            // (a hat tied on: its cords and knot are laid on the head after the fit, ChinCord; the hat's own fit, its seat and size, leaves them out, as it does a hanging piece)
+            if (ChinCord.Tied.Contains(kind))
+            {
+                group.Cords = new ChinCord.Parts[pieces.Length];
+                for (int i = 0; i < pieces.Length; i++)
+                {
+                    ChinCord.Parts parts = ChinCord.Of(pieces[i], r);
+                    if (!parts.Any) continue;
+                    group.Cords[i] = parts;
+                    group.Front[i] = Array.FindAll(group.Front[i], t => !parts.Triangles.Contains(t));
+                }
+            }
             return group;
         }
 
@@ -349,7 +363,7 @@ namespace Hacs.Viewer
             // 2. the size, or the cloth's lie
             if (g.Soft)
             {
-                done.Laid = Lay(head, g, points, r, false);
+                done.Laid = Lay(head, g, points, r, false) + Tie(head, g, points, normals, r);
                 done.Lift = g.Lift;
                 done.WidenX = g.Fx; done.WidenZ = g.Fz;
                 return done;
@@ -406,8 +420,26 @@ namespace Hacs.Viewer
                 };
                 grid = GridOf(g);
             }
-            done.Laid = Lay(head, g, points, r, true);
+            done.Laid = Lay(head, g, points, r, true) + Tie(head, g, points, normals, r);
             return done;
+        }
+
+        /// <summary>A tied hat's chin cords and knot laid on the head where the fit has put the hat (<see cref="ChinCord.Lay"/>): the piece laid, its other points where the fit's matrix puts them. Returns the points moved.</summary>
+        private static int Tie(FitHead head, Group g, float[] points, float[] normals, double r)
+        {
+            if (g.Cords == null) return 0;
+            int moved = 0;
+            for (int i = 0; i < g.Pieces.Length; i++)
+            {
+                if (g.Cords[i] == null) continue;
+                HelmetPiece piece = g.Pieces[i];
+                float[] laid = g.Laid[i] ?? CurrentPositions(g, piece);
+                float[] laidNormals = NormalsOf(piece, g);
+                moved += ChinCord.Lay(head, points, normals, r, g.Cords[i], piece, laid, laidNormals);
+                g.Laid[i] = laid;
+                g.LaidNormals[i] = laidNormals;
+            }
+            return moved;
         }
 
         // ---- headfit.js layHeadgear
@@ -599,7 +631,7 @@ namespace Hacs.Viewer
                 for (int i = 0; i < members.Length; i++) members[i] = file.Pieces[pieces[slots[i]]];
                 bool helmet = name == "headgear";
                 double widen = helmet && members[0].Fitted && head.Breadth > members[0].Breadth ? head.Breadth / members[0].Breadth : 1;
-                Group g = GroupOf(members, members[0].FitKind, widen);
+                Group g = GroupOf(members, members[0].FitKind, widen, r);
                 // (a cage stands clear of the head all round and is locked on it: it is not lifted off the eyes nor drawn in, as a hat is)
                 FitResult done = members[0].FitKind == "branks" ? new FitResult() : FitGroup(head, g, r);
                 fit.Groups.Add(name);
@@ -616,7 +648,7 @@ namespace Hacs.Viewer
                     if (g.Laid[i] != null)
                     {
                         fit.Laid[slots[i]] = g.Laid[i];
-                        fit.LaidNormals[slots[i]] = NormalsOf(p, g);
+                        fit.LaidNormals[slots[i]] = g.LaidNormals[i] ?? NormalsOf(p, g);
                         m = Identity();
                     }
                     if (maskScale > 1 && (p.WarMask || p.MaskPiece)) m = Multiply(MaskMatrix(g, maskScale, p.MaskPoint, p.MaskAxis), m);
