@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using Hacs.Content;
 using Hacs.Sim.Armour;
 using Hacs.Sim.Engine;
 using Hacs.Sim.Foundation;
@@ -38,6 +39,18 @@ namespace Hacs.Sim.Tests
             Assert.That(archer.ExtraMass, Is.EqualTo(0.05));
             foreach ((string region, double cut) in new[] { ("UpperArm", 0.7), ("Forearm", 0.7), ("Thigh", 0.45), ("Shank", 0.45) })
                 Assert.That(foot.Protection.Regions[region].Cut, Is.EqualTo(cut), region);
+        }
+
+        /// <summary>The story's Rodelero wears what she wore before it, and nobody else can be given it.</summary>
+        [Test]
+        public void TheStorysRodeleroKeepsHerArmour()
+        {
+            OutfitWorn hers = Outfits.OutfitOf(T, new MemoTables(), LevelPresets.Preset(T, "forger"));
+            Assert.That(hers.Look.Armor.Kind, Is.EqualTo("brigandine"));
+            Assert.That(hers.Look.LevelOnly, Is.True);
+            Assert.That(hers.Spec.ExtraMass, Is.EqualTo(0.12));
+            foreach ((string region, double cut) in new[] { ("head", 0.92), ("UpperArm", 0.7), ("Forearm", 0.7), ("Thigh", 0.45), ("Shank", 0.45) })
+                Assert.That(hers.Spec.Protection.Regions[region].Cut, Is.EqualTo(cut), region);
         }
     }
 }

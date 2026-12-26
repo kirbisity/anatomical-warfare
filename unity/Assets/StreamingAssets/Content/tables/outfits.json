@@ -3233,6 +3233,37 @@
               "kind": "turnshoe",
               "color": "#3a2a1c"
             }
+          },
+          {
+            "label": "Brigandine, black, the Rodelero’s",
+            "levelOnly": true,
+            "top": {
+              "kind": "longsleeve",
+              "color": "#8a7a60"
+            },
+            "bottom": {
+              "kind": "tights",
+              "color": "#3a3326"
+            },
+            "armor": {
+              "kind": "brigandine",
+              "color": "#9aa0a8",
+              "cloth": "#1c1c20",
+              "gold": "#c9a85a",
+              "mail": "#8d9097"
+            },
+            "head": {
+              "kind": "kettleHat",
+              "color": "#9aa0a8",
+              "design": "b",
+              "brim": 1.85,
+              "tall": true,
+              "coif": true
+            },
+            "feet": {
+              "kind": "turnshoe",
+              "color": "#3a2a1c"
+            }
           }
         ]
       },
