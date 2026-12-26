@@ -59,6 +59,14 @@ namespace Hacs.Player
                     if (!KitCheck.TryTake(look, i => viewer.Bodies.CrowdMan(i) && (!Shields || FrameFlags.HasShield(viewer.Drawn.Flags[i])) ? (Riders ? 0.5 * (1 - KitCheck.Lies(i)) * (1 - KitCheck.Stands(i)) : KitCheck.Stands(i) + 0.5 * (1 - KitCheck.Lies(i))) : 0, kitted: false)) continue;
                     found++;
                     string of = key + "-" + look.Split('/')[0];
+                    // (whose face a still shows: his number and name, his face's record and his template's, and the head he is drawn with)
+                    {
+                        int man = KitCheck.Man;
+                        var his = viewer.Source.Fighter(man);
+                        int template = viewer.Heads.TemplateOf(man);
+                        string theirs = template >= 0 && template != man ? ", template's face " + (viewer.Source.Fighter(template).Body?.Face?.Cast?.FaceId ?? "-") : "";
+                        Line(of + " man " + man + " " + his.Name + ", face " + (his.Body?.Face?.Cast?.FaceId ?? "-") + theirs + ", " + viewer.Heads.HeadKindOf(man));
+                    }
                     foreach ((string from, int side) in Shields ? new[] { ("near", 190), ("near", -80), ("near", 100), ("near", 25) } : Faces ? new[] { ("near", 25) } : new[] { ("stand", 25), ("stand", 190), ("near", 25), ("near", 100) })
                     {
                         if (from == "near") KitCheck.Near(); else KitCheck.Whole();
