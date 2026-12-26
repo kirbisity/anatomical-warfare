@@ -49,7 +49,7 @@ namespace Hacs.Viewer.Showcase.Places
         /// <summary>The most light this night's open sky and haze may have (ShowcaseDirector.NightSkyMost, the sky lane's cap): the light of the horizon's own colour, so the
         /// sky toward the moon's place is dull ember red and nowhere white. Seen 12-26: neither the glare's switch nor the clouds' share took the white blot behind the wall's
         /// sentry; this is the next to try. NOT SEEN YET; live the knob ShowcaseDirector.NightSkyMost.</summary>
-        public static float SkyMost = 0.06f;
+        public static float SkyMost = 0.04f;
 
         public static void On(DataNode file)
         {
