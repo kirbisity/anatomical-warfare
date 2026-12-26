@@ -207,6 +207,8 @@ namespace Hacs.Viewer
         public string Stuff = "";
         /// <summary>roleColors' steel (the armour's colour) as a hex number, and whether the armour is lacquer (lamellar, okegawa: a glossier steel).</summary>
         public int SteelHex, SkinHex;
+        /// <summary>A gauntlet's border, where its harness has one of its own (gilt, or filed bright); -1: its steel.</summary>
+        public int EdgeHex = -1;
         public bool Lacquer;
         public bool FemaleFeet;
 
