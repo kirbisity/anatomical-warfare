@@ -27,6 +27,9 @@ namespace Hacs.Viewer
 
         /// <summary>For the proof's walks alone: the man put out of the fight at the next tick (HostTick.ProofFell).</summary>
         public void ProofFell(int man) => _proofFell = man;
+
+        /// <summary>For the proof's walks alone: while true every tick says that the field has been quiet its minute (HostTick.ProofStill).</summary>
+        public bool ProofStill;
         private bool _wake;
 
         /// <summary>The keys held now (page names).</summary>
@@ -114,7 +117,7 @@ namespace Hacs.Viewer
         /// <summary>The tick's JSON now (null if it has nothing to say). Kept until <see cref="Sent"/>.</summary>
         public string Json()
         {
-            if (!_hasView && !_hasPlay && !_blur && !_hasStick && !_conclude && _proofFell < 0 && _pending.Count == 0) return null;
+            if (!_hasView && !_hasPlay && !_blur && !_hasStick && !_conclude && _proofFell < 0 && !ProofStill && _pending.Count == 0) return null;
             StringBuilder j = _json.Clear().Append('{');
             bool first = true;
             if (_hasPlay)
@@ -127,6 +130,12 @@ namespace Hacs.Viewer
                 if (!first) j.Append(',');
                 j.Append("\"proofFell\":").Append(_proofFell.ToString(CultureInfo.InvariantCulture));
                 _proofFell = -1;
+                first = false;
+            }
+            if (ProofStill)
+            {
+                if (!first) j.Append(',');
+                j.Append("\"proofStill\":true");
                 first = false;
             }
             if (_hasView)
@@ -200,6 +209,7 @@ namespace Hacs.Viewer
         {
             _pending.Clear();
             _held.Clear();
+            ProofStill = false;
             _blur = false;
             _conclude = false;
             _hasPlay = false;

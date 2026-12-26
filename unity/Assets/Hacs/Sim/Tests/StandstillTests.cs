@@ -71,6 +71,24 @@ namespace Hacs.Sim.Tests
         }
 
         [Test]
+        public void TheProofsStandstillIsTheGamesOwn_FromTheReadingToTheVerdict()
+        {
+            // (the walk that shows the Conclude button puts the standstill's clock back: from there on nothing is the proof's)
+            World world = StoodStill(12, -1, -1, out ControlPlay play, out SimHost sim);
+            sim.Command.Player = (int)world.Commanders["blue"].Value;
+            sim.Command.Stick = new SimStick { Keys = new List<string>(), Ahead = new double[] { 1, 0 }, Right = new double[] { 0, 1 }, Running = false, Throttle = 0 };
+            Run(world, play, sim, 2);
+            Assert.That(BattleEnd.StoodStill(world), Is.False);
+            sim.Tick(new HostTick { Dt = 1.0 / 60, Speed = 1, ProofStill = true });
+            Assert.That(BattleEnd.StoodStill(world), Is.True);
+            Assert.That(world.Verdict, Is.Null, "his to end, who leads");
+            sim.Tick(HostTick.FromJson(1.0 / 60, 1, 0, Hacs.Sim.Foundation.Data.ParseJson("{\"actions\":[{\"kind\":\"conclude\"}]}", "tick")));
+            Assert.That(world.Verdict, Is.Not.Null, "concluded");
+            Assert.That(world.Verdict.How, Is.EqualTo("standstill"));
+            Assert.That(world.Verdict.Winner, Is.EqualTo("blue"), "the ground was theirs to hold");
+        }
+
+        [Test]
         public void TheSideWithGroundToHoldHoldsItThoughOutnumbered()
         {
             // Seventeen French against twelve English behind their stakes: the attack has died away, and the field is the defender's (Cerignola's ending).

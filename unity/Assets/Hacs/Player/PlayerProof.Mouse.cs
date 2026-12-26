@@ -36,6 +36,66 @@ namespace Hacs.Player
             yield return Home();
         }
 
+        /// <summary>
+        /// <c>-hacsWalk uistill-KEY</c>: a battle he leads that has stood still. No battle of sixteen came to it, so the standstill's own clock is put a minute back (HostTick.ProofStill);
+        /// what is shown then is the game's: the Conclude button, the pause's, both languages, a click on it, and the end's card.
+        /// </summary>
+        private IEnumerator WalkUiStill(string key)
+        {
+            yield return Step(key + ": the battle watched", LevelRun(key), null);
+            yield return Step("command taken", Command(), null);
+            LiveWatch live = LiveGameFlow.Running.Watch;
+            yield return Step("no Conclude while they fight on", Do(() => Expect(ShownNow("hud-conclude") == null, "Conclude is offered already"), 0.1f), null);
+            yield return Step("the field has stood still: Conclude", Stood(live), "01-conclude");
+            yield return Step("in Chinese", Do(() => Speak(Lang.Zh), 1.2f), "02-conclude-zh");
+            yield return Step("the pause, in Chinese", PauseOffers(), "03-pause-zh");
+            yield return Step("the pause", Do(() => Speak(Lang.En), 1.2f), "04-pause");
+            yield return Step("Conclude clicked", ConcludeClicked(live), "05-end");
+            yield return Step("the end in Chinese", Do(() => Speak(Lang.Zh), 1.2f), "06-end-zh");
+            Speak(Lang.En);
+            yield return Home();
+        }
+
+        private static VisualElement ShownNow(string name) =>
+            UnityEngine.Object.FindObjectsByType<UIDocument>(FindObjectsSortMode.None).Select(d => d.rootVisualElement?.Q(name)).FirstOrDefault(f => f != null && Shown(f));
+
+        private IEnumerator Stood(LiveWatch live)
+        {
+            live.Pad.Keys.ProofStill = true;
+            yield return Until(() => CSharpSim.Data.Battle.StoodStill, 5, "the reading says the field stands still");
+            yield return Until(() => ShownNow("hud-conclude") != null, 3, "the Conclude button");
+            Expect(!CSharpSim.Data.Battle.Over, "the battle ended by itself while he leads");
+            yield return new WaitForSecondsRealtime(0.5f);
+        }
+
+        private IEnumerator PauseOffers()
+        {
+            Hud.PauseOpen = true;
+            yield return Until(() => ShownNow("hud-conclude-now") != null, 3, "Conclude in the pause");
+            yield return new WaitForSecondsRealtime(0.5f);
+        }
+
+        private IEnumerator ConcludeClicked(LiveWatch live)
+        {
+            Focus();
+            Hud.PauseOpen = false;
+            yield return Until(() => ShownNow("hud-conclude") != null, 3, "the Conclude button after the pause");
+            yield return new WaitForSecondsRealtime(0.4f);
+            Vector2 at = MiddleOf(ShownNow("hud-conclude"));
+            Point(at);
+            yield return new WaitForSecondsRealtime(0.1f);
+            Point(at, true);
+            yield return new WaitForSecondsRealtime(0.08f);
+            Point(at);
+            yield return Until(() => CSharpSim.Data.Battle.Over, 5, "the verdict by the click");
+            live.Pad.Keys.ProofStill = false;
+            BattleReading r = CSharpSim.Data.Battle;
+            Note("won by " + r.Winner + ", how " + r.How + ", ground to hold " + (r.HeldGround ?? "nobody's"));
+            Expect(r.How == "standstill", "ended as " + r.How);
+            yield return Until(() => Hud.EndOpen, 20, "the end's card");
+            yield return new WaitForSecondsRealtime(1.5f);
+        }
+
         private static void Ctrl(bool down)
         {
             if (down) InputSystem.QueueStateEvent(Keyboard.current, new KeyboardState(UnityEngine.InputSystem.Key.LeftCtrl));
@@ -141,6 +201,7 @@ namespace Hacs.Player
         }
 #else
         private IEnumerator WalkUiMouse(string key) { yield break; }
+        private IEnumerator WalkUiStill(string key) { yield break; }
 #endif
     }
 }

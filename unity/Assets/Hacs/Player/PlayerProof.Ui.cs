@@ -56,6 +56,7 @@ namespace Hacs.Player
             : path.StartsWith("uiorders-", StringComparison.Ordinal) ? WalkUiOrders(path.Substring(9))
             : path.StartsWith("uihands-", StringComparison.Ordinal) ? WalkUiHands(path.Substring(8))
             : path.StartsWith("uimouse-", StringComparison.Ordinal) ? WalkUiMouse(path.Substring(8))
+            : path.StartsWith("uistill-", StringComparison.Ordinal) ? WalkUiStill(path.Substring(8))
             : path.StartsWith("uitouch-", StringComparison.Ordinal) ? WalkUiTouch(path.Substring(8))
             : path.StartsWith("uiphone-", StringComparison.Ordinal) ? WalkUiPhone(path.Substring(8))
             : path.StartsWith("ui-", StringComparison.Ordinal) ? WalkUi(path.Substring(3))
