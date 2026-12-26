@@ -1471,6 +1471,11 @@ namespace Hacs.Viewer.Showcase
             Shader.SetGlobalVector(SkyMapDId, new Vector4(drift.x, drift.y, finish.SkyMapHeight, finish.SkyMapCycle));
         }
 
+        private static float _nightDome;
+        private static bool _nightDomeHooked;
+        private static void NightDomeFor(ScriptableRenderContext context, Camera camera) =>
+            Shader.SetGlobalFloat("uHacsNightDome", camera.cameraType == CameraType.Reflection ? 0f : _nightDome);
+
         private static void SetSkyFinish(Places.PlaceWeatherLook finish, Places.PlaceWeatherLook kit = null)
         {
             Shader.SetGlobalVector(SkyTintId, finish != null ? new Vector4(finish.SkyRed, 1f, finish.SkyBlue, 1f) : Vector4.one);
@@ -1478,7 +1483,11 @@ namespace Hacs.Viewer.Showcase
             Color high = night ? Places.PlaceGround.Hex(finish.NightZenith).linear : Color.black, low = night ? Places.PlaceGround.Hex(finish.NightHorizon).linear : Color.black;
             Shader.SetGlobalVector(NightHighId, new Vector4(high.r, high.g, high.b, night ? finish.NightFloor : 0f));
             Shader.SetGlobalVector(NightLowId, new Vector4(low.r, low.g, low.b, night ? 1f : 0f));
-            Shader.SetGlobalFloat("uHacsNightDome", finish != null ? finish.NightDome : 0f);
+            // (the dim is the picture's, not the light's: the probe that gives the land its fill and the exposure its key takes the dome undimmed. Seen 12-25: dimmed
+            // in the probe too, the key went up 1.3 stops and the moonlit grass bleached)
+            _nightDome = finish != null ? finish.NightDome : 0f;
+            Shader.SetGlobalFloat("uHacsNightDome", _nightDome);
+            if (!_nightDomeHooked) { RenderPipelineManager.beginCameraRendering += NightDomeFor; _nightDomeHooked = true; }
             Shader.SetGlobalVector(BreakId, new Vector4(finish != null ? finish.Break : 0f, finish != null ? finish.DeckGap : 1f, finish != null ? finish.DeckSoft : 0f, finish != null ? finish.DeckVolume : 0f));
             Places.PlaceWeatherLook blades = finish ?? kit;
             Shader.SetGlobalFloat(BladeCalmId, blades != null ? blades.BladeCalm : 0f);
@@ -1678,7 +1687,13 @@ namespace Hacs.Viewer.Showcase
             if (Places.PlaceLookApplier.WeatherLook(Shown) is Places.PlaceWeatherLook finish) want *= finish.Meter;
             _meter = snap ? want : Mathf.Lerp(_meter, want, 0.06f);
             // (L0: a place lit otherwise than its family's root is exposed for its own light, incident metering; 0 at a root)
-            _key = Places.PlaceLookApplier.KeyFor(_look, Shown, LevelLight);
+            float keyLight = LevelLight;
+            if (Places.PlaceLookApplier.WeatherLook(Shown) is Places.PlaceWeatherLook keyed && keyLight > 0f)
+            {
+                if (keyed.KeyLightLeast > 0f) keyLight = Mathf.Max(keyLight, keyed.KeyLightLeast);
+                if (keyed.KeyLightMost > 0f) keyLight = Mathf.Min(keyLight, keyed.KeyLightMost);
+            }
+            _key = Places.PlaceLookApplier.KeyFor(_look, Shown, keyLight);
             // (final, the shared hours: an asked hour darker or lighter than the place's tuned day as the page shows its ground: PlaceHours.LightOf; 0 at its own hour)
             if (OpenAir && Places.PlaceLookApplier.Resolve(Shown) is Places.ResolvedLook hourAt) _key += (float)hourAt.Hour.Stops;
             // (lane 4: a stood place's Terrain and dressing are lit albedo under the URP sun and sky, where the families' grades were set on the viewer's darker

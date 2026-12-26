@@ -331,9 +331,12 @@ Shader "Hacs/SkyEnv"
                     // strike and where it is thin, its thick bellies staying dark against it; the sky in the rents a little)
                     if (uHacsSkyFlash.w > 0.0)
                     {
-                        float toward = pow(saturate(dot(normalize(dir.xz + float2(1e-4, 0.0)), uHacsSkyFlash.xz) * 0.5 + 0.5), 2.0);
-                        float3 flash = float3(0.82, 0.88, 1.0) * uHacsSkyFlash.w * (0.12 + 0.88 * toward);
-                        deck += flash * lerp(1.0, 0.18, thick);
+                        // (seen 12-25: with the thin parts taking nearly all of it the flash was a few white scraps on a dark deck. The whole deck takes it from within,
+                        // brightest in one place low toward the strike and falling off across the sky, its thick bellies half as light: the relief dark against it)
+                        float toward = pow(saturate(dot(normalize(dir.xz + float2(1e-4, 0.0)), uHacsSkyFlash.xz) * 0.5 + 0.5), 3.0);
+                        float low = 1.0 - 0.55 * HacsSmooth(0.15, 0.9, dir.y);
+                        float3 flash = float3(0.82, 0.88, 1.0) * uHacsSkyFlash.w * (0.1 + 0.9 * toward * low);
+                        deck += flash * lerp(0.75, 0.38, thick);
                         colour += flash * 0.35;
                     }
                     cloud = deck;
