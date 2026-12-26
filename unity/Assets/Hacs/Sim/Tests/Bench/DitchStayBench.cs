@@ -38,6 +38,9 @@ namespace Hacs.Sim.Tests.Bench
             var busy = Enumerable.Repeat(double.NegativeInfinity, n).ToArray();
             var stands = new Stand[n];
             double before = world.Time;
+            var rode = new bool[n];
+            var rodeFor = new double[n];
+            double general = world.Generals != null && world.Generals.TryGetValue("red", out General led) ? led.Id : -1;
             void End(int i)
             {
                 Stand s = stands[i];
@@ -66,7 +69,39 @@ namespace Hacs.Sim.Tests.Bench
                 for (int i = 0; i < n; i++)
                 {
                     Fighter man = world.Fighters[i];
-                    if (man.Corner != "red" || man.Mount != null) continue;
+                    if (man.Corner != "red") continue;
+                    if (man.Mount != null || rode[i])
+                    {
+                        Horse horse = man.Mount;
+                        bool stays = horse != null && man.State != "out" && horse.State == "up" && horse.At[0] > 1.2 && horse.At[0] < 4.3;
+                        if (stays)
+                        {
+                            Add("riders: seconds in the ditch", dt);
+                            Fighter his = man.Focus is double at && at >= 0 && at < n ? world.Fighters[(int)at] : null;
+                            bool stands = Math.Abs(horse.Speed) < 0.3;
+                            if (stands)
+                            {
+                                Add("riders: seconds the horse stands", dt);
+                                double hx = his == null ? 1 : X(his) - horse.At[0], hz = his == null ? 0 : Z(his) - horse.At[1], far = Js.Max(1e-6, JsMath.Hypot(hx, hz)), front = 0.6 * horse.Withers;
+                                var works = Hacs.Sim.Physics.FieldWorks.WorksOf(world.Memo, world.Arena);
+                                if (Math.Abs(Hacs.Sim.Physics.FieldWorks.ReliefAt(works, horse.At[0] + hx / far * front, horse.At[1] + hz / far * front) - Hacs.Sim.Physics.FieldWorks.ReliefAt(works, horse.At[0], horse.At[1])) > 0.45) Add("riders: seconds it stands with a bank toward his man", dt);
+                                if (his != null && far > 3) Add("riders: seconds it stands with his man past 3 m", dt);
+                                if (man.Punch != null) Add("riders: seconds it stands and he strikes", dt);
+                            }
+                            rodeFor[i] += dt;
+                            rode[i] = true;
+                        }
+                        else if (rode[i])
+                        {
+                            rode[i] = false;
+                            string how = man.State == "out" ? "he is out" : man.Mount == null ? "off his horse" : man.Mount.State != "up" ? "his horse is down" : man.Mount.At[0] >= 4.3 ? "over it" : "back out of it";
+                            Add("riders: ends " + how, 1);
+                            men.Append("s").Append(seed).Append(" rider ").Append(i).Append(man.Id == general ? " THE GENERAL" : "").Append(" till ").Append(F(now)).Append(" for ").Append(F(rodeFor[i])).Append(" s, on his horse in the ditch: ").Append(how).Append('
+');
+                            rodeFor[i] = 0;
+                        }
+                        if (man.Mount != null) continue;
+                    }
                     if (man.State == "out" || man.Fled == true || !Within(man)) { End(i); continue; }
                     Add("seconds", dt);
                     // (Busy: a blow of his or at him that met something. A guard up or a stroke in the air alone is told apart.)
@@ -121,7 +156,11 @@ namespace Hacs.Sim.Tests.Bench
                     else if (man.Weapon?.Held != true) Tell("bare hands");
                 }
             }
-            for (int i = 0; i < n; i++) End(i);
+            for (int i = 0; i < n; i++)
+            {
+                End(i);
+                if (rode[i]) men.Append("s").Append(seed).Append(" rider ").Append(i).Append(" for ").Append(F(rodeFor[i])).Append(" s, on his horse in the ditch when the fight ended\n");
+            }
             Add("fights", 1);
             Add("won by " + (world.Verdict?.Winner ?? "nobody"), 1);
         }
