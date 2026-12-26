@@ -32,6 +32,11 @@ namespace Hacs.Sim.Engine
 
         /// <summary>How far he runs with his long weapon sloped in the one hand, 0 (in both, as a charge has it) to 1: a run with no foe near (IntentFns.EaseSlope).</summary>
         internal double Slopes;
+        /// <summary>Which of the two he is at (<see cref="Slopes"/> goes there).</summary>
+        internal bool Sloping;
+
+        /// <summary>What his own muscles pushed each elbow and hand with this substep, over what holds it up (kg m/s, by particle: Motors.Integrate); none while they are limp. Read by Solver.MoveApart.</summary>
+        internal readonly double[] ArmPush = new double[P.Count * 3];
 
         // How far under his standing height his hips were last asked to be (m), and how far his trunk to lean over them (rad): IntentFns.HipsAtLegSpeed moves
         // both at his legs' speed. NaN: not yet asked.
