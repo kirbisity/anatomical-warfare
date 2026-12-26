@@ -13,23 +13,19 @@ namespace Hacs.Viewer
         public const int Regions = 5;
         public readonly float[] Muscle = new float[Regions], Bone = new float[Regions];
 
-        /// <summary>His muscle for his height (kg/m2) at which none is wasted, and at which all that can be is.</summary>
-        private const double Whole = 11, Wasted = 7;
-
-        /// <param name="muscle">His muscle for his height (kg/m2).</param>
-        internal static SkinBuild Of(ArmourSculpt.Traits traits, double muscle)
+        /// <param name="starved">How starved he is, as his face and frame are drawn by (<see cref="BaseRecord.Starve"/>: none from a body mass index of 18.5, all at 14, and only without fat).</param>
+        internal static SkinBuild Of(ArmourSculpt.Traits traits, double starved)
         {
             var build = new SkinBuild();
-            double trained = Clamp(traits.Developed), wasted = 1 - Smooth(Wasted, Whole, muscle);
+            double shaped = Smooth(0, 0.75, traits.Developed);
             ArmourSculpt.Region[] parts = { traits.Trunk, traits.Arm, traits.Fore, traits.Thigh, traits.Shank };
             for (int r = 0; r < Regions; r++)
             {
                 // (the trunk's fat is thicker for the same man than a limb's: skinrules.js's own two scales)
                 double defined = r == 0 ? 1 - Smooth(0.007, 0.030, parts[r].Fat) : 1 - Smooth(0.005, 0.018, parts[r].Fat), lean = Clamp(parts[r].Lean);
-                build.Muscle[r] = (float)(defined * lean * (0.12 + 1.0 * trained));
-                // (bone stands out where both the fat and the muscle over it are gone; a lean man who has his muscle shows a little of it, collar bones and knees)
-                double bare = Clamp(parts[r].Bony) * (0.25 + 0.75 * wasted) * (1 - 0.5 * trained);
-                build.Bone[r] = (float)(lean * (0.15 + 0.95 * Smooth(0.1, 0.9, bare)));
+                build.Muscle[r] = (float)(defined * lean * (0.15 + 0.95 * shaped) * (1 - 0.8 * starved));
+                // (bone stands out where both the fat and the muscle over it are gone, on the starved; a lean man who eats shows a trace, his collar bones and knees)
+                build.Bone[r] = (float)(lean * (0.12 * Clamp(parts[r].Bony) + 0.95 * starved));
             }
             return build;
         }
@@ -96,7 +92,7 @@ namespace Hacs.Viewer
             return s1 >= 0 && s2 >= 0 && s3 >= 0 || s1 <= 0 && s2 <= 0 && s3 <= 0 ? -edge : edge;
         }
 
-        private const double RibSpacing = 0.05, ArchFront = 0.59, ArchSide = 0.41, PecEdge = 0.665, PecRise = 0.05;
+        private const double RibSpacing = 0.052, ArchFront = 0.59, ArchSide = 0.41;
         private static readonly double[] AbsLow = { 0.0, 0.265, 0.38, 0.49 }, AbsHigh = { 0.25, 0.37, 0.48, 0.585 };
 
         private static double ArchAt(double fa) => ArchSide + (ArchFront - ArchSide) * Math.Pow(Fall(0, 1.35, fa), 0.8);
@@ -105,77 +101,82 @@ namespace Hacs.Viewer
         private static Place Trunk(double u, double signed, bool female)
         {
             double fa = Math.Abs(signed), back = Math.PI - fa, m = 0, b = 0;
-            // ---- muscle: the rectus in its blocks, the line at its edge, the obliques and the V, the pectoral's shelf, the serratus's fingers
-            // (the column narrows to the pubis; its blocks stand a little out of step, left and right, as most men's do)
-            double abs = female ? 0.6 : 1, outer = 0.30 + 0.13 * Smooth(0, 0.5, u), step = signed > 0 ? 0.006 : -0.006;
-            m += 0.002 * abs * Band(fa, 0.02, outer - 0.03, 0.08) * Band(u, 0, 0.59, 0.04);
-            double across = Clamp((fa - 0.008) / (outer - 0.008));
+            // ---- muscle, before: the rectus in its blocks (its column narrows to the pubis; the blocks a little out of step, left and right, as most men's are)
+            double abs = female ? 0.6 : 1, outer = 0.32 + 0.14 * Smooth(0, 0.5, u), step = signed > 0 ? 0.006 : -0.006;
+            m += 0.003 * abs * Band(fa, 0, outer - 0.03, 0.1) * Band(u, 0.05, 0.56, 0.08);
+            double across = Clamp(fa / outer);
             if (across > 0 && across < 1)
             {
                 double along = 0;
                 for (int row = 0; row < 4; row++)
                 {
                     double share = (u + step - AbsLow[row]) / (AbsHigh[row] - AbsLow[row]);
-                    if (share > 0 && share < 1) along = Math.Max(along, Math.Pow(Math.Sin(Math.PI * share), 0.8) * (row == 0 ? 0.25 : 1));
+                    if (share > 0 && share < 1) along = Math.Max(along, Math.Pow(Math.Sin(Math.PI * share), 0.8) * (row == 0 ? 0.35 : 1));
                 }
-                m += 0.0045 * abs * Math.Pow(Math.Sin(Math.PI * across), 0.8) * along;
+                m += 0.0055 * abs * Math.Pow(Math.Sin(Math.PI * across), 0.8) * along;
             }
-            m -= 0.0018 * abs * Hump(fa, outer + 0.04, 0.045) * Band(u, 0.05, 0.52, 0.1);
-            m -= 0.0045 * Hump(Segment(fa, u * 4, 1.02, 0.4, 0.24, -0.3), 0, 0.12);
-            m += 0.003 * Hump(fa, 1.1, 0.25) * Hump(u, 0.17, 0.06);
+            m -= 0.004 * abs * Hump(fa, outer + 0.06, 0.08) * Band(u, 0.1, 0.5, 0.12);
+            // (the obliques' swell over the hip and the V under it; the serratus's fingers, slanting down and forward)
+            m += 0.006 * Hump(fa, 1.1, 0.4) * Hump(u, 0.2, 0.08);
+            m -= 0.005 * Hump(Segment(fa, u * 4, 1.05, 0.45, 0.24, -0.25), 0, 0.17);
+            for (int k = 0; k < 4; k++) m += 0.0045 * Hump(u - (0.475 + 0.047 * k) + 0.09 * (fa - 1.1), 0, 0.016) * Hump(fa, 1.0 + 0.06 * k, 0.2);
+            // (the chest: a broad slab from the breastbone to the armpit, its lower edge a shelf that climbs outward, thin under the collar bone)
             if (!female)
             {
-                double edge = PecEdge + PecRise * Smooth(0.15, 1.15, fa), wide = Smooth(0.03, 0.2, fa) * Fall(0.85, 1.45, fa);
-                m += 0.0045 * wide * Smooth(edge - 0.012, edge + 0.045, u) * Fall(0.74, 0.97, u);
-                m -= 0.0035 * wide * Hump(u, edge - 0.012, 0.012);
-                m -= 0.0025 * Hump(fa, 0, 0.06) * Band(u, 0.68, 0.86, 0.1);
+                double edge = 0.655 + 0.012 * Smooth(0.6, 0.1, fa) + 0.075 * Smooth(0.6, 1.35, fa), wide = Smooth(0.0, 0.3, fa) * Fall(1.0, 1.6, fa);
+                m += 0.011 * wide * Smooth(edge - 0.03, edge + 0.045, u) * Fall(0.72, 0.99, u);
+                m -= 0.003 * wide * Hump(u, edge - 0.03, 0.025);
             }
-            for (int k = 0; k < 3; k++) m += 0.0028 * Hump(u - (0.54 + 0.045 * k) + 0.06 * (fa - 1.1), 0, 0.011) * Hump(fa, 1.12, 0.16);
-            // ---- bone: the ribs between the arch and the armpit, sloping down to the front; the arch, the breastbone, the notch; the collar bones and their hollows
-            double droop = 0.15 * Fall(Math.PI / 2, Math.PI - 0.1, fa) + 0.045 * Fall(0.7, Math.PI / 2, fa) - 0.06 * Fall(0.2, 0.75, fa);
-            double w = (u + droop) / RibSpacing, x = w - Math.Floor(w);
-            double rib = x < 0.58 ? Math.Pow(Math.Sin(Math.PI * x / 0.58), 0.75) : -0.45 * Math.Sin(Math.PI * (x - 0.58) / 0.42);
-            double arch = fa < 1.9 ? ArchAt(fa) : ArchSide - 0.12 * Smooth(1.9, 2.6, fa);
-            b += 0.004 * rib * Smooth(arch - 0.005, arch + 0.035, u) * Fall(0.87, 0.95, u) * Smooth(0.14, 0.3, fa) * Smooth(0.22, 0.42, back)
-                * (1 - 0.8 * Hump(back, 0.7, 0.45) * Hump(u, 0.78, 0.12)) * (1 - 0.4 * (female ? 0.9 : 0.6) * Hump(u, 0.77, 0.09) * Hump(fa, 0.6, 0.45));
-            double front = ArchAt(fa), near = Fall(1.5, 1.9, fa);
-            b += 0.0046 * Hump(u, front, 0.016) * near;
-            b -= 0.0025 * Fall(front - 0.05, front - 0.005, u) * Smooth(0.14, 0.22, u) * near;
-            b += 0.0015 * Hump(fa, 0, 0.07) * Band(u, 0.6, 0.97, 0.03);
-            b -= 0.0025 * Hump(fa, 0, 0.09) * Hump(u, ArchFront + 0.02, 0.02);
-            b -= 0.008 * Hump(fa, 0, 0.12) * Hump(u, 1.0, 0.025);
-            double shaft = 0.975 + 0.025 * Clamp((fa - 0.14) / 1.3), span = Smooth(0.08, 0.2, fa) * Fall(1.35, 1.6, fa);
-            b += 0.0065 * span * Hump(u, shaft, 0.016);
-            b -= 0.005 * span * Hump(u, shaft + 0.042, 0.02);
-            b -= 0.0025 * span * Hump(u, shaft - 0.04, 0.022);
+            // ---- bone, before: the ribs from the spine down round the side and forward, no two alike, sunk toward the breastbone, where they are gristle, and under the
+            // chest, the shoulder and the blade; the arch, the breastbone, the notch; the collar bones and their hollows
+            double droop = 0.17 * Fall(Math.PI / 2, Math.PI - 0.1, fa) + 0.10 * Fall(0.55, Math.PI / 2, fa) - 0.10 * Fall(0.1, 0.6, fa);
+            double w = (u + droop) / RibSpacing + 0.16 * Math.Sin(2.3 * u / RibSpacing + 1.1) + 0.05 * Math.Sin(4 * signed + 9 * u), rib = Math.Cos(2 * Math.PI * w);
+            double own = 0.78 + 0.22 * Math.Sin(2.6 * Math.Floor(w + 0.5) + (signed > 0 ? 0.6 : 0));
+            double arch = fa < 1.9 ? ArchAt(fa) : ArchSide - 0.12 * Smooth(1.9, 2.6, fa), shoulder = Smooth(0.68, 0.78, u) * Band(fa, 1.15, 1.9, 0.3);
+            double cage = Smooth(arch - 0.01, arch + 0.06, u) * Fall(0.80, 0.93, u) * (1 - shoulder);
+            b += 0.0032 * own * (rib - 0.25 * Math.Cos(4 * Math.PI * w)) * cage * (0.25 + 0.75 * Smooth(0.35, 0.95, fa)) * Smooth(0.08, 0.3, fa) * Smooth(0.2, 0.5, back)
+                * (1 - 0.85 * Hump(back, 0.72, 0.42) * Smooth(0.56, 0.68, u)) * (1 - (female ? 0.95 : 0.6) * Hump(u, 0.75, 0.12) * Hump(fa, 0.62, 0.5));
+            double front = ArchAt(fa), near = Fall(1.3, 1.9, fa);
+            b += 0.005 * Hump(u, front, 0.028) * near;
+            b -= 0.004 * Fall(front - 0.09, front - 0.01, u) * Smooth(0.14, 0.26, u) * near;
+            b += 0.002 * Hump(fa, 0, 0.09) * Band(u, 0.62, 0.95, 0.04);
+            b -= 0.0025 * Hump(fa, 0, 0.12) * Hump(u, ArchFront + 0.02, 0.03);
+            b -= 0.005 * Hump(fa, 0, 0.16) * Hump(u, 1.0, 0.03);
+            double shaft = 0.962 + 0.03 * Clamp((fa - 0.14) / 1.3), span = Smooth(0.05, 0.3, fa) * Fall(1.0, 1.5, fa);
+            b += 0.006 * span * Hump(u, shaft, 0.02);
+            b -= 0.0035 * span * Hump(u, shaft + 0.045, 0.024);
+            b -= 0.0035 * span * Hump(u, shaft - 0.05, 0.03);
             // (the hip: the crest from its front spine back and up round the side, a hollow over it)
             double crest = Math.Min(Segment(fa, u * 4, 0.86, 0.30, 1.25, 0.72), Segment(fa, u * 4, 1.25, 0.72, 2.3, 0.80));
-            b += 0.0055 * Hump(crest, 0, 0.11) + 0.004 * Hump(fa, 0.86, 0.13) * Hump(u, 0.08, 0.03);
-            b -= 0.003 * Hump(fa, 1.25, 0.6) * Hump(u, 0.265, 0.035);
-            // ---- the back: the furrow of the spine between its two cords and the lats' and trapezius's edges; the spine's knobs and the shoulder blades
-            double behind = Smooth(1.35, 1.9, fa), spine = Band(u, 0.06, 0.9, 0.05);
+            b += 0.0055 * Hump(crest, 0, 0.18) + 0.0035 * Hump(fa, 0.86, 0.17) * Hump(u, 0.08, 0.04);
+            b -= 0.003 * Hump(fa, 1.25, 0.6) * Hump(u, 0.275, 0.045);
+            // ---- the back: the furrow of the spine between its two cords, the lats' sweep from the loin to the armpit, the trapezius's kite, the muscle on the shoulder blade;
+            // the spine's knobs and the blade itself
+            double behind = Smooth(1.35, 1.9, fa), spine = Band(u, 0.06, 0.9, 0.06);
             if (behind > 0)
             {
-                m -= 0.004 * spine * Hump(back, 0, 0.055);
-                m += 0.0035 * Hump(back, 0.2, 0.085) * Band(u, 0.04, 0.45, 0.08);
-                m -= 0.0014 * behind * Hump(Segment(fa, u * 3, 1.7, 1.05, 2.55, 1.86), 0, 0.12);
-                m -= 0.0012 * Hump(Segment(back, u * 3, 0, 1.35, 0.45, 2.64), 0, 0.11);
-                m -= 0.0025 * Hump(back, 0.33, 0.07) * Hump(u, 0.07, 0.025);
+                m -= 0.007 * spine * Hump(back, 0, 0.11);
+                m += 0.006 * Hump(back, 0.27, 0.14) * Band(u, 0.05, 0.42, 0.14);
+                double lat = 0.36 + 0.24 * Smooth(0.25, 1.2, back);
+                m += 0.0065 * behind * Smooth(0.2, 0.5, back) * Smooth(lat - 0.07, lat + 0.07, u) * Fall(0.62, 0.78, u) * Fall(1.35, 1.75, back);
+                m -= 0.003 * Hump(Segment(back, u * 3, 0, 1.4, 0.5, 2.55), 0, 0.17);
+                m += 0.006 * Hump(back, 0.8, 0.3) * Hump(u, 0.8, 0.07) + 0.004 * Hump(back, 0.25, 0.16) * Hump(u, 0.82, 0.12);
+                m -= 0.004 * Hump(Segment(back, u * 3, 0.55, 2.02, 1.25, 2.3), 0, 0.12);
+                m -= 0.0025 * Hump(back, 0.33, 0.1) * Hump(u, 0.07, 0.03);
                 double knob = Math.Max(0, Math.Cos(u / 0.065 * Math.PI * 2));
-                b += 0.0036 * spine * knob * knob * Hump(back, 0, 0.05);
-                double plate = Triangle(back, u * 3, 0.36, 2.79, 0.5, 1.86, 1.1, 2.7), blade = Fall(-0.12, 0.12, plate);
-                m += 0.002 * behind * blade;
-                b += behind * (0.008 * blade - 0.006 * Hump(plate, 0.13, 0.09) * Fall(0.45, 0.9, back) + 0.0048 * Hump(Segment(back, u * 3, 0.38, 2.67, 1.05, 2.88), 0, 0.06));
+                b += 0.0035 * spine * knob * knob * Hump(back, 0, 0.07);
+                double plate = Triangle(back, u * 3, 0.36, 2.79, 0.5, 1.86, 1.1, 2.7), blade = Fall(-0.16, 0.16, plate);
+                b += behind * (0.008 * blade - 0.003 * Hump(plate, 0.2, 0.13) * Fall(0.45, 0.9, back) + 0.004 * Hump(Segment(back, u * 3, 0.38, 2.67, 1.0, 2.8), 0, 0.09));
             }
             // (let go where the arms, the neck and the hips take the skin over)
-            double open = Smooth(-0.12, -0.05, u) * Fall(1.03, 1.12, u) * (1 - Hump(fa, 1.6, 0.35) * Smooth(0.8, 0.9, u));
+            double open = Smooth(-0.12, -0.05, u) * Fall(1.0, 1.08, u) * (1 - Hump(fa, 1.6, 0.35) * Smooth(0.8, 0.9, u));
             return new Place { Muscle = m * open, Bone = b * open };
         }
 
         private static Place Neck(double t, double signed, bool female)
         {
-            double fa = Math.Abs(signed), open = Smooth(-0.08, 0.0, t) * Fall(0.4, 0.58, t);
-            double cord = Hump(fa, 0.6 + 0.35 * Clamp(t / 0.6), 0.2) * Band(t, -0.02, 0.55, 0.08), pit = Hump(fa, 0, 0.2) * Hump(t, 0.02, 0.07);
+            double fa = Math.Abs(signed), open = Smooth(-0.08, 0.0, t) * Fall(0.3, 0.5, t);
+            double cord = Hump(fa, 0.6 + 0.35 * Clamp(t / 0.6), 0.32) * Band(t, -0.02, 0.55, 0.08), pit = Hump(fa, 0, 0.2) * Hump(t, 0.02, 0.07);
             return new Place
             {
                 Muscle = open * (0.003 * cord - 0.002 * pit),
@@ -196,63 +197,61 @@ namespace Hacs.Viewer
             double fa = Math.Abs(turned), behind = Math.PI - fa, side = Math.Sin(turned), m = 0, b = 0, flush = 0;
             if (region == 1)
             {
-                // the deltoid's V, the biceps before and the triceps behind with the groove between, its horseshoe; the shoulder's point, the elbow's three
-                double insertion = 0.42 - 0.18 * Clamp((Math.Sqrt((fa - Math.PI / 2) * (fa - Math.PI / 2) + 0.04) - 0.2) / 1.1), root = Smooth(-0.15, 0.08, t);
-                m -= 0.0035 * Hump(t, insertion, 0.035) * Smooth(-0.6, 0.2, side);
-                m += 0.0025 * root * Fall(insertion - 0.08, insertion + 0.02, t) * Smooth(-0.4, 0.3, side);
-                m -= 0.0036 * Hump(fa, Math.PI / 2 + 0.5 * (t - 0.6), 0.2) * Band(t, 0.5, 0.75, 0.22);
-                m += 0.0025 * Hump(fa, 0, 0.5) * Hump(t, 0.6, 0.15);
-                m -= 0.0024 * Hump(behind, 0, 0.35) * Hump(t, 0.7, 0.05);
-                m += 0.0004 * Math.Max(Vein(t, turned, 0.45, 0.04, 1.3), Vein(t, turned, -0.75, 0.04, 3.2)) * Band(t, 0.3, 0.9, 0.1);
-                b += 0.004 * Hump(t, -0.06, 0.05) * Hump(turned, Math.PI / 2, 0.6);
-                b += 0.005 * Hump(t, 0.98, 0.04) * Hump(behind, 0, 0.5) + 0.003 * Hump(t, 0.95, 0.035) * Hump(fa, Math.PI / 2, 0.3);
+                // the deltoid's cap running down to its point, the biceps before and the triceps behind with a trough between; the shoulder's point, the elbow's three
+                double insertion = 0.44 - 0.2 * Clamp((Math.Sqrt((fa - Math.PI / 2) * (fa - Math.PI / 2) + 0.04) - 0.2) / 1.1), outside = Smooth(-0.5, 0.25, side);
+                m += 0.008 * Smooth(-0.2, 0.05, t) * Fall(insertion - 0.13, insertion + 0.03, t) * outside;
+                m -= 0.003 * Hump(t, insertion + 0.05, 0.05) * outside;
+                m += 0.008 * Hump(fa, 0.05, 0.62) * Hump(t, 0.63, 0.2);
+                m += 0.007 * Hump(behind, 0.35, 0.5) * Hump(t, 0.5, 0.2) - 0.003 * Hump(behind, 0, 0.35) * Hump(t, 0.76, 0.07);
+                m -= 0.004 * Hump(fa, Math.PI / 2 + 0.5 * (t - 0.6), 0.28) * Band(t, 0.5, 0.75, 0.22);
+                m += 0.0003 * Math.Max(Vein(t, turned, 0.45, 0.04, 1.3), Vein(t, turned, -0.75, 0.04, 3.2)) * Band(t, 0.45, 0.8, 0.15);
+                b += 0.004 * Hump(t, -0.06, 0.06) * Hump(turned, Math.PI / 2, 0.6);
+                b += 0.004 * Hump(t, 0.98, 0.06) * Hump(behind, 0, 0.6) + 0.003 * Hump(t, 0.95, 0.05) * Hump(fa, Math.PI / 2, 0.4);
                 flush = Hump(t, 0.99, 0.05) * Hump(behind, 0, 0.7);
             }
             else if (region == 2)
             {
-                // the brachioradialis, the groove between flexors and extensors, the wrist's two cords and veins; the ulna's edge from the elbow to its knob
-                m += 0.0032 * Hump(turned, 0.6, 0.45) * Hump(t, 0.2, 0.13);
-                m -= 0.0028 * Hump(turned, 1.9 - 0.7 * t, 0.17) * Band(t, 0.2, 0.5, 0.2) + 0.0026 * Hump(turned, -1.5 - 0.5 * t, 0.17) * Band(t, 0.2, 0.45, 0.2);
-                m += 0.0016 * (Hump(turned, 0.12, 0.09) + Hump(turned, -0.2, 0.09)) * Band(t, 0.8, 0.88, 0.16);
-                m += 0.0004 * Math.Max(Math.Max(Vein(t, turned, 0.3, 0.032, 2.1), Vein(t, turned, 1.4, 0.032, 5.9)), 0.8 * Vein(t, turned, 2.6, 0.032, 4.2)) * Band(t, 0.08, 0.9, 0.08);
-                b += 0.0025 * Hump(behind, 0.15 + 0.35 * t, 0.2) * Band(t, 0.1, 0.75, 0.14) + 0.004 * Hump(t, 0.04, 0.05) * Hump(behind, 0, 0.45);
-                b += 0.005 * Hump(t, 0.95, 0.04) * Hump(turned, Math.PI * 0.6, 0.4);
-                b -= 0.002 * Hump(fa, Math.PI / 2, 0.3) * Band(t, 0.2, 0.75, 0.12);
+                // the brachioradialis, the flexors and the extensors with a trough between, the wrist's cords and veins; the ulna's edge from the elbow to its knob
+                m += 0.007 * Hump(turned, 0.7, 0.55) * Hump(t, 0.2, 0.17) + 0.005 * Hump(turned, -0.7, 0.5) * Hump(t, 0.25, 0.17) + 0.005 * Hump(behind, 0.5, 0.5) * Hump(t, 0.3, 0.2);
+                m -= 0.0032 * Hump(turned, 1.75 - 0.6 * t, 0.24) * Band(t, 0.2, 0.5, 0.2) + 0.003 * Hump(turned, 0.05, 0.22) * Band(t, 0.12, 0.4, 0.16);
+                m += 0.001 * (Hump(turned, 0.12, 0.12) + Hump(turned, -0.25, 0.12)) * Band(t, 0.8, 0.88, 0.16);
+                m += 0.0003 * Math.Max(Math.Max(Vein(t, turned, 0.3, 0.032, 2.1), Vein(t, turned, 1.4, 0.032, 5.9)), 0.8 * Vein(t, turned, 2.6, 0.032, 4.2)) * Band(t, 0.2, 0.8, 0.15);
+                b += 0.0025 * Hump(behind, 0.15 + 0.35 * t, 0.3) * Band(t, 0.12, 0.75, 0.15) + 0.003 * Hump(t, 0.04, 0.07) * Hump(behind, 0, 0.5);
+                b += 0.004 * Hump(t, 0.95, 0.05) * Hump(turned, Math.PI * 0.6, 0.45);
+                b -= 0.002 * Hump(fa, Math.PI / 2, 0.4) * Band(t, 0.25, 0.7, 0.18);
                 flush = 0.5 * Hump(t, 0.02, 0.06) * Hump(behind, 0, 0.7);
             }
             else if (region == 3)
             {
-                // the quadriceps' sweep, its middle, the teardrop over the knee, the grooves between and the band outside; the hamstrings' cords; the kneecap
-                double root = Smooth(-0.02, 0.12, t);
-                m += 0.0038 * Hump(turned, 0.95, 0.38) * Hump(t, 0.5, 0.22) + 0.0028 * Hump(turned, 0.05, 0.28) * Hump(t, 0.42, 0.22) + 0.0045 * Hump(turned, -0.75, 0.3) * Hump(t, 0.82, 0.08);
-                m -= 0.003 * (Hump(turned, 0.75 - 0.5 * t, 0.12) * Band(t, 0.35, 0.65, 0.22) + Hump(turned, -0.1 - 0.45 * t, 0.12) * Band(t, 0.45, 0.72, 0.2));
-                m -= 0.003 * Hump(turned, 1.5 + 0.35 * t, 0.16) * Band(t, 0.35, 0.7, 0.22) + 0.0025 * Hump(turned, -0.9 - 0.9 * t, 0.2) * Band(t, 0.3, 0.6, 0.2);
-                m += 0.0022 * Hump(behind, 0.55, 0.15) * Band(t, 0.85, 0.93, 0.13) - 0.002 * Hump(behind, 0.1, 0.18) * Band(t, 0.35, 0.65, 0.2);
-                m *= root;
-                Knee(Math.Sqrt((t - 0.985) / 0.045 * ((t - 0.985) / 0.045) + turned / 0.42 * (turned / 0.42)), ref m, ref b, ref flush);
-                b += 0.003 * Hump(t, 0.96, 0.05) * Hump(fa, Math.PI / 2, 0.35);
+                // the quadriceps: the outer sweep, the middle, the teardrop over the knee, troughs between them; the hamstrings; the kneecap
+                m += 0.008 * Hump(turned, 0.95, 0.45) * Hump(t, 0.55, 0.25) + 0.006 * Hump(turned, 0.05, 0.32) * Hump(t, 0.45, 0.25) + 0.0085 * Hump(turned, -0.72, 0.36) * Hump(t, 0.78, 0.11);
+                m -= 0.0035 * (Hump(turned, 0.75 - 0.5 * t, 0.17) * Band(t, 0.35, 0.65, 0.22) + Hump(turned, -0.1 - 0.45 * t, 0.17) * Band(t, 0.45, 0.72, 0.2));
+                m -= 0.0035 * Hump(turned, 1.5 + 0.35 * t, 0.22) * Band(t, 0.35, 0.7, 0.22) + 0.003 * Hump(turned, -0.9 - 0.9 * t, 0.26) * Band(t, 0.3, 0.6, 0.2);
+                m += 0.005 * Hump(behind, 0.45, 0.35) * Hump(t, 0.5, 0.25) + 0.0025 * Hump(behind, 0.6, 0.2) * Band(t, 0.85, 0.93, 0.13);
+                m *= Smooth(-0.02, 0.15, t);
+                Knee((t - 0.985) / 0.075, turned, ref m, ref b, ref flush);
             }
             else
             {
                 // the calf's two heads and the line between, the heel's cord; the kneecap's foot, the shin's edge, the ankle's knobs
-                m += 0.0038 * (Hump(turned, Math.PI - 0.5, 0.35) * Hump(t, 0.28, 0.1) + Hump(turned, -(Math.PI - 0.55), 0.35) * Hump(t, 0.33, 0.11));
-                m -= 0.003 * Hump(behind, 0, 0.16) * Band(t, 0.22, 0.38, 0.14) + 0.0024 * Hump(turned, 1.75 - 0.4 * t, 0.17) * Band(t, 0.22, 0.5, 0.18);
-                m -= 0.002 * Hump(t, 0.8, 0.12) * Hump(behind, 0.45, 0.2);
-                Knee(Math.Sqrt((t + 0.015) / 0.045 * ((t + 0.015) / 0.045) + turned / 0.42 * (turned / 0.42)), ref m, ref b, ref flush);
-                b += 0.0022 * Hump(turned, 0, 0.3) * Hump(t, 0.09, 0.03);
-                b += 0.004 * Hump(turned, 0.1 - 0.2 * t, 0.2) * Band(t, 0.18, 0.7, 0.16) - 0.0015 * Hump(turned, 0.55, 0.2) * Band(t, 0.15, 0.8, 0.1);
-                b += 0.0035 * Hump(t, 0.93, 0.035) * Hump(fa, Math.PI / 2, 0.4);
+                m += 0.0085 * (Hump(turned, Math.PI - 0.62, 0.45) * Hump(t, 0.27, 0.13) + Hump(turned, -(Math.PI - 0.7), 0.48) * Hump(t, 0.31, 0.14));
+                m -= 0.003 * Hump(behind, 0, 0.2) * Band(t, 0.24, 0.38, 0.14) + 0.003 * Hump(turned, 1.75 - 0.4 * t, 0.22) * Band(t, 0.22, 0.5, 0.18);
+                m += 0.003 * Hump(turned, 0.65, 0.35) * Hump(t, 0.3, 0.18) - 0.002 * Hump(t, 0.8, 0.12) * Hump(behind, 0.5, 0.25);
+                Knee((t + 0.015) / 0.075, turned, ref m, ref b, ref flush);
+                b += 0.0032 * Hump(turned, 0.1 - 0.2 * t, 0.3) * Band(t, 0.2, 0.7, 0.18);
+                b += 0.003 * Hump(t, 0.93, 0.045) * Hump(fa, Math.PI / 2, 0.45);
                 flush += 0.3 * Hump(t, 0.95, 0.04);
             }
             return new Place { Muscle = m, Bone = b, Flush = flush };
         }
 
-        /// <summary>The kneecap, on the thigh's end and the shin's head alike: <paramref name="cap"/> 1 at its rim.</summary>
-        private static void Knee(double cap, ref double m, ref double b, ref double flush)
+        /// <summary>The kneecap, on the thigh's end and the shin's head alike, a low rise with no rim, a dip either side and its cord under it: <paramref name="up"/> 0 at its middle.</summary>
+        private static void Knee(double up, double turned, ref double m, ref double b, ref double flush)
         {
-            m += 0.0015 * Fall(0.7, 1.25, cap) - 0.0008 * Hump(cap, 1.25, 0.32);
-            b += 0.0045 * Fall(0.7, 1.25, cap) - 0.0022 * Hump(cap, 1.25, 0.32);
-            flush += 0.35 * Fall(0.5, 1.4, cap);
+            double cap = Math.Exp(-up * up - turned / 0.5 * (turned / 0.5)), dips = Hump(Math.Abs(turned), 1.0, 0.35) * Hump(up, 0, 0.8);
+            m += 0.0025 * cap - 0.0015 * dips;
+            b += 0.005 * cap - 0.002 * dips + 0.0015 * Hump(turned, 0, 0.3) * Hump(up, 1.6, 0.6);
+            flush += 0.35 * cap;
         }
 
         /// <summary>The place at <paramref name="t"/> along tile <paramref name="tile"/> of the skin's map and <paramref name="angle"/> round it from the front (to the man's left).</summary>
@@ -284,7 +283,7 @@ namespace Hacs.Viewer
                     for (int c = 0; c < round; c++) places[row * round + c] = At(tile, from + (to - from) * row / tall, c * 2 * Math.PI / round, female);
                 });
                 // (no edge of a muscle is as hard as a rule's: a few millimetres are run together, more of the muscle's than of the bone's)
-                Soften(places, round, tall + 1, tile == 0 ? 3 : 1);
+                Soften(places, round, tall + 1, tile == 0 ? 4 : 1);
                 Place On(int row, int column) => places[Math.Min(tall, Math.Max(0, row)) * round + ((column % round) + round) % round];
                 // (what stands over the skin round it: against the mean of a ring about 1 cm out)
                 int acrossBy = Math.Max(2, w / 80), upBy = Math.Max(3, h / 55);

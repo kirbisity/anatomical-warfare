@@ -122,8 +122,6 @@ half3 HacsRisen(float3 n, HacsSkinStep a, float dx, float dy)
     float3 r1 = cross(a.worldY, n), r2 = cross(n, a.worldX);
     float det = dot(a.worldX, r1);
     float3 rise = (det < 0 ? -1.0 : 1.0) * (dx * r1 + dy * r2);
-    // (no steeper than about 50 degrees)
-    rise *= min(1.0, 1.2 * abs(det) / max(length(rise), 1e-20));
     return half3(normalize(abs(det) * n - rise));
 }
 
@@ -134,7 +132,7 @@ half3 HacsRisen(float3 n, HacsSkinStep a, float dx, float dy)
 TEXTURE2D(_SkinSlopes);   // (both read by the pipeline's own sampler: the armour is near the sixteen a phone allows)
 TEXTURE2D(_SkinForm);
 float4 _SkinBuild[5];
-void HacsSkinRelief(float2 map, inout HacsSkinStep a, inout HacsSurf s, out float own)
+void HacsSkinRelief(float2 map, float4 lies, inout HacsSkinStep a, inout HacsSurf s, out float own)
 {
     // which part, and how far along it, by the map's own layout (skindetail.js): the skin's paint is its own but for the neck's top and the wrists, which meet a face and hands
     float2 at = map * float2(1024.0, 512.0);
@@ -154,7 +152,11 @@ void HacsSkinRelief(float2 map, inout HacsSkinStep a, inout HacsSurf s, out floa
     float4 slopes = SAMPLE_TEXTURE2D_GRAD(_SkinSlopes, sampler_LinearClamp, map, a.mapX, a.mapY);
     float4 form = SAMPLE_TEXTURE2D_GRAD(_SkinForm, sampler_LinearClamp, map, a.mapX, a.mapY);
     float2 rise = (slopes.xy * shows.x + slopes.zw * shows.y) * 0.001 * fade * float2(1024.0, 512.0);
-    s.normalWS = HacsRisen(s.normalWS, a, dot(rise, a.mapX), dot(rise, a.mapY));
+    // (how the map lies on the skin is the vertices' own, SkinCoords.cs, smooth over the triangles: taken from pixel to pixel each triangle was a facet. No steeper than about 37 degrees)
+    float3 n = s.normalWS;
+    float3 slope = rise.x * lies.xyz + rise.y * lies.w * cross(n, lies.xyz);
+    slope -= n * dot(n, slope);
+    s.normalWS = half3(normalize(n - slope / sqrt(1.0 + dot(slope, slope) / 0.5625)));
     float stands = clamp(dot(form.xy * 2.0 - 1.004, shows) * fade, -1.0, 1.0);
     float hollow = saturate(-stands), proud = saturate(stands);
     s.occlusion *= half(1.0 - 0.55 * hollow);
@@ -374,7 +376,7 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
         // (this is the path every dressed or half dressed man's skin is drawn by; its normal is the relief's, not the mesh's tangents')
         s.useTS = 0;
         float ownPaint;
-        HacsSkinRelief(i.uv.xy, skinStep, s, ownPaint);
+        HacsSkinRelief(i.uv.xy, i.tangentWS, skinStep, s, ownPaint);
         HacsSkinDetail(skinStep, ownPaint, s);
 #endif
     }
