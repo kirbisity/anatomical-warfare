@@ -116,7 +116,9 @@ namespace Hacs.Player
             // (the moment between two bouts is not one of them: "Fight again", and Esc a little early)
             bool stands = BattleHud.Running != null && BattleHud.Running.Standing;
             if (stands) _stood = Time.realtimeSinceStartup;
-            if (!stands && (session.Phase == GamePhase.Loading || session.Request?.Mode != GameModeKeys.Story && Time.realtimeSinceStartup - _stood > 1.5f) && LeaveAsked(session.Phase == GamePhase.Loading)) { Debug.Log("[game] left before the fight stood"); BackToMenu(); return; }
+            // (as long as the loading card stands they do as it says, though the fight has begun beneath it and draws its first frames: nothing of it has been played)
+            bool card = _card != null || session.Phase == GamePhase.Loading;
+            if ((card || !stands && session.Request?.Mode != GameModeKeys.Story && Time.realtimeSinceStartup - _stood > 1.5f) && LeaveAsked(card)) { Debug.Log("[game] left before the fight stood"); BackToMenu(); return; }
             if (_watch == null) _watch = FindAnyObjectByType<LiveWatch>();
             string wrong = _watch != null ? _watch.Failure : null;
             if (_card != null)
