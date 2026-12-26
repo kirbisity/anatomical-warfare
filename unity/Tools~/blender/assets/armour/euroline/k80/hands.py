@@ -6,7 +6,7 @@ A lead's own hands are drawn by the game, jointed, in its Gothic gauntlet, and t
 import numpy as np
 from .arms import turned
 from core import B, Mesh, apply, keyed, smooth, unit, weights
-from plates import Plate, border, flutes, rope
+from plates import Plate, border, bordered, flutes
 from shapes import ball, outward_at, tube
 
 r_ = np.radians
@@ -45,7 +45,7 @@ def one(kit, side, t):
     if kit.near:
         p, nn, W, _ = P.edge('foot')
         q = lambda x: np.concatenate([x, x[:1]])
-        parts.append(border(rope(q(p), q(nn), .0034, q(W))))
+        parts.append(border(bordered(kit, q(p), q(nn), .0034, q(W))))
         parts.append(tube(P.p[1] + P.n[1] * .001, .0022, W, 'steel', 4, True, up=P.n[1]))
     # the hand's back from the wrist over the knuckles and round the bent fingers: a line in the plane of hand and palm (y down the arm, o out)
     line = np.array([(.262, .030), (.285, .034), (.305, .037), (.326, .039), (.345, .038), (.362, .031), (.374, .016), (.376, -.004), (.368, -.022), (.352, -.033), (.334, -.036)])

@@ -177,6 +177,22 @@ void HacsFinish(Varyings i, inout HacsSurf s, float lace)
         }
     }
 #endif
+#ifdef HACS_KIT
+    // (a harness's steel in its wearer's finish, slot 6 of HacsKitVert.hlsl, blackened: the polish below made it as white as a bright one. Black from the forge and oil, a satin gloss, and
+    // where a plate turns, on its ridges and rolled rims, worn through to the steel)
+    float slot = i.uv1.x > 14.5 ? i.uv1.x - 16.0 : i.uv1.x;
+    if (steel > 0 && abs(slot - 6.0) < 0.5)
+    {
+        black = steel * (1.0 - smoothstep(0.06, 0.18, top));
+        steel -= black;
+        float bend = length(fwidth(i.normalWS)) / max(length(fwidth(i.positionWS)), 1e-5);
+        float bare = smoothstep(60.0, 220.0, bend) * (0.35 + 0.65 * HacsNoise(at * 37.0));
+        s.albedo = lerp(s.albedo, lerp(half3(0.026, 0.027, 0.030) * (0.8 + 0.4 * HacsNoise(at * 9.0 + 11.0)), half3(0.36, 0.37, 0.39), bare), black);
+        s.metallic = lerp(s.metallic, lerp(0.30, 0.9, bare), black);
+        s.smoothness = lerp(s.smoothness, 0.62, black);
+        s.coat *= 1.0 - 0.8 * black;
+    }
+#endif
     if (steel > 0)
     {
         // the polish: fine grooves along the plate, a few longer scratches across them; they tilt the shading normal, so the reflections streak

@@ -225,6 +225,18 @@ namespace Hacs.Viewer
         /// <summary>What a tint of his is multiplied by (1: as dyed); each of his garments its own.</summary>
         public static float Wear(KitRecipe recipe, string man, int tint) => recipe.Weathered == 0 ? 1f : 1f + recipe.Weathered * (Number(man, 7 + tint) % 2001 / 1000f - 1f);
 
+        /// <summary>
+        /// The palest cloth a common soldier of Europe wears: linen as it came from the loom, grey-buff, not bleached (his side's white, armythemes.json "White jacks", stood at Agincourt as the
+        /// brightest thing in the picture). By how much each of red, green and blue of his dye (linear) is taken down; a dye darker than that is left alone.
+        /// </summary>
+        public static (float R, float G, float B) Unbleached(KitRecipe recipe, float r, float g, float b)
+        {
+            if (recipe.File != Euro || recipe.Weathered == 0) return (1f, 1f, 1f);
+            float t = Math.Max(0f, Math.Min(1f, (Math.Min(r, Math.Min(g, b)) - 0.30f) / 0.25f));
+            t = t * t * (3f - 2f * t);
+            return (1f - 0.45f * t, 1f - 0.50f * t, 1f - 0.60f * t);
+        }
+
         /// <summary>How much of the field is on his legs, 0 to 1 (HacsKitSurf.hlsl KitMud): on a field of mud to the calf and beyond, elsewhere the road's; nobody the same. For kits whose cloth is worn at all.</summary>
         public static float Mud(KitRecipe recipe, string man, bool muddy)
         {
