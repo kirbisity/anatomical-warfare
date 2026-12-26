@@ -96,12 +96,12 @@ namespace Hacs.Viewer.Showcase.Places
         public double Height(double x, double z) => Ground(x, -z) + Dug(x, z);
 
         /// <summary>The darkest the dug earth is drawn, of its own colour (the mesh's shade down in the ditch): earth in a trench's shade at noon is dark brown and one sees
-        /// the men in it. Seen 12-26 from above at Cerignola: at 1 + 0.55 x depth the floor of a ditch 1.8 m deep stood at nothing, black as a hole; the sun's own
+        /// the men in it. Seen 12-26 from above at Cerignola: at 1 + 0.55 x depth the floor of a ditch 1.8 m deep stood at nothing, black as a hole (had the surface taken the shade: the kit's "earth" does not, see "dugearth"); the sun's own
         /// shadow and the occlusion darken it besides.</summary>
-        public static double TrenchDark = 0.5;
+        public static double TrenchDark = 0.75;
 
         /// <summary>Lay the ditch into <paramref name="m"/>: dug earth, darker and wetter down in it.</summary>
-        public void Lay(TownMesh m, string surface = "earth")
+        public void Lay(TownMesh m, string surface = "dugearth")
         {
             int along = (int)Math.Ceiling((To - From) / Along), across = (int)Math.Ceiling((_high - _low + 2 * Margin + 0.6) / Across);
             TownMesh.Part part = m.Of(surface);
@@ -113,7 +113,7 @@ namespace Hacs.Viewer.Showcase.Places
                 {
                     double x = l + (r - l) * i / across, h = Dug(x, z), e = 0.06;
                     var n = new P3(-(Height(x + e, z) - Height(x - e, z)) / (2 * e), 1, (Height(x, z + e) - Height(x, z - e)) / (2 * e));
-                    part.Add(new P3(x, Height(x, z) + Proud, -z), n.Unit, x, z, h < 0 ? Math.Max(TrenchDark, 1 + 0.3 * h) : 0.92 + 0.08 * TownMesh.Hash(i, j, 72));
+                    part.Add(new P3(x, Height(x, z) + Proud, -z), n.Unit, x, z, h < 0 ? Math.Max(TrenchDark, 1 + 0.12 * h) : 0.92 + 0.08 * TownMesh.Hash(i, j, 72));
                 }
             }
             for (int j = 0; j < along; j++)

@@ -216,6 +216,9 @@ namespace Hacs.Viewer.Showcase.Places
             ["trodden"] = new Surface("painted_plaster_wall", new Color(1.6f, 1.6f, 1.66f), 3f, 1f, 1.2f),
             ["swept"] = new Surface("Ground054", new Color(0.34f, 0.34f, 0.35f), 2.5f, 1f, 1f),
             ["earth"] = new Surface("Ground054", new Color(0.3f, 0.28f, 0.26f), 3f, 1f, 1f),
+            // (12-26, every trench: PlaceTrench.Lay. Seen from above at Cerignola: the kit's "earth", 0.3 over a dark scan, reads brown in the sun and stands black in the
+            // ditch's shade, the fallen as in a hole. Dug earth: the same scan paler, a dry brown, and Shaded, so that the mesh's own shade, a little darker down in it, is taken)
+            ["dugearth"] = new Surface("Ground054", new Color(0.55f, 0.46f, 0.36f), 3f, 1f, 1.2f) { Shaded = true },
             ["bamboo"] = new Surface("weathered_planks", new Color(0.78f, 0.74f, 0.5f), 0.8f, 0.9f, 0.8f),
             ["namako"] = new Surface("sandstone_blocks_05", new Color(0.32f, 0.33f, 0.35f), 0.9f, 0.8f, 1f),
             ["snow"] = new Surface("painted_plaster_wall", new Color(1.05f, 1.07f, 1.12f), 4f, 1f, 0.4f),
