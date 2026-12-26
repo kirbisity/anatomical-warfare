@@ -100,6 +100,9 @@ LET_GO = .25                     # the share of a stop's radius over which it le
 BEHIND = np.radians(155), np.radians(135)      # a limb farther round than this from the rest is behind the hinge: gone, and from where it fades
 
 
+ALONG, EASE = np.radians(50), .45   # a limb within this of the piece's own way in the bind pose is one it hangs along; how far past that limb's own turn it may hold the piece out
+
+
 def beside(past, r):
     return max(0.0, min(1.0, 1 - past / (LET_GO * r)))
 
@@ -114,14 +117,16 @@ def ball_off(p, r, half):
     return 0.0 if x * x + y * y >= r * r else beside(abs(z) - half, r) * (y + np.sqrt(r * r - x * x))
 
 
-def ball_stop(p, r, free, L, half):
+def ball_stop(p, r, free, L, half, along=False):
     x, y, z = p
     share = beside(abs(z) - half, r)
     q = x * x + y * y
     rho = np.sqrt(q)
     share *= min(1.0, (L + r - rho) / (LET_GO * r))
-    if share <= 0 or rho < 1e-6 or (rho < r and y > 0):         # (one that still holds the hinge, from outside the piece, no turn clears)
+    if share <= 0 or rho < 1e-6:
         return free
+    if rho < r and y > 0:           # (one that still holds the hinge, from outside the piece, no turn clears: a limb it hangs along takes it as far as it may)
+        return free + share * (np.pi - free) if along else free
     lean = np.arcsin(min(1.0, r / rho)) if q <= L * L + r * r else np.arccos(np.clip((q + L * L - r * r) / (2 * rho * L), -1, 1))
     phi = np.arctan2(y, x)
     angle = min(np.pi, phi + lean)
@@ -152,8 +157,15 @@ def side_stop(a, b, ra, rb, free, L, half):
     return most
 
 
+def lies(a, b, rest, out):
+    """The angle about a hinge's line at which a limb lies, from the piece's rest outward, and the share of its length across that line."""
+    w = np.asarray(b, float) - a
+    x, y = w @ rest, w @ out
+    return np.arctan2(y, x), np.hypot(x, y) / max(1e-9, np.linalg.norm(w))
+
+
 def solve_hinge(h, mats, drive, upright=1.0, full=None):
-    """As the game has it (Viewer/Armour/Kits/KitBones.cs), without a near man's spring."""
+    """As the game has it (Viewer/Armour/Kits/KitBones.cs), without a near man's spring, or the moment a struck piece is behind the limb."""
     P = mats[h.parent_index()]
     R = P[:3, :3]
     joint = apply(P, h.joint)
@@ -198,14 +210,24 @@ def solve_hinge(h, mats, drive, upright=1.0, full=None):
             apart = np.arccos(np.clip((joint[1] - .006) / flat, -1, 1))
             off = (free - plumb + np.pi) % (2 * np.pi) - np.pi
             free = free - off + (apart if off >= 0 else -apart)
+    # the limbs it hangs along hold it out as far as the most turned of them has turned, and EASE
+    along, far = [], -np.inf
+    for c, (a, b, _, _) in zip(h.stops, caps):
+        was, across = lies(np.asarray(c.a, float), c.b, np.asarray(h.rest), np.cross(np.asarray(h.axis), np.asarray(h.rest)))
+        along.append(across >= .5 and abs(was) <= ALONG)
+        if along[-1]:
+            now, across = lies(a, b, rest, out)
+            turned = (now - was + np.pi) % (2 * np.pi) - np.pi
+            far = max(far, (max(0.0, turned) + EASE) * min(1.0, across * 2))
     theta = free
-    for a, b, ra, rb in caps:
+    for (a, b, ra, rb), by in zip(caps, along):
         a, b = frame @ (a - joint), frame @ (b - joint)
-        theta = max(theta, ball_stop(a, ra, free, L, half), ball_stop(b, rb, free, L, half), side_stop(a, b, ra, rb, free, L, half))
+        stop = max(ball_stop(a, ra, free, L, half, by), ball_stop(b, rb, free, L, half, by), side_stop(a, b, ra, rb, free, L, half))
         for edge in (-half, half):          # and where it crosses the piece's side edges
             if (a[2] - edge) * (b[2] - edge) < 0:
                 t = (edge - a[2]) / (b[2] - a[2])
-                theta = max(theta, ball_stop(a + (b - a) * t, ra + (rb - ra) * t, free, L, half))
+                stop = max(stop, ball_stop(a + (b - a) * t, ra + (rb - ra) * t, free, L, half, by))
+        theta = max(theta, min(stop, far) if by else stop)
     theta = min(max(free, np.radians(h.pushed)), theta)
     T = axis_angle(axis, theta) @ R
     return rigid(T, joint - T @ h.joint)
