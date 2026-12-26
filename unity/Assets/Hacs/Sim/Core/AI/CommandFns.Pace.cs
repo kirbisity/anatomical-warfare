@@ -10,6 +10,12 @@ namespace Hacs.Sim.AI
     public static partial class CommandFns
     {
         /// <summary>
+        /// Going forward. True: the march goes at the pace its slower men can keep and come to the enemy with a rested man's wind. False (the lead, 12-25, till it is measured again): at the order's own
+        /// pace, COMMAND.march `advance`, for fresh men and blown: at Agincourt the lines met 4 s sooner with it, and the fights went on half as long again.
+        /// </summary>
+        public static readonly bool TheMarchSparesItsWind = false;
+
+        /// <summary>
         /// Falling back. The owner's word (2026-11-28, src/command.js): slower than going forward. True (the lead, 12-25): a step at a time at a share of the line's own pace with the enemy near, and
         /// clear of him they turn round and walk. False: as it was, always a step at a time with every face to him, at COMMAND.march `fallBack` (0.35 m/s, well under half the advance) at the most.
         /// </summary>
@@ -56,6 +62,11 @@ namespace Hacs.Sim.AI
             double near = NearestFoeOf(world, corner, command);
             command.FoeNear = near <= EaseFrom;
             bool back = command.Kind == "fallback";
+            if (!back && !TheMarchSparesItsWind)
+            {
+                command.Pace = spec.Advance;
+                return;
+            }
             // (The way he has still to go: to where the charge begins. Falling back, the same, so that they go at a share of the pace they would go forward at; and never less than till they are clear.)
             double way = Js.Max(back ? EaseFrom : 0, near - spec.ChargeAt);
             command.Paces.Clear();

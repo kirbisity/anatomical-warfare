@@ -255,7 +255,7 @@ namespace Hacs.Sim.AI
             if (MarchAtEase(d, world, command, fighter, place, opponent)) return "obeyed";
             GoToPlace(d, fighter, place, opponent);
             // (Unity's own: behind his line in the mud he walks after it; a run there leaves him without breath, and further behind.)
-            if (fighter.Running == true && (command.Kind == "advance" || command.Kind == "fallback") && fighter.Mired != null && fighter.Mired.Sunk > 0)
+            if (fighter.Running == true && (command.Kind == "fallback" || command.Kind == "advance" && TheMarchSparesItsWind) && fighter.Mired != null && fighter.Mired.Sunk > 0)
             {
                 fighter.Running = false;
                 fighter.JsSet("running");

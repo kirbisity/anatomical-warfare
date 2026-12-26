@@ -77,6 +77,7 @@ namespace Hacs.Sim.Tests
         [Test]
         public void InPlateThroughDeepMudItGoesSlowerWithoutAHaltAndArrivesWithBreath()
         {
+            if (!CommandFns.TheMarchSparesItsWind) Assert.Ignore("the march's sparing of its wind is switched off (CommandFns.TheMarchSparesItsWind)");
             (double seconds, double wind, double least) = Marched(true);
             Assert.That(seconds, Is.InRange(60, 300), "slower than on firm ground, and there");
             Assert.That(wind, Is.GreaterThanOrEqualTo(Ai.Ai.Ai.Breather.Until), "the wind at which a man goes back into the fight (AI.breather.until)");
