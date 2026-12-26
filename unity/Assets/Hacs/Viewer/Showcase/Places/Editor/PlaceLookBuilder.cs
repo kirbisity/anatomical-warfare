@@ -12,7 +12,7 @@ namespace Hacs.Viewer.Showcase.Places.Editor
     /// <summary>
     /// Makes the look preset system's assets (slice L0): the Dust, Mist and Field families from today's flagship values, numbers only (ShowcaseLooks.Untuned and PostOf of
     /// the roots' looks, their skies' and cookies' numbers, the kept look files; nothing of ShowcaseBuilder's is read or written), the place table (Places/Resources/PlaceLookTable.asset, PlaceTableData.Default),
-    /// and the iPhone tier's URP asset (Pipeline/ShowcasePhoneURP.asset: 2048 shadows, two cascades, STP in place of MSAA, a Forward+ renderer with SSAO at half size).
+    /// and the iPhone tier's URP asset (Pipeline/ShowcasePhoneURP.asset: 4096 shadows, two cascades, STP in place of MSAA, a Forward renderer with SSAO at half size).
     /// Batch: Unity.exe -batchmode -projectPath unity -executeMethod Hacs.Viewer.Showcase.Places.Editor.PlaceLookBuilder.Build -quit (UNITY-RUN.md).
     /// Idempotent: an asset that is there is updated in place (its GUID kept).
     /// </summary>
@@ -144,7 +144,7 @@ namespace Hacs.Viewer.Showcase.Places.Editor
             EditorUtility.SetDirty(table);
         }
 
-        /// <summary>The iPhone tier (PLAN-PLACES section 5): the PC's settings but 2048 shadows over two cascades, STP at 0.8 of the screen in place of MSAA, Forward+; its SSAO is the renderer asset's own (half size, from the depth, after the opaques).</summary>
+        /// <summary>The iPhone tier (PLAN-PLACES section 5): the PC's settings but the 4096 shadow map over two cascades, STP at 0.8 of the screen in place of MSAA; its SSAO is the renderer asset's own (half size, from the depth, after the opaques).</summary>
         private static UniversalRenderPipelineAsset MakePhonePipeline()
         {
             var renderer = AssetDatabase.LoadAssetAtPath<UniversalRendererData>(PhoneRendererPath);
@@ -159,7 +159,9 @@ namespace Hacs.Viewer.Showcase.Places.Editor
                 pipeline = UniversalRenderPipelineAsset.Create(renderer);
                 AssetDatabase.CreateAsset(pipeline, PhonePipelinePath);
             }
-            renderer.renderingMode = RenderingMode.ForwardPlus;
+            // (Forward, as the PC's. Under Forward+ URP hands an object no light data, and a shader without the _CLUSTER_LIGHT_LOOP variant (the men's, their helmets', the
+            // grass's, the trees'; in a PC build every one, the ground's too) reads the sun as culled: no sunlight and no shadow on anything they drew)
+            renderer.renderingMode = RenderingMode.Forward;
             renderer.postProcessData = AssetDatabase.LoadAssetAtPath<PostProcessData>("Packages/com.unity.render-pipelines.universal/Runtime/Data/PostProcessData.asset")
                 ?? throw new InvalidOperationException("URP's PostProcessData asset is not where it was");
             ResourceReloader.TryReloadAllNullIn(renderer, UniversalRenderPipelineAsset.packagePath);
@@ -172,18 +174,18 @@ namespace Hacs.Viewer.Showcase.Places.Editor
             Set(po, "m_UpscalingFilter", (int)UpscalingFilterSelection.STP);
             Set(po, "m_ColorGradingMode", 1);                        // high dynamic range grading (for ACES), as the PC's
             Set(po, "m_MainLightShadowsSupported", true);
-            Set(po, "m_MainLightShadowmapResolution", 2048);
+            Set(po, "m_MainLightShadowmapResolution", 4096);        // (two 2048 cascades: at 1024 a texel of the far one was wider than a leg)
             Set(po, "m_ShadowDistance", 110f);
             Set(po, "m_ShadowCascadeCount", 2);
             Set(po, "m_Cascade2Split", 0.25f);
             Set(po, "m_SoftShadowsSupported", true);
             Set(po, "m_SoftShadowQuality", 2);                       // medium
             Set(po, "m_ShadowDepthBias", 1.6f);
-            Set(po, "m_ShadowNormalBias", 2.0f);
+            Set(po, "m_ShadowNormalBias", 0.6f);                    // (in texels: at the PC's 2 the far cascade shrank a man's limbs away)
             Set(po, "m_ReflectionProbeBlending", true);
             Set(po, "m_RequireDepthTexture", true);
             Set(po, "m_AdditionalLightsRenderingMode", 1);           // per pixel (the night look's torches)
-            Set(po, "m_AdditionalLightsPerObjectLimit", 4);
+            Set(po, "m_AdditionalLightsPerObjectLimit", 8);         // (the PC's: the ground is one object under every torch)
             // (lane 6: no additional-light shadows on the phone: the showcase's own shaders light by the sun and the sky alone, so the torches' shadow
             // maps would be drawn for URP's Lit props only)
             Set(po, "m_AdditionalLightShadowsSupported", false);

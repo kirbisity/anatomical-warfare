@@ -372,7 +372,7 @@ namespace Hacs.Viewer.Showcase.Places.Tests
         public void ThePhoneTierCapsWhatThePlanSaysAndThePcTierNothing()
         {
             PlaceCaps phone = PlaceCaps.For(PlaceTier.Phone), pc = PlaceCaps.For(PlaceTier.Pc);
-            Assert.That(phone.ShadowResolution, Is.EqualTo(2048));
+            Assert.That(phone.ShadowResolution, Is.EqualTo(4096));
             Assert.That(phone.Cascades, Is.EqualTo(2));
             Assert.That(phone.Msaa, Is.EqualTo(1));
             Assert.That(phone.NoSsao, Is.False, "(its own at half size: ShowcasePhoneRenderer)");

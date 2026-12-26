@@ -61,7 +61,7 @@ namespace Hacs.Viewer.Showcase.Fx
                     return new QualitySpec
                     {
                         Quality = q, Msaa = 1, RenderScale = 0.8f, RenderScaleLeast = 0.6f,
-                        Cascades = 2, ShadowResolution = 2048, ShadowReach = 30f, ShadowReachMost = 45f, SoftShadows = 1,
+                        Cascades = 2, ShadowResolution = 4096, ShadowReach = 45f, ShadowReachMost = 60f, SoftShadows = 1,
                         Ssao = true, BloomGain = 0.6f, BloomHighQuality = false, BloomQuarter = true, VignetteMost = 0.12f, GrainGain = 0f,
                         MotionBlur = false, Volumetric = false,
                         Particles = 0.4f, SmokeMost = 10, SmokeLinger = 7f, WeatherMost = 900,
