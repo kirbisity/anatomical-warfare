@@ -1,0 +1,60 @@
+// Unity's own (the motion lane; Dunnottar's first minute, two men waiting on the hill "crouched with fists before them"): he who waits stands up, he who is in his guard keeps his bent knees.
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using Hacs.Content;
+using Hacs.Sim.Body;
+using Hacs.Sim.Engine;
+using Hacs.Sim.Physics;
+using NUnit.Framework;
+
+namespace Hacs.Sim.Tests
+{
+    /// <summary>
+    /// A man alone on a floor, no enemy within 190 m, told nothing: after six seconds he is at ease and stands on straight legs (both knees over 165 degrees). Then an enemy is 3 m before him:
+    /// within a second he is out of his ease and his hips are lower again. Before, the floor's rule held every stance 6 cm under the floor his feet stand on (WORLD.terrain.sag, the give of
+    /// bent knees over uneven ground), at ease too: his pose asked knees at 174 degrees and he stood at 137, hips 3.5 % of his height low. Measured after: knees 169 to 175 degrees.
+    /// </summary>
+    public class WaitingStandsUpTests
+    {
+        private static Tables T => OrdersTool.T;
+
+        private static double Knee(Fighter he, int hip, int knee, int foot)
+        {
+            double[] x = he.X;
+            double ux = x[hip * 3] - x[knee * 3], uy = x[hip * 3 + 1] - x[knee * 3 + 1], uz = x[hip * 3 + 2] - x[knee * 3 + 2];
+            double vx = x[foot * 3] - x[knee * 3], vy = x[foot * 3 + 1] - x[knee * 3 + 1], vz = x[foot * 3 + 2] - x[knee * 3 + 2];
+            return Math.Acos((ux * vx + uy * vy + uz * vz) / Math.Sqrt((ux * ux + uy * uy + uz * uz) * (vx * vx + vy * vy + vz * vz))) * 180 / Math.PI;
+        }
+
+        [Test]
+        public void HeWhoWaitsStandsOnStraightLegsAndIsInHisGuardAtOnceWhenSomeoneComes()
+        {
+            var said = new List<string>();
+            var bad = new List<string>();
+            foreach (string preset in new[] { "longsword", "mingSpear", "swordSaint", "pike", "boxer" })
+            {
+                if (!T.Body.Presets.ContainsKey(preset)) continue;
+                var solids = new[] { new SolidSpec { Kind = "slab", At = new[] { 0.0, 0 }, Size = new[] { 800.0, 40 }, Top = 0, Bottom = -2, Style = "grass" } };
+                World world = Engine.Sim.CreateWorld(T, new List<WorldEntry> { new WorldEntry { Inputs = BodyInputsClone.Of(T.Body.Presets[preset]), Corner = "red" }, new WorldEntry { Inputs = BodyInputsClone.Of(T.Body.Presets["mingSpear"]), Corner = "blue" } },
+                    WorldContent.Load(T).Given(new WorldOptions { Seed = 1, KitLevel = _ => 0, Arena = new Arena { HalfX = 400, HalfZ = 20, Terrain = Terrain.CreateTerrain(T.Config, solids) } }));
+                Fighter he = world.Fighters[0], foe = world.Fighters[1];
+                Fighters.PlaceFighter(he, 0.5, 0);
+                Fighters.PlaceFighter(foe, -190, 0);
+                Engine.Sim.Advance(world, 6, (w, dt) => { });
+                double H = (double)he.Body.HeightM;
+                double left = Knee(he, P.LHip, P.LKnee, P.LFoot), right = Knee(he, P.RHip, P.RKnee, P.RFoot), rest = Hacs.Game.StageCalm.AtEase(he), hips = he.X[P.Pelvis * 3 + 1] / H;
+                Fighters.PlaceFighter(foe, he.Root[0] - 3, 0);
+                Engine.Sim.Advance(world, 1, (w, dt) => { });
+                double after = he.X[P.Pelvis * 3 + 1] / H, restAfter = Hacs.Game.StageCalm.AtEase(he);
+                string line = string.Format(CultureInfo.InvariantCulture, "{0}: at ease {1:0.00}, knees {2:0} and {3:0} degrees, hips {4:0.000} of his height; a second after an enemy is at 3 m: at ease {5:0.00}, hips {6:0.000}",
+                    preset, rest, left, right, hips, restAfter, after);
+                said.Add(line);
+                if (rest < 0.9 || left < 165 || right < 165 || restAfter > 0.2 || after > hips - 0.01 || he.State != "up") bad.Add(line);
+            }
+            TestContext.Out.WriteLine(string.Join("\n", said));
+            Assert.That(said.Count, Is.GreaterThan(2), "men tried");
+            Assert.That(bad, Is.Empty, "men who do not stand up to wait, or do not come back to their guard:\n" + string.Join("\n", bad));
+        }
+    }
+}
