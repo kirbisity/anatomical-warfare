@@ -132,6 +132,7 @@ namespace Hacs.Viewer.Showcase.Places
             }
             LoadLap.Add("stands: stage: the source's land", lap);
             yield return "stage: the source's land";
+            LoadSteps.Mark(0.62f);
             lap = LoadLap.Now;
             // (Pyongyang: the sim's own fields of ground under the town drawn from its solids, and the web's far country beyond them (KoreaGround))
             KoreaTown korea = KoreaTown.For(key);
@@ -175,7 +176,7 @@ namespace Hacs.Viewer.Showcase.Places
                 stage.StandAuthored(authored, parent);
             else
                 yield return stage.TerrainSteps(ground, halfX, halfZ, parent);
-            LoadSteps.Mark(0.65f);
+            LoadSteps.Mark(0.76f);
             LoadLap.Add("stands: stage: the ground, all", lap);
             yield return "stage: the ground, all";
             lap = LoadLap.Now;
@@ -234,7 +235,7 @@ namespace Hacs.Viewer.Showcase.Places
             }
             LoadLap.Add("stands: stage: the dressing and its buildings", lap);
             yield return "stage: the dressing and its buildings";
-            LoadSteps.Mark(0.72f);
+            LoadSteps.Mark(0.81f);
             lap = LoadLap.Now;
             if (live && drawn != null && coast != null && PlaceDress.Enabled) stage.Sea = PlaceSea.Stand(coast, parent);
             // (12-22: and what the open battle card stands on its floor: stakes, a palisade, a breach, a stream)
@@ -331,6 +332,7 @@ namespace Hacs.Viewer.Showcase.Places
             Heights = nearHeights;
             LoadLap.Add("stands: stage: ground: near heights", lap);
             yield return "stage: ground: near heights";
+            LoadSteps.Mark(0.64f);
             lap = LoadLap.Now;
             // (lane 4: the sea or the canal carved into the land past the floor (PlaceDress.Carve never touches the floor and its margin))
             if (dress.SeaSide != 0 && !PlaceLandscape.SeaGivesWay(Key)) Carve(Heights, Near, dress, halfX, halfZ, 0);
@@ -366,6 +368,7 @@ namespace Hacs.Viewer.Showcase.Places
             FarHeights = farHeights;
             LoadLap.Add("stands: stage: ground: far heights", lap);
             yield return "stage: ground: far heights";
+            LoadSteps.Mark(0.71f);
             lap = LoadLap.Now;
             Far = PlaceRelief.FarFor(Near);
             if (dress.SeaSide != 0 && !PlaceLandscape.SeaGivesWay(Key)) Carve(FarHeights, Far, dress, halfX, halfZ, Near.Half);

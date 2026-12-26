@@ -468,8 +468,10 @@ namespace Hacs.Viewer
                 catch (Exception e) { failed[k] = e; }
             }));
             yield return "crowd dress: built (workers)";
+            LoadSteps.Mark(0.3f);
             for (int k = 0; k < todo.Count; k++)
             {
+                LoadSteps.Mark(0.3f + 0.08f * k / todo.Count);
                 DressGroup g = todo[k];
                 g.Task = failed[k] != null ? System.Threading.Tasks.Task.FromException<Made[]>(failed[k]) : System.Threading.Tasks.Task.FromResult(made[k]);
                 while (!Make(g)) yield return "crowd dress: a group's meshes";

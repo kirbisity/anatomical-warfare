@@ -147,6 +147,7 @@ namespace Hacs.Viewer.Showcase.Places
                     yield return PlaceScatter.PlanSteps(things, plan, height, rules);
                     LoadLap.Add("stands: landscape: trees and rocks scattered", lap);
                     yield return "landscape: trees and rocks scattered";
+                    LoadSteps.Mark(0.84f);
                     lap = LoadLap.Now;
                     // (next16: none in the place's own sea, canal or lake (PlaceDress's sea, carved into the Terrain past its shore): the coasts' woods stood in the water)
                     PlaceDress dress = PlaceDress.For(plan.Key);
@@ -589,8 +590,10 @@ namespace Hacs.Viewer.Showcase.Places
                 return _models[name] = made;
             }
             long since = LoadLap.Now;
+            int put = 0;
             foreach (PlaceScatter.Thing t in Things)
             {
+                if (++put % 500 == 0) LoadSteps.Mark(0.84f + 0.08f * put / Things.Count);
                 // (38 thousand of them: some a frame, while a card is watched)
                 if ((LoadLap.Now - since) * 1000 > 20 * System.Diagnostics.Stopwatch.Frequency) { yield return "landscape: trees and rocks set out"; since = LoadLap.Now; }
                 var at = new Vector3((float)t.X, (float)height(t.X, t.Z), (float)t.Z);
