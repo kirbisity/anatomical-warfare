@@ -42,6 +42,8 @@ namespace Hacs.Player
         {
             _words = StoryWords.Load(DataFolder.Content(), Story);
             _startedAt = Time.unscaledTime;
+            // (what was asked in a night before this one is not asked of this one)
+            _leftAsked = StoryHost.Wire.LeftsAsked;
         }
 
         private static bool Chinese => LiveTouch.Language() == Lang.Zh;
@@ -51,7 +53,7 @@ namespace Hacs.Player
         private static readonly Dictionary<string, string> English = new Dictionary<string, string>
         {
             ["story.fell"] = "You fall.", ["story.wake"] = "You wake at the last fire.", ["story.rested"] = "You rest. The watch returns to its posts.",
-            ["story.continued"] = "Continued from the last fire.", ["story.leave"] = "Leave",
+            ["story.continued"] = "Continued from the last fire.", ["story.leave"] = "Leave", ["story.lost"] = "The kept night could not be read. This one begins anew.",
             ["story.hunted"] = "They are after you", ["story.seen"] = "In the light", ["story.dark"] = "In the dark",
         };
 
@@ -104,6 +106,7 @@ namespace Hacs.Player
                     _lookAt = now + 0.4f;
                     if (!clothes && !hushed) Note(Ui(view.Why == "wake" || view.Deaths > _deaths ? "story.wake" : "story.rested"), 5f);
                 }
+                else if (view.Lost || StoryHost.LostNight) Note(Ui("story.lost"), 10f);
                 else if (StoryHost.Continued && (view.Remade || !hushed)) Note(view.Remade ? Say("say.older_night") : Ui("story.continued"), view.Remade ? 10f : 6f);
                 _bouts = view.Bouts;
                 _deaths = view.Deaths;
@@ -248,18 +251,18 @@ namespace Hacs.Player
             if (!paused && !StoryHost.Setting(Story).Dark)
             {
                 float left = 22 * scale, top = 64 * scale;
-                GUI.Label(new Rect(left, top, w * 0.5f, 30 * scale), Say("area." + view.Area) ?? view.Area, _area);
+                GUI.Label(new Rect(left, top, w * 0.5f, 36 * scale), Say("area." + view.Area) ?? view.Area, _area);
                 string state = view.Hunted ? Ui("story.hunted") : Ui(view.Lit >= 0.5 ? "story.seen" : "story.dark");
                 Color keep = _small.normal.textColor;
                 if (view.Hunted) _small.normal.textColor = new Color(0.9f, 0.42f, 0.3f);
-                GUI.Label(new Rect(left, top + 28 * scale, w * 0.5f, 22 * scale), state, _small);
+                GUI.Label(new Rect(left, top + 36 * scale, w * 0.5f, 22 * scale), state, _small);
                 _small.normal.textColor = keep;
             }
 
             // what is told: two lines at most, over the lower third
             float lineWide = Mathf.Min(w * 0.74f, 900f * scale);
             string said = _downAt >= 0f ? Ui("story.fell") : now < _noteUntil ? _note : _lines.Count > 0 ? _lines[_lines.Count - 1] : null;
-            if (said != null && !paused) GUI.Label(new Rect((w - lineWide) / 2f, h * 0.66f, lineWide, 64 * scale), said, _line);
+            if (said != null && !paused) GUI.Label(new Rect((w - lineWide) / 2f, h * 0.66f - 20 * scale, lineWide, 84 * scale), said, _line);
 
             // (the pause is the battle screen's: what he carries, what he has read, the ways out of the night: Hud/BattleHud.Story.cs)
             if (paused) return;

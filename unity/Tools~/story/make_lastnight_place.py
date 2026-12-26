@@ -40,7 +40,15 @@ for s in town:
     # (the simulation's yaw turns the other way from the plan's: StorySpace.Yaw turns every solid's once more as it is read)
     if s.get("yaw"): s["yaw"] = -s["yaw"]
     else: s.pop("yaw", None)
-    if s["kind"] == "field": s["style"] = "ice" if s["at"][1] > 300 else "snow"
+    if s["kind"] == "field":
+        # (the bank and the river are one piece of land in the town: cut across where the bank's slope has come down to the ice, on a row of its own heights, so that prints lie on the one and not on the other)
+        far = s["at"][1] > 300
+        if far:
+            z0, step, row = s["at"][1] - s["size"][1] / 2, s["size"][1] / s["cells"][1], int(s["cells"][0]) + 1
+            k = next(j for j in range(int(s["cells"][1]) + 1) if max(s["heights"][j * row:(j + 1) * row]) - min(s["heights"][j * row:(j + 1) * row]) < 1e-6)
+            solids.append(dict(s, at=[s["at"][0], z0 + k * step / 2], size=[s["size"][0], k * step], cells=[s["cells"][0], k], heights=s["heights"][:(k + 1) * row], style="snow"))
+            s = dict(s, at=[s["at"][0], (z0 + k * step + s["at"][1] + s["size"][1] / 2) / 2], size=[s["size"][0], s["size"][1] - k * step], cells=[s["cells"][0], s["cells"][1] - k], heights=s["heights"][k * row:])
+        s["style"] = "ice" if far else "snow"
     solids.append(s)
 
 
@@ -50,7 +58,7 @@ class Ground:
 
     def __init__(self, parts, x0, z0, x1, z1):
         self.x0, self.z0, self.nx, self.nz = x0, z0, int((x1 - x0) / self.CELL) + 1, int((z1 - z0) / self.CELL) + 1
-        self.floor, self.block, self.known = {}, {}, {}
+        self.floor, self.block, self.known, self.brinks = {}, {}, {}, {}
         for s in parts:
             if s["kind"] in ("field", "ceiling"): continue
             c, w = math.cos(-s.get("yaw", 0)), math.sin(-s.get("yaw", 0))
@@ -122,8 +130,9 @@ class Ground:
                     if not (lim[0] <= k[0] < lim[2] and lim[1] <= k[1] < lim[3]): continue
                     if di and dj and not (self.floors((n[0] + di, n[1]), n[2], high, drop) and self.floors((n[0], n[1] + dj), n[2], high, drop)): continue
                     for t in self.floors(k, n[2], high, drop):
+                        if di and dj and abs(t - n[2]) > 0.05: continue
                         # (creeping is some five times as slow as walking: only where he must)
-                        c = cost[n] + math.hypot(di, dj) * self.CELL * (5 if high < self.MAN and not self.floors(k, n[2], self.MAN, drop) else 1) + abs(t - n[2]) + (0 if self.free(k, t, high) else 0.25)
+                        c = cost[n] + math.hypot(di, dj) * self.CELL * (5 if high < self.MAN and not self.floors(k, n[2], self.MAN, drop) else 1) + abs(t - n[2]) + (0 if self.free(k, t, high) else 0.25) + (0.4 if self.brink(k, t) > 0.15 else 0) + (0.4 if self.ledge(k, t) else 0)
                         m = (k[0], k[1], t)
                         if c < cost.get(m, 1e9) - 1e-9:
                             cost[m], came[m] = c, n
@@ -147,11 +156,42 @@ class Ground:
     def free(self, key, y, high):
         return all(self.floors((key[0] + di, key[1] + dj), y, high) for di, dj in ((2, 0), (-2, 0), (0, 2), (0, -2)))
 
+    def brink(self, key, t):
+        """How far it goes down on both hands and before and behind at once within 0.45 m of here (m): 0 in the middle of a tread or along a veranda's edge, more on a tread's corner."""
+        k = (key, t)
+        if k not in self.brinks:
+            def down(di, dj):
+                tops = [f for f in list(self.floor.get((key[0] + di, key[1] + dj), ())) + [0.0] if f <= t + self.STEP]
+                return max(0.0, t - max(tops))
+            self.brinks[k] = min(max(down(3, 0), down(-3, 0)), max(down(0, 3), down(0, -3))) if t > 0.05 else 0.0
+        return self.brinks[k]
+
+    def ledge(self, key, t):
+        """Whether it goes down here by more than a step within a shoulder's breadth on any side."""
+        k = (key, t, 0)
+        if k not in self.brinks:
+            self.brinks[k] = t > self.STEP and any(max([f for f in self.floor.get((key[0] + di, key[1] + dj), ()) if f <= t + self.STEP] + [0.0]) < t - self.STEP for di, dj in ((2, 0), (-2, 0), (0, 2), (0, -2)))
+        return self.brinks[k]
+
     def straight(self, a, b, high, drop):
         n, y = max(abs(a[0] - b[0]), abs(a[1] - b[1])) * 2, a[2]
+        last = (a[0], a[1])
         for k in range(1, n + 1):
             tops = self.floors((int(round(a[0] + (b[0] - a[0]) * k / n)), int(round(a[1] + (b[1] - a[1]) * k / n))), y, high, drop)
             if not tops: return False
+            # (a step up or down is taken in the middle of its tread, not over the corner)
+            here = (int(round(a[0] + (b[0] - a[0]) * k / n)), int(round(a[1] + (b[1] - a[1]) * k / n)))
+            if abs(tops[0] - a[2]) > 0.05 and self.brink(here, tops[0]) > 0.15: return False
+            # (and with both feet on it: a shoulder's breadth round the last place on the one floor and the first on the other it goes nowhere down by more than a tread)
+            if abs(tops[0] - y) > 0.05:
+                if min(abs(a[0] - b[0]), abs(a[1] - b[1])) > 0.35 * max(abs(a[0] - b[0]), abs(a[1] - b[1])): return False     # (up and down square to the edge, not slantwise)
+                least = min(y, tops[0]) - 0.3
+                for p in (last, here):
+                    for di, dj in ((3, 0), (-3, 0), (0, 3), (0, -3)):
+                        if max([f for f in self.floor.get((p[0] + di, p[1] + dj), ()) if f <= max(y, tops[0]) + self.STEP] + [0.0]) < least: return False
+            # (not along the very edge of a veranda, where he would step off it)
+            if 2 < k < n - 1 and abs(tops[0] - y) <= 0.05 and here != last and self.ledge(here, tops[0]) and self.ledge(last, tops[0]): return False
+            last = here
             y = tops[0]
         return abs(y - b[2]) < 0.05
 
@@ -257,11 +297,23 @@ def visit(seconds, back):
     # (on the veranda he stands quite still and listens; then puts his head and one foot over the sill and looks to one side and the other; draws back, listens once more, and goes. The sill, not the
     # room: from there the bed's corner is further than he sees one who lies in the dark.)
     sill = [21.85, 26.6]
-    legs += [{"do": "listen", "at": yard, "by": door_at, "to": [21.9, 28], "seconds": seconds - 7}, {"do": "look", "at": yard, "by": sill, "to": [21.9, 28.4], "seconds": 4},
+    # (the other up and down again by the stones before the door, as he came)
+    foot = {"do": "pass", "at": yard, "by": [21.85, 24.2]}
+    legs += [foot, {"do": "listen", "at": yard, "by": door_at, "to": [21.9, 28], "seconds": seconds - 7}, {"do": "look", "at": yard, "by": sill, "to": [21.9, 28.4], "seconds": 4},
              {"do": "listen", "at": yard, "by": door_at, "to": [21.9, 28], "seconds": 3}]
-    if back: legs += [{"do": "pass", "at": [20.2, 23.6]}, {"do": "listen", "at": yard, "by": door_at, "to": [21.9, 28], "seconds": 5}]
-    legs += [{"do": "pass", "at": p} for p in flat(land.way(yard, [24.4, 8.6]))]
-    return legs + [{"do": "talk", "at": [24.4, 7.4], "seconds": 3}]
+    if back: legs += [foot, {"do": "pass", "at": [20.2, 23.6]}, foot, {"do": "listen", "at": yard, "by": door_at, "to": [21.9, 28], "seconds": 5}]
+    legs += [foot] + [{"do": "pass", "at": p} for p in flat(land.way(yard, [24.4, 8.6]))]
+    legs += [{"do": "talk", "at": [24.4, 7.4], "seconds": 3}]
+    # (Then the heap in the corner of the yard next door, dung and straw under mats, briskly by the lane and the breach: twice a mat torn off, and the spear put in. Whoever left the house behind them
+    # is in the south lane by then, a wall and a dozen metres away, and hears what they would have done with him.)
+    heap = {"at": [36.9, 30.2], "size": [2.4, 2.0], "y": [-0.6, 1.0]}
+    one, other = land.at(land.near([36.5, 28.5], 0.0, land.MAN, 0.6)), land.at(land.near([37.9, 28.6], 0.0, land.MAN, 0.6))
+    way = land.way([24.4, 7.4], one, near=0.8, round=40)
+    if way is None: raise SystemExit("no way to the heap")
+    legs += [{"do": "pass", "at": p[:2], "pace": 1.0} for p in way[1:-1]]
+    for do, seconds in (("lift", 4), ("spear", 5), ("lift", 6), ("spear", 5)):
+        legs.append(dict({"do": do, "at": one, "by": other, "seconds": seconds, "to": heap["at"], "pace": 1.0}, **({"box": heap} if do == "lift" else {"y": 0.2})))
+    return legs
 
 
 def turned(names):
@@ -289,6 +341,13 @@ def stands(at, apart=2.6):
     raise SystemExit("no place to stand near %s" % at)
 
 
+def joined(before, names):
+    """A course after what comes before it, with the way from the one to the other."""
+    way = land.way(before[-1]["at"], searched[names[0]]["in"][0], round=30)
+    if way is None: raise SystemExit("no way from %s to %s" % (before[-1]["at"], names[0]))
+    return [{"do": "pass", "at": p} for p in flat(way[1:-1])] + course(names)
+
+
 def pair(id, area, after, names, outfit=0, first=None, orders=None):
     names = [n for n in names if n in searched]
     if not names: lost.append("the pair %s has no house" % id); return
@@ -297,7 +356,7 @@ def pair(id, area, after, names, outfit=0, first=None, orders=None):
     man(id + "1", area, "yari", a, style="torchSword", name="Ashigaru with a torch", lantern=[6.5, 1], outfit=["ashigaru", outfit])
     b = stands(begins)
     man(id + "2", area, "yari", b, name="Ashigaru", outfit=["ashigaru", 2 - outfit])
-    searches.append({"id": id, "men": [id + "1", id + "2"], "after": after, "listens": [5, 16, 0.4], "courses": [f + course(o) for f, o in zip(first, orders)] if first else turned(names)})
+    searches.append({"id": id, "men": [id + "1", id + "2"], "after": after, "listens": [5, 16, 0.4], "courses": [f + joined(f, o) for f, o in zip(first, orders)] if first else turned(names)})
 
 
 def round_of(id, area, preset, points, facing=0.0, **more):
@@ -315,10 +374,10 @@ MASK = dict(set="breath-mask", level=50, every=[0.9, 2.2], strokes=1, beat=2.6, 
 round_of("black1", "burnt", "demonOdachi", [[46, 7], [21, 7]], work=MASK)   # (whoever stands in the breach of the family's yard and looks up the lane sees him cross its end, 20 m off, black before the sky)
 # The second goes through a house: the lanes z 99 and x 33, then the yard of the jar terrace, up into its east room under the door's lintel (1.85; he is 1.97 and horned: the horns first, then the plates,
 # then he, bent), stands in the dark and hears, under the next lintel into the hall, stands on its boards, whoever lies under them close beneath him, and off by its open front. No light. It is his
-# round, all night, whoever is there or not. (Out from under him: the way south beneath the hall to the terrace; the kitchen's low hatch, 1.25, is not for him.)
+# round, all night, whoever is there or not. Outside he stands more than a minute and watches the house he has left: whether somebody stirs in it now. (Out from under him: the way south beneath the hall to the terrace; the kitchen's low hatch, 1.25, is not for him.)
 def through_a_house():
     legs = [([33, 99], 0, "pass", 0, None), ([60, 99], 0, "pass", 0, None), ([33, 99], 0, "pass", 0, None), ([33, 66], 0, "pass", 0, None), ([21.6, 66.65], 0, "pass", 0, None),
-            ([24.45, 76.3], 0.85, "listen", 8, [22.0, 77.6]), ([22.0, 76.3], 0.85, "listen", 11, [18.5, 76.4]), ([21.6, 66.65], 0, "listen", 3, [21.5, 74.0])]
+            ([24.45, 76.3], 0.85, "listen", 8, [22.0, 77.6]), ([22.0, 76.3], 0.85, "listen", 11, [18.5, 76.4]), ([23.1, 71.45], 0, "look", 70, [22.5, 76.0]), ([21.6, 66.65], 0, "pass", 0, None)]
     row, (at, y) = [], (legs[-1][0], 0)
     for to, high, do, seconds, facing in legs:
         way = land.way(at, to, ya=y, yb=high, near=0.6, round=30)
@@ -340,7 +399,7 @@ round_of("black3", "river", "demonOdachi", [[33, 122.3], [33, 100], [13, 100], [
 pair("a", "burnt", 0, ["n2h", "n2r", "n1"], first=[visit(16, False), visit(14, False), visit(9, True)], orders=[["n2r", "n2h", "n1"], ["n2h", "n2r", "n1"], ["n2h", "n2r", "n1"]])
 pair("b", "burnt", 40, ["n3a", "n3b"], 2)
 pair("c", "market", 0, ["m1a", "m1b", "m2h", "m2r"], 2)
-pair("d", "market", 20, ["l2a", "m3h"])   # (not the house of the jar terrace: that is the black samurai's)
+pair("d", "market", 20, ["l2a", "m3h", "l3a"])   # (the east of the market, one yard after the other; not the house of the jar terrace: that is the black samurai's)
 pair("e", "river", 0, ["l1b", "l2b", "l3b"])
 pair("f", "river", 30, ["r1", "r2", "r3"], 2)
 
@@ -399,6 +458,7 @@ warm += [{"at": [21.85, 28.4], "size": [3.4, 3.8], "y": [0, 3], "air": 6}, {"at"
 
 # How far a sound carries (m): from its loudness at a metre (dB) down to a still winter night's own (25 dB), 6 dB each time the way doubles. (Snow on the ground and wind would take some of it, and are
 # left out.) What stands between takes its own share: walls_by_stuff, StoryEar.
+# A frozen straw mat torn off and thrown down, a spear put hard through straw to the ground: some 63, a guess by the others (kneeling in armour 4 less).
 # At most 15 dB in all: these houses are burnt open or have windows of paper on a lattice, and about 15 is what is left out by a room with a window ajar (the World Health Organization's figure
 # for noise from outside).
 # Words are 55 to 65 dB at a metre, a cough 65 to 75, a scream some 95 and more: the middle of each.
@@ -428,7 +488,7 @@ level = {
                  "players": [{"id": "father", "preset": "pyFather", "flag": "is_father", "voice": "female", "scream": 2.0}, {"id": "daughter", "preset": "pyDaughter", "flag": "is_daughter", "voice": "male", "scream": 2.0}],
                  "men_most": 40, "context": ["rest", "act", "take", "open"]},
     "tides": ["none"],
-    "minds": {"stance": {"run": 14, "walk": 10, "still": 5, "crawl": 2}, "chase": True, "lamp_walls": True, "breath": True, "screams": True, "talk": carries(60), "cough": carries(70), "walls_by_stuff": True, "walls_most": 15, "plates": 31, "weighs_kit": True, "near": 1.2, "range": 18, "cone": 120, "glare": 0.5, "earshot": 22, "lose": 3, "search": 18,
+    "minds": {"stance": {"run": 14, "walk": 10, "still": 5, "crawl": 2}, "chase": True, "lamp_walls": True, "breath": True, "screams": True, "talk": carries(60), "cough": carries(70), "rummage": carries(63), "walls_by_stuff": True, "walls_most": 15, "plates": 31, "weighs_kit": True, "near": 1.2, "range": 18, "cone": 120, "glare": 0.5, "earshot": 22, "lose": 3, "search": 18,
               "patrol_pace": 0.7, "home_pace": 1},
     "areas": [area("house", fire=True), area("burnt"), area("market"), area("hide1", fire=True), area("river"), area("hide2", fire=True), area("bank"), area("ice"), area("far")],
     "links": [{"a": a, "b": b} for a, b in (("house", "burnt"), ("burnt", "market"), ("market", "hide1"), ("market", "river"), ("river", "hide2"), ("river", "bank"), ("bank", "ice"), ("ice", "far"))],

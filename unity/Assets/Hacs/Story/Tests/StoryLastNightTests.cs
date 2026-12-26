@@ -261,7 +261,7 @@ namespace Hacs.Story.Tests
             double Heard(string id, double speed)
             {
                 Fighter man = id == null ? stage.World.Fighters[0] : stage.Man(id);
-                return stage.Minds.Step(speed, speed >= stage.Minds.Config.RunSpeed, stage.Minds.Harness(man), man);
+                return stage.Minds.Step(speed, speed >= stage.Minds.Config.RunSpeed, stage.Minds.Harness(man), man, id != null);
             }
             TestContext.Out.WriteLine("heard: at 0.9 m/s black2 (" + StoryMinds.Kit(stage.Man("black2")).ToString("0.0") + " kg) " + Heard("black2", 0.9).ToString("0.0") + " m, a1 (" + StoryMinds.Kit(stage.Man("a1")).ToString("0.0") + " kg) "
                 + Heard("a1", 0.9).ToString("0.0") + " m, the father (" + StoryMinds.Kit(stage.World.Fighters[0]).ToString("0.0") + " kg) " + Heard(null, 0.9).ToString("0.0") + " m; running " + Heard("black2", 3).ToString("0.0") + ", " + Heard("a1", 3).ToString("0.0")

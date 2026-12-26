@@ -57,6 +57,19 @@ namespace Hacs.Story
         /// <summary>The save was of the place as it was before the game changed it: the night goes on at his last fire, with what he knows and carries (Load).</summary>
         public bool Remade;
 
+        /// <summary>The text has a save's shape (a left night: both of its saves): what a file written before saves were sealed is asked.</summary>
+        public static bool Reads(string text)
+        {
+            try
+            {
+                string now = Now(text, out string last);
+                if (!ReferenceEquals(now, last)) StorySave.Of(last);
+                StorySave.Of(now);
+                return true;
+            }
+            catch (Exception e) when (!(e is OutOfMemoryException)) { return false; }
+        }
+
         /// <summary>The save of the moment out of a text that may be one left in the middle of the night (Left), and the last fire's; of any other the text itself, twice.</summary>
         public static string Now(string text, out string last)
         {
@@ -76,7 +89,10 @@ namespace Hacs.Story
             if (save.Level != level.Id) throw new FormatException("the save is of " + save.Level + ", not of " + level.Id);
             var run = new StoryRun(level, stage) { Facts = save.Facts, LastSave = last };
             // (a world made of another state of the place is not stood on: its men are others and its ground is not what is drawn. What he knows and carries he keeps, at the last fire.)
-            if (stage != null && save.World != null && save.Place != stage.Place.Stamp)
+            bool gone = !level.HasArea(run.Facts.Area);
+            if (gone) run.Facts.Area = level.Settings.Start;
+            if (run.Facts.Fire != null && !level.HasArea(run.Facts.Fire)) run.Facts.Fire = null;
+            if (stage != null && save.World != null && (gone || save.Place != stage.Place.Stamp))
             {
                 stage.Make(run.Facts, null, run.Facts.Bells);
                 if (run.Facts.Fire != null && stage.FireAt(run.Facts.Fire) is double[] fire) { run.Facts.Area = run.Facts.Fire; stage.Make(run.Facts, fire, run.Facts.Bells); }
@@ -95,9 +111,9 @@ namespace Hacs.Story
         /// <summary>Every move there is now (StoryRules.Moves).</summary>
         public List<StoryMove> Moves() => Ended != null ? new List<StoryMove>() : StoryRules.Moves(Level, Facts);
 
-        /// <summary>The one context action now: in a world, of what the player stands at; null for nothing.</summary>
+        /// <summary>The one context action now: in a world, of what the player stands at; null for nothing. Nobody sits down by a fire while a man is after him.</summary>
         public StoryMove Context() =>
-            Ended != null ? null : Stage?.OnAMan(Facts) ?? StoryRules.Context(Level, Facts, Stage == null ? (Predicate<StoryMove>)null : move => Stage.AtHand(Facts, move));
+            Ended != null ? null : Stage?.OnAMan(Facts) ?? StoryRules.Context(Level, Facts, Stage == null ? (Predicate<StoryMove>)null : move => (move.Kind != StoryMoveKind.Rest || !Stage.Minds.AnyAlert()) && Stage.AtHand(Facts, move));
 
         /// <summary>The world is to be shown anew though it is the same one: somebody in it wears other clothes now. The host takes it off.</summary>
         public bool Redrawn;

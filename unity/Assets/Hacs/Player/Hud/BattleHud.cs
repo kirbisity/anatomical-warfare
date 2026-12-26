@@ -493,7 +493,8 @@ namespace Hacs.Player
                 _newsWhat.EnableInClassList("gold", latest.Weight >= 3);
             }
             float stays = latest != null && latest.Weight >= 3 ? NewsFor * 1.7f : NewsFor;
-            _news.style.opacity = latest != null && !_logOpen && !PauseOpen && Time.unscaledTime - _newsAt < stays ? 1f : 0f;
+            // (a story has no battle's news: nobody is told that a man he cannot see staggers)
+            _news.style.opacity = latest != null && !InStory && !_logOpen && !PauseOpen && Time.unscaledTime - _newsAt < stays ? 1f : 0f;
             // (over the man's plate while one is played; on a phone clear of the thumbs, under the corner)
             bool above = watch.Played && !Touch;
             if (Touch && watch.Played) { _news.style.bottom = StyleKeyword.Auto; _news.style.top = Narrow ? 136 : 76; }

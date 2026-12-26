@@ -10,11 +10,11 @@ namespace Hacs.Content
     {
         public const string File = "tables/helmetheights.json";
 
-        private readonly Dictionary<string, double[]> _rows = new Dictionary<string, double[]>(StringComparer.Ordinal);
+        private readonly OrderedMap<string, double[]> _rows = new OrderedMap<string, double[]>();
 
         private HelmetHeights(DataNode root)
         {
-            foreach (KeyValuePair<string, DataNode> row in root["rows"].Members) _rows[row.Key] = new[] { row.Value["bowl"].Number(), row.Value["crest"].Number() };
+            foreach (KeyValuePair<string, DataNode> row in root["rows"].Members) _rows[row.Key] = new[] { row.Value["bowl"].Number(), row.Value["crest"].Number() }; // js-for-of
         }
 
         public static HelmetHeights Load() => new HelmetHeights(DataFolder.Content().Parse(File));

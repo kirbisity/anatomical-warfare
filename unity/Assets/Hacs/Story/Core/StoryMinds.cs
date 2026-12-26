@@ -65,6 +65,8 @@ namespace Hacs.Story
         /// step, half a walk's pace (the held key, the stick pushed half way), is heard a third as far as a walk.
         /// </summary>
         public double Soft = 1.6;
+        /// <summary>The same power for whoever does not mean to be quiet (minds.tread): the watch on its round, whose feet at half a walk's pace are still three quarters as loud.</summary>
+        public double Tread = 0.45;
         /// <summary>
         /// The storm in the watch's rules, both 0 (none) unless the level asks (minds.flash, minds.thunder). Flash: the light a stroke of lightning throws on a man under
         /// the open sky at its brightest (1: as a lamp at his feet), for as long as it lasts and no longer. Thunder: the share of a step's and a deed's reach that the
@@ -94,6 +96,8 @@ namespace Hacs.Story
         public double Splash = 1.6;
         /// <summary>The share of a sound that comes through a wall.</summary>
         public double ThroughWall = 0.5;
+        /// <summary>The share of a step that comes through a door or a gate, where the two stand either side of one (minds.through_door; absent: a wall's share, as it was). Planks and a yett's bars are no masonry to the ear.</summary>
+        public double? ThroughDoor;
         /// <summary>The share of a noise's reach that wakes a sleeper.</summary>
         public double SleepHears = 0.4;
         /// <summary>A woken man: how long he lies listening before he moves, how much longer than in a fight each stage of his getting up takes, and how long he looks toward the noise once he stands.</summary>
@@ -176,6 +180,7 @@ namespace Hacs.Story
                     case "glare": c.Glare = row.Value.Number(); break;
                     case "slow_deed": c.SlowDeed = row.Value.Number(); break;
                     case "soft": c.Soft = row.Value.Number(); break;
+                    case "tread": c.Tread = row.Value.Number(); break;
                     case "flash": c.Flash = row.Value.Number(); break;
                     case "thunder": c.Thunder = row.Value.Number(); break;
                     case "search_cone": c.SearchCone = row.Value.Number(); break;
@@ -188,6 +193,7 @@ namespace Hacs.Story
                     case "weighs_kit": c.WeighsKit = row.Value.Bool(); break;
                     case "harness_full": c.HarnessFull = row.Value.Number(); break;
                     case "through_wall": c.ThroughWall = row.Value.Number(); break;
+                    case "through_door": c.ThroughDoor = row.Value.Number(); break;
                     case "earshot": c.Earshot = row.Value.Number(); break;
                     case "lose": c.Lose = row.Value.Number(); break;
                     case "search": c.Search = row.Value.Number(); break;
@@ -218,6 +224,8 @@ namespace Hacs.Story
         /// <summary>The lantern he carries, [reach, lit]; null: none.</summary>
         public double[] Lantern;
         public int Leg;
+        /// <summary>Since when he has been beside the point of his round he walks to (s); NaN: he is not.</summary>
+        internal double Beside = double.NaN;
         /// <summary>Where he last saw or was told of the player, [x, z]; null for never.</summary>
         public double[] Last;
         public double SeenAt = double.NegativeInfinity;
@@ -450,6 +458,9 @@ namespace Hacs.Story
             };
         }
 
+        /// <summary>How long he has stood stopped before something too low to go under on his feet (s); 0: he does not.</summary>
+        public double Stooped { get; private set; }
+
         private void Pace(World world)
         {
             Fighter me = world.Fighters[0];
@@ -461,6 +472,9 @@ namespace Hacs.Story
                 if (gone > 2 && now > 14) { now = 0; _speed = 0; }
                 // (Smoothed over a few steps: a stride's own sway is not a run.)
                 _speed += (now - _speed) * Math.Min(1, (world.Time - _playerWasAt) * 6);
+                // (asked to go on, bent as low as he can, and gets nowhere: what hangs before him is too low for a man on his feet)
+                bool stopped = me.State == "up" && me.Crawling != true && me.Move > 0.05 && me.Stoops > 0.9 && _speed < 0.25;
+                Stooped = stopped ? Stooped + (world.Time - _playerWasAt) : 0;
             }
             _playerWas = new[] { x, z };
             _playerWasAt = world.Time;
@@ -721,10 +735,10 @@ namespace Hacs.Story
         public static double Kit(Fighter man) => man.Body.Gear.ExtraMass * (man.Body.MassKg ?? 0);
 
         /// <summary>How far a step is heard (m): by its pace and the harness on the man (0 to 1), times the ground it falls on, less what the rain covers.</summary>
-        public double Step(double speed, bool running, double harness, Fighter on)
+        public double Step(double speed, bool running, double harness, Fighter on, bool treads = false)
         {
             if (speed < Config.Still) return 0;
-            double pace = running ? Config.Run : Config.Walk * Math.Pow(Math.Min(1, speed / 1.4), Config.Soft);
+            double pace = running ? Config.Run : Config.Walk * Math.Pow(Math.Min(1, speed / 1.4), treads ? Config.Tread : Config.Soft);
             double wet = Wet(on);
             return Clad(pace, speed, harness) * (wet > 0 ? Splash(wet) : Place?.NoiseAt(X(on), Z(on), Feet(on) + 0.5)?.Loud ?? 1) * Hush(on);
         }
@@ -784,7 +798,7 @@ namespace Hacs.Story
                 Fighter man = world.Fighters[mind.Fighter];
                 if (man.V == null || man.State == "out") continue;
                 double vx = man.V[P.Pelvis * 3], vz = man.V[P.Pelvis * 3 + 2], speed = Math.Sqrt(vx * vx + vz * vz);
-                double reach = Step(speed, speed >= Config.RunSpeed, Harness(man), man);
+                double reach = Step(speed, speed >= Config.RunSpeed, Harness(man), man, true);
                 if (reach <= 0) continue;
                 double apart = Apart(me, man);
                 if (apart > reach) continue;
@@ -884,7 +898,32 @@ namespace Hacs.Story
             if (noise <= 0) return false;
             double apart = Apart(me, fighter);
             if (apart > noise) return false;
-            return apart <= noise * Through(world, fighter, me);
+            return apart <= noise * (Config.WallsByStuff ? Through(world, fighter, me) : ByDoor(fighter, me)) || Line(world, fighter, me);
+        }
+
+        // The share of a step heard with no line between the two: a wall's, or a door's where the straight way between them goes through a door's opening
+        // (shut or not: open, there is a line and nobody asks). A man who runs up to a shut gate is heard by the men behind it.
+        private double ByDoor(Fighter a, Fighter b)
+        {
+            if (Config.ThroughDoor is not double door || Place == null) return Config.ThroughWall;
+            double ax = X(a), az = Z(a), bx = X(b), bz = Z(b), low = Math.Min(Feet(a), Feet(b)), high = Math.Max(Feet(a), Feet(b)) + 1.8;
+            foreach (StoryDoor d in Place.Doors)
+            {
+                if (d.Top < low || d.Bottom > high) continue;
+                // (the segment against the door's box in the plan, slab by slab)
+                double t0 = 0, t1 = 1;
+                bool through = true;
+                for (int k = 0; k < 2 && through; k++)
+                {
+                    double from = k == 0 ? ax : az, by = (k == 0 ? bx : bz) - from, least = d.At[k] - d.Size[k] / 2, most = d.At[k] + d.Size[k] / 2;
+                    if (Math.Abs(by) < 1e-9) { through = from >= least && from <= most; continue; }
+                    double u = (least - from) / by, v = (most - from) / by;
+                    t0 = Math.Max(t0, Math.Min(u, v)); t1 = Math.Min(t1, Math.Max(u, v));
+                    through = t0 <= t1;
+                }
+                if (through) return Math.Max(door, Config.ThroughWall);
+            }
+            return Config.ThroughWall;
         }
 
         // ---- The step ------------------------------------------------------------------------------------------------------------------
@@ -998,7 +1037,12 @@ namespace Hacs.Story
                         else if (mind.State == "patrol" && mind.Tracker != null && mind.Tracker.Move(world, this, mind, fighter)) { }
                         else if (mind.State == "patrol")
                         {
-                            if (Flat(fighter, mind.Patrol[mind.Leg]) < 0.8) mind.Leg = (mind.Leg + 1) % mind.Patrol.Count;
+                            // (on to the next point from where the straight way to it is free for his shoulders: near this one, else at it; after four seconds beside it anyhow)
+                            double off = Flat(fighter, mind.Patrol[mind.Leg]);
+                            int then = (mind.Leg + 1) % mind.Patrol.Count;
+                            if (off >= 0.8) mind.Beside = double.NaN;
+                            else if (double.IsNaN(mind.Beside)) mind.Beside = world.Time;
+                            if (off < 0.2 || (off < 0.8 && (StoryTrail.Open(world, fighter, mind.Patrol[then]) || world.Time - mind.Beside > 4))) { mind.Leg = then; mind.Beside = double.NaN; }
                             Go(fighter, mind.Patrol[mind.Leg], Config.PatrolPace, false);
                         }
                         else Stand(fighter, mind.Facing);
