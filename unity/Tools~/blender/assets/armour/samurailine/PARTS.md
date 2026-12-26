@@ -5,7 +5,7 @@ The tosei gusoku accepted on 12-23 (`../samurai`) is taken in from its files as 
 
 | part | what | photograph | who |
 |---|---|---|---|
-| helmet.jingasa | iron cone of sixteen lapped gores, chin cord | 18 | ashigaru |
+| helmet.jingasa | iron cone of sixteen lapped gores; its chin cord is the game's (HelmetDresserKitCords.cs) | 18 | ashigaru |
 | hat.band | cotton headband, no iron; laid over the greatest brow of the game's five faces | owner's list | two ashigaru in eleven |
 | mon.*, helmet.mon.* | the lord's mark, one and the same on breast and hat: leaves (the East), disc (the West, Konishi), ring (Kato), four lozenges (any other) | 18 (painted badge) | ashigaru |
 | sashimono, sashimono.* | small flag on a pole, one stiff hinge, the lord's mark dyed on both faces | 19 | one ashigaru in eight, and who leads |
@@ -50,7 +50,7 @@ Until 12-25 the maker dressed every second samurai of these battles in o-yoroi, 
 
 ## Triangles a man (near, crowd, far)
 
-gunner 25,556, 1,134, 286; spearman 25,122, 1,314, 286; bare-headed 20,710, 1,034, 250, each counted with one lord's mark and one kind of feet (with all four marks, the back flag and both, as the file has them, the spearman stays under the crowd's 1,600);
+gunner 25,132, 1,134, 286; spearman 24,698, 1,314, 286; bare-headed 20,710, 1,034, 250, each counted with one lord's mark and one kind of feet (with all four marks, the back flag and both, as the file has them, the spearman stays under the crowd's 1,600);
 SamuraiTosei 39,886, 1,402, 376 (as shipped 39,962, 1,444, 376); SamuraiSuji 38,678, 1,300, 354; SamuraiZunari 37,634, 1,282, 348; SamuraiAntlers 38,998, 1,320, 376.
 
 ## Clipping (common/check.py f28c15724, near, 15 poses, five winds)

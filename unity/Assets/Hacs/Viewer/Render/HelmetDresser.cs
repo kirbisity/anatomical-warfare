@@ -10,7 +10,7 @@ namespace Hacs.Viewer
     /// by the replay's key and the man's index ("duel/0": helmetbake.mjs); a man with none wears his look's (GV-UNITS N1: <see cref="HelmetLooks"/>, baked by look for the custom battle's
     /// men, scaled to his head and painted in his colours), and a man with neither is left to G1's ellipsoid. (Slice G4-W2b: a crowd man wears his template's pieces, on his own head bone, scaled by his head over his template's, and a man drawn in full has them fitted to his head (HelmetFit: its seat, its size, its cloth laid; the war mask drawn out clear of the face), as render.js does.)
     /// </summary>
-    public sealed class HelmetDresser
+    public sealed partial class HelmetDresser
     {
         private readonly HelmetRenderer _renderer;
         private readonly double[] _m = new double[16], _headJs = new double[16];
@@ -97,6 +97,7 @@ namespace Hacs.Viewer
             // (and the laid meshes: the leads' cloth and cords, the crowd templates' cords)
             _renderer.ForgetLaid();
             _lookRenderer?.ForgetLaid();
+            ForgetKitCords();
             _source = null;
         }
         public HelmetRenderer LookRenderer => _lookRenderer;
@@ -135,6 +136,7 @@ namespace Hacs.Viewer
             _fitted = new bool[_keys.Length];
             _crowd = new bool[_keys.Length];
             _renderer.ForgetLaid();
+            ForgetKitCords();
             for (int i = 0; i < _keys.Length; i++) _keys[i] = source.Key + "/" + i;
             _openTop = new bool[_keys.Length];
             for (int i = 0; i < _keys.Length; i++) _openTop[i] = OpenTop(source, i);
@@ -287,7 +289,13 @@ namespace Hacs.Viewer
             for (int i = 0; i < _keys.Length && posed != null; i++)
             {
                 heads?.Bare(i, AllOff || DressEvents.Bareheaded(AccessoriesOf(i), frame));
-                if (bodies.KitHead(i)) { bodies.KitHelmetOff(i, HelmetOff(i, frame)); continue; }
+                if (bodies.KitHead(i))
+                {
+                    bool off = HelmetOff(i, frame);
+                    bodies.KitHelmetOff(i, off);
+                    if (!off) DrawKitCord(source, bodies, heads, i);
+                    continue;
+                }
                 string key = KeyOf(source, i, bodies);
                 if (!_renderer.Has(key) && _lookPieces[i] != null && !bodies.Culled(i)) { DrawLook(source, bodies, posed, frame, heads, i); continue; }
                 if (!_renderer.Has(key) || bodies.Culled(i)) continue;
@@ -309,6 +317,7 @@ namespace Hacs.Viewer
             _renderer.End();
             _lookRenderer?.End();
             for (int k = 0; k < _visorsUsed.Count; k++) { _visorsUsed[k].Flush(); _visorsUsed[k].ResetStats(); }
+            FlushKitCords();
         }
 
         /// <summary>

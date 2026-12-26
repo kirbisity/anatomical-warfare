@@ -1,11 +1,11 @@
 """The ashigaru's war hat (jingasa): a low cone of sixteen gores of thin iron, each lapped over the next with a raised seam, its foot turned flatter into a brim with a rolled edge,
-lacquered; a padded ring inside, and a white cord under the chin (photograph 18). And the headband of a man without one."""
+lacquered; a padded ring inside (photograph 18). Its white cord under the chin is the game's, laid on each man's own head (HelmetDresserKitCords.cs). And the headband of a man without one."""
 import heads
 import numpy as np
 from core import B, Mesh, keyed, unit
 from kabuto import head_out, one, place, turnway
 from menpo import face_at
-from plates import Plate, border, lay, rope
+from plates import Plate, border, lay
 from shapes import ball, face_out, sheet, studs, tube
 
 r_ = np.radians
@@ -67,7 +67,7 @@ def hat(kit):
     c = place(kit, at(0.0, 0.0))
     n = turnway(kit, [[0, 1.0, 0]])[0]
     parts.append(border(studs((c + n * .0004)[None], n[None], .0085, one(kit, head, 1), 'lacquer', 10, .45, rings=2)))
-    return parts + cushion(kit) + cord(kit)
+    return parts + cushion(kit)
 
 
 def cushion(kit):
@@ -78,27 +78,6 @@ def cushion(kit):
     g = np.array([np.stack([r(k) * c - .002, np.full(20, y) + .010 * np.clip(-c, 0, 1), r(k) * s], 1) for k, y in ((.96, .088), (1.0, .076), (1.0, .062), (.965, .058))])
     m = sheet(place(kit, g).reshape(-1, 3), 4, 20, one(kit, B['head'], 80), 'black', wrap=True)
     return [face_out(m, turnway(kit, np.tile(np.stack([c, -.2 + 0 * a, s], 1), (4, 1))))]
-
-
-def cord(kit):
-    """The chin cord: from the hat's sides down before the ears, over the cheeks, crossed on the chin and tied under it."""
-    skin = lambda a, y: np.maximum(face_at(kit, y, a), heads.out(y, a)) + .0034
-    f = lambda a, y: place(kit, np.stack([skin(a, y) * np.cos(a), y, skin(a, y) * np.sin(a)], -1))
-    out = lambda p: p - place(kit, [-.03, -.05, 0])
-    a = r_(np.array([82, 80, 75, 66, 54, 38, 18, 0]))
-    y = np.array([.052, .010, -.026, -.058, -.082, -.100, -.110, -.1125])
-    A, Y = np.concatenate([a, -a[-2::-1]]), np.concatenate([y, y[-2::-1]])
-    q = np.linspace(0, len(A) - 1, 31)
-    w = lambda x: keyed(np.stack([np.arange(len(x)), x], 1), q, True)
-    p, n = lay(f, w(A), w(Y), out, (.01, .0012))
-    W = one(kit, B['head'], len(p))
-    parts = [border(rope(p, n, .0036, W, 'sash', pitch=.013))]
-    c, m = p[15], n[15]
-    parts.append(border(ball(c + m * .002, .0085, W[0], 'sash', 7, 5)))
-    for side, long in ((1, .046), (-1, .036)):
-        e = c + np.array([[.004, 0, 0], [.013, -.015, .007 * side], [.013, -long, .011 * side]])
-        parts.append(border(tube(e, np.array([.0036, .0038, .0044]), W[:3], 'sash', 5, up=np.tile(m, (3, 1)))))
-    return parts
 
 
 def brow(y, a):

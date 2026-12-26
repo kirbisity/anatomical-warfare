@@ -95,6 +95,9 @@ namespace Hacs.Viewer
         public bool KitFists(int i) => i < _men.Length && _men[i]?.Kit != null && !_men[i].Kit.HandsOff && _men[i].Kit.Set.Levels[_men[i].Kit.Level].HandBits != 0;
         /// <summary>The level (<see cref="KitLevels"/>) the man's kit is drawn at, -1 without one.</summary>
         public int KitLevelOf(int i) => i < _men.Length && _men[i]?.Kit != null ? _men[i].Kit.Level : -1;
+        /// <summary>Whether a part (<paramref name="part"/>) is among what his kit's recipe has him wear.</summary>
+        public bool KitWears(int i, string part) =>
+            i < _men.Length && _men[i]?.Kit != null && KitRecipes.All.TryGetValue(_men[i].Kit.Set.Name, out KitRecipe recipe) && Array.IndexOf(recipe.Parts, part) >= 0;
         /// <summary>His kit's helmet is knocked off (or on).</summary>
         public void KitHelmetOff(int i, bool off) { if (i < _men.Length && _men[i]?.Kit != null) _men[i].Kit.HelmetOff = off; }
 
