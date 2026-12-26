@@ -74,6 +74,16 @@ namespace Hacs.Viewer
         public int CrowdFacesMade { get; private set; }
 
         /// <summary>Whether fighter <paramref name="i"/>, a crowd man, was last drawn in his template's photo head.</summary>
+        /// <summary>What head man i is drawn with just now, in words for a still's log: none, a closed helm's, a lead's photo head, or a crowd template's
+        /// (painted, or its photo head when he is near enough).</summary>
+        public string HeadKindOf(int i)
+        {
+            if (i >= _men.Length || _men[i] == null || !_men[i].Draws) return "no head";
+            if (_men[i].Closed) return "closed helm";
+            if (!_men[i].Crowd) return "lead's photo head";
+            return "crowd template " + _men[i].Template + (CrowdFaceDrawn(i) ? ", photo head (near)" : ", painted head");
+        }
+
         public bool CrowdFaceDrawn(int i) => i < _men.Length && _men[i] != null && _men[i].Crowd && _men[i].Near && _crowdFaces.TryGetValue(_men[i].Template, out CrowdFace f) && f.Head != null;
 
         private void NoteCrowdFace(int template, FighterInfo of, FaceRecord theirs)

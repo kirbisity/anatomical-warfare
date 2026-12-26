@@ -15,6 +15,8 @@ namespace Hacs.Viewer.Showcase
     public static class KitCheck
     {
         private static int _man = -1;
+        /// <summary>The man picked (-1: none).</summary>
+        public static int Man => _man;
         private static float _side, _away = 3.2f, _high = 0.35f;
 
         private static BattleViewer Viewer => Object.FindAnyObjectByType<BattleViewer>() ?? throw new InvalidOperationException("no battle is open");
