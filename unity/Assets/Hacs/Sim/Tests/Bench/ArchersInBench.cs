@@ -164,6 +164,32 @@ namespace Hacs.Sim.Tests.Bench
                 if (steps++ % 15 != 0) continue;
                 foreach (Fighter man in world.Fighters)
                 {
+                    // (He lies there: what keeps the nearest archer from making an end of him.)
+                    if (foot[(int)man.Id] && !gone[(int)man.Id] && (man.State == "down" || man.State == "rising"))
+                    {
+                        Fighter near = null;
+                        foreach (Fighter m in world.Fighters) if (archer[(int)m.Id] && Up(m) && !Shoots(m) && Apart(m, man) < 2.5 && (near == null || Apart(m, man) < Apart(near, man))) near = m;
+                        if (near != null)
+                        {
+                            double reach = play.Ai.Finisher.Finisher.Reach;
+                            string why = near.Finisher != null || near.Punch?.Finisher != null ? "is at it"
+                                : man.State == "rising" ? "the man is getting up"
+                                : near.Stagger > 0 || near.Dazed > 0 ? "he reels or is dazed"
+                                : !FinisherFns.CanFinish(near) ? "he is not free (hurting, in a hold, picking up)"
+                                : !FinisherFns.HelplessOnFloor(man) ? "not reckoned helpless"
+                                : Apart(near, man) > reach ? "out of the reach it is offered from"
+                                : FinisherFns.Engaged(play.Ai, world, near, true) ? "an enemy near has his eyes on him"
+                                : AiFns.SparedOnFloor(play.Ai, world, near, man) ? "he spares him"
+                                : FinisherFns.ClaimedNear(play.Ai, world, near, reach).Contains(man.Id) ? "a comrade is at it"
+                                : "nothing: he may";
+                            Add("lying", 0.25);
+                            Add("lying: " + why, 0.25);
+                            Add("lying: archers within 2.5 m", 0.25 * world.Fighters.Count(m => archer[(int)m.Id] && Up(m) && !Shoots(m) && Apart(m, man) < 2.5));
+                            if (near.Focus == man.Id) Add("lying: his eyes on the fallen man", 0.25);
+                            if (near.AiBreather != null) Add("lying: he is getting his wind", 0.25);
+                        }
+                        continue;
+                    }
                     if (!foot[(int)man.Id] || !Up(man)) continue;
                     Fighter[] on = world.Fighters.Where(m => archer[(int)m.Id] && Up(m) && !Shoots(m) && m.Focus == man.Id && Apart(m, man) < 2.5).ToArray();
                     if (on.Length == 0) continue;
