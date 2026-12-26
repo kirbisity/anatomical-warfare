@@ -626,17 +626,18 @@ namespace Hacs.Sim.AI
                 fighter.Strafe = 0;
                 fighter.JsSet("strafe");
             }
-            // (Unity's own: he means to take hold of him: in, his weapon still in his hands.)
-            if (fighter.ClosesOn == opponent.Id && fighter.Clinch == null && fighter.Defence == null)
-            {
-                fighter.Move = 1;
-                fighter.Strafe = 0;
-                fighter.JsSet("strafe");
-            }
             // :4963 His man inside his long weapon's head: his hands up the shaft for a short point (AI.chokeUp); room first, then the
             // point (AI.pointRoom). A relentless man makes none: he strikes from where he stands.
             ChokeUp(d, t, fighter, opponent, distance);
-            bool cramped = Relentless(d, t, fighter) ? false : MakeRoom(d, world, fighter, opponent);
+            // (Unity's own: a man who means to take hold of him makes none either: in on him as he surges in under a longer weapon (AI.blade), his own still in his hands.)
+            bool closes = fighter.ClosesOn == opponent.Id && fighter.Clinch == null;
+            bool cramped = closes || Relentless(d, t, fighter) ? false : MakeRoom(d, world, fighter, opponent);
+            if (closes && fighter.Defence == null)
+            {
+                fighter.Move = ai.Blade.SurgeSpeed;
+                fighter.Strafe = 0;
+                fighter.JsSet("strafe");
+            }
             // Relentless: never a step back, and out from a wall at his back (AI.relentless).
             if (Relentless(d, t, fighter)) PressOn(d, world, fighter, opponent);
 
