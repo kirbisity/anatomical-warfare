@@ -307,6 +307,35 @@ namespace Hacs.Story.Tests
         }
 
         [Test]
+        public void MenLetGoWhoCannotGetOnAreHeardNoMore()
+        {
+            StoryRun run = Night(out StoryStage stage);
+            string[] held = Enumerable.Range(1, 6).Select(i => "held-" + i).ToArray();
+            Put(run, 218, 44, 31);
+            Advance(run, 0.3);
+            run.Facts.Held.Add("ring");
+            run.Do(run.Context());
+            Fighters.PlaceOnFloor(stage.World.Fighters[0], StorySpace.Ground(212.5, 29.2)[0], StorySpace.Ground(212.5, 29.2)[1], 39, 0);
+            string[] watch = { "sergeant", "ropes-end", "brewhouse-1" };
+            for (int t = 0; t < 60 && !watch.Any(id => stage.Minds.Of(id).State == "search"); t++) Advance(run, 1);
+            Assert.That(watch.Any(id => stage.Minds.Of(id).State == "search"), Is.True);
+            // (a shut gate, a body in a doorway: they are kept on the spot they stand on)
+            var at = held.ToDictionary(id => id, id => { double[] x = stage.Man(id).X; return new[] { x[P.Pelvis * 3], x[P.Pelvis * 3 + 2], x[P.Pelvis * 3 + 1] }; });
+            for (double t = 0; t < stage.Minds.Config.Search + 20; t += 0.5)
+            {
+                foreach (string id in held)
+                {
+                    Fighter man = stage.Man(id);
+                    if (System.Math.Abs(man.X[P.Pelvis * 3] - at[id][0]) + System.Math.Abs(man.X[P.Pelvis * 3 + 2] - at[id][1]) > 0.3)
+                        Fighters.PlaceOnFloor(man, at[id][0], at[id][1], at[id][2] - 0.9, man.Yaw);
+                }
+                Advance(run, 0.5);
+            }
+            Assert.That(held.Any(id => stage.Minds.Of(id).State == "goes"), Is.True, "they would still go");
+            foreach (string id in watch) Assert.That(stage.Minds.Of(id).State, Is.Not.EqualTo("search"), id + " is not called again and again: " + string.Join(" | ", stage.Minds.Log.Skip(System.Math.Max(0, stage.Minds.Log.Count - 12))));
+        }
+
+        [Test]
         public void WhoRestsInTheUndercroftHearsTheRoundComeAndIsFoundIfHeStays()
         {
             StoryRun run = Night(out StoryStage stage);
