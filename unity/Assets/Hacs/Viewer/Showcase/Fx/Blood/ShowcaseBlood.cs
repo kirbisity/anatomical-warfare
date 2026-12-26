@@ -615,7 +615,7 @@ namespace Hacs.Viewer.Showcase.Blood
                 if (!due || (paintedOne && !back) || (back && backPainted >= BackPaintsAFrame)) continue;
                 paintedOne = true;
                 if (back) backPainted++;
-                double slopeX = 0, slopeZ = 0;
+                double slopeX = 0, slopeZ = 0, tilt = 0;
                 if (Player.Blood.Relief)
                 {
                     const double d = 0.08;
@@ -625,6 +625,7 @@ namespace Hacs.Viewer.Showcase.Blood
                     {
                         double len = Math.Sqrt(sx * sx + 4 * d * d + sz * sz);
                         slopeX = -sx / len; slopeZ = -sz / len;
+                        tilt = Math.Sqrt(sx * sx + sz * sz) / (2 * d);
                     }
                 }
                 double most = 0;
@@ -641,6 +642,15 @@ namespace Hacs.Viewer.Showcase.Blood
                 p.transform.SetPositionAndRotation(new Vector3((float)pool.X, (float)pool.Y + 0.25f, (float)SimDrawn.Z(pool.Z)), Quaternion.LookRotation(Vector3.down, Vector3.forward));
                 p.size = new Vector3((float)(2 * half), (float)(2 * half), 0.6f);
                 p.pivot = new Vector3(0, 0, 0.3f);
+                if (BloodLook.WetStain)
+                {
+                    // (the wet stain: a pool lies on the ground and on what lies in it, a hand's breadth deep, not over the whole of a man fallen across it. It was laid on
+                    // everything to a quarter metre over the ground, and the dead in it were red all over. Higher only by what the ground itself rises under the pool)
+                    float over = 0.05f + Mathf.Min(0.2f, (float)(half * tilt));
+                    p.transform.position = new Vector3((float)pool.X, (float)pool.Y + over, (float)SimDrawn.Z(pool.Z));
+                    p.size = new Vector3((float)(2 * half), (float)(2 * half), over + 0.35f);
+                    p.pivot = new Vector3(0, 0, (over + 0.35f) * 0.5f);
+                }
             }
             PoolsDrawn = drawn;
         }
