@@ -511,8 +511,19 @@ namespace Hacs.Viewer.Showcase.Places
                 case "bedding": case "quilts":
                 {
                     double sx = size != null ? size[0] : 1.8, sz = size != null ? size[1] : 0.9, high = size != null ? Math.Max(0.25, y1 - y0) : 0.12;
-                    for (int k = 0; k < (kind == "quilts" ? 3 : 1); k++)
-                        l.M.Lump(k % 2 == 0 ? "palecloth" : "indigocloth", l.P(at[0] + 0.08 * k, y0 + high * (0.25 + 0.3 * k), at[1] - 0.05 * k), new P3(sx * 0.5, high * 0.45, sz * 0.5), 12 * k, 0.12, 2, seed + k, 0.25, 10, 3);
+                    if (kind == "bedding") { l.M.Lump("palecloth", l.P(at[0], y0 + high * 0.25, at[1]), new P3(sx * 0.5, high * 0.45, sz * 0.5), 0, 0.12, 2, seed, 0.25, 10, 3); break; }
+                    // (12-25, seen: three lumps cut flat by their joints stood as one grey faceted block a third of the first picture. Quilts folded and stacked: each one two
+                    // folds of padded cotton, the lower a finger wider, indigo and undyed by turns, none lying square on the one under it; and a bolster on top)
+                    int quilts = Math.Max(2, (int)Math.Round(high / 0.11));
+                    double each = high / quilts, hx = sx * 0.5 - 0.06, hz = sz * 0.5 - 0.06;
+                    for (int k = 0; k < quilts; k++)
+                    {
+                        string cloth = k % 2 == 0 ? "indigocloth" : "palecloth";
+                        double dx = 0.05 * (H(seed, k, 1) - 0.5), dz = 0.05 * (H(seed, k, 2) - 0.5), b = y0 + each * k, m = b + each * 0.5;
+                        l.Box(cloth, at[0] + dx - hx, at[0] + dx + hx, b, m - 0.006, at[1] + dz - hz, at[1] + dz + hz);
+                        l.Box(cloth, at[0] + dx - hx + 0.015, at[0] + dx + hx - 0.01, m + 0.004, b + each - 0.004, at[1] + dz - hz + 0.012, at[1] + dz + hz - 0.02);
+                    }
+                    l.M.Lump("palecloth", l.P(at[0] - hx * 0.35, y0 + high + 0.05, at[1] + hz * 0.2), new P3(0.24, 0.07, 0.11), 20, 0.06, 0, seed + 9, 0.6, 14, 4, null, 0, 0.55, true);
                     break;
                 }
                 case "table":

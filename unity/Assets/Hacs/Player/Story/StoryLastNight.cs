@@ -17,7 +17,7 @@ namespace Hacs.Player
         /// light in a room, this story's values while it plays, the shared ones (Dunnottar's) put back after. Statics, so the live tuner reaches them
         /// (Player.StoryLastNight.Ember=..., then the night begun anew). NOT SEEN: set without the editor.
         /// </summary>
-        public static float Ember = 9f, Torch = 1.2f, Sky = 45f;
+        public static float Ember = 9f, Torch = 1.2f, Sky = 30f;
         private static float[] _shared;
 
         private static void Fires(bool on)
