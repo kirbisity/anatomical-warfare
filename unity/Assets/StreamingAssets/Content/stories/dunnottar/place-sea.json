@@ -14248,6 +14248,82 @@
  ],
  "dress": [
   {
+   "kind": "crag",
+   "id": "haven-spur-east",
+   "points": [
+    [
+     31.5,
+     -82
+    ],
+    [
+     31.5,
+     -62
+    ]
+   ],
+   "y": [
+    -9,
+    16
+   ],
+   "sea": -7
+  },
+  {
+   "kind": "crag",
+   "id": "haven-spur-east",
+   "points": [
+    [
+     31.5,
+     -62
+    ],
+    [
+     31.5,
+     -44
+    ]
+   ],
+   "y": [
+    -9,
+    19
+   ],
+   "sea": -7
+  },
+  {
+   "kind": "crag",
+   "id": "haven-spur-east",
+   "points": [
+    [
+     31.5,
+     -44
+    ],
+    [
+     31.5,
+     -24
+    ]
+   ],
+   "y": [
+    -9,
+    23
+   ],
+   "sea": -7
+  },
+  {
+   "kind": "crag",
+   "id": "haven-spur-end",
+   "points": [
+    [
+     30.0,
+     -82.2
+    ],
+    [
+     31.6,
+     -82.2
+    ]
+   ],
+   "y": [
+    -9,
+    16
+   ],
+   "sea": -7
+  },
+  {
    "kind": "tallies",
    "id": "tide-tallies",
    "at": [
