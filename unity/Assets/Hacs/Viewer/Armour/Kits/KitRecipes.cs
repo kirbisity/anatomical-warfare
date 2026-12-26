@@ -60,8 +60,8 @@ namespace Hacs.Viewer
 
         private static readonly string[]
             Legs = { "lHose", "rHose", "lShoe", "rShoe" }, LegsAndMore = { "lShoe", "rShoe", "lAnkleBoot", "rAnkleBoot", "lRoll", "rRoll", "lGarter", "rGarter", "lHose", "rHose" }, Quilted = { "quilt.collar", "lSleeve.quilt", "rSleeve.quilt" }, Under = { "quilt.collar", "lSleeve.under", "rSleeve.under" }, Kettle = { "helmet.kettle", "helmet.kettleLow", "helmet.hood", "helmet.coif" }, Sallet = { "helmet.sallet", "helmet.hood", "helmet.coif" }, SalletAndCap = { "helmet.sallet", "helmet.coif" }, KettleAndCape = { "helmet.kettle", "helmet.kettleLow", "helmet.coif" },
-            Gear = { "purse", "knife", "belt", "hipBelt" }, Brigandine = { "brigandine", "brigandine.straps", "quilt.yoke", "quilt.hem" }, Jack = { "jack", "quilt.body" },
-            Mail = { "mail.coat", "lMail.sleeve", "rMail.sleeve", "quilt.body" };
+            Gear = { "purse", "knife", "belt", "hipBelt" }, Brigandine = { "brigandine", "brigandine.straps", "quilt.yoke", "quilt.hem" }, Jack = { "jack", "quilt.yoke" },
+            Mail = { "mail.coat", "lMail.sleeve", "rMail.sleeve", "quilt.yoke" };
 
         /// <summary>His coat's cloth, his quilted coat's, leather, his hose.</summary>
         private static readonly string[] FootRoles = { "cloth", "top", "leather", "kit" };

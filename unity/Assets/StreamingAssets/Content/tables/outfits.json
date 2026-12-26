@@ -2273,7 +2273,7 @@
               "kind": "bascinet",
               "color": "#aeb4bc",
               "pointed": true,
-              "design": "hounskull"
+              "design": "open"
             },
             "feet": {
               "kind": "sabaton",
@@ -2304,7 +2304,7 @@
               "kind": "bascinet",
               "color": "#aeb4bc",
               "pointed": true,
-              "design": "hounskull"
+              "design": "open"
             },
             "feet": {
               "kind": "sabaton",
@@ -2335,7 +2335,7 @@
               "kind": "bascinet",
               "color": "#aeb4bc",
               "pointed": true,
-              "design": "hounskull"
+              "design": "open"
             },
             "feet": {
               "kind": "sabaton",
@@ -3177,7 +3177,7 @@
             "chosen": true,
             "top": {
               "kind": "longsleeve",
-              "color": "#cfc6b0"
+              "color": "#b6aa8e"
             },
             "bottom": {
               "kind": "tights",
@@ -3185,8 +3185,8 @@
             },
             "armor": {
               "kind": "jackArcher",
-              "color": "#cbbfa4",
-              "cloth": "#cbbfa4",
+              "color": "#b3a586",
+              "cloth": "#b3a586",
               "cloth2": "#cfc6b0",
               "gold": "#c9a85a"
             },
@@ -11567,7 +11567,7 @@
             "label": "White jack, kettle hat",
             "top": {
               "kind": "longsleeve",
-              "color": "#d8d0bc"
+              "color": "#b9ad92"
             },
             "bottom": {
               "kind": "tights",
@@ -11575,9 +11575,9 @@
             },
             "armor": {
               "kind": "jackArcher",
-              "color": "#d2c8b0",
-              "cloth": "#d2c8b0",
-              "cloth2": "#b8ad94"
+              "color": "#b2a488",
+              "cloth": "#b2a488",
+              "cloth2": "#988b70"
             },
             "head": {
               "kind": "kettleHat",
@@ -11620,13 +11620,13 @@
             },
             "bottom": {
               "kind": "tights",
-              "color": "#d8d0bc"
+              "color": "#a99c80"
             },
             "armor": {
               "kind": "jackArcher",
-              "color": "#d2c8b0",
-              "cloth": "#d2c8b0",
-              "cloth2": "#2f5a32"
+              "color": "#b2a488",
+              "cloth": "#b2a488",
+              "cloth2": "#988b70"
             },
             "head": {
               "kind": "kettleHat",

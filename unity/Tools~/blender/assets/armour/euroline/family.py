@@ -185,11 +185,11 @@ def write(path, parts, kit, covers):
 pair = lambda *names: [t + n for n in names for t in 'lr']
 LEGS = pair('Hose', 'Shoe')
 QUILT = ['quilt.body', 'quilt.collar'] + pair('Sleeve.quilt') + LEGS
-UNDER = ['quilt.body', 'quilt.collar'] + pair('Sleeve.under') + LEGS
-JACK = ['jack', 'quilt.body', 'quilt.collar', 'belt'] + pair('Sleeve.quilt') + LEGS
+UNDER = ['quilt.yoke', 'quilt.collar'] + pair('Sleeve.under') + LEGS
+JACK = ['jack', 'quilt.yoke', 'quilt.collar', 'belt'] + pair('Sleeve.quilt') + LEGS
 OUTFITS = {
     'jack.laced': ['helmet.kettle', 'helmet.hood', 'jack.laces', 'purse', 'knife'] + JACK,
-    'jack.puff': ['helmet.sallet', 'helmet.hood', 'jack.laces', 'purse', 'knife', 'jack', 'quilt.body', 'quilt.collar', 'belt'] + pair('Sleeve.puff') + LEGS,
+    'jack.puff': ['helmet.sallet', 'helmet.hood', 'jack.laces', 'purse', 'knife', 'jack', 'quilt.yoke', 'quilt.collar', 'belt'] + pair('Sleeve.puff') + LEGS,
     'jack.mail': ['helmet.kettle', 'helmet.coif', 'brigandine.straps', 'mail.cape', 'purse'] + JACK,
     'jack.cape': ['helmet.kettle', 'helmet.coif', 'quilt.cape', 'jack.laces', 'knife'] + JACK,
     'jack.bare': ['helmet.linen', 'jack.laces', 'purse', 'knife'] + JACK,
