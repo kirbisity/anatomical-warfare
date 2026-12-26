@@ -374,6 +374,16 @@ namespace Hacs.Sim.Physics
             double lift = Js.Max(0, JsMath.Cos(fighter.CrawlPhase.Value)) * 0.03 * H * pace;
             intent.Dip += spec.Dip;
             intent.Lean += spec.Lean;
+            double low = fighter.CrawlLow;
+            if (low > 0)
+            {
+                // Flat under something (Roots.CrawlUnder): the hips and the trunk down to its shape, the head stretched forward in line with the back.
+                CrawlShape shape = CrawlShapeOf(world, fighter, low);
+                double stands = L.Ankle + L.Shank + L.Thigh;
+                intent.Dip = (stands - shape.Hips) / H - (intent.Stance?.Crouch ?? world.Tables.Pose.Pose.Crouch);
+                intent.Lean = shape.Lean - (intent.Stance?.Lean ?? world.Tables.Pose.Pose.ForwardLean);
+                SetHand(intent, "headOffset", fighter.Vec.Of(low * L.NeckToHead * 0.92, shape.HeadUp - L.NeckToHead, 0));
+            }
             intent.Twist = 0;
             intent.TwoHanded = false;
             Key(intent, "twoHanded");
@@ -398,10 +408,46 @@ namespace Hacs.Sim.Physics
                 string side = k == 0 ? "l" : "r";
                 double sign = k == 0 ? 1 : -1;
                 double step = sign * swing * (1 + sign * turning * spec.TurnStride);
+                if (low > 0)
+                {
+                    // On his belly the thighs lie out beside him and are drawn up in turn, the shins behind them; the hands reach out ahead of his shoulders in turn.
+                    double drawn = 0.75 + 0.35 * JsMath.Sin(fighter.CrawlPhase.Value) * sign, down = L.Ankle * 0.6;
+                    double kx = -JsMath.Cos(drawn) * L.Thigh * 0.95, kz = L.HipSpan / 2 + JsMath.Sin(drawn) * L.Thigh * 0.95;
+                    double reach = L.Trunk + 0.09 * H - step * 1.4;
+                    SetHand(intent, Fighters.KneeKey(side), fighter.Vec.Of(Mix(0.02 * H + step, kx, low), Mix(L.Ankle + 0.02 + (sign > 0 ? lift : 0), down + 0.02, low), sign * Mix(stance.Knee, kz, low)));
+                    SetHand(intent, Fighters.FootKey(side), fighter.Vec.Of(Mix(0.02 * H + step - L.Shank * 0.95, kx - L.Shank * 0.9, low), Mix(L.Ankle, down, low), sign * Mix(stance.Foot, kz * 0.75, low)));
+                    if (side != striking) SetHand(intent, Fighters.HandKey(side), fighter.Vec.Of(Mix(0.3 * H - step, reach, low), Mix(0.05 * H + (sign < 0 ? lift : 0), 0.03 * H, low), sign * Mix(stance.Hand, stance.Hand * 1.25, low)));
+                    continue;
+                }
                 SetHand(intent, Fighters.KneeKey(side), fighter.Vec.Of(0.02 * H + step, L.Ankle + 0.02 + (sign > 0 ? lift : 0), sign * stance.Knee));
                 SetHand(intent, Fighters.FootKey(side), fighter.Vec.Of(0.02 * H + step - L.Shank * 0.95, L.Ankle, sign * stance.Foot));
                 if (side != striking) SetHand(intent, Fighters.HandKey(side), fighter.Vec.Of(0.3 * H - step, 0.05 * H + (sign < 0 ? lift : 0), sign * stance.Hand));
             }
+        }
+
+        private static double Mix(double a, double b, double share) => a + (b - a) * share;
+
+        /// <summary>The trunk of a man creeping (Unity's own): how high his hips are over the floor, how far his trunk leans over from upright (rad), how high his head's middle is over his neck.</summary>
+        public struct CrawlShape
+        {
+            public double Hips, Lean, HeadUp;
+        }
+
+        /// <summary>
+        /// The trunk's shape as he creeps: from hands and knees (`low` 0: WORLD.crawl's dip and lean) to flat on his belly (1), where his own trunk's depth holds hips and neck off the
+        /// floor (his skin's, with what he wears: the simulation's body has it), the neck a little higher than the hips and the head low before it.
+        /// </summary>
+        public static CrawlShape CrawlShapeOf(World world, Fighter fighter, double low)
+        {
+            CfgWorldCrawl spec = Cw(world).Crawl;
+            PoseTable pose = world.Tables.Pose.Pose;
+            double H = N(fighter.Body.HeightM);
+            Lengths L = fighter.Body.Lengths;
+            double hips = L.Ankle + L.Shank + L.Thigh - (pose.Crouch + spec.Dip) * H, lean = pose.ForwardLean + spec.Lean;
+            if (!(low > 0)) return new CrawlShape { Hips = hips, Lean = lean, HeadUp = L.NeckToHead };
+            double belly = fighter.Radius[P.Pelvis] + 0.03, chest = Js.Max(belly, fighter.Radius[P.Neck] + 0.06) + 0.03;
+            double flat = JsMath.Acos(Js.Max(-1, Js.Min(1, (chest - belly) / L.Trunk)));
+            return new CrawlShape { Hips = Mix(hips, belly, low), Lean = Mix(lean, flat, low), HeadUp = Mix(L.NeckToHead, L.NeckToHead * 0.3, low) };
         }
 
         /// <summary>crawlStance's result: the knees', the feet's and the hands' distance out from his middle (m).</summary>
@@ -425,6 +471,7 @@ namespace Hacs.Sim.Physics
         {
             if (fighter.Crawling == true || fighter.State == FighterStates.Out) return false;
             fighter.Crawling = true;
+            fighter.CrawlLow = 0;
             fighter.JsSet("crawling");
             fighter.Punch = null;
             fighter.JsSet("punch");

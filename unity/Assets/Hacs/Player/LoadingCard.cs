@@ -59,7 +59,13 @@ namespace Hacs.Player
             _root.style.justifyContent = Justify.Center;
             GameRequest request = GameSession.Current.Request;
             Line(request?.Kicker, 15, false);
-            Line(request?.Title, 30, true);
+            Label title = Line(request?.Title, 30, true);
+            // (a story's title in the serif it is told in: StoryFonts)
+            if (title != null && request.Mode == GameModeKeys.Story && StoryFonts.Serif(_lang == Lang.Zh) is Font serif)
+            {
+                title.style.unityFontDefinition = FontDefinition.FromFont(serif);
+                title.style.fontSize = 30 * StoryFonts.Larger(_lang == Lang.Zh);
+            }
             Line(request?.Line, 15, false);
             _doing = HudKit.Text(_root, "soft");
             _doing.style.fontSize = 15;
@@ -81,9 +87,9 @@ namespace Hacs.Player
             _stage = -1;
         }
 
-        private void Line(string text, float size, bool title)
+        private Label Line(string text, float size, bool title)
         {
-            if (string.IsNullOrEmpty(text)) return;
+            if (string.IsNullOrEmpty(text)) return null;
             Label l = HudKit.Text(_root, title ? "" : "soft", text);
             l.style.fontSize = size;
             l.style.maxWidth = 720;
@@ -91,6 +97,7 @@ namespace Hacs.Player
             l.style.unityTextAlign = TextAnchor.MiddleCenter;
             l.style.marginBottom = 8;
             if (title) l.style.color = new Color(0.93f, 0.86f, 0.7f);
+            return l;
         }
 
         // (what each part of the loading reaches on the bar; within a part it creeps on, so a long one is seen to go on)

@@ -68,6 +68,9 @@ namespace Hacs.Viewer.Showcase.Places
         {
             PlaceWeatherLook night = BlueHourBefore();
             night.Name = "siegenight";
+            // (12-25: the day's ground under the night's lights. Left at the scans' own, the untrodden snow's wind ripples stood seven times the day's (1.0 against 0.14)
+            // and at twice its size: a coal bed's or a lantern's light grazing the yard drew it in stripes, a zebra. A little over the day's, for a low small light)
+            night.GroundNormal = 0.2f; night.GroundTile = 0.5f;
             night.NightHazeLight = 3f; night.Exposure = 1.9f; night.Saturation = -45f; night.Lamps = 2.8f; night.Glow = 1.7f; night.Torches = 3.0f; night.TorchReach = 4.5f; night.SunGain = 1.3f; night.Saturation = -22f; night.HighlightsWarm = 1.2f;   // (close-out: at 4.5 the pool burnt the snow and the men beside it white) night.HighlightsWarm = 0.5f;
             return night;
         }

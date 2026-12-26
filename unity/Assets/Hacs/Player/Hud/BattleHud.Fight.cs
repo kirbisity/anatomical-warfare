@@ -114,6 +114,8 @@ namespace Hacs.Player
             Rect panel = _root.layout;
             int foe = cam != null && drawn != null ? TouchAim.Foe(bout, drawn, me, cam) : -1;
             if (foe >= 0 && FoeShown != null && !FoeShown(foe)) foe = -1;
+            // (a story: no man's plate, ring or call before somebody is after him)
+            if (foe >= 0 && InStory && Told?.Hunted != true) foe = -1;
             bool seen = foe >= 0 && foe < bout.Status.Men.Length && panel.width > 0 && TouchAim.Figure(cam, drawn, foe, new Vector2(panel.width, panel.height), _figure);
             var sim = watch.Sim as CSharpSim;
             Asked(sim?.LastAsk, seen, now);
@@ -318,7 +320,7 @@ namespace Hacs.Player
             _lessons.Add("run");
             List<string> show = _learnt.Pick(_chances, _lessons);
             string drawn = (_onPad ? "pad" : "keys") + string.Join(",", show) + (me != null ? me.Action + me.Can(LivePlayer.Deflects) : "");
-            HudKit.Show(_hints, show.Count > 0 && !Lessons);
+            HudKit.Show(_hints, show.Count > 0 && !Lessons && !InStory);
             if (drawn == _hintsDrawn) return;
             _hintsDrawn = drawn;
             _hints.Clear();

@@ -252,7 +252,8 @@ namespace Hacs.Menu.UI
         public void OnHomeChosen(HomeAction action)
         {
             GameRequest request = action == HomeAction.Sandbox && sandboxLayout != null ? null : RequestOf(action);
-            if (action == HomeAction.Battle) OpenLevels();
+            if (action == HomeAction.Story && StoryShelf.Open) OpenStories();
+            else if (action == HomeAction.Battle) OpenLevels();
             else if (action == HomeAction.Sandbox && sandboxLayout != null) OpenSandbox();
             else if (action == HomeAction.Settings) OpenSettings();
             else if (action == HomeAction.Versus) OpenVersus();
@@ -522,7 +523,7 @@ namespace Hacs.Menu.UI
         {
             var screen = new SettingsScreen(settingsLayout, _strings, _motion, OsMotion.Reduced(), setting => DisplaySettings.Read(new PlayerPrefsStore(), setting, Motion.IsReduced(_motion, OsMotion.Reduced())));
             screen.Back += Back;
-            screen.DisplayPicked += (setting, value) => { DisplaySettings.Write(new PlayerPrefsStore(), setting, value); if (setting == DisplaySettings.Quality && value == "auto") PlayerPrefs.DeleteKey(PrefKeys.QualityAuto); PlayerPrefs.Save(); };
+            screen.DisplayPicked += (setting, value) => { KeepDisplay(setting, value); };
             screen.BenchChosen += () => StartGame(GameRequest.Bench(BenchUnit));
             screen.FaceChosen += () => { if (FaceRequested != null) FaceRequested(this); else Debug.Log("[menu] the face customiser is not in this build"); };
             screen.LangPicked += SetLang;
@@ -531,6 +532,36 @@ namespace Hacs.Menu.UI
                 _motion = motion;
                 PlayerPrefs.SetInt(MotionKey, (int)motion);
                 Backdrop.SetReduced(Motion.IsReduced(_motion, OsMotion.Reduced()));
+            };
+            Push(screen.Root, HomeScreen.PosterGroup, screen);
+        }
+
+        // A picture or controls choice kept, and the two the picture reads at once handed on.
+        private static void KeepDisplay(DisplaySetting setting, string value)
+        {
+            DisplaySettings.Write(new PlayerPrefsStore(), setting, value);
+            // (auto chosen anew measures from the beginning)
+            if (setting == DisplaySettings.Quality && value == "auto") PlayerPrefs.DeleteKey(PrefKeys.QualityAuto);
+            PlayerPrefs.Save();
+            Comfort.Take(setting.PrefKey, value);
+        }
+
+        // The stories side by side. A dark one asks for the screen's brightness once, before its first night.
+        private void OpenStories()
+        {
+            var screen = new StoriesScreen(_strings, StoryShelf.Cards());
+            screen.Back += Back;
+            screen.Chosen += (story, anew) =>
+            {
+                void Begin() => StartGame(StoryShelf.Begin(story.Id, anew));
+                if (!story.Dark || PlayerPrefs.GetString(PrefKeys.BrightnessAsked, "") == "1") { Begin(); return; }
+                var asked = new BrightnessScreen(_strings, DisplaySettings.Read(new PlayerPrefsStore(), DisplaySettings.Brightness), step => KeepDisplay(DisplaySettings.Brightness, step), Back, () =>
+                {
+                    PlayerPrefs.SetString(PrefKeys.BrightnessAsked, "1");
+                    PlayerPrefs.Save();
+                    Begin();
+                });
+                Push(asked.Root, HomeScreen.PosterGroup, asked, ownGround: true);
             };
             Push(screen.Root, HomeScreen.PosterGroup, screen);
         }

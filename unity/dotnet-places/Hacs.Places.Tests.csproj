@@ -63,6 +63,7 @@
     <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\GiwaKit.Jiangnan.cs" Link="Places\GiwaKit.Jiangnan.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\TownSigns.cs" Link="Places\TownSigns.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\TownSigns.g.cs" Link="Places\TownSigns.g.cs" />
+    <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\GiwaPlace.cs" Link="Places\GiwaPlace.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\CanalTownPlan.g.cs" Link="Places\CanalTownPlan.g.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\CanalTown.cs" Link="Places\CanalTown.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\WaterView.cs" Link="Places\WaterView.cs" />
@@ -72,6 +73,7 @@
     <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\CoastPlace.cs" Link="Places\CoastPlace.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\PyongyangKinds.g.cs" Link="Places\PyongyangKinds.g.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\ScotsKit.cs" Link="Places\ScotsKit.cs" />
+    <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\ScotsKit.House.cs" Link="Places\ScotsKit.House.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\ScotsPlace.cs" Link="Places\ScotsPlace.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\Tests\Pure\**\*.cs" Link="Tests\%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>

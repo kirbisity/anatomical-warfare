@@ -41,7 +41,15 @@ namespace Hacs.Player
                 else if (_heldByUs && playback != null) { playback.Playing = true; _heldByUs = false; }
                 if (_touch != null) _touch.Away = value;
                 _activeAt = Time.unscaledTime;
-                if (value) { WheelCancel(); FillSide(_settingsTab); } else _sideBody?.Clear();
+                StoryAskAway();
+                if (value)
+                {
+                    WheelCancel();
+                    // (a story's pause opens on what he carries)
+                    _storyTab = InStory ? "carried" : null;
+                    if (_storyTab != null) FillStory(_storyTab); else FillSide(_settingsTab);
+                }
+                else _sideBody?.Clear();
             }
         }
 
@@ -58,19 +66,22 @@ namespace Hacs.Player
             _pauseConclude = HudKit.Press(menu, "hud-conclude-now", W("conclude"), () => { PauseOpen = false; Watch?.Pad.Keys.Conclude(); });
             _pauseSkip = HudKit.Press(menu, "hud-skip-step", W("skip"), () => { PauseOpen = false; CSharpSim.Data.Tutorial?.RequestSkip(); });
             _pauseResult = HudKit.Press(menu, "hud-result", W("hud.result"), () => { ResultClosed = false; PauseOpen = false; });
-            HudKit.Press(menu, "hud-restart", W("hud.restart"), () => { PauseOpen = false; Again(); });
+            _restart = HudKit.Press(menu, "hud-restart", W("hud.restart"), () => { PauseOpen = false; Again(); });
+            BuildStoryButtons(menu);
             _justWatch = HudKit.Press(menu, "hud-watch", W("hud.justWatch"), () => { PauseOpen = false; JustWatch(); });
             HudKit.Press(menu, "hud-photo", W("hud.photo"), () => { PauseOpen = false; Photo = true; }, null, null, Touch ? null : "F2");
             HudKit.Press(menu, "hud-lang", _lang == Lang.Zh ? "English" : "中文", SwitchLanguage);
             _setup = HudKit.Press(menu, "hud-setup", W("sandboxSetup"), () => { if (_live != null) _live.RequestSetup(); });
-            HudKit.Press(menu, "hud-menu", W("hud.leave"), Menu, "apart");
+            _leave = HudKit.Press(menu, "hud-menu", W("hud.leave"), Menu, "apart");
             VisualElement side = HudKit.Box(_pause, "pause-side plate", true);
             VisualElement tabs = HudKit.Box(side, "row tabs").Pad(PadMarks.Tabs);
+            BuildStoryTabs(tabs);
             _tabControls = HudKit.Press(tabs, "pause-controls", W("hud.controls"), () => FillSide(false));
             _tabSettings = HudKit.Press(tabs, "pause-settings", W("hud.settings"), () => FillSide(true));
             _sideBody = new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             side.Add(_sideBody);
-            if (_pauseOpen) FillSide(_settingsTab);
+            _storyAsk = null;
+            if (_pauseOpen) { if (_storyTab != null && InStory) FillStory(_storyTab); else FillSide(_settingsTab); }
             HudKit.Show(_pause, false);
 
             // the end
@@ -118,6 +129,9 @@ namespace Hacs.Player
         public void FillSide(bool settings)
         {
             _settingsTab = settings;
+            _storyTab = null;
+            _tabCarried.EnableInClassList("on", false);
+            _tabRead.EnableInClassList("on", false);
             _tabControls.EnableInClassList("on", !settings);
             _tabSettings.EnableInClassList("on", settings);
             _sideBody.Clear();
@@ -137,6 +151,8 @@ namespace Hacs.Player
                 {
                     if (each == DisplaySettings.Controls && _touch != null) _touch.Choose(v); else PlayerPrefs.SetString(each.PrefKey, v);
                     if (each == DisplaySettings.Quality && v == "auto") PlayerPrefs.DeleteKey(PrefKeys.QualityAuto);
+                    // (these two are seen at once, behind the pause)
+                    Hacs.Prefs.Comfort.Take(each.PrefKey, v);
                 });
                 row.Q<Label>(className: "row-title").text = words.T(each.TitleKey).ToUpperInvariant();
                 _sideBody.Add(row);
@@ -178,6 +194,7 @@ namespace Hacs.Player
                 HudKit.Show(_pauseResult, over && ResultClosed);
                 HudKit.Show(_pauseConclude, bout.Hud.VerdictPending && bout.Status.Winner == 0 && !over);
                 HudKit.Show(_pauseSkip, Lessons && !over);
+                DrawStoryPause();
             }
             bool show = over && !ResultClosed && !_pauseOpen;
             HudKit.Show(_end, show);

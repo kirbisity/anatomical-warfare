@@ -20,6 +20,10 @@
     "rest_resets": [
       "gate_open"
     ],
+    "leave_asks": true,
+    "tide_says": true,
+    "bell_says": true,
+    "items_say": true,
     "rest_relocks": true,
     "death_returns_to": "last_fire",
     "rest_moves": [
@@ -43,17 +47,22 @@
     "rain": true,
     "place": "hospitallerFort",
     "start_say": "say.begin",
+    "start_then": [
+      "say.begin_fear"
+    ],
     "start": "moor",
     "start_tide": "high",
     "bells": 8,
     "start_bell": 6,
     "rest_bells": 1,
     "tide_every": 1,
-    "men_most": 18,
+    "men_most": 72,
     "context": [
       "act",
       "take",
+      "look",
       "open",
+      "leave",
       "rest",
       "wait"
     ]
@@ -65,8 +74,12 @@
   "minds": {
     "glare": 0.6,
     "slow_deed": 0.35,
+    "soft": 2.2,
+    "flash": 1,
+    "thunder": 0.7,
     "rain_hush": 0.7,
     "roof_hush": 0.9,
+    "through_door": 0.85,
     "surf": {
       "low": 5,
       "high": 40,
@@ -92,7 +105,11 @@
       "at": [
         "strand"
       ],
-      "gates": true
+      "gates": true,
+      "wears": [
+        "scotsGarrison",
+        9
+      ]
     },
     {
       "id": "ring",
@@ -100,7 +117,8 @@
         "eastrange",
         "sump"
       ],
-      "gates": true
+      "gates": true,
+      "carrier": "sergeant"
     },
     {
       "id": "bowl",
@@ -145,7 +163,11 @@
           "brother_free"
         ]
       },
-      "sets": "brother_dead"
+      "sets": "brother_dead",
+      "of": "brother",
+      "by": "death",
+      "clears": "brother_free",
+      "say": "say.killed"
     },
     {
       "id": "free",
@@ -159,7 +181,10 @@
           "brother_free"
         ]
       },
-      "sets": "brother_free"
+      "sets": "brother_free",
+      "of": "brother",
+      "follows": true,
+      "say": "say.freed"
     },
     {
       "id": "leave_branks",
@@ -183,7 +208,57 @@
         "flags": [
           "brother_dead"
         ]
-      }
+      },
+      "card": [
+        {
+          "say": "card.alone"
+        },
+        {
+          "say": "card.lost",
+          "marks": [
+            "did.free"
+          ]
+        },
+        {
+          "say": "card.knew",
+          "marks": [
+            "seen.his_face"
+          ]
+        },
+        {
+          "say": "card.knew_not",
+          "not_marks": [
+            "seen.his_face",
+            "did.free"
+          ]
+        },
+        {
+          "say": "card.not_mine",
+          "not_marks": [
+            "by_hand.brother"
+          ]
+        },
+        {
+          "say": "card.served",
+          "served": true
+        },
+        {
+          "say": "card.no_bread"
+        },
+        {
+          "say": "card.fell",
+          "fell": true
+        },
+        {
+          "say": "card.window",
+          "not_marks": [
+            "fired.hear_hole"
+          ]
+        },
+        {
+          "say": "card.may"
+        }
+      ]
     },
     {
       "id": "brother",
@@ -203,7 +278,35 @@
         "items": [
           "sack"
         ]
-      }
+      },
+      "card": [
+        {
+          "say": "card.two"
+        },
+        {
+          "say": "card.four_words"
+        },
+        {
+          "say": "card.served",
+          "served": true
+        },
+        {
+          "say": "card.bread"
+        },
+        {
+          "say": "card.fell",
+          "fell": true
+        },
+        {
+          "say": "card.window",
+          "not_marks": [
+            "fired.hear_hole"
+          ]
+        },
+        {
+          "say": "card.sought"
+        }
+      ]
     },
     {
       "id": "notrace",
@@ -218,6 +321,195 @@
         ],
         "items": [
           "sack"
+        ]
+      },
+      "card": [
+        {
+          "say": "card.two"
+        },
+        {
+          "say": "card.as_it_lay"
+        },
+        {
+          "say": "card.served",
+          "served": true
+        },
+        {
+          "say": "card.neither"
+        },
+        {
+          "say": "card.fell",
+          "fell": true
+        },
+        {
+          "say": "card.nobody",
+          "killed": false
+        },
+        {
+          "say": "card.buried",
+          "killed": true
+        }
+      ]
+    }
+  ],
+  "looks": [
+    {
+      "id": "north_track",
+      "kind": "look"
+    },
+    {
+      "id": "south_path",
+      "kind": "look"
+    },
+    {
+      "id": "drowned",
+      "kind": "look"
+    },
+    {
+      "id": "wrack",
+      "kind": "look",
+      "needs": {
+        "tide": "high"
+      }
+    },
+    {
+      "id": "window",
+      "kind": "look"
+    },
+    {
+      "id": "blind_foot",
+      "kind": "look"
+    },
+    {
+      "id": "bones",
+      "kind": "look"
+    },
+    {
+      "id": "new_brick",
+      "kind": "look"
+    },
+    {
+      "id": "candle",
+      "kind": "look"
+    },
+    {
+      "id": "from_above",
+      "kind": "look"
+    },
+    {
+      "id": "tide_book",
+      "kind": "read"
+    },
+    {
+      "id": "crosses",
+      "kind": "look"
+    },
+    {
+      "id": "grave",
+      "kind": "look"
+    },
+    {
+      "id": "tomb_lamp",
+      "kind": "look"
+    },
+    {
+      "id": "yett_bar",
+      "kind": "look"
+    },
+    {
+      "id": "tallies",
+      "kind": "read"
+    },
+    {
+      "id": "grille",
+      "kind": "look"
+    },
+    {
+      "id": "window_bars",
+      "kind": "look"
+    },
+    {
+      "id": "trapdoor",
+      "kind": "look"
+    },
+    {
+      "id": "last_stall",
+      "kind": "look"
+    },
+    {
+      "id": "threshold",
+      "kind": "look"
+    },
+    {
+      "id": "cistern",
+      "kind": "look"
+    },
+    {
+      "id": "turret",
+      "kind": "look"
+    },
+    {
+      "id": "muster",
+      "kind": "read"
+    },
+    {
+      "id": "order",
+      "kind": "read"
+    },
+    {
+      "id": "chest",
+      "kind": "look"
+    },
+    {
+      "id": "window_lamp",
+      "kind": "look"
+    },
+    {
+      "id": "service_stair",
+      "kind": "look"
+    },
+    {
+      "id": "scratched_boat",
+      "kind": "look"
+    },
+    {
+      "id": "wet_stair",
+      "kind": "look"
+    },
+    {
+      "id": "tide_line",
+      "kind": "look"
+    },
+    {
+      "id": "pattens",
+      "kind": "look"
+    },
+    {
+      "id": "rope_block",
+      "kind": "look"
+    },
+    {
+      "id": "wet_creel",
+      "kind": "look"
+    },
+    {
+      "id": "the_lock",
+      "kind": "look",
+      "of": "brother",
+      "needs": {
+        "not_flags": [
+          "brother_dead",
+          "brother_free"
+        ]
+      }
+    },
+    {
+      "id": "his_face",
+      "kind": "look",
+      "of": "brother",
+      "needs": {
+        "flags": [
+          "brother_dead"
         ]
       }
     }
@@ -824,6 +1116,10 @@
             "item": "coat"
           }
         ]
+      },
+      "let_in": {
+        "at": "fiddle",
+        "for": 300
       }
     },
     {
@@ -852,7 +1148,11 @@
       "kind": "stair",
       "opens_from": "any",
       "flag": "den_slab",
-      "hidden": true
+      "hidden": true,
+      "sign": {
+        "look": "bones",
+        "at": "lionden"
+      }
     },
     {
       "a": "masonstair",
@@ -863,7 +1163,11 @@
       "kind": "door",
       "opens_from": "masonstair",
       "flag": "arch_open",
-      "hidden": true
+      "hidden": true,
+      "sign": {
+        "look": "new_brick",
+        "at": "masonstair"
+      }
     },
     {
       "a": "gate",
@@ -1206,7 +1510,11 @@
       "kind": "door",
       "opens_from": "lowvault",
       "flag": "trap_open",
-      "hidden": true
+      "hidden": true,
+      "sign": {
+        "look": "last_stall",
+        "at": "lowvault"
+      }
     },
     {
       "a": "greatchamber",
@@ -1271,7 +1579,11 @@
       "kind": "stair",
       "opens_from": "any",
       "flag": "slab_chapel",
-      "hidden": true
+      "hidden": true,
+      "sign": {
+        "look": "crosses",
+        "at": "chapel"
+      }
     },
     {
       "a": "graveyard",
@@ -1282,7 +1594,11 @@
       "kind": "ladder",
       "opens_from": "any",
       "flag": "slab_grave",
-      "hidden": true
+      "hidden": true,
+      "sign": {
+        "look": "grave",
+        "at": "graveyard"
+      }
     },
     {
       "a": "crypt",

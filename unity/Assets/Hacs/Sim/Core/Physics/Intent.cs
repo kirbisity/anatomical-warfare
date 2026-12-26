@@ -81,8 +81,9 @@ namespace Hacs.Sim.Physics
         /// </summary>
         private static double EaseRest(World world, Fighter fighter, double dt)
         {
-            double clear = fighter.ClearFor, want = clear > RestFrom ? Js.Min(1, (clear - RestFrom) / (RestFull - RestFrom)) : 0;
+            double clear = fighter.ClearFor, want = fighter.Calm ? 1 : clear > RestFrom ? Js.Min(1, (clear - RestFrom) / (RestFull - RestFrom)) : 0;
             if (want > 0 && (fighter.RunPose > 0 || fighter.Move != 0 || JsValueRead.Truthy(fighter.Strafe) || fighter.Brace != null || fighter.Rally != null && fighter.Punch == null || fighter.Climbing != null || !string.IsNullOrEmpty(fighter.ShieldPose)
+                || fighter.Calm && (fighter.Punch != null || fighter.Defence != null || fighter.Pickup != null || fighter.State != FighterStates.Up)
                 || JsMath.Hypot(fighter.RootVelocity[0], fighter.RootVelocity[1]) > 0.3)) want = 0;
             double next = fighter.Rest + (want - fighter.Rest) * Js.Min(1, (want > fighter.Rest ? Settles : Wakes) * dt);
             return fighter.Rest = next < 0.01 && want == 0 ? 0 : next;
@@ -334,6 +335,7 @@ namespace Hacs.Sim.Physics
             WeaponIntentFns.PairedGun(world, fighter, intent, dt);
             WeaveHead(world, fighter, intent, dt);
             StatesPose(world, fighter, intent, runPose, dt);
+            UnderLow(world, fighter, intent, dt);
             HipsAtLegSpeed(world, fighter, intent, dt);
             HandsAtHisSide(world, fighter, intent, room);
             fighter.Intent = intent;

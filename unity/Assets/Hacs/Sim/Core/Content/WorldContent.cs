@@ -14,12 +14,14 @@ namespace Hacs.Content
         /// <summary>armycost.js over the run's tables.</summary>
         public readonly ArmyCost Cost;
         public readonly ArmyFlags Flags;
+        public readonly HelmetHeights Helmets;
 
         public WorldContent(PlaceLieTables lies, ArmyCost cost)
         {
             Lies = lies;
             Cost = cost;
             Flags = ArmyFlags.Load();
+            Helmets = HelmetHeights.Load();
         }
 
         /// <summary>HACS's: the generated lies and prices, over one run's tables.</summary>
@@ -36,6 +38,7 @@ namespace Hacs.Content
             options.PlaceLie = Lies.Of;
             options.KitLevel = inputs => Cost.KitLevel(memo, inputs);
             options.FlagKind = cloth => Flags.Of(cloth)?.Kind;
+            options.HelmetHigh = Helmets.Of;
             return options;
         }
     }

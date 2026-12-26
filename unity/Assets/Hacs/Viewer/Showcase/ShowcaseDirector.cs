@@ -1674,10 +1674,13 @@ namespace Hacs.Viewer.Showcase
             // that meter, blew Carrhae's sand to white. Its own stop down)
             float bare = _stage == null && !OpenAir && string.IsNullOrEmpty(Shown) ? BareExposure : 0f;
             _switchAdjust.postExposure.Override(_exposureBase + _meter + _key + bare + (_stage == null ? 0f : Places.PlaceDress.For(_stage.Key).Indoor ? HallExposure : StageExposure));
+            float made = _switchAdjust.postExposure.value;   // (what the lamps, the leaves and the skin are held to: the picture as it is made)
             Shader.SetGlobalVector("_HacsLeafNear", new Vector4(LeafNear, LeafNearOver, 0f, 0f));
-            ExposureNow = _switchAdjust.postExposure.value;
-            Shader.SetGlobalVector("_HacsSkinRoll", new Vector4(SkinKnee, SkinMost, 0f, 0f) * (SkinAsBefore ? 0f : Mathf.Pow(2f, -_switchAdjust.postExposure.value)));
-            _stage?.Dressing?.HoldLamps(_switchAdjust.postExposure.value, _lyingSnow);
+            ExposureNow = made;
+            Shader.SetGlobalVector("_HacsSkinRoll", new Vector4(SkinKnee, SkinMost, 0f, 0f) * (SkinAsBefore ? 0f : Mathf.Pow(2f, -made)));
+            _stage?.Dressing?.HoldLamps(made, _lyingSnow);
+            // (and over all of it the player's own brightness, Settings: his screen, his room)
+            _switchAdjust.postExposure.Override(made + (float)global::Hacs.Prefs.Comfort.Stops);
             // (the sun's glint is drawn at the sun: far along its way from the camera. Parented to the sun's object alone it sat at the world's middle, the pale disc of F1 and F2)
             if (_flare != null) _flare.transform.position = camera.transform.position - sun.transform.forward * 1500f;
         }
@@ -3194,11 +3197,16 @@ namespace Hacs.Viewer.Showcase
 
         /// <summary>
         /// What stands in the camera's way (slice LS3, camerarig.js): the wood's trees as posts (occluders.js), the Colosseum's oval (followcam.js cameraRoom: the podium wall,
-        /// the camera 0.4 m inside it). JS axes. Null where the place has neither.
+        /// the camera 0.4 m inside it). JS axes. Null where the place has neither. <see cref="PlaceCameraWorld"/>: what a mode's own ground adds (a story's
+        /// rock, walls and vaults: StoryCameraWorld), asked each time a bout is stood.
         /// </summary>
+        public static System.Func<ICameraWorld> PlaceCameraWorld;
+
         public ICameraWorld CameraWorld()
         {
             var worlds = new System.Collections.Generic.List<ICameraWorld>();
+            ICameraWorld own = PlaceCameraWorld?.Invoke();
+            if (own != null) worlds.Add(own);
             System.Collections.Generic.List<double[]> posts = ScenePosts();
             if (posts.Count > 0)
             {

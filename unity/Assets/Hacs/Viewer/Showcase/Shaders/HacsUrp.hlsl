@@ -120,7 +120,7 @@ struct Varyings
     float  fogFactor  : TEXCOORD4;
     float4 uv1        : TEXCOORD5;
     float4 tangentWS  : TEXCOORD6;
-#ifdef HACS_FINISH
+#if defined(HACS_FINISH) || defined(HACS_HANDS)
     float3 restOS     : TEXCOORD7;   // (F5) the point as the mesh was made (before the bones move it): the steel's polish and scratches are laid by it and stay on the plate
 #endif
     UNITY_VERTEX_INPUT_INSTANCE_ID
@@ -308,7 +308,7 @@ Varyings ForwardVertex(Attributes a)
     o.uv1 = a.uv1;
     o.color = HacsColour(a);
     o.tangentWS = float4(TransformObjectToWorldDir(tan.xyz, false), tan.w * GetOddNegativeScale());
-#ifdef HACS_FINISH
+#if defined(HACS_FINISH) || defined(HACS_HANDS)
     o.restOS = a.positionOS.xyz;
 #endif
     o.fogFactor = ComputeFogFactor(o.positionCS.z);

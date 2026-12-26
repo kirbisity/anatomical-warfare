@@ -301,6 +301,14 @@ MonoBehaviour:
     asset: {fileID: 8300000, guid: 49547b143f84eeb40974c21717c537e5, type: 3}
   - key: samples/banzai-solo-1
     asset: {fileID: 8300000, guid: 0183a51d2c456ae44ad2b85d14c17020, type: 3}
+  - key: samples/beam-1
+    asset: {fileID: 8300000, guid: 169b19c9e68e95503a18a3ca43df235f, type: 3}
+  - key: samples/beam-2
+    asset: {fileID: 8300000, guid: 584aeac76309a112e0411af3a57a2afd, type: 3}
+  - key: samples/beam-3
+    asset: {fileID: 8300000, guid: 4cb9da7a670dd0ad7af795cda40e6b20, type: 3}
+  - key: samples/beam-4
+    asset: {fileID: 8300000, guid: ce1ecb161764e1f5b4834d3b13cd8a55, type: 3}
   - key: samples/bigdeflect-1
     asset: {fileID: 8300000, guid: 893ec643540ae7c448717241459ba4ff, type: 3}
   - key: samples/bird-1
@@ -365,6 +373,26 @@ MonoBehaviour:
     asset: {fileID: 8300000, guid: 0efa7477cde66ce458fdff27981a487b, type: 3}
   - key: samples/break-3
     asset: {fileID: 8300000, guid: cfc956ac0eb17a8468149de872c50dbd, type: 3}
+  - key: samples/breath-fear-female-1
+    asset: {fileID: 8300000, guid: 8e6111893652341b178663d77b9fa183, type: 3}
+  - key: samples/breath-fear-female-2
+    asset: {fileID: 8300000, guid: 568a8f3563ebffaf48bcfa3b34b2d8d2, type: 3}
+  - key: samples/breath-fear-female-3
+    asset: {fileID: 8300000, guid: 2167881c3a9124166b406362c0e70ea1, type: 3}
+  - key: samples/breath-fear-female-4
+    asset: {fileID: 8300000, guid: d8a6c3baa7d44e2c3a7cf1b579188256, type: 3}
+  - key: samples/breath-fear-female-5
+    asset: {fileID: 8300000, guid: 8cd2e2a8b7fc4f986604936a1ed926d1, type: 3}
+  - key: samples/breath-fear-male-1
+    asset: {fileID: 8300000, guid: 888c194073a68309a7f4c6115146d823, type: 3}
+  - key: samples/breath-fear-male-2
+    asset: {fileID: 8300000, guid: b119d7d0a6f2f01ea8741fe90341ee95, type: 3}
+  - key: samples/breath-fear-male-3
+    asset: {fileID: 8300000, guid: fd5ae3f30e08fbd545543d836d6577a9, type: 3}
+  - key: samples/breath-fear-male-4
+    asset: {fileID: 8300000, guid: 75ff2313b46e13ba202e971e4a498bb6, type: 3}
+  - key: samples/breath-fear-male-5
+    asset: {fileID: 8300000, guid: 1468958c904ff178aecb1af69bf24946, type: 3}
   - key: samples/breath-female-in-1
     asset: {fileID: 8300000, guid: 04f59fd4864629c4aac91c22256247d4, type: 3}
   - key: samples/breath-female-in-2
@@ -377,6 +405,22 @@ MonoBehaviour:
     asset: {fileID: 8300000, guid: 22827d248b6de764e8888e175e7b014a, type: 3}
   - key: samples/breath-female-out-3
     asset: {fileID: 8300000, guid: e2be468923759ea40be51eb87734d690, type: 3}
+  - key: samples/breath-hold-female-1
+    asset: {fileID: 8300000, guid: b2df331c04389f3877c220a85aac7bdc, type: 3}
+  - key: samples/breath-hold-female-2
+    asset: {fileID: 8300000, guid: aae96a5c33eda0c2aff9bcdf198caeb5, type: 3}
+  - key: samples/breath-hold-female-3
+    asset: {fileID: 8300000, guid: ceaf2ff64e44de004f2c56c04d16afee, type: 3}
+  - key: samples/breath-hold-female-4
+    asset: {fileID: 8300000, guid: dc702bab3de6a09a95a2a2eb639f95e0, type: 3}
+  - key: samples/breath-hold-male-1
+    asset: {fileID: 8300000, guid: b693f96f1fe994307ec1f8bc44d66961, type: 3}
+  - key: samples/breath-hold-male-2
+    asset: {fileID: 8300000, guid: c6c17199ccde92166717cda14bd1d197, type: 3}
+  - key: samples/breath-hold-male-3
+    asset: {fileID: 8300000, guid: f92738914c2b10c075c8268327e773fa, type: 3}
+  - key: samples/breath-hold-male-4
+    asset: {fileID: 8300000, guid: 84fb4ccbf015fdd1d71395b9fdb6bb30, type: 3}
   - key: samples/breath-male-in-1
     asset: {fileID: 8300000, guid: 2b4397ce006c07741bcc65de2345d06b, type: 3}
   - key: samples/breath-male-in-2
@@ -389,6 +433,16 @@ MonoBehaviour:
     asset: {fileID: 8300000, guid: fe8b1682b238c1f4d97893ebdb486d95, type: 3}
   - key: samples/breath-male-out-3
     asset: {fileID: 8300000, guid: 83f6676cc09864743b418b8ce7a36957, type: 3}
+  - key: samples/breath-mask-1
+    asset: {fileID: 8300000, guid: 03f3ac6b5fc25be2c32063e4343c6978, type: 3}
+  - key: samples/breath-mask-2
+    asset: {fileID: 8300000, guid: b5c14e086f2a50fa0885dc2627b3bd69, type: 3}
+  - key: samples/breath-mask-3
+    asset: {fileID: 8300000, guid: bb6978f909aa81ab5d1a78c9b952d480, type: 3}
+  - key: samples/breath-mask-4
+    asset: {fileID: 8300000, guid: d3167f11672b9d14a6a7da0305b9bda3, type: 3}
+  - key: samples/breath-mask-5
+    asset: {fileID: 8300000, guid: 95eaeb5502b21b2af7cab7641e0296fd, type: 3}
   - key: samples/chain-1
     asset: {fileID: 8300000, guid: a6ac44997b76ef9469d7d2c7a0500115, type: 3}
   - key: samples/chain-2
@@ -397,6 +451,8 @@ MonoBehaviour:
     asset: {fileID: 8300000, guid: 56fa0e3713958324cb81585eba8a346c, type: 3}
   - key: samples/charge-1
     asset: {fileID: 8300000, guid: ff76f91c16aa2fc4a9b0934e46ecd645, type: 3}
+  - key: samples/churchbell-1
+    asset: {fileID: 8300000, guid: 6521ba2ed8e60e96f536fd337c5aa361, type: 3}
   - key: samples/clash-1
     asset: {fileID: 8300000, guid: fe8b4b79389227d488a446066857403f, type: 3}
   - key: samples/clash-2
@@ -415,22 +471,78 @@ MonoBehaviour:
     asset: {fileID: 8300000, guid: 62649b158598e6544ac84b04152e21b0, type: 3}
   - key: samples/clatter-1
     asset: {fileID: 8300000, guid: 51147020d0c507144908b953565a9647, type: 3}
+  - key: samples/cough-1
+    asset: {fileID: 8300000, guid: 87b9843d48042847338640a3c936f28e, type: 3}
+  - key: samples/cough-2
+    asset: {fileID: 8300000, guid: 9a41737cadb8b64580ac11057789b601, type: 3}
+  - key: samples/cough-3
+    asset: {fileID: 8300000, guid: 668690f76308b124555a06250cc70a2e, type: 3}
+  - key: samples/cough-4
+    asset: {fileID: 8300000, guid: 431db3f79b3cd1a936585d28de0258e3, type: 3}
+  - key: samples/cough-5
+    asset: {fileID: 8300000, guid: 69049e8ee716fe41e120932ac713258c, type: 3}
+  - key: samples/cough-6
+    asset: {fileID: 8300000, guid: 78a158e12425e6a0158e052329cef600, type: 3}
+  - key: samples/cough-7
+    asset: {fileID: 8300000, guid: 8850edbb29230c548102cd4b16bc0d85, type: 3}
+  - key: samples/cough-8
+    asset: {fileID: 8300000, guid: 16e8749f849f2ecb75c887c37277e4dc, type: 3}
   - key: samples/crossbow-1
     asset: {fileID: 8300000, guid: 98734b0054e229b4c861b48734dcf6db, type: 3}
   - key: samples/crossbow-crank-1
     asset: {fileID: 8300000, guid: e4cf1715446037b438267610db81f341, type: 3}
   - key: samples/crossbow-latch-1
     asset: {fileID: 8300000, guid: 65e262044f9f1dd498dcd34d6831efff, type: 3}
+  - key: samples/crow-1
+    asset: {fileID: 8300000, guid: 392ac6f35152947dd55b750694ac27e8, type: 3}
+  - key: samples/crow-2
+    asset: {fileID: 8300000, guid: 2b610d5a35b7314aff24c1ab93f26151, type: 3}
+  - key: samples/crow-3
+    asset: {fileID: 8300000, guid: d21802d2b5c068f6e60d976a96321e54, type: 3}
   - key: samples/deflect-1
     asset: {fileID: 8300000, guid: 6696ac129338ec241b2da2d563c861e8, type: 3}
+  - key: samples/dog-1
+    asset: {fileID: 8300000, guid: 63af27fb45112cf86a68cb91a692a583, type: 3}
+  - key: samples/dog-2
+    asset: {fileID: 8300000, guid: 71fc188bf9e69caabef316f21f7badc6, type: 3}
+  - key: samples/dog-3
+    asset: {fileID: 8300000, guid: b7576e137ccb769b48d5935701bad710, type: 3}
+  - key: samples/door-break-1
+    asset: {fileID: 8300000, guid: f6233f619bf794474eefd99b26bc8bf9, type: 3}
+  - key: samples/door-break-2
+    asset: {fileID: 8300000, guid: 2d7488323245419bebc1ee65d204adf5, type: 3}
+  - key: samples/door-break-3
+    asset: {fileID: 8300000, guid: 9adfa96f4aa7a74dd4513aea1ffa374e, type: 3}
+  - key: samples/door-break-4
+    asset: {fileID: 8300000, guid: 4f80e66e4c677b2f5227be968711ca58, type: 3}
   - key: samples/door-creak-1
     asset: {fileID: 8300000, guid: c310ce33cc137154391731b430e05b22, type: 3}
   - key: samples/door-creak-2
     asset: {fileID: 8300000, guid: f40464fdd95374141b0e459363151242, type: 3}
+  - key: samples/door-paper-1
+    asset: {fileID: 8300000, guid: 93b12bbd00a59adde7afe3084c1c9c5b, type: 3}
+  - key: samples/door-paper-2
+    asset: {fileID: 8300000, guid: 2a1ac8527441e16bae09833c2bf9c1d4, type: 3}
+  - key: samples/door-paper-3
+    asset: {fileID: 8300000, guid: 7cd759ebf9ff7eba21b2979e3f4fb04b, type: 3}
+  - key: samples/door-paper-4
+    asset: {fileID: 8300000, guid: ffba1e40e626f16731301fbc8dfdf7ed, type: 3}
   - key: samples/door-slam-1
     asset: {fileID: 8300000, guid: 5973f8f8974cc63479874c42f8407000, type: 3}
   - key: samples/drip-1
     asset: {fileID: 8300000, guid: 08bc287a9aee3d546acfed0f1e4137aa, type: 3}
+  - key: samples/embers-1
+    asset: {fileID: 8300000, guid: de54ca7d24c5ec8925fee816eb9cfcc5, type: 3}
+  - key: samples/embers-2
+    asset: {fileID: 8300000, guid: bbb1cd38c9e67a96ca5f05755672bed9, type: 3}
+  - key: samples/embers-3
+    asset: {fileID: 8300000, guid: 32ed1e74ea44fb8c8080a45e8a6e0fc0, type: 3}
+  - key: samples/embers-4
+    asset: {fileID: 8300000, guid: 5ca9fdf7b0503325e4b4ae3440bef088, type: 3}
+  - key: samples/embers-5
+    asset: {fileID: 8300000, guid: 18f7b610bcc871e17c73bc9b09266e3b, type: 3}
+  - key: samples/embers-6
+    asset: {fileID: 8300000, guid: baa7553cc8f323bd0181ad6468e81c25, type: 3}
   - key: samples/explosion-big-1
     asset: {fileID: 8300000, guid: 7c0c55d0b8bbb0c49a99a6d198d61729, type: 3}
   - key: samples/explosion-rumble-1
@@ -481,6 +593,36 @@ MonoBehaviour:
     asset: {fileID: 8300000, guid: e6cde97d7b50f404dadc45e705241eb4, type: 3}
   - key: samples/flashbang-3
     asset: {fileID: 8300000, guid: 16b4c71fd33af9649a509966e4ce6fa8, type: 3}
+  - key: samples/floor-creak-1
+    asset: {fileID: 8300000, guid: 4779e835eb6885e00a49f60cc8a5c40d, type: 3}
+  - key: samples/floor-creak-2
+    asset: {fileID: 8300000, guid: 9c4a2b83fba3fbaf933851e2e4fd6e6a, type: 3}
+  - key: samples/floor-creak-3
+    asset: {fileID: 8300000, guid: 501ab9fa93dc24a6d09974f304d918a5, type: 3}
+  - key: samples/floor-creak-4
+    asset: {fileID: 8300000, guid: eee00c1c54a4ac4d444c59dfae77a094, type: 3}
+  - key: samples/floor-creak-5
+    asset: {fileID: 8300000, guid: 66731465bf76362a9d330e7ab7b5e337, type: 3}
+  - key: samples/floor-creak-6
+    asset: {fileID: 8300000, guid: 83d07aa50d21b62239327d2403f11bc8, type: 3}
+  - key: samples/floor-creak-7
+    asset: {fileID: 8300000, guid: c455f77b3ded6a12286849aa409fa594, type: 3}
+  - key: samples/floor-creak-8
+    asset: {fileID: 8300000, guid: 99a2137203a931e26b66a206519bf6ca, type: 3}
+  - key: samples/floor-creak-9
+    asset: {fileID: 8300000, guid: 7330c6e12f3a03c87bad446eda28bd45, type: 3}
+  - key: samples/gasp-female-1
+    asset: {fileID: 8300000, guid: 6fc0d09bd30150b0a4307d3ec8831521, type: 3}
+  - key: samples/gasp-female-2
+    asset: {fileID: 8300000, guid: cc72377186b3083e5ab9286ee3f7967a, type: 3}
+  - key: samples/gasp-female-3
+    asset: {fileID: 8300000, guid: da50a1ef746df757a473c5da2de02107, type: 3}
+  - key: samples/gasp-male-1
+    asset: {fileID: 8300000, guid: b92dd1fee13efa061317c982066f7392, type: 3}
+  - key: samples/gasp-male-2
+    asset: {fileID: 8300000, guid: a36a71a7694230298f8bae867094a67d, type: 3}
+  - key: samples/gasp-male-3
+    asset: {fileID: 8300000, guid: 3c6b0393bdfe1c229a877cbcb51eb6fa, type: 3}
   - key: samples/gore-1
     asset: {fileID: 8300000, guid: 581b850c5cdd93d46a9028cfa4463952, type: 3}
   - key: samples/gore-2
@@ -495,6 +637,12 @@ MonoBehaviour:
     asset: {fileID: 8300000, guid: 8539d5956668b214b82237c9f707c0be, type: 3}
   - key: samples/grenade-3
     asset: {fileID: 8300000, guid: c63491004774bf34bb8f086b2f5b6924, type: 3}
+  - key: samples/gull-1
+    asset: {fileID: 8300000, guid: e4160e88a76f1a6280af2329bb5309e1, type: 3}
+  - key: samples/gull-2
+    asset: {fileID: 8300000, guid: 90ead6263350126a0760d85294213331, type: 3}
+  - key: samples/gull-3
+    asset: {fileID: 8300000, guid: f4910e70603a90227062cbba8c341e1b, type: 3}
   - key: samples/gunshot-1
     asset: {fileID: 8300000, guid: 403d9b32ec95bc6438e25bccfa6bac4e, type: 3}
   - key: samples/gunshot-2
@@ -513,6 +661,14 @@ MonoBehaviour:
     asset: {fileID: 8300000, guid: 553cf0ca92b453d42ab5d602cbdee893, type: 3}
   - key: samples/haftslide-3
     asset: {fileID: 8300000, guid: dd4747cbea9eae446b74caa360d4c354, type: 3}
+  - key: samples/hammer-1
+    asset: {fileID: 8300000, guid: a645ec2ae0a69d56b478cccbca22098c, type: 3}
+  - key: samples/hammer-2
+    asset: {fileID: 8300000, guid: 45144be46c3d3e7e9111428eb5265004, type: 3}
+  - key: samples/hammer-3
+    asset: {fileID: 8300000, guid: df6784e8f48b4b1bab6377efd8d7d557, type: 3}
+  - key: samples/hammer-4
+    asset: {fileID: 8300000, guid: c435e0223df409aef18962afbe224029, type: 3}
   - key: samples/helmet-1
     asset: {fileID: 8300000, guid: 0fd251db04ff95b48b3fb8a9c79aa1c7, type: 3}
   - key: samples/hoof-soft-1
@@ -541,6 +697,14 @@ MonoBehaviour:
     asset: {fileID: 8300000, guid: d9b9d6e61c088f94ca576e045d3a5900, type: 3}
   - key: samples/hoof-stone-4
     asset: {fileID: 8300000, guid: 947be9e874db6e8428710dc5a5982dd1, type: 3}
+  - key: samples/ice-1
+    asset: {fileID: 8300000, guid: 9cbc63f6bdda6a435a06b10b9e713bfd, type: 3}
+  - key: samples/ice-2
+    asset: {fileID: 8300000, guid: 6317881123331c37cd2afefacb82329c, type: 3}
+  - key: samples/ice-3
+    asset: {fileID: 8300000, guid: e5e58223b558e208c75b0dca47520248, type: 3}
+  - key: samples/ice-4
+    asset: {fileID: 8300000, guid: ba37087b3c6dbb0112186f437d59aa09, type: 3}
   - key: samples/index
     asset: {fileID: 4900000, guid: e2f55b07b2391044a95aab48ca937cba, type: 3}
   - key: samples/lamellar-1
@@ -575,14 +739,22 @@ MonoBehaviour:
     asset: {fileID: 8300000, guid: 52f43547e0148b542adce31367df3094, type: 3}
   - key: samples/loop-roof
     asset: {fileID: 8300000, guid: 589999d7d07c6244c844ce93b296003c, type: 3}
+  - key: samples/loop-ruinhowl
+    asset: {fileID: 8300000, guid: 1cf077a2469018d8db41a7d7fda9fa46, type: 3}
+  - key: samples/loop-ruinwind
+    asset: {fileID: 8300000, guid: 9c62452a90e1d3ebd74672cf1d8ae48c, type: 3}
   - key: samples/loop-sewer
     asset: {fileID: 8300000, guid: 8463009be8ec50f46b999c3cb6d53f02, type: 3}
   - key: samples/loop-stream
     asset: {fileID: 8300000, guid: b5c8afe43f6f7834492061ec28592c6f, type: 3}
   - key: samples/loop-surf
     asset: {fileID: 8300000, guid: b3684f0e2138acc4ab7e85cdd335b062, type: 3}
+  - key: samples/loop-torch
+    asset: {fileID: 8300000, guid: 5e885eb087020a7e0b83e280825d00f4, type: 3}
   - key: samples/loop-wind
     asset: {fileID: 8300000, guid: e50ea2a4f9e9c76409b8d56418ec0f7e, type: 3}
+  - key: samples/loop-woodcreak
+    asset: {fileID: 8300000, guid: 1239a144cd6116e5656c0d449cc08bbe, type: 3}
   - key: samples/maceswing-1
     asset: {fileID: 8300000, guid: 22ede6d99146343419ed311603a53374, type: 3}
   - key: samples/mail-1
@@ -607,10 +779,20 @@ MonoBehaviour:
     asset: {fileID: 8300000, guid: 76d15aaa9646ae245bf1275db6054878, type: 3}
   - key: samples/mailstep-8
     asset: {fileID: 8300000, guid: dbe2be42750606d4ba39831f071e6a02, type: 3}
+  - key: samples/mat-1
+    asset: {fileID: 8300000, guid: 8f401397aed6acb25d6e5eb4778dd231, type: 3}
+  - key: samples/mat-2
+    asset: {fileID: 8300000, guid: 587763ea13076e2c0cd3084f7e65058b, type: 3}
+  - key: samples/mat-3
+    asset: {fileID: 8300000, guid: 921962c7244d10bd59599e60b924a5d6, type: 3}
+  - key: samples/mat-4
+    asset: {fileID: 8300000, guid: 6cf78bf7097ebef96fbd5e9e83bb9de3, type: 3}
   - key: samples/mortal-1
     asset: {fileID: 8300000, guid: 73cd3b204210d124c84bbb05c192408e, type: 3}
   - key: samples/neigh-1
     asset: {fileID: 8300000, guid: 1570b37b1ff50bb499a606e4665ee663, type: 3}
+  - key: samples/pen-1
+    asset: {fileID: 8300000, guid: 09bc51aeaff0c02d69028c1163f1ff7e, type: 3}
   - key: samples/platepunch-1
     asset: {fileID: 8300000, guid: 1a78e5b1b8ec43a4da515be719c100c0, type: 3}
   - key: samples/platepunch-2
@@ -623,6 +805,8 @@ MonoBehaviour:
     asset: {fileID: 8300000, guid: 938796c20fc65dd4aa655c7bd46967c2, type: 3}
   - key: samples/portcullis-slam-1
     asset: {fileID: 8300000, guid: f965c1174eafdf744b4486fe968b0c57, type: 3}
+  - key: samples/psalm-1
+    asset: {fileID: 8300000, guid: a5ef1451f4ac255296daac3381d96913, type: 3}
   - key: samples/punch-1
     asset: {fileID: 8300000, guid: a6762a59b7cc61f4c818f6bf3b259069, type: 3}
   - key: samples/punch-2
@@ -637,6 +821,20 @@ MonoBehaviour:
     asset: {fileID: 8300000, guid: 2dd7d5cd3fdf59c4f99bfbe2b921602c, type: 3}
   - key: samples/punch-7
     asset: {fileID: 8300000, guid: b0e60325566d023489f1fda266dde3eb, type: 3}
+  - key: samples/raven-1
+    asset: {fileID: 8300000, guid: 5e895f0a8513a0c4d9d35b30a5c9b458, type: 3}
+  - key: samples/raven-2
+    asset: {fileID: 8300000, guid: 5a73bc61fd4a0cd25b82fe08b966cb39, type: 3}
+  - key: samples/raven-3
+    asset: {fileID: 8300000, guid: 295f325c2ef06eb629bdb24341d74795, type: 3}
+  - key: samples/raven-4
+    asset: {fileID: 8300000, guid: 78908997a100d14120e806cec5f48338, type: 3}
+  - key: samples/raven-5
+    asset: {fileID: 8300000, guid: b3295ba8b6f4f97bc258099514c62243, type: 3}
+  - key: samples/raven-rise-1
+    asset: {fileID: 8300000, guid: dded9ce03e54d5c3a73f42a61c60829b, type: 3}
+  - key: samples/raven-rise-2
+    asset: {fileID: 8300000, guid: 1456eaafecffc09ca19e410a04f7d96e, type: 3}
   - key: samples/shackle-1
     asset: {fileID: 8300000, guid: 026c4824a4dd2bf4e8aa87251f7c6f36, type: 3}
   - key: samples/shackle-2
@@ -649,10 +847,40 @@ MonoBehaviour:
     asset: {fileID: 8300000, guid: c76355efd1f319543b6ef069d3b28668, type: 3}
   - key: samples/shock-3
     asset: {fileID: 8300000, guid: 84594fc01a24f7f43be84b8f9c2503ce, type: 3}
+  - key: samples/shutter-1
+    asset: {fileID: 8300000, guid: ebfd99e645e1e6cea5f1db629c4d51e2, type: 3}
+  - key: samples/shutter-2
+    asset: {fileID: 8300000, guid: 1ed23c8677e4b1927c4c1b446d0211b8, type: 3}
+  - key: samples/shutter-3
+    asset: {fileID: 8300000, guid: 0ae9ca0db1742c266a665f9cf30df850, type: 3}
+  - key: samples/shutter-4
+    asset: {fileID: 8300000, guid: a5e41af65771cb88c66e9f295c2e9e1b, type: 3}
+  - key: samples/shutter-5
+    asset: {fileID: 8300000, guid: 1f61e1b0f7fd4ce3c3544e5a354b7621, type: 3}
+  - key: samples/slab-1
+    asset: {fileID: 8300000, guid: a7ae3503c4c4887ba5894c60b1f9f1cb, type: 3}
   - key: samples/slice-1
     asset: {fileID: 8300000, guid: 71558aaa7bdba244f8c207da23b8370b, type: 3}
   - key: samples/slice-2
     asset: {fileID: 8300000, guid: afa24fef3f5b6f649a07063be1d52851, type: 3}
+  - key: samples/snore-1
+    asset: {fileID: 8300000, guid: 2aa7f54c9921d62c360267a20b238281, type: 3}
+  - key: samples/snore-2
+    asset: {fileID: 8300000, guid: 14660d5518814a8caf5059faba427159, type: 3}
+  - key: samples/snore-3
+    asset: {fileID: 8300000, guid: f2ce9c737574f04b34dc5f838bab85a6, type: 3}
+  - key: samples/snore-4
+    asset: {fileID: 8300000, guid: 71dcb0431c6052bf6f0d844e4e8af394, type: 3}
+  - key: samples/snore-5
+    asset: {fileID: 8300000, guid: 48daebfc70a933bd2ed4bd85180fa58c, type: 3}
+  - key: samples/snore-6
+    asset: {fileID: 8300000, guid: 73346e38267eb90266de922190b3c3ed, type: 3}
+  - key: samples/snowfall-1
+    asset: {fileID: 8300000, guid: f1f7f403a988a5bfc706f6cdec1053fc, type: 3}
+  - key: samples/snowfall-2
+    asset: {fileID: 8300000, guid: 3d5eb1bfc653c2803d90ec0b7cbd17e5, type: 3}
+  - key: samples/snowfall-3
+    asset: {fileID: 8300000, guid: 4b14209a9663eee1050028b7bae66bfb, type: 3}
   - key: samples/stab-1
     asset: {fileID: 8300000, guid: cac84565f3843fc4cacc06ef9b9a1448, type: 3}
   - key: samples/stab-2
@@ -687,6 +915,58 @@ MonoBehaviour:
     asset: {fileID: 8300000, guid: 6c9406d0eaebd96449acb07c7d4d1913, type: 3}
   - key: samples/step-mud-3
     asset: {fileID: 8300000, guid: c07a490a72b93924abc496fb0ee55c76, type: 3}
+  - key: samples/step-snow-creep-1
+    asset: {fileID: 8300000, guid: f3acbe5c3b8d8dfe8c773151fd4db9fd, type: 3}
+  - key: samples/step-snow-creep-2
+    asset: {fileID: 8300000, guid: d8d52254f81932958eb35d94b6f837e0, type: 3}
+  - key: samples/step-snow-creep-3
+    asset: {fileID: 8300000, guid: d2d750d8ad53da20576a022b4d6a2a79, type: 3}
+  - key: samples/step-snow-creep-4
+    asset: {fileID: 8300000, guid: 6ac7c2269eaa461f18c91b8a1ee07283, type: 3}
+  - key: samples/step-snow-creep-5
+    asset: {fileID: 8300000, guid: d3a06f5852d7e945664fd1393885437e, type: 3}
+  - key: samples/step-snow-creep-6
+    asset: {fileID: 8300000, guid: ebd36a504d46ae12135256b70859fe5d, type: 3}
+  - key: samples/step-snow-heavy-1
+    asset: {fileID: 8300000, guid: cede3cc321d0831fb8c16e6acb725729, type: 3}
+  - key: samples/step-snow-heavy-2
+    asset: {fileID: 8300000, guid: c339b138084b6b95a3f7140954cb3dad, type: 3}
+  - key: samples/step-snow-heavy-3
+    asset: {fileID: 8300000, guid: dc912ef37e1655dad619cca7cd3926ab, type: 3}
+  - key: samples/step-snow-heavy-4
+    asset: {fileID: 8300000, guid: dadb22dc65f014ab146dcd7d5b6ccfda, type: 3}
+  - key: samples/step-snow-heavy-5
+    asset: {fileID: 8300000, guid: a2eb7b24c7239ba121b9ac0177b74321, type: 3}
+  - key: samples/step-snow-heavy-6
+    asset: {fileID: 8300000, guid: db24b369f327f10b9d6b01e80a4af426, type: 3}
+  - key: samples/step-snow-run-1
+    asset: {fileID: 8300000, guid: 0b6a00dbc7f8d6a155ca8296c9bd6b2a, type: 3}
+  - key: samples/step-snow-run-2
+    asset: {fileID: 8300000, guid: 48176b8eef91089addb5ff027993ce66, type: 3}
+  - key: samples/step-snow-run-3
+    asset: {fileID: 8300000, guid: 369273c97b221dd41474dab71f11530f, type: 3}
+  - key: samples/step-snow-run-4
+    asset: {fileID: 8300000, guid: c443e6f2453b12caaf87edec95e718fa, type: 3}
+  - key: samples/step-snow-run-5
+    asset: {fileID: 8300000, guid: 5394b06d54b8ba9364df6df11abe3b39, type: 3}
+  - key: samples/step-snow-run-6
+    asset: {fileID: 8300000, guid: a9948a29ddc44896d7c443c176c0018b, type: 3}
+  - key: samples/step-snow-walk-1
+    asset: {fileID: 8300000, guid: d27a3df48471c80d008c2e2f6fa0e333, type: 3}
+  - key: samples/step-snow-walk-2
+    asset: {fileID: 8300000, guid: ce42430020b2558855e47333586b4104, type: 3}
+  - key: samples/step-snow-walk-3
+    asset: {fileID: 8300000, guid: 8b76d9c1c609cd3378237c85deb13910, type: 3}
+  - key: samples/step-snow-walk-4
+    asset: {fileID: 8300000, guid: 17bdc64dff7477a09f2576be3aa1ed7b, type: 3}
+  - key: samples/step-snow-walk-5
+    asset: {fileID: 8300000, guid: ea31d35bbe9e956df2a6010d4a9b4bcf, type: 3}
+  - key: samples/step-snow-walk-6
+    asset: {fileID: 8300000, guid: e3173facb39a8c16a19f30a9ae3aeb16, type: 3}
+  - key: samples/step-snow-walk-7
+    asset: {fileID: 8300000, guid: b32fbd2251d86e46d62d2a40bbe580de, type: 3}
+  - key: samples/step-snow-walk-8
+    asset: {fileID: 8300000, guid: 56f099f8f22ba7f598677db3b8367996, type: 3}
   - key: samples/step-stone-run-1
     asset: {fileID: 8300000, guid: b7d6d4439f7e72444836e13bc0aaf792, type: 3}
   - key: samples/step-stone-run-2
@@ -717,6 +997,14 @@ MonoBehaviour:
     asset: {fileID: 8300000, guid: cdbd6afbdb1ff9143854166416948eca, type: 3}
   - key: samples/step-water-6
     asset: {fileID: 8300000, guid: f72b2f143a842e145b543a0134bb8c37, type: 3}
+  - key: samples/straw-stab-1
+    asset: {fileID: 8300000, guid: f5a30d2baffcd4f60ad841c9742ba80a, type: 3}
+  - key: samples/straw-stab-2
+    asset: {fileID: 8300000, guid: 069d64136f872d49c7e39911300bdcfd, type: 3}
+  - key: samples/straw-stab-3
+    asset: {fileID: 8300000, guid: c6ccfa33aba07261d86e16ba60a447a3, type: 3}
+  - key: samples/straw-stab-4
+    asset: {fileID: 8300000, guid: a5a24a1df8fa170f0445c36a82091073, type: 3}
   - key: samples/thunder-1
     asset: {fileID: 8300000, guid: 8db40224d3a16684c82cfacf95f7929f, type: 3}
   - key: samples/thunder-2
@@ -729,6 +1017,14 @@ MonoBehaviour:
     asset: {fileID: 8300000, guid: 2b556c58ee4e3d84fab2b17ff506855e, type: 3}
   - key: samples/thunder-far-2
     asset: {fileID: 8300000, guid: e6b47fb2cb82750438657a49bdefec47, type: 3}
+  - key: samples/torch-swing-1
+    asset: {fileID: 8300000, guid: 04aae73acd4b0695a63bc2c33bfc2519, type: 3}
+  - key: samples/torch-swing-2
+    asset: {fileID: 8300000, guid: f698b78dcf23d226d26bd082580115eb, type: 3}
+  - key: samples/torch-swing-3
+    asset: {fileID: 8300000, guid: a4fc46d191ff87e01bf1f81e7d7d7eed, type: 3}
+  - key: samples/torch-swing-4
+    asset: {fileID: 8300000, guid: ae422e35d58eb1fc39547b16d15aa836, type: 3}
   - key: samples/ui-chime-1
     asset: {fileID: 8300000, guid: 3dbbaea1ae273554186d4164fb9f3d4a, type: 3}
   - key: samples/ui-tap-1
@@ -869,6 +1165,10 @@ MonoBehaviour:
     asset: {fileID: 8300000, guid: 2a9f512748cda414ca8887dddafa48d6, type: 3}
   - key: samples/whip-1
     asset: {fileID: 8300000, guid: ec81b8cbf6b46524ca60d4bf3a6f8307, type: 3}
+  - key: samples/wings-1
+    asset: {fileID: 8300000, guid: d9b7856a8affa26216c8f59310c72d79, type: 3}
+  - key: samples/wings-2
+    asset: {fileID: 8300000, guid: dadb8cf4fd1581b83afed9f8297aac0e, type: 3}
   - key: samples/woodshield-1
     asset: {fileID: 8300000, guid: 365242cbc3030a34d88fe3ec8903e3f4, type: 3}
   - key: skyball/meadow/band

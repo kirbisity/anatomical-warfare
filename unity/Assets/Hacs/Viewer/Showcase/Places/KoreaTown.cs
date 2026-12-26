@@ -85,6 +85,14 @@ namespace Hacs.Viewer.Showcase.Places
             // (pass 3: clean snow is the ground; the wear is lanes where men and carts go, soft at their edges, never the whole street: all worn, it read as wet gravel)
             double lane = 0.5 + 0.5 * PlaceRelief.Noise(px / 7.0, pz / 7.0, 93);
             most *= 0.75 * PlaceLandscape.Smooth((lane - 0.42) / 0.3);
+            // (12-25: a story's own paths, from a gate to a door: narrow and whole, for a few men went the same way, one behind the other)
+            if (Settings.Paths != null)
+                foreach (double[] v in Settings.Paths)
+                {
+                    double d = Segment(px, pz, v[0], v[1], v[2], v[3]), soft = 0.35;
+                    if (d > v[4] + 1) continue;
+                    most = Math.Max(most, v[5] * (1 - PlaceLandscape.Smooth((d + (n - 0.5) * 0.5 - v[4] + soft) / (2 * soft))));
+                }
             return Math.Max(0, Math.Min(1, most));
         }
 
@@ -113,6 +121,7 @@ namespace Hacs.Viewer.Showcase.Places
         public override List<Block> Build(Settings set = null, Item only = null)
         {
             set = set ?? new Settings();
+            Walked = only == null ? set.Walk : null;
             TownStyle house = set.House.Copy(), palace = set.Palace.Copy();
             house.Snow = palace.Snow = set.Snow; house.Lit = palace.Lit = set.Lit;
             house.RoofSnow = palace.RoofSnow = 1.8;   // (pass 3: the roofs mostly white, their ridges showing through: the references')
@@ -120,7 +129,11 @@ namespace Hacs.Viewer.Showcase.Places
             Block On(double x, double z, bool far = false) => merge.On(x, z, far);
             int Detail(double x, double z, bool landmark = false) => merge.Detail(x, z, landmark);
 
-            foreach (Item item in only != null ? new List<Item> { only } : Items) Draw(item);
+            foreach (Item item in only != null ? new List<Item> { only } : Items)
+            {
+                if (set.Leave != null && item.First >= 0 && set.Leave(Solids[item.First])) continue;
+                Draw(item);
+            }
             if (only == null) Accents();
             return merge.Blocks();
 
@@ -417,7 +430,9 @@ namespace Hacs.Viewer.Showcase.Places
                 m.Pole("log", foot - P3.Up * 0.3, top, 0.05, 0.03, 5, true);
                 double yaw = 0.35 + 0.9 * (TownMesh.Hash(seed, 3, 5) - 0.5);
                 P3 way = new P3(Math.Cos(yaw), 0, Math.Sin(yaw)), side = new P3(-way.Z, 0, way.X);
-                string cloth = kind == 0 ? "sailcloth" : "ordercloth";
+                string cloth = set.Sooted ? (kind == 0 ? "sootcloth" : "sootred") : kind == 0 ? "sailcloth" : "ordercloth";
+                // (after the fire, by the seed: one in three torn off short, its end in tatters; one in five burnt up to a rag under the arm, the hem black)
+                double fate = set.Sooted ? TownMesh.Hash(seed, 7, 41) : 1;
                 if (kind < 2)
                 {
                     double w = 0.72, h = high * 0.6;
@@ -425,8 +440,31 @@ namespace Hacs.Viewer.Showcase.Places
                     if (TownMesh.ClothFlags) { m.Flags.Add(new TownMesh.Hung { Top = top - P3.Up * 0.12, Out = way, W = w, H = h, Bar = true, Field = cloth, Stuff = "silk" }); return; }
                     P3 a = top - P3.Up * 0.12, b = a + way * w;
                     P3 a1 = a - P3.Up * (h / 2), b1 = b - P3.Up * (h / 2) + side * 0.16, a2 = a - P3.Up * h, b2 = b - P3.Up * h + side * 0.05 - way * 0.06;
-                    m.Quad(cloth, a1, b1, b, a, side);
-                    m.Quad(cloth, a2, b2, b1, a1, side);
+                    if (fate < 0.2)
+                    {
+                        // (burnt: a rag a fifth of its length, eaten higher at the free edge, and a black hem)
+                        P3 r0 = a - P3.Up * (h * 0.24), r1 = a + way * (w * 0.55) - P3.Up * (h * 0.17) + side * 0.04, r2 = b - P3.Up * (h * 0.08) + side * 0.05;
+                        m.Quad(cloth, r0, r1, a + way * (w * 0.55), a, side);
+                        m.Quad(cloth, r1, r2, b, a + way * (w * 0.55), side);
+                        m.Quad("charred", r0 - P3.Up * 0.05, r1 - P3.Up * 0.06, r1, r0, side);
+                        m.Quad("charred", r1 - P3.Up * 0.06, r2 - P3.Up * 0.04, r2, r1, side);
+                    }
+                    else if (fate < 0.53)
+                    {
+                        // (torn: the upper half whole, then three tatters of unlike length)
+                        m.Quad(cloth, a1, b1, b, a, side);
+                        for (int t = 0; t < 3; t++)
+                        {
+                            double u0 = t / 3.0 + 0.02, u1 = (t + 1) / 3.0 - 0.02, len = h * (0.08 + 0.3 * TownMesh.Hash(seed, t, 43));
+                            P3 p0 = a1 + (b1 - a1) * u0, p1 = a1 + (b1 - a1) * u1, tip = (p0 + p1) * 0.5 - P3.Up * len + side * (0.1 * (TownMesh.Hash(seed, t, 44) - 0.3));
+                            m.Tri(cloth, p0, tip, p1, side);
+                        }
+                    }
+                    else
+                    {
+                        m.Quad(cloth, a1, b1, b, a, side);
+                        m.Quad(cloth, a2, b2, b1, a1, side);
+                    }
                 }
                 else
                 {

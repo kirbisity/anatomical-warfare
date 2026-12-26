@@ -77,6 +77,8 @@ namespace Hacs.Sim.Physics
         public double Stamp;
         public double[] Normal = new double[2];
         public bool Ceilings;
+        /// <summary>Something here hangs over a floor (a lintel, a beam, an upper floor): Unity's own, no key of the source's.</summary>
+        public bool Overhead { get; internal set; }
 
         private readonly List<Solid> _none = new List<Solid>();
 
@@ -328,11 +330,13 @@ namespace Hacs.Sim.Physics
         private static TerrainData OnGrid(List<Solid> parts, double cell, double margin, double sea)
         {
             var grid = new OrderedMap<double, List<Solid>>();
+            bool overhead = false;
             bool ceilings = false;
             for (int p = 0; p < parts.Count; p++)
             {
                 Solid part = parts[p];
                 if (part.Shape == SolidShape.Ceiling) ceilings = true;
+                if (part.Shape != SolidShape.Field && part.Bottom > 0.5) overhead = true;
                 double x0 = Math.Floor((part.Cx - part.Ex - margin) / cell);
                 double x1 = Math.Floor((part.Cx + part.Ex + margin) / cell);
                 double z0 = Math.Floor((part.Cz - part.Ez - margin) / cell);
@@ -347,7 +351,7 @@ namespace Hacs.Sim.Physics
                     }
                 }
             }
-            return new TerrainData { Solids = parts, Sea = sea, Cell = cell, Grid = grid, Stamp = 0, Normal = new double[] { 0, 0 }, Ceilings = ceilings };
+            return new TerrainData { Solids = parts, Sea = sea, Cell = cell, Grid = grid, Stamp = 0, Normal = new double[] { 0, 0 }, Ceilings = ceilings, Overhead = overhead };
         }
 
         private static List<Solid> CellOf(TerrainData terrain, double x, double z)
@@ -435,6 +439,27 @@ namespace Hacs.Sim.Physics
             {
                 Solid part = list[index];
                 if (part.Shape != SolidShape.Ceiling || part.Bottom < y || part.Bottom >= best) continue;
+                double dx = x - part.Cx;
+                double dz = z - part.Cz;
+                double u = dx * part.Cos - dz * part.Sin;
+                double v = dx * part.Sin + dz * part.Cos;
+                if (u <= part.Hu && u >= -part.Hu && v <= part.Hv && v >= -part.Hv) best = part.Bottom;
+            }
+            return best;
+        }
+
+        /// <summary>
+        /// The underside of the lowest thing that hangs over (x, z) with open air between it and a floor at `floor`: a slab, a lintel (a wall whose foot is in the air), a ceiling,
+        /// higher over that floor than `least`, and no step up (`step`) to him; Infinity if none. (Unity's own.)
+        /// </summary>
+        public static double UndersideAt(TerrainData terrain, double x, double z, double floor, double least, double step)
+        {
+            List<Solid> list = CellOf(terrain, x, z);
+            double best = double.PositiveInfinity;
+            for (int index = 0; index < list.Count; index += 1)
+            {
+                Solid part = list[index];
+                if (part.Shape == SolidShape.Field || part.Bottom < floor + least || part.Top <= floor + step || part.Bottom >= best) continue;
                 double dx = x - part.Cx;
                 double dz = z - part.Cz;
                 double u = dx * part.Cos - dz * part.Sin;

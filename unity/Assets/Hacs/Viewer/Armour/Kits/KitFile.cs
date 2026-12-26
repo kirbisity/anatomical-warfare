@@ -17,6 +17,13 @@ namespace Hacs.Viewer
         public bool Clothes;
     }
 
+    /// <summary>A body a kit was made on that is not the standard: its skin's bind frames (each bone's x, y, z axes and origin), its girths (trunk, upper arm, forearm, thigh, shank: skinRadius, m) and three lengths (m).</summary>
+    public sealed class KitOwnBody
+    {
+        public double[] Rows, Girths;
+        public double Head, Forearm, Neck;
+    }
+
     /// <summary>
     /// One level of an armour kit as its modeller wrote it (kit v1: <c>&lt;Kit&gt;.&lt;level&gt;.kit.bytes</c>, gzip of "AWKT", u32 version 1, u32 header length, a UTF-8 JSON
     /// header, then the arrays, little-endian, at the header's byte offsets after it). In the JS world's axes, on the kit's own body's bind pose.
@@ -26,6 +33,8 @@ namespace Hacs.Viewer
     public sealed class KitFile
     {
         public string Kit = "", Level = "", Body = "standard";
+        /// <summary>The body it was made on where that is somebody's own (Tools~ common/dump_person.mjs), or null: the standard.</summary>
+        public KitOwnBody Own;
         public double HeightM = 1.7424;
         public int Vertices, Triangles;
         /// <summary>The kit's bones after the rig's 17, in order.</summary>
@@ -39,6 +48,8 @@ namespace Hacs.Viewer
         public int[] BoneIndex;
         /// <summary>Per vertex: its zone (an index into <see cref="Zones"/>), its part (into <see cref="Parts"/>), 0 an outer face or 1 an inner one.</summary>
         public byte[] Zone, Part, Side;
+        /// <summary>How black with soot each vertex is (0 to 255), or null: a kit that has none.</summary>
+        public byte[] Soot;
         /// <summary>Three a triangle, counter-clockwise from outside in the JS world's axes.</summary>
         public int[] Index;
 
@@ -74,6 +85,7 @@ namespace Hacs.Viewer
             kit.Level = Text(h, "level", "");
             kit.Body = Text(h, "body", "standard");
             kit.HeightM = Number(h, "heightM", kit.HeightM);
+            if (Has(h, "bind")) kit.Own = OwnBodyOf(h, name);
             if (Has(h, "parts") && h["parts"].Count > 0) kit.Parts = Texts(h["parts"]);
             if (Has(h, "zones") && h["zones"].Count > 0) kit.Zones = Texts(h["zones"]);
             if (Has(h, "replaces")) kit.Replaces = Texts(h["replaces"]);
@@ -118,6 +130,7 @@ namespace Hacs.Viewer
             kit.Zone = Bytes("zone", kit.Zones.Length);
             kit.Part = Bytes("part", kit.Parts.Length);
             kit.Side = Bytes("side", 256);
+            if (Has(arrays, "soot")) kit.Soot = Bytes("soot", 256);
             ReadOnlySpan<byte> index = At("index", "u32", 4, 3, kit.Triangles, true);
             kit.Index = new int[kit.Triangles * 3];
             for (int i = 0; i < kit.Index.Length; i++)
@@ -147,6 +160,17 @@ namespace Hacs.Viewer
             }
             kit.Normal = Floats("normal", 3, false) ?? Normals(kit.Position, kit.Index);
             return kit;
+        }
+
+        private static KitOwnBody OwnBodyOf(DataNode h, string name)
+        {
+            DataNode bind = h["bind"], girths = h["girths"], lengths = h["lengths"];
+            if (bind.Count != Rig.BoneCount || girths.Count != 5) throw new InvalidDataException(name + ": its own body has " + bind.Count + " bones and " + girths.Count + " girths, the rig " + Rig.BoneCount + " and 5");
+            var own = new KitOwnBody { Rows = new double[Rig.BoneCount * 12], Girths = new double[5], Head = Number(lengths, "headRadius", 0), Forearm = Number(lengths, "forearmToFist", 0), Neck = Number(lengths, "neckToHead", 0) };
+            for (int b = 0; b < Rig.BoneCount; b++) for (int k = 0; k < 12; k++) own.Rows[b * 12 + k] = bind[b][k].Number();
+            for (int g = 0; g < 5; g++) if (!((own.Girths[g] = girths[g].Number()) > 0)) throw new InvalidDataException(name + ": its own body has no girth " + g);
+            if (!(own.Head > 0) || !(own.Forearm > 0) || !(own.Neck > 0)) throw new InvalidDataException(name + ": its own body has no head, forearm or neck");
+            return own;
         }
 
         private static KitCover[] CoversOf(DataNode list, string name)
@@ -195,7 +219,7 @@ namespace Hacs.Viewer
             int[] order = points.ToArray();
             var made = new KitFile
             {
-                Kit = kit, Level = Level, Body = Body, HeightM = HeightM, Vertices = order.Length, Triangles = index.Count / 3, Parts = taken.ToArray(), Zones = Zones, Replaces = Replaces, Covers = covers.ToArray(),
+                Kit = kit, Level = Level, Body = Body, Own = Own, Soot = Soot == null ? null : KitCovers.Pick(Soot, order, 1), HeightM = HeightM, Vertices = order.Length, Triangles = index.Count / 3, Parts = taken.ToArray(), Zones = Zones, Replaces = Replaces, Covers = covers.ToArray(),
                 Position = KitCovers.Pick(Position, order, 3), Normal = KitCovers.Pick(Normal, order, 3), Uv = KitCovers.Pick(Uv, order, 2), Weights = KitCovers.Pick(Weights, order, 4), Sway = KitCovers.Pick(Sway, order, 1),
                 BoneIndex = KitCovers.Pick(BoneIndex, order, 4), Zone = KitCovers.Pick(Zone, order, 1), Part = KitCovers.Pick(Part, order, 1), Side = KitCovers.Pick(Side, order, 1), Index = index.ToArray(),
             };

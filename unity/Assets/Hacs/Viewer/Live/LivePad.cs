@@ -125,6 +125,7 @@ namespace Hacs.Viewer
                 Me = new[] { me.MeX, me.MeY, Hacs.Sim.SimSpace.Plan(me.MeZ) },
                 Facing = Hacs.Sim.SimSpace.Plan(me.Facing),
                 Down = me.Is(LivePlayer.Down),
+                Low = me.Is(LivePlayer.Crawling),
                 Foe = me.HasFoe ? new[] { me.FoeX, me.FoeY, Hacs.Sim.SimSpace.Plan(me.FoeZ) } : null,
                 Running = me.Is(LivePlayer.Running),
                 Speed = Math.Sqrt(me.VelocityX * me.VelocityX + me.VelocityZ * me.VelocityZ),
@@ -151,7 +152,7 @@ namespace Hacs.Viewer
             if (Cuts(Orbit.Target)) Arm.Reset();
             double[] eye = FollowCam.OrbitCamera(Orbit.Target, Orbit.Yaw, Orbit.Pitch, Orbit.Distance);
             // then clear of the scenery (camerarig.js update): pulled in along its line, round a corner or up and over, from the man's chest; the player's own turn only shortens
-            CameraArm.Result arm = Arm.Solve(new CameraArm.Input { Target = Orbit.Target, Subject = Orbit.Subject, Yaw = Orbit.Yaw, Pitch = Orbit.Pitch, Distance = Orbit.Distance }, World, dt, Follow.WasManual);
+            CameraArm.Result arm = Arm.Solve(new CameraArm.Input { Target = Orbit.Target, Subject = Orbit.Subject, Yaw = Orbit.Yaw, Pitch = Orbit.Pitch, Distance = Orbit.Distance }, World, dt, Follow.WasManual || FollowCam.Now.OnlyNearer);
             eye = arm.Position;
             Pulled = arm.Pulled;
             Room = arm.Distance / Math.Max(1e-6, arm.Distance + arm.Pulled);

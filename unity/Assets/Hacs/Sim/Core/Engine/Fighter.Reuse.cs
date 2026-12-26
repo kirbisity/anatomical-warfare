@@ -33,10 +33,25 @@ namespace Hacs.Sim.Engine
 
         // How far under his standing height his hips were last asked to be (m), and how far his trunk to lean over them (rad): IntentFns.HipsAtLegSpeed moves
         // both at his legs' speed. NaN: not yet asked.
+        // (How flat a man on hands and knees has gone under what hangs over him: 0 on his knees, 1 on his belly. Physics/Roots.cs CrawlUnder.)
+        internal double CrawlLow;
+        // (Creeping: how high the lowest thing over him or close before him hangs over his floor, m.)
+        internal double CrawlClear = double.PositiveInfinity;
+        /// <summary>How far he stoops under a low lintel, beam or ceiling: 0 as he walks, 1 as low as a man goes on his feet (Physics/Intent.LowOver.cs); and how high that hangs over his floor (m; Infinity: nothing).</summary>
+        public double Stoops { get; internal set; }
+        public double LowOver { get; internal set; } = double.PositiveInfinity;
+        /// <summary>How far his helmet's bowl stands over his crown, and the highest thing on it (m): what he reckons with under a lintel, and what he forgets. NaN: not yet asked; 0: bare, or it is off.</summary>
+        public double HelmetHigh { get; internal set; } = double.NaN;
+        public double CrestHigh { get; internal set; } = double.NaN;
+        // (When he next looks up.)
+        internal double LooksUp;
         internal double HipsDrop = double.NaN, HipsLean = double.NaN;
 
         /// <summary>He has no footing and swims (a stage's water, Game/Level/StageWade.cs, sets it each step; nobody in a battle): his arms stroke (IntentFns.SwimPose).</summary>
         internal bool Swims;
+
+        /// <summary>A stage's man with nothing on his mind (Game/Level/StageCalm.cs sets it; nobody in a battle): standing he stands at ease however near the man he has not noticed is (IntentFns.EaseRest).</summary>
+        internal bool Calm;
 
         // The bodies a limp man lay on in his last step awake (Contacts.PushApart: another's trunk, shoulders or head under his), two at most,
         // and how long he has been awake since he was woken out of being gone (Solver.Rouse; s, NaN: never woken): asleep, he is held still

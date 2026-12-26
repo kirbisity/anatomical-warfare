@@ -47,7 +47,12 @@ namespace Hacs.Viewer.Showcase.Editor
         {
             var importer = (AudioImporter)assetImporter;
             long bytes = File.Exists(assetPath) ? new FileInfo(assetPath).Length : 0;
-            if (Rule(assetPath, bytes, out AudioImporterSampleSettings settings)) importer.SetOverrideSampleSettings(Platform, settings);
+            if (Rule(assetPath, bytes, out AudioImporterSampleSettings settings))
+            {
+                // (a clip loaded only when it is wanted on the PC, the stories' own, waits on the phone too)
+                settings.preloadAudioData &= importer.defaultSampleSettings.preloadAudioData;
+                importer.SetOverrideSampleSettings(Platform, settings);
+            }
         }
     }
 }

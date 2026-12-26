@@ -11,7 +11,9 @@ namespace Hacs.Viewer.Showcase.Places
     {
         public string Rock = "dun-rock", Turf = "dun-turf", Rubble = "dun-wall", RubbleAcross = "dun-wall-b", Dressed = "dun-dressed", Brick = "dun-brick", Flags = "dun-flags", Slate = "dun-slate",
             Timber = "darkwood", Earth = "dun-soil", Trodden = "dun-path", Dark = "dark", Lit = "shoji", Ember = "dun-ember", Iron = "gunmetal", Charred = "charred", Bone = "dun-bone", Kale = "turf",
-            Gorse = "dun-gorse", Wicker = "dun-wicker", Canvas = "dun-canvas", Puddle = "dun-puddle";   // (the kale is the one green thing: the kit's own lawn green)
+            Gorse = "dun-gorse", Wicker = "dun-wicker", Canvas = "dun-canvas", Puddle = "dun-puddle",
+            // (the house's things: straw, a blanket's and a sack's cloth, hangings, a cask's and a board's paler oak, glazed crocks, cord, iron worked bright, a stain, a court's cobbles)
+            Straw = "thatch", Blanket = "hessian", Hanging = "fadedred", HangingBlue = "indigocloth", Cask = "log", Crock = "onggi", Rope = "rope", Bright = "dun-worn", Stain = "dun-stain", Cobble = "dun-cobble";   // (the kale is the one green thing: the kit's own lawn green)
 
         /// <summary>The surface of a stone's name; a name it does not know is rubble (a wall is never left undrawn).</summary>
         public string Of(string stone)
@@ -25,6 +27,7 @@ namespace Hacs.Viewer.Showcase.Places
                 case "dressed": return Dressed;
                 case "brick": return Brick;
                 case "flags": return Flags;
+                case "cobble": return Cobble;
                 case "slate": return Slate;
                 case "timber": return Timber;
                 case "earth": return Earth;
@@ -51,6 +54,10 @@ namespace Hacs.Viewer.Showcase.Places
     public sealed class ScotsPiece
     {
         public string Kind, Id, Stone;
+        /// <summary>Which of a kind's sorts (a chest "plain", a bed "tester", a barrel "lying", a hanging "blue"); how many of it in a row; a threshold worn hollow.</summary>
+        public string Of;
+        public int Count;
+        public bool Worn;
         /// <summary>A rock wrap's sides of its box: any of "s", "e", "n", "w" (none: all four).</summary>
         public string Sides;
         /// <summary>[east, north] of its middle (or of its place on a wall's face); [east-west, north-south] size; [low, high] (a single height: [y]).</summary>
@@ -72,7 +79,7 @@ namespace Hacs.Viewer.Showcase.Places
     /// What tells a player the way "by the stone" is drawn to be read: a quoin is proud of the rubble, new brick is another colour and another bond
     /// than the arch it fills, a cross cut lower is cut in a slab of another stone.
     /// </summary>
-    public static class ScotsKit
+    public static partial class ScotsKit
     {
         private const double Course = 0.32;
 
@@ -131,6 +138,18 @@ namespace Hacs.Viewer.Showcase.Places
                 Ragged(l, st, x0, x1, y0, y1, z0, z1);
                 return;
             }
+            // (a roof's mass keeps men out from among the rafters: the roof itself is the dress's, and this is not seen)
+            if (id != null && id.StartsWith("roof-mass", StringComparison.Ordinal)) return;
+            // (a parapet of the leads: its rubble under a cope of dressed stone, a thumb wider than the wall)
+            if (kind == "wall" && id != null && id.EndsWith("parapet", StringComparison.Ordinal))
+            {
+                Box(l, surface, x0, x1, y0, y1 - 0.12, z0, z1, 1, false, false);
+                Box(l, st.Dressed, x0 - 0.04, x1 + 0.04, y1 - 0.12, y1, z0 - 0.04, z1 + 0.04, 1, true, true);
+                return;
+            }
+            // (the house's things a man walks round and hides behind are the ground's own solids, drawn as what they are: a board on trestles, a brewer's tun)
+            if (id != null && id.StartsWith("board-", StringComparison.Ordinal)) { Trestle(l, st, x0, x1, z0, z1, y1 - 0.765); return; }
+            if (id != null && id.StartsWith("tun-", StringComparison.Ordinal)) { Vat(l, st, (x0 + x1) / 2, (z0 + z1) / 2, y0, Math.Min(x1 - x0, z1 - z0) / 2, y1 - y0); return; }
             if (id != null && id.StartsWith("timber-stack", StringComparison.Ordinal)) { Logs(l, st, x0, x1, y0, y1, z0, z1); return; }
             if (id != null && id.StartsWith("peat-stack", StringComparison.Ordinal)) { Peats(l, st, x0, x1, y0, y1, z0, z1); return; }
             bool skin = (stone == "turf" || stone == "earth") && y1 - y0 > 0.6 && kind != "wall";
@@ -222,7 +241,16 @@ namespace Hacs.Viewer.Showcase.Places
                     {
                         double ax = x0 + (x1 - x0) * i / nx, bx = x0 + (x1 - x0) * (i + 1) / nx, az = z0 + (z1 - z0) * j / nz, bz = z0 + (z1 - z0) * (j + 1) / nz;
                         double cx = (ax + bx) / 2, cz = (az + bz) / 2;
-                        bool turf = Edge(cx, cz) > 0.9 + 0.8 * (0.5 + 0.5 * PlaceRelief.Noise(cx * 0.21, cz * 0.21, 431)) && PlaceRelief.Noise(cx * 0.12, cz * 0.12, 433) > -0.28;
+                        // (seen at night before the gate: "torn in patches of grey, green and brown with straight edges": rock and turf were chosen piece by
+                        // piece of the top, so every patch had the pieces' square edges. Now the top is turf but for the one bare row along an edge a man
+                        // could step off, and the rock that shows through the turf elsewhere lies on it as low rounded outcrops of its own outline)
+                        double edge = Edge(cx, cz);
+                        bool turf = edge > 0.5;
+                        if (turf && edge > 1.3 && PlaceRelief.Noise(cx * 0.12, cz * 0.12, 433) < -0.2 && TownMesh.Hash((int)Math.Floor(cx * 3), (int)Math.Floor(cz * 3), 439) < 0.3)
+                        {
+                            double big = TownMesh.Hash((int)Math.Floor(cx * 3), (int)Math.Floor(cz * 3), 441);
+                            m.Lump(st.Rock, l.A(cx, High(cx, cz) - 0.01, cz), new P3(0.45 + 0.9 * big, 0.05, 0.35 + 0.7 * TownMesh.Hash((int)Math.Floor(cx * 3), (int)Math.Floor(cz * 3), 443)), 360 * big, 0.3, 0, (int)Math.Floor(cx * 7 + cz * 13), 0, 8, 2, null, 0, 0.55, true);
+                        }
                         double tone = 0.84 + 0.16 * PlaceRelief.Noise(cx * 0.07, cz * 0.07, 437);
                         m.Quad(turf ? st.Turf : st.Rock, l.A(ax, High(ax, az), az), l.A(bx, High(bx, az), az), l.A(bx, High(bx, bz), bz), l.A(ax, High(ax, bz), bz), P3.Up, tone, tone, ax * 0.5, az * 0.5);
                     }
@@ -414,6 +442,7 @@ namespace Hacs.Viewer.Showcase.Places
             double x = p.At != null ? p.At[0] : 0, z = p.At != null ? p.At[1] : 0;
             double y0 = p.Y != null && p.Y.Length > 0 ? p.Y[0] : 0, y1 = p.Y != null && p.Y.Length > 1 ? p.Y[1] : y0;
             double hx = p.Size != null ? p.Size[0] / 2 : 0, hz = p.Size != null ? p.Size[1] / 2 : 0;
+            if (House(l, st, p, x, z, y0, y1, hx, hz)) return;
             switch (p.Kind)
             {
                 case "roof":
@@ -458,6 +487,10 @@ namespace Hacs.Viewer.Showcase.Places
                 case "deadfire": DeadFire(l, st, x, z, y0); break;
                 case "campfire": Fire(l, st, x, y0, z, p.Lit > 0); break;
                 case "rockface": RockFace(l, st, p.Points, y0, y1); break;
+                // (a file may stand these itself; the story's host stands its own from the place's spots and lights)
+                case "windlass": Windlass(m, north, st, x, y0, z, p.Facing, p.High > 0 ? p.High : 2.6, true, p.Yaw); break;
+                case "cresset": Cresset(m, north, st, x, y0, z, p.Facing, p.Lit > 0); break;
+                case "brazier": Brazier(m, north, st, x, y0, z, p.Lit > 0); break;
                 case "rockwrap": RockWrap(l, st, x - hx, x + hx, z - hz, z + hz, y0, y1, p.Sides, p.Out, p.Width, p.Stone == "turf"); break;
                 case "scarp": Scarp(l, st, p.Points, y0, y1, p.Eave, p.Out); break;
                 case "crag": Crag(l, st, p.Points, y0, y1, (int)Math.Floor(y1 * 3) + (p.Points == null ? 0 : (int)Math.Floor(p.Points[0] + p.Points[1])), p.Sea ? p.High : double.NaN); break;
@@ -660,7 +693,11 @@ namespace Hacs.Viewer.Showcase.Places
             for (int i = 0; i < courses; i++)
             {
                 double v0 = y0 + (y1 - y0) * i / courses, v1 = y0 + (y1 - y0) * (i + 1) / courses - 0.012;
-                double onX = i % 2 == 0 ? 0.62 : 0.3, onZ = i % 2 == 0 ? 0.3 : 0.62, tone = 0.88 + 0.12 * TownMesh.Hash(i, 2, (int)Math.Floor(x * 3 + z * 5));
+                // (seen by firelight: "too regular a ladder". No two stones of one length: a long one 0.5 to 0.78, a short one 0.22 to 0.38, and now and then two longs or two shorts follow)
+                int qs = (int)Math.Floor(x * 3 + z * 5);
+                bool longX = (i % 2 == 0) != (TownMesh.Hash(i, 7, qs) < 0.18);
+                double qa = 0.5 + 0.28 * TownMesh.Hash(i, 5, qs), qb = 0.22 + 0.16 * TownMesh.Hash(i, 6, qs);
+                double onX = longX ? qa : qb, onZ = longX ? qb : qa, tone = 0.8 + 0.2 * TownMesh.Hash(i, 2, qs);
                 double xo = x + dx * proud, zo = z + dz * proud;
                 // the face that looks along dz (it runs back along x from the corner), then the face that looks along dx
                 m.Quad(st.Dressed, l.A(xo, v0, zo), l.A(x - dx * onX, v0, zo), l.A(x - dx * onX, v1, zo), l.A(xo, v1, zo), l.Way(0, 0, dz), tone, tone, 0, v0);
@@ -915,6 +952,10 @@ namespace Hacs.Viewer.Showcase.Places
                     double wx = ax + dx * u, wz = az + dz * u;
                     double shelf = gully ? 0.35 : (1 + 7 * (0.5 + 0.5 * PlaceRelief.Noise(wx / 19, wz / 19, seed + 11)) * round) * (0.5 + 0.5 * big);
                     double drop = gully ? 0.3 : Math.Max(-1, 2 + 3.4 * PlaceRelief.Noise(wx / 27 + 3.1, wz / 27, seed + 13) + 1.5 * PlaceRelief.Noise(wx / 8, wz / 8, seed + 17)) * Math.Min(1, shelf / 3);
+                    // (seen at night from the road: "two great dark curved fins, like horns". A face's free end stood open, its whole swollen profile seen from the side.
+                    // Every piece now dies back to its own line over its last 7 m at either end, so the end closes on the rock it dresses: a cleft where two pieces meet)
+                    double fromEnd = Math.Min(i == 0 ? u : 1e9, i + 4 >= points.Length ? length - u : 1e9), ends = fromEnd >= 7 ? 1 : fromEnd / 7 * fromEnd / 7 * (3 - 2 * fromEnd / 7);
+                    shelf *= ends; drop *= ends;
                     double lipY = y1 - drop, fall = lipY - y0;
                     grid[0, c] = l.A(wx, y1 - 0.04, wz);
                     for (int r = 1; r <= down; r++)
@@ -929,6 +970,7 @@ namespace Hacs.Viewer.Showcase.Places
                             + 1.1 * v * PlaceRelief.Noise(wx / 9 + y / 7, wz / 9 - y / 11, seed + 43) * round;
                         if (surf && !gully && y < sea + 3.5) outBy -= 3.2 * Math.Sin(Math.PI * Math.Min(1, (sea + 3.5 - y) / 5)) * round;
                         double slip = (gully ? 0 : lean * v * round) + 1.6 * v * PlaceRelief.Noise(u / 14, y / 9, seed + 57);
+                        outBy = shelf + (outBy - shelf) * ends; slip *= ends;
                         grid[r, c] = l.A(wx + dx * slip + ox * outBy, y, wz + dz * slip + oz * outBy);
                         if (r == down) footOut[c] = outBy;
                     }
@@ -1234,6 +1276,184 @@ namespace Hacs.Viewer.Showcase.Places
         /// </summary>
         public static void CampFire(TownMesh m, Func<double, double> north, ScotsStyle st, double x, double y, double z, bool lit) =>
             Fire(new Lay { M = m, North = north }, st, x, y, z, lit);
+
+        /// <summary>
+        /// A watch's brazier at a plan point: an iron basket of upright bars and two hoops on three legs, coals in it (glowing when
+        /// <paramref name="lit"/>; the flame and the light are the caller's). The story's host calls it for a fire that stands on paving.
+        /// </summary>
+        public static void Brazier(TownMesh m, Func<double, double> north, ScotsStyle st, double x, double y, double z, bool lit)
+        {
+            var l = new Lay { M = m, North = north };
+            const int bars = 10;
+            double foot = 0.55, head = 0.95, r0 = 0.2, r1 = 0.3;
+            for (int i = 0; i < 3; i++)
+            {
+                double a = 2 * Math.PI * i / 3 + 0.5;
+                m.Pole(st.Iron, l.A(x + Math.Cos(a) * 0.34, y, z + Math.Sin(a) * 0.34), l.A(x + Math.Cos(a) * r0, y + foot, z + Math.Sin(a) * r0), 0.016, 0.014, 4);
+            }
+            for (int i = 0; i < bars; i++)
+            {
+                double a0 = 2 * Math.PI * i / bars, a1 = 2 * Math.PI * (i + 1) / bars;
+                m.Pole(st.Iron, l.A(x + Math.Cos(a0) * r0, y + foot, z + Math.Sin(a0) * r0), l.A(x + Math.Cos(a0) * r1, y + head, z + Math.Sin(a0) * r1), 0.009, 0.009, 4);
+                foreach (double t in new[] { 0.0, 1.0 })
+                {
+                    double r = r0 + (r1 - r0) * t, h = y + foot + (head - foot) * t;
+                    m.Pole(st.Iron, l.A(x + Math.Cos(a0) * r, h, z + Math.Sin(a0) * r), l.A(x + Math.Cos(a1) * r, h, z + Math.Sin(a1) * r), 0.011, 0.011, 4);
+                }
+            }
+            m.Pole(st.Iron, l.A(x, y + foot - 0.015, z), l.A(x, y + foot, z), r0, r0, bars, true);
+            Coals(m, st, l.A(x, y + foot, z), r0 + 0.03, 0.16, lit, (int)Math.Floor(x * 7 + z * 13));
+        }
+
+        /// <summary>
+        /// A cresset on a wall's face: an iron arm out of the stone with a stay under it, and at its end a small basket of bars and two hoops,
+        /// coals in it (glowing when <paramref name="lit"/>; the flame and the light are the caller's). (<paramref name="x"/>,
+        /// <paramref name="z"/>): where the arm leaves the wall, in the plan; <paramref name="y"/>: the basket's foot (about 1.9 m over the
+        /// floor, over a man's head); <paramref name="facing"/>: the way the wall's face looks, the angle of its outward normal in the plan.
+        /// </summary>
+        public static void Cresset(TownMesh m, Func<double, double> north, ScotsStyle st, double x, double y, double z, double facing, bool lit)
+        {
+            var l = new Lay { M = m, North = north };
+            var f = new Face(l, x, y, z, facing);
+            const int bars = 8;
+            const double reach = 0.42, high = 0.26, r0 = 0.085, r1 = 0.15;
+            m.Pole(st.Iron, f.P(0, 0, 0), f.P(0, 0, reach), 0.016, 0.014, 4);
+            m.Pole(st.Iron, f.P(0, -0.3, 0), f.P(0, -0.01, reach - 0.1), 0.011, 0.011, 4);
+            f.Block(st.Iron, -0.035, 0.035, -0.34, 0.05, 0, 0.012, 0.9);
+            for (int i = 0; i < bars; i++)
+            {
+                double a0 = 2 * Math.PI * i / bars, a1 = 2 * Math.PI * (i + 1) / bars;
+                m.Pole(st.Iron, f.P(Math.Cos(a0) * r0, 0, reach + Math.Sin(a0) * r0), f.P(Math.Cos(a0) * r1, high, reach + Math.Sin(a0) * r1), 0.007, 0.007, 4);
+                foreach (double t in new[] { 0.0, 1.0 })
+                {
+                    double r = r0 + (r1 - r0) * t, h = high * t;
+                    m.Pole(st.Iron, f.P(Math.Cos(a0) * r, h, reach + Math.Sin(a0) * r), f.P(Math.Cos(a1) * r, h, reach + Math.Sin(a1) * r), 0.009, 0.009, 4);
+                }
+            }
+            m.Pole(st.Iron, f.P(0, -0.012, reach), f.P(0, 0, reach), r0, r0, bars, true);
+            Coals(m, st, f.P(0, 0, reach), r0 + 0.03, 0.15, lit, (int)Math.Floor(x * 7 + z * 13));
+        }
+
+        // A basket's fire: a heap of small black coals, and (lit) red ones glowing down between them with a few low tongues of flame. (Seen in
+        // the editor as one ember lump: "the cresset's bowl shows a hard bright half disc".) `foot`: the middle of the heap's bed.
+        private static void Coals(TownMesh m, ScotsStyle st, P3 foot, double r, double high, bool lit, int seed)
+        {
+            m.Lump(st.Charred, foot + P3.Up * (high * 0.3), new P3(r, high * 0.45, r), 0, 0.25, 0, seed, 0, 8, 3, null, 0, 0.55, true);
+            const int n = 16;
+            for (int i = 0; i < n; i++)
+            {
+                double a = 2.4 * i + TownMesh.Hash(i, 1, seed), d = r * 0.85 * Math.Sqrt((i + 0.5) / n), size = r * (0.2 + 0.14 * TownMesh.Hash(i, 2, seed));
+                double up = high * (0.45 + 0.5 * (1 - d / r) + 0.12 * TownMesh.Hash(i, 3, seed));
+                bool red = lit && i % 3 == 1;
+                m.Lump(red ? st.Ember : st.Charred, foot + new P3(Math.Cos(a) * d, up - (red ? size * 0.45 : 0), Math.Sin(a) * d), new P3(size, size * 0.8, size), a, 0.35, 0, seed + i, 0, 5, 3, null, 0, 0.55, false);
+            }
+            if (!lit) return;
+            for (int i = 0; i < 4; i++)
+            {
+                double a = 1.7 * i + 0.6, d = r * 0.4 * TownMesh.Hash(i, 4, seed), tall = high * (0.5 + 0.5 * TownMesh.Hash(i, 5, seed));
+                P3 at = foot + new P3(Math.Cos(a) * d, high * 0.8, Math.Sin(a) * d);
+                m.Pole(st.Ember, at, at + new P3(Math.Cos(a) * 0.01, tall, Math.Sin(a) * 0.01), r * 0.13, 0.002, 5);
+            }
+        }
+
+        /// <summary>The height of a windlass's axle over its floor: where the host stands <see cref="WindlassDrum"/>.</summary>
+        public const double WindlassAxle = 0.86;
+
+        /// <summary>
+        /// A gate's windlass by a wall: two oak cheeks on sole plates with their braces, between them (with <paramref name="drum"/>) the drum
+        /// and what turns with it (<see cref="WindlassDrum"/>, here at <paramref name="angle"/>), a pawl on the one cheek over the drum's
+        /// toothed wheel, and the chain from the drum's back up to a sheave under the vault, <paramref name="high"/> over the floor, and on into
+        /// a slot in the stone. (<paramref name="x"/>, <paramref name="z"/>): the wall's face behind it at the floor, in the plan;
+        /// <paramref name="facing"/>: the angle of that face's outward normal; the axle lies along the wall, 0.62 m out from it. A host that
+        /// turns the drum draws this without it and the drum as an object of its own.
+        /// </summary>
+        public static void Windlass(TownMesh m, Func<double, double> north, ScotsStyle st, double x, double y, double z, double facing, double high, bool drum, double angle = 0)
+        {
+            var l = new Lay { M = m, North = north };
+            var f = new Face(l, x, y, z, facing);
+            const double mid = 0.62, half = 0.62, axle = WindlassAxle;
+            void Whole(string surface, double u0, double u1, double v0, double v1, double w0, double w1, double shade)
+            {
+                f.Block(surface, u0, u1, v0, v1, w0, w1, shade);
+                m.Quad(surface, f.P(u0, v0, w0), f.P(u1, v0, w0), f.P(u1, v1, w0), f.P(u0, v1, w0), -f.Out, shade * 0.85, shade * 0.85, u0, v0);
+            }
+            foreach (int s in new[] { -1, 1 })
+            {
+                double u = s * half;
+                Whole(st.Timber, u - 0.09, u + 0.09, 0, 0.09, mid - 0.5, mid + 0.5, 0.75);
+                Whole(st.Timber, u - 0.075, u + 0.075, 0.09, 1.18, mid - 0.11, mid + 0.11, 0.9);
+                foreach (int k in new[] { -1, 1 })
+                    m.Pole(st.Timber, f.P(u, 0.09, mid + k * 0.44), f.P(u, 0.7, mid + k * 0.1), 0.045, 0.045, 4, false, 0.8);
+                // the axle's iron strap on the cheek's outer face
+                m.Pole(st.Iron, f.P(u + s * 0.076, axle, mid), f.P(u + s * 0.1, axle, mid), 0.07, 0.06, 8, true);
+            }
+            // the pawl: an iron bar pivoted on the one cheek's inner face, its nose down on the wheel's teeth
+            m.Pole(st.Iron, f.P(half - 0.1, axle + 0.4, mid + 0.2), f.P(half - 0.1, axle + 0.265, mid + 0.03), 0.018, 0.013, 4);
+            m.Pole(st.Iron, f.P(half - 0.075, axle + 0.4, mid + 0.2), f.P(half - 0.13, axle + 0.4, mid + 0.2), 0.024, 0.024, 6, true);
+            // the chain: off the drum's back, straight up to the sheave, over it and into the slot
+            double top = Math.Max(axle + 0.8, high - 0.22), back = mid - 0.21;
+            Chain(m, st, f.P(0, axle, back), f.P(0, top, back), 3);
+            m.Pole(st.Iron, f.P(-0.03, top + 0.02, back - 0.1), f.P(0.03, top + 0.02, back - 0.1), 0.1, 0.1, 12, true);
+            foreach (int s in new[] { -1, 1 }) m.Pole(st.Iron, f.P(s * 0.045, top + 0.02, back - 0.1), f.P(s * 0.045, high, back - 0.1), 0.012, 0.012, 4);
+            Chain(m, st, f.P(0, top + 0.1, back - 0.16), f.P(0, high, back - 0.3), 5);
+            m.Quad(st.Dark, f.P(-0.09, high - 0.004, back - 0.42), f.P(0.09, high - 0.004, back - 0.42), f.P(0.09, high - 0.004, back - 0.2), f.P(-0.09, high - 0.004, back - 0.2), -P3.Up);
+            if (drum) Drum(m, st, (a, v, w) => f.P(a, axle + v, mid + w), angle, (int)Math.Floor(x * 7 + z * 13));
+        }
+
+        /// <summary>
+        /// What turns in a windlass, about the origin with its axle along x: the drum, the chain's turns wound on its middle, four hand bars
+        /// through each end, and the toothed wheel the pawl falls on. For a host that turns it: an object of its own at the frame's axle
+        /// (<see cref="WindlassAxle"/> over the floor, 0.62 m out from the wall), its x along the wall, spun about x.
+        /// </summary>
+        public static void WindlassDrum(TownMesh m, ScotsStyle st) => Drum(m, st, (a, v, w) => new P3(a, v, w), 0, 7);
+
+        private static void Drum(TownMesh m, ScotsStyle st, Func<double, double, double, P3> at, double angle, int seed)
+        {
+            double c = Math.Cos(angle), s = Math.Sin(angle);
+            P3 R(double a, double v, double w) => at(a, v * c - w * s, v * s + w * c);
+            const double r = 0.19, half = 0.53;
+            m.Pole(st.Timber, R(-half, 0, 0), R(half, 0, 0), r, r, 12, true, 0.95);
+            m.Pole(st.Iron, R(-0.63, 0, 0), R(0.63, 0, 0), 0.03, 0.03, 6, true);
+            foreach (int e in new[] { -1, 1 }) m.Pole(st.Iron, R(e * (half - 0.03), 0, 0), R(e * half, 0, 0), r + 0.008, r + 0.008, 12);
+            // the chain's turns, side by side on the drum's middle
+            for (int i = 0; i < 7; i++)
+            {
+                double a = -0.15 + 0.05 * i;
+                for (int k = 0; k < 10; k++)
+                {
+                    double t0 = 2 * Math.PI * k / 10, t1 = 2 * Math.PI * (k + 1) / 10, rr = r + 0.014;
+                    m.Pole(st.Iron, R(a + 0.05 * k / 10.0, Math.Cos(t0) * rr, Math.Sin(t0) * rr), R(a + 0.05 * (k + 1) / 10.0, Math.Cos(t1) * rr, Math.Sin(t1) * rr), k % 2 == 0 ? 0.017 : 0.011, k % 2 == 0 ? 0.017 : 0.011, 4);
+                }
+            }
+            // the hand bars: two through each end, crossed, a hand's breadth apart along the axle
+            foreach (int e in new[] { -1, 1 })
+                for (int k = 0; k < 2; k++)
+                {
+                    double a = e * (0.33 + 0.07 * k), t = Math.PI / 2 * k + (e > 0 ? Math.PI / 4 : 0);
+                    m.Pole(st.Timber, R(a, Math.Cos(t) * 0.55, Math.Sin(t) * 0.55), R(a, -Math.Cos(t) * 0.55, -Math.Sin(t) * 0.55), 0.026, 0.026, 6, true, 0.85);
+                }
+            // the toothed wheel at the pawl's end
+            const double wheel = 0.25, wa = 0.5;
+            m.Pole(st.Iron, R(wa - 0.012, 0, 0), R(wa + 0.012, 0, 0), wheel, wheel, 16, true);
+            for (int i = 0; i < 16; i++)
+            {
+                double t0 = 2 * Math.PI * i / 16, t1 = t0 + 0.22;
+                m.Pole(st.Iron, R(wa, Math.Cos(t0) * (wheel - 0.01), Math.Sin(t0) * (wheel - 0.01)), R(wa, Math.Cos(t1) * (wheel + 0.035), Math.Sin(t1) * (wheel + 0.035)), 0.016, 0.004, 4);
+            }
+        }
+
+        // A chain hanging between two points: links by turns across and along, each a short thick bar.
+        private static void Chain(TownMesh m, ScotsStyle st, P3 from, P3 to, int seed)
+        {
+            P3 d = to - from;
+            double length = Math.Sqrt(d.X * d.X + d.Y * d.Y + d.Z * d.Z);
+            int n = Math.Max(1, (int)(length / 0.055));
+            for (int i = 0; i < n; i++)
+            {
+                P3 a = from + d * ((i + 0.08) / n), b = from + d * ((i + 0.92) / n);
+                m.Pole(st.Iron, a, b, i % 2 == 0 ? 0.017 : 0.009, i % 2 == 0 ? 0.017 : 0.009, 4);
+            }
+        }
 
         private static void Fire(Lay l, ScotsStyle st, double x, double y, double z, bool lit)
         {

@@ -35,6 +35,9 @@ namespace Hacs.Player
             yield return Shot("story-menu");
             StoryHost.Keeps = false;
             StoryHost.Fresh = true;
+            // (-hacsFrom SECONDS: the night begun that far in, for a still of a moment of it: the searcher's torch in the yard, the tide half up)
+            int fromAt = Array.IndexOf(args, "-hacsFrom");
+            StoryHost.From = fromAt >= 0 && fromAt + 1 < args.Length ? double.Parse(args[fromAt + 1], CultureInfo.InvariantCulture) : 0;
             if (!MenuRouter.StartGame(StoryHost.Request(_story, true))) throw new InvalidOperationException("the story '" + _story + "' was refused");
             yield return Until(() => session.Phase != GamePhase.Loading, 600, "loading the story");
             if (session.Phase != GamePhase.Playing) throw new InvalidOperationException("after loading, " + session.Phase + (session.Outcome != null ? " (" + session.Outcome + ")" : ""));
@@ -45,9 +48,38 @@ namespace Hacs.Player
             if (live.Failure != null) throw new InvalidOperationException(live.Failure);
             StoryView view = StoryHost.Wire.Current;
             if (view == null) throw new InvalidOperationException("the story's game published no card");
+            // (-hacsWho father|daughter: the card's question answered, the first of them where none is named; the night is made anew as him)
+            if (view.Choose != null && view.Choose.Length > 0)
+            {
+                int whoAt = Array.IndexOf(args, "-hacsWho");
+                string who = whoAt >= 0 && whoAt + 1 < args.Length ? args[whoAt + 1] : view.Choose[0];
+                if (Array.IndexOf(view.Choose, who) < 0) throw new InvalidOperationException("-hacsWho " + who + ": the story has " + string.Join(", ", view.Choose));
+                StoryHost.Wire.RequestWho(who);
+                yield return Until(() => StoryHost.Wire.Current != null && StoryHost.Wire.Current.Choose == null || live.Failure != null, 60, "the night made anew as " + who);
+                if (live.Failure != null) throw new InvalidOperationException(live.Failure);
+                yield return new WaitForSecondsRealtime(3f);
+                view = StoryHost.Wire.Current;
+                Line("played: " + who);
+            }
+            // (-hacsPut x:z[:floor[:yaw]]: the player stood there on his feet, for stills of a place no proven walk leads to; he was put there, and the log and the still say so)
+            int putAt = Array.IndexOf(args, "-hacsPut");
+            if (putAt >= 0 && putAt + 1 < args.Length)
+            {
+                string[] p = args[putAt + 1].Split(':');
+                double At(int k) => k < p.Length ? double.Parse(p[k], CultureInfo.InvariantCulture) : 0;
+                StoryHost.Wire.RequestPut(new[] { At(0), At(1), At(2), At(3) });
+                yield return new WaitForSecondsRealtime(6f);
+                LivePlayer me = live.Shown != null ? live.Shown.Player : null;
+                Line("PUT, not walked: asked " + args[putAt + 1] + (me != null ? string.Format(CultureInfo.InvariantCulture, ", he is at {0:F1}, {1:F1}", me.MeX, me.MeZ) : ""));
+                view = StoryHost.Wire.Current;
+                yield return Shot("story-put");
+            }
             Line("started: " + view.Story + ", in " + view.Area + ", bell " + view.Bell + "/" + view.Bells + ", light on him " + view.Lit.ToString("F2", CultureInfo.InvariantCulture));
             yield return Shot("story-00");
-            double began = Time.realtimeSinceStartupAsDouble;
+            // (the frames of the story timed as a battle's are: uncapped, after 3 s of warm-up, and none while a still is taken)
+            _noVsync = true;
+            _frames.Clear();
+            double began = Time.realtimeSinceStartupAsDouble, timedFrom = began + 3;
             if (!stand)
             {
                 live.Pad.Keys.Press("w", began);
@@ -57,7 +89,10 @@ namespace Hacs.Player
             string area = view.Area;
             while (Time.realtimeSinceStartupAsDouble - began < seconds)
             {
+                while (Time.realtimeSinceStartupAsDouble < timedFrom) yield return null;
+                _sampling = true;
                 yield return new WaitForSecondsRealtime(every);
+                _sampling = false;
                 if (live.Failure != null) throw new InvalidOperationException(live.Failure);
                 view = StoryHost.Wire.Current;
                 still += 1;
@@ -65,7 +100,15 @@ namespace Hacs.Player
                     view.Down ? ", down" : "", view.Prompt != null ? ", at hand: " + string.Join(" ", view.Prompt) : ""));
                 area = view.Area;
                 yield return Shot("story-" + still.ToString("00", CultureInfo.InvariantCulture));
+                timedFrom = Time.realtimeSinceStartupAsDouble + 0.5;
             }
+            var sorted = new List<float>(_frames);
+            sorted.Sort();
+            Line(string.Format(CultureInfo.InvariantCulture, "frames: {0}; frame time ms: p50 {1}, p95 {2}, p99 {3}, max {4}", sorted.Count, Ms(sorted, 0.5), Ms(sorted, 0.95), Ms(sorted, 0.99),
+                sorted.Count > 0 ? sorted[sorted.Count - 1].ToString("F2", CultureInfo.InvariantCulture) : "n/a"));
+            Line("quality " + QualitySettings.names[QualitySettings.GetQualityLevel()] + ", " + Screen.width + "x" + Screen.height + ", vsync " + QualitySettings.vSyncCount + ", men " + (live.Shown != null ? live.Viewer?.Source?.FighterCount ?? 0 : 0));
+            Line("the log: exceptions " + _exceptions + ", errors " + _errors + ", warnings " + _warnings + (_thrown.Count > 0 ? "; thrown: " + string.Join(" | ", _thrown) : ""));
+            foreach (var warned in _warned) Line("  warned " + warned.Value + " times: " + warned.Key);
             int walkAt = Array.IndexOf(args, "-hacsWalk");
             if (walkAt >= 0 && walkAt + 1 < args.Length) yield return Walk(live, args[walkAt + 1]);
             double ended = Time.realtimeSinceStartupAsDouble;
@@ -78,17 +121,25 @@ namespace Hacs.Player
             if (Array.IndexOf(args, "-hacsHold") >= 0)
             {
                 LiveHold.Release = false;
+                // (The night itself stands still, not only the walk: its playback stopped, and the tuner's pace, clock and play given to it, as a held battle's are. The men walked on between two stills.)
+                BattleViewer viewer = live.Viewer;
+                if (viewer != null) viewer.Playback.Playing = false;
+                LiveHold.Pace = pace => { if (live.Viewer != null) live.Viewer.Playback.SetSpeed(pace); };
+                LiveHold.Clock = dt => live.FixedDt = dt;
+                LiveHold.Playing = on => { if (live.Viewer != null) live.Viewer.Playback.Playing = on; };
                 LiveHold.Held = true;
-                Line("held: the story " + _story);
+                Line("held: the story " + _story + " at " + (viewer != null ? "a standstill" : "its own pace: no viewer"));
                 string release = System.IO.Path.Combine(Application.dataPath, "..", "Live", "tune", "release");
                 while (!LiveHold.Release)
                 {
+                    LiveHold.Stepped();
                     try { LiveHold.Tick?.Invoke(); }
                     catch (Exception e) { Line("the tuner threw: " + e); }
                     if (Time.frameCount % 30 == 0 && System.IO.File.Exists(release)) { System.IO.File.Delete(release); LiveHold.Release = true; }
                     yield return null;
                 }
                 LiveHold.Held = false;
+                if (live.Viewer != null) live.Viewer.Playback.Playing = true;
             }
             live.Pad.Steer = null;
             Line(StoryHost.StepsLine() ?? "[story] no step came to the ear");
@@ -117,7 +168,7 @@ namespace Hacs.Player
                 foreach (Hacs.Sim.Foundation.DataNode walk in root["proof"]["walks"].Items)
                 {
                     var points = new List<double[]>();
-                    foreach (Hacs.Sim.Foundation.DataNode p in walk["points"].Items) points.Add(new[] { p[0].Number(), p[1].Number() });
+                    foreach (Hacs.Sim.Foundation.DataNode p in walk["points"].Items) points.Add(Hacs.Story.StorySpace.Ground(p[0].Number(), p[1].Number()));
                     walks[walk["link"].Text()] = points;
                 }
             }
@@ -135,7 +186,7 @@ namespace Hacs.Player
                 if (step.StartsWith("to:"))
                 {
                     string[] at = step.Split(':');
-                    ways[n] = new List<double[]> { new[] { double.Parse(at[1], CultureInfo.InvariantCulture), double.Parse(at[2], CultureInfo.InvariantCulture) } };
+                    ways[n] = new List<double[]> { Hacs.Story.StorySpace.Ground(double.Parse(at[1], CultureInfo.InvariantCulture), double.Parse(at[2], CultureInfo.InvariantCulture)) };
                 }
                 else if (step.Length > 0 && step != "run" && step != "walk" && step != "creep" && step != "careful" && step != "bold" && step != "act" && step != "dark"
                     && !step.StartsWith("wait:") && !step.StartsWith("shot") && !step.StartsWith("unseen"))
@@ -190,8 +241,7 @@ namespace Hacs.Player
                     }
                     double from = Time.realtimeSinceStartupAsDouble, far = double.MaxValue, movedAt = from;
                     double[] was = null;
-                    if (pace == "creep" && !crept) { live.Pad.Keys.PressAction(Hacs.Game.Host.FightAction.WalkMode, live.Now); crept = true; yield return null; live.Pad.Keys.ReleaseAction(Hacs.Game.Host.FightAction.WalkMode, live.Now); }
-                    if (pace != "creep" && crept) { live.Pad.Keys.PressAction(Hacs.Game.Host.FightAction.WalkMode, live.Now); crept = false; yield return null; live.Pad.Keys.ReleaseAction(Hacs.Game.Host.FightAction.WalkMode, live.Now); }
+                    BattleHud.QuietAsked = crept = pace == "creep";
                     live.Pad.Keys.Press("w", live.Now);
                     if (pace == "run") live.Pad.Keys.Press("shift", live.Now); else live.Pad.Keys.Release("shift", live.Now);
                     while (true)
