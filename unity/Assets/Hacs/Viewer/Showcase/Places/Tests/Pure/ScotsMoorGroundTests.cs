@@ -32,6 +32,8 @@ namespace Hacs.Viewer.Showcase.Places.Tests
         {
             ScotsMoorGround moor = ScotsMoorGround.Of(File())[0];
             Assert.That(moor.Clearings.Count, Is.GreaterThanOrEqualTo(4), "the kept points, two tents and the fire");
+            foreach (double[] man in new[] { new[] { -152.0, 0.0 }, new[] { -146.0, 0.0 }, new[] { -143.6, 1.5 }, new[] { -153.7, 1.7 }, new[] { -153.4, -1.9 }, new[] { -168.0, 0.0 } })
+                Assert.That(moor.Blades(man[0], man[1]), Is.EqualTo(0).Within(1e-9), "a tussock under the story's man at " + man[0] + ", " + man[1]);
             foreach (double[] c in moor.Clearings)
                 for (int k = 0; k < 24; k++)
                 {
