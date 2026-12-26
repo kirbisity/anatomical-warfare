@@ -73,8 +73,8 @@ namespace Hacs.Story
         private bool _within;
 
         // Another place for the eye, out of him by a hand's breadth and by nothing solid from him: round him on every side and from low by his flank to well over his shoulder. The farther out the better,
-        // to 0.8 m; behind him before beside him, and rather where it is now. Never before him: from there he is behind the lens, and whoever plays sees a yard and not where he is (lastnight-3, by the door
-        // step). Well over him the view is tilted down to him (LivePad.InRoom). Null: none is free.
+        // to 0.8 m; behind him before over him, and rather where it is now. Never before him nor well to his side: from there he is outside the picture, and whoever plays sees a yard and not where he is
+        // (lastnight-3, by the door step: the eye stood a metre and a half beside him). Over him the view is tilted down to him (LivePad.InRoom). Null: none is free.
         private double[] Around(double[] him, double bx, double bz)
         {
             double[] best = null;
@@ -84,7 +84,8 @@ namespace Hacs.Story
                     for (int r = 0; r < Reaches.Length; r++)
                     {
                         double turn = k * Math.PI / 8, cos = Math.Cos(turn), sin = Math.Sin(turn);
-                        if (cos < -0.1) continue;
+                        // (he is in the picture: within some 25 degrees of its middle, or right under it)
+                        if (cos < 0.9 && Reaches[r] > 0.2) continue;
                         double[] to = { (bx * cos + bz * sin) * Reaches[r], Heights[h], (bz * cos - bx * sin) * Reaches[r] };
                         double free = Free(him, to);
                         to = Times(to, free);

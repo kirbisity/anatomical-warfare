@@ -129,15 +129,34 @@ namespace Hacs.Story.Tests
                 if (gap < 0) { inside++; Assert.That(within, Is.True, "in him, and he is drawn"); }
                 string solid = eye.Between(him, at);
                 if (solid != null) solids++;
-                if ((at[0] - him[0]) * cos + (at[2] - him[2]) * sin > 0.25) before++;
+                {
+                    // (in the picture, across: 41 degrees to either side at 16:9; or so near under the lens that it looks down to him)
+                    double tx = him[0] - at[0], tz = him[2] - at[2], away = Math.Sqrt(tx * tx + tz * tz);
+                    if (away > 0.4 && (tx * cos + tz * sin) / away < Math.Cos(41 * Math.PI / 180) && !eye.Within(at)) before++;
+                }
                 if (place.Soft.Exists(s => s.Holds(at[0], at[2], at[1]))) quilts++;
                 if (of % 8 == 1) tale.Add(w.Time.ToString("0") + " s: he at " + string.Join(",", StorySpace.Plan(him[0], him[2]).Select(v => v.ToString("0.0"))) + " hips " + me.X[hips + 1].ToString("0.0") + (lies ? " low" : "") + ", breast " + him[1].ToString("0.0") + ", eye " + gap.ToString("0.00") + " m off him at "
                     + string.Join(",", StorySpace.Plan(at[0], at[2]).Select(v => v.ToString("0.0"))) + " height " + at[1].ToString("0.0") + " (minding only the walls: " + gauge.Gap(was).ToString("0.00") + ")" + (within ? " NOT DRAWN" : "") + (solid != null ? " THROUGH " + solid : ""));
             });
-            TestContext.Out.WriteLine("eye: the dead corner, " + who + " " + how + ": of " + of + " looks in his clothes " + inside + " times (minding only the walls: " + without + "), at the nearest " + nearest.ToString("0.00") + " m, a solid between " + solids + " times, he behind the lens " + before + " times\n  " + string.Join("\n  ", tale));
+            // (and out of it again when he turns, one way after the other round the compass)
+            double[] held = { me.X[P.Pelvis * 3], me.X[P.Pelvis * 3 + 2] };
+            double out_ = 0;
+            for (int k = 0; k < 8 && out_ < 1.5; k++)
+            {
+                double away = k * Math.PI / 4;
+                Hacs.Sim.Engine.Sim.Advance(world, 6, (w, dt) =>
+                {
+                    think(w, dt);
+                    me.GoTo = new[] { me.X[P.Pelvis * 3] + Math.Cos(away) * 3, 0, me.X[P.Pelvis * 3 + 2] + Math.Sin(away) * 3 }; me.Move = 1; me.Walking = true; me.Running = false; me.RunMode = false;
+                    out_ = Math.Max(out_, StoryMinds.Flat(me, held));
+                });
+            }
+            tale.Add("then he turns and gets " + out_.ToString("0.0") + " m away");
+            TestContext.Out.WriteLine("eye: the dead corner, " + who + " " + how + ": of " + of + " looks in his clothes " + inside + " times (minding only the walls: " + without + "), at the nearest " + nearest.ToString("0.00") + " m, a solid between " + solids + " times, he outside the picture " + before + " times\n  " + string.Join("\n  ", tale));
+            Assert.That(out_, Is.GreaterThan(1.5), "he gets out of it");
             Assert.That(solids, Is.EqualTo(0));
             Assert.That(quilts, Is.EqualTo(0), "nor in the quilts");
-            Assert.That(before, Is.LessThan(of / 20.0), "he is before the lens, not behind it");
+            Assert.That(before, Is.LessThan(of / 20.0), "he is in the picture");
             if (how != "creeps") Assert.That(inside, Is.LessThan(of / 10.0), "on his feet there is mostly a place out of him");
         }
 

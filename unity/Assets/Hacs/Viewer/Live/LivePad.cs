@@ -204,7 +204,7 @@ namespace Hacs.Viewer
         private double _firstShare, _tilt;
 
         // Close over him, where a corner has left it no other place, it looks down as far as he needs to be in the picture's lower part, and no farther: he is to know where he is. (rad; the picture is 50 degrees high.)
-        private const double InPicture = 20 * Math.PI / 180, TiltMost = 50 * Math.PI / 180, TiltRate = 4;
+        private const double InPicture = 20 * Math.PI / 180, TiltMost = 70 * Math.PI / 180, TiltRate = 4;
         private void Tilt(double[] way, double[] eye, bool none, double dt)
         {
             double[] to = Way(eye, Orbit.Subject);
