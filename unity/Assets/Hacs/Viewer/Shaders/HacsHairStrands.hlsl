@@ -262,6 +262,31 @@ float HairSpecMask(float kind, float shade)
     return kind > 3.5 && kind < 6.5 && (kind < 4.5 || kind > 5.5) ? pow(saturate(shade), 4.0) * 0.6 : (kind > 4.5 && kind < 5.5 ? 0.3 : 1.0);
 }
 
+// (hair 4) Hanging cards (HairCards.Hang marks them: vertex alpha under 0.99, their ring's depth in the mass; a long beard's cards keep 1, as before).
+// Under a hat they are the outermost hair, straight down from the brim, and with the sun and the eye both low every strand of a card stood square to
+// the half-vector: the strand highlight lay over the whole card at its peak, the sun's colour over dark hair, a pale woven sheet (the ashigaru's
+// jingasa). So a card's strands lean in and out of it by their own numbers and drift along their length (the highlight breaks into strands), the
+// highlight where strands are averaged is their mean (half), the white lobe on dark hair is a glint (a tenth of it on black, half on fair) and the
+// coloured one a little less on dark hair, and the inner rings lie in the outer ones' shade, as a shell's inner layers do.
+float HairHangCard(float kind, float colA) { return step(1.5, kind) * step(kind, 3.5) * step(colA, 0.99); }
+
+// The highlights' shift along the strand (the cuticle's tilt and, on a hanging card, the strand's own lean in and out of the card).
+float HairShift(float hang, float strand, float along, float blur)
+{
+    float lean = (strand - 0.5) * 0.7 + 0.22 * sin(along * 9.0 + strand * 37.0);
+    return lerp((strand - 0.5) * 0.2, lean * (1.0 - blur), hang);
+}
+
+// The white and the coloured highlight's share on a hanging card (1, 1 elsewhere), by the hair's fairness (its albedo without the strand's shade).
+float2 HairCardSpec(float hang, float3 albedo, float shade, float blur)
+{
+    float fair = saturate(dot(albedo / max(shade, 1e-3), float3(0.2126, 0.7152, 0.0722)) * 6.0);
+    return lerp(float2(1.0, 1.0), float2(lerp(0.1, 0.5, fair), lerp(0.3, 1.0, fair)) * lerp(1.0, 0.5, blur), hang);
+}
+
+// A hanging card's light by its ring's depth (0.6 the innermost, 1 the outermost) and its strand's own (1 elsewhere).
+float HairCardOcclusion(float hang, float colA, float strand, float blur) { return lerp(1.0, colA / 0.98 * lerp(lerp(0.9, 1.0, strand), 0.95, blur), hang); }
+
 // The hair's colour: the man's, a strand's own tone, grey hair by hair (salt and pepper) with age, darker at the root and lighter toward the tips (sun
 // and wear). Where a pixel holds several strands (blur) the greys and tones are their mean: an even salt and pepper at a distance, not speckle.
 float3 HairAlbedo(float3 hair, float3 grey, float greyShare, float strand, float along, float shade, float kind, float3 vertexColour, float blur)
@@ -297,6 +322,32 @@ float3 HairShade(float3 albedo, float3 N, float3 T, float3 L, float3 V, float3 l
     float s2 = pow(sqrt(saturate(1.0 - th2 * th2)), lerp(36.0, 110.0, hhWet)) * hhStep(-1.0, 0.0, th2);
     float3 spec = (s1 * spec1 + s2 * spec2 * saturate(albedo * 3.0 + 0.1)) * lightColour * saturate(nl * 0.6 + 0.5) * specMask;
     return (albedo * (lightColour * wrap + ambient) + spec) * occlusion;
+}
+
+// (hair 5) The sky's sheen on the strands. In shade the hair's highlights came from the sun and the fires alone, so the back of a topknot turned from
+// the sun was one black patch, its comb unseen. A strand reflects what lies on its cone (the directions at the eye's angle to the strand, on its
+// other side); the sky lights that cone where it looks up. So the sky's light from the cone's most upward direction (HairSkyDir: its colour the
+// ambient's there) through the coloured lobe and a little of the white one, by the same masks and caps as the sun's (a hanging card's included),
+// each strand's own share (so the comb and the clumps read) and the mass's facing: broad and dim, a few hundredths of the sky, so in sun it adds
+// next to nothing and black hair stays black.
+float3 HairSkyDir(float3 N, float3 T, float3 V, float shift)
+{
+    float3 t = normalize(T + N * (-0.12 + shift));
+    float c = -dot(V, t);
+    float3 up = float3(0.0, 1.0, 0.0);
+    float3 p = up - t * dot(up, t);
+    if (dot(p, p) < 1e-4) p = N - t * dot(N, t);
+    p = normalize(p);
+    return normalize(t * c + p * sqrt(saturate(1.0 - c * c)));
+}
+
+// A strand's own share of the sky's sheen: its number near, their mean where a pixel holds several.
+float HairSkyOwn(float strand, float blur) { return lerp(lerp(0.35, 1.45, strand), 1.0, blur * 0.6); }
+
+float3 HairSkySheen(float3 albedo, float3 N, float3 D, float3 sky, float occlusion, float own, float spec1, float spec2, float specMask)
+{
+    float facing = saturate(dot(N, D) * 0.6 + 0.5);
+    return (spec1 * 0.15 + spec2 * saturate(albedo * 3.0 + 0.1)) * max(sky, 0.0) * (facing * own * specMask * occlusion * 0.35);
 }
 
 #endif

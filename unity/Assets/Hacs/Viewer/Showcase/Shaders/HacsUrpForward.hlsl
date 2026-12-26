@@ -541,7 +541,8 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
         // (round 18: LightingHacsSkin's) the ear's rim lit through from behind, red, a little of it always; and under a weak key (a moon) a faint
         // warm fill from the key's other side, so a moonlit face is not one flat grey brown
         half behind = pow(saturate(dot(d.viewDirectionWS, -normalize(sun.direction + d.normalWS * 0.4))), 3.0);
-        color.rgb += s.thin * s.albedo * sun.color * s.thinTint * (behind * 1.2 * lit + 0.2 * saturate(1.0 - nl));
+        // (faces near, the lead's eye on the game: an ear against the sun glowed like a lamp; half the light through it)
+        color.rgb += s.thin * s.albedo * sun.color * s.thinTint * (behind * 0.6 * lit + 0.1 * saturate(1.0 - nl));
         half key = dot(sun.color, half3(0.3, 0.59, 0.11));
         half weak = 1.0 - saturate((key - 0.22) / 0.13);
         half3 fillDir = normalize(half3(-sun.direction.x, 0.25, -sun.direction.z) + half3(0, 1e-3, 0));
