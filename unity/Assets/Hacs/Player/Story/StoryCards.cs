@@ -19,7 +19,12 @@ namespace Hacs.Player
         private BattleHud _hud;
         private int _page, _pick, _styled;
         private bool _sent, _held, _stick, _left;
-        private float _lineAt = -1f, _pageAt, _downAt = -1f;
+        private float _lineAt = -1f, _pageAt, _downAt = -1f, _liftAt = -1f;
+        private int _even;
+
+        // The night made anew after his end takes its second: the black stays over it till this many frames have come at an even pace, each within Even, and lifts then over LiftFor (s).
+        private const int EvenFrames = 6;
+        private const float Even = 0.05f, LiftFor = 1.2f;
         private Texture2D _black;
         private GUIStyle _title, _small, _text, _choice, _note, _teach;
         private readonly List<Rect> _boxes = new List<Rect>();
@@ -74,6 +79,12 @@ namespace Hacs.Player
             bool choosing = view.Choose != null && !_sent;
             Hold(choosing);
             if (view.Choose == null) _sent = false;
+            if (view.Down) { _liftAt = 0f; _even = 0; }
+            else if (_liftAt == 0f)
+            {
+                _even = Time.unscaledDeltaTime < Even ? _even + 1 : 0;
+                if (_even >= EvenFrames) _liftAt = Time.unscaledTime;
+            }
             if (view.Dark > 0.9 && _lineAt < 0f && view.Choose == null) _lineAt = Time.unscaledTime;
             if (!choosing && view.Ended == null) return;
 
@@ -212,6 +223,9 @@ namespace Hacs.Player
                 return;
             }
             _downAt = -1f;
+            float over = _liftAt < 0f ? 0f : _liftAt == 0f ? 1f : 1f - (now - _liftAt) / LiftFor;
+            if (_liftAt > 0f && over <= 0f) _liftAt = -1f;
+            if (over > view.Dark) { Shade(all, over); return; }
             Edge(view, all);
             Teach(view, w, h, scale, now);
             if (view.Dark > 0.001)
