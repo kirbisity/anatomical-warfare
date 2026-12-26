@@ -263,15 +263,32 @@ namespace Hacs.Story.Tests
         }
 
         // The stretch after the pavilion (the alley, the gap, the bank's rise: z 118 to 158 of the plan): no man stands or walks in it, no search comes into it, no sound of the place reaches it.
+        // The stretches of the night, from one place to rest to the next (whoever dies wakes at the last): where each begins (null: his bed) and the legs of the proven ways that make it.
+        private static (string Fire, List<Point> Points) Stretch(DataFolder content, string name)
+        {
+            List<Point> Join(params List<Point>[] parts) => parts.SelectMany(p => p).ToList();
+            var gate = new List<Point> { new Point { At = StorySpace.Ground(39, 41.7), Plan = "39,41.7" } };
+            switch (name)
+            {
+                case "bed to cellar": return (null, Join(Legs(content, "slow", 0, ToTheDrain), Legs(content, "houses", 0, 1), Legs(content, "cellar", 0, 1)));
+                case "cellar to pavilion, houses": return ("hide1", Join(Legs(content, "cellar", 1, 1), Legs(content, "houses", 3, 21)));
+                case "cellar to pavilion, lanes": return ("hide1", Join(Legs(content, "cellar", 1, 1), gate, Legs(content, "lanes", 1, 6), Legs(content, "houses", 21, 3)));
+                case "cellar to pavilion, roof": return ("hide1", Join(Legs(content, "cellar", 1, 1), gate, Legs(content, "roof", 1, 12), Legs(content, "houses", 21, 3)));
+                case "pavilion to far bank": return ("hide2", Legs(content, "houses", 24));
+                default: return (null, Join(Legs(content, "slow", 0, ToTheDrain), Legs(content, "wall")));
+            }
+        }
+
         // How often a careful man comes through, by three nights (each its own courses of the pairs) and five times of setting out: as the black lifts, a little later, as the pair comes back, and two when it has gone. He is right about four times in five; always is dull, less than half unfair.
         // ears: he hears steps and plates as the player's screen does (StoryMinds.Steps: the same loudness, way, walls and edge), how loud and no more: not who, nor where. Without: a player with the sound low.
         [Test]
-        public void ACarefulManComesThroughAboutFourTimesInFive([Values("wall", "houses", "lanes", "roof")] string name, [Values(true, false)] bool ears)
+        public void ACarefulManComesThroughAStretchAboutFourTimesInFive([Values("bed to cellar", "cellar to pavilion, houses", "cellar to pavilion, lanes", "cellar to pavilion, roof", "pavilion to far bank", "bed to far bank by the wall")] string name, [Values(true, false)] bool ears)
         {
             int through = 0, of = 0, dull = 0, most = 0, second = 0, hunts = 0, away = 0;
             var lines = new List<string>();
+            // (47 s after the beginning, with the pair at the gate, nobody comes out of the house: that is the first five minutes' own test, not this one)
             foreach (uint seed in new[] { 1u, 2u, 3u })
-                foreach (double from in new[] { 13.0, 30, 47, 110, 140 })
+                foreach (double from in name.StartsWith("bed") ? new[] { 13.0, 30, 110, 140 } : new[] { 5.0, 30, 60, 90 })
                 {
                     var one = Careful(name, seed, from, ears);
                     of++;
@@ -305,7 +322,7 @@ namespace Hacs.Story.Tests
             foreach (uint seed in new[] { 1u, 2u, 3u })
                 foreach (double from in new[] { 13.0, 30, 47, 110, 140 })
                 {
-                    var one = Careful("wall", seed, from, ears, null, 41);
+                    var one = Careful("bed to far bank by the wall", seed, from, ears, null, 41);
                     of++;
                     if (one.Through) through++;
                     lines.Add("night " + seed + " from " + from.ToString("0") + " s: " + one.Tale);
@@ -321,8 +338,15 @@ namespace Hacs.Story.Tests
             const string who = "father";
             StoryRun run = Night(who, seed, false, out StoryStage stage, out StoryLevel level);
             DataFolder content = DataFolder.Content();
-            List<Point> points = Legs(content, "slow", 0, ToTheDrain);
-            points.AddRange(Legs(content, name));
+            (string rest, List<Point> points) = Stretch(content, name);
+            if (rest != null)
+            {
+                // (as whoever died wakes there: the night made anew round him, the pairs at their next course)
+                run.Facts.Fire = rest;
+                run.Facts.Area = rest;
+                run.Facts.Deaths = (int)seed;
+                stage.Make(run.Facts, stage.FireAt(rest), (int)seed * 7919);
+            }
             World world = stage.World;
             Fighter me = world.Fighters[0];
             var walker = new Walker();
@@ -680,7 +704,7 @@ namespace Hacs.Story.Tests
                 });
             if (world.Time - lastSeenAnybody >= 40) quiet.Add(lastSeenAnybody.ToString("0") + "-" + world.Time.ToString("0"));
             bool seenByThem = stage.Minds.Log.Exists(l => l.Contains(">alert"));
-            bool through = (!seenByThem || double.IsNaN(until)) && blocked == null && walker.Stuck == null && me.State == "up" && (run.Ended?.Id == who || StorySpace.Plan(X(me), Z(me))[1] > until);
+            bool through = (!seenByThem || double.IsNaN(until)) && blocked == null && walker.Stuck == null && me.State == "up" && (run.Ended?.Id == who || walker.Next >= points.Count || StorySpace.Plan(X(me), Z(me))[1] > until);
             string tale = (through ? "THROUGH" : "caught") + ", " + walker.Next + " of " + points.Count + " points in " + world.Time.ToString("0") + " s at " + Where(me) + ", " + me.State + ", most men " + most + " at " + mostAt.ToString("0") + " s, crept " + crept.ToString("0")
                 + " s, chill " + (stage.Minds.Breath?.Chill ?? 0).ToString("0.00") + (walker.Stuck != null ? ", STUCK " + walker.Stuck : "") + (blocked != null ? ", BLOCKED " + blocked : "") + (hidAt >= 0 ? ", hidden from " + hidFrom + " since " + hidAt.ToString("0") + " s at " + hidWhere : "")
                 + "\n     " + (rhythm.Count == 0 ? "no wait" : string.Join(" | ", rhythm)) + "\n     alone for 40 s and more: " + (quiet.Count == 0 ? "never" : string.Join(", ", quiet))
