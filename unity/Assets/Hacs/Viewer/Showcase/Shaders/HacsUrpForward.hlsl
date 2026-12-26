@@ -20,6 +20,8 @@ float4 _HacsSteelGround;
 // (final) the sky's fill on the figures over the land's, less one (0: the land's own): PlaceWeatherLook.FigureFill. Under a storm's low fill the men in cloud
 // shade and their shaded sides drew near black, where the eye still reads a man by the sky's light on him
 float _HacsFigureFillMore;
+// (faces near 4) 1: the eye mirrors the place's whole blurred probe, as before (-hacsEyeMirrorAsBefore, for a before and after)
+float _HacsEyeMirrorAsBefore;
 // (skin's knee and the most of it, in the scene's light before the exposure: ShowcaseDirector.Meter; zero: none)
 float4 _HacsSkinRoll;
 // (final, all scenes) What makes a man in shade a black cut-out, measured: the casts' blacks are the page's paint, #120d0a lacquer and #1c1c20 cloth, 0.005 and
@@ -409,6 +411,24 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
     // (a low sun stands in the sky's mirror past what a half holds: a few of its texels are infinite, and infinite less infinite is no number. Such a pixel was a black dot in a white halo of bloom, on
     // steel, cloth and horses alike. No light of a man's is past HacsMost, forty times a white sheet's: what the roll below then holds under white is a plain glint)
     color.rgb = HacsHeld(color.rgb);
+    // (faces near 4) What an eye mirrors. The cornea's few per cent were taken of the place's probe, blurred to one tone: under trees that is the pale mist
+    // and sky between them, several times what lights a man's face there, and it lay over the whole eye as a grey-blue veil, a dark brown iris washed out
+    // and a shaded one gone (the forest's ashigaru; by night the same eyes were brown). A real cornea shows the bright sky only as its small image, the
+    // catchlight's; the rest of it mirrors what stands round the man at the height of his eyes. So the eye's mirror holds no more than the ambient's own
+    // light from where it looks (the harmonics that light his skin): where the probe is no brighter than that, as under an open sky, nothing changes.
+    if (s.eye > 0 && _HacsEyeMirrorAsBefore < 0.5)
+    {
+        const half3 lumE = half3(0.2126, 0.7152, 0.0722);
+        half3 re = reflect(-d.viewDirectionWS, d.normalWS);
+        BRDFData be;
+        InitializeBRDFData(sd, be);
+        half3 envE = HacsHeld(GlossyEnvironmentReflection(re, d.positionWS, be.perceptualRoughness, 1.0h, d.normalizedScreenSpaceUV));
+        half3 about = max(half3(0, 0, 0), SampleSH(re)) * half(1.0 + _HacsFigureFillMore);
+        half keeps = saturate(dot(about, lumE) / max(dot(envE, lumE), 1e-4h));
+        half fresnelE = Pow4(1.0h - saturate(dot(d.normalWS, d.viewDirectionWS)));
+        AmbientOcclusionFactor aoE = CreateAmbientOcclusionFactor(d, sd);
+        color.rgb = max(half3(0, 0, 0), color.rgb - EnvironmentBRDFSpecular(be, fresnelE) * envE * ((1.0h - keeps) * aoE.indirectAmbientOcclusion * s.eye));
+    }
 #if defined(_SCREEN_SPACE_OCCLUSION) && (defined(HACS_SKINNED) || defined(HACS_FINISH) || defined(HACS_FIGURE) || defined(HACS_HANDS))
     color.rgb *= lerp(lerp(0.75h, 0.5h, steel), 1.0h, hollow);
 #endif

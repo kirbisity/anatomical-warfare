@@ -146,6 +146,7 @@ namespace Hacs.Viewer
         private void BuildHeads(IFrameSource source, BodyRenderer bodies)
         {
             Shader.SetGlobalFloat("_HacsEyesAsBefore", EyesAsBefore ? 1f : 0f);
+            Shader.SetGlobalFloat("_HacsEyeMirrorAsBefore", EyeMirrorAsBefore ? 1f : 0f);
             Release();
             _data = FaceData.Shared();
             int n = source.FighterCount;
