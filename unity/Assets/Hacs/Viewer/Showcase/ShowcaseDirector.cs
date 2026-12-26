@@ -1124,6 +1124,9 @@ namespace Hacs.Viewer.Showcase
         /// the clouds' lining toward it that is taken away (HacsSkyEnv.shader uHacsSkyGlareOff): 0, every place's, all of it kept; 1, none. A place's own night
         /// sets it and puts 0 back when it goes. The moon's disc and the stars are not touched by it (the moon's own values are), nor is any day.</summary>
         public static float NightGlareOff = 0f;
+        /// <summary>(12-26, The Last Night) By night the most light the open sky and the haze looked through may have, in the sky's own units before the exposure
+        /// (HacsSkyEnv.shader uHacsNightMost): 0, every place's, no cap. A closed night with a strong light low in it sets one, so that no hole in its cloud stands white.</summary>
+        public static float NightSkyMost = 0f;
         /// <summary>(12-25, the coordinator: the camera stood in the wood's edge at Agincourt's end, half the picture dark leaf; Pavia's hedge the same) Plants at
         /// the lens fade out, soft and dithered (Forest.shader NearCut: trees, bushes, large leaves, at every place; their shadows stay): gone under LeafNear m
         /// of the eye's depth, whole from LeafNearOver m beyond it, so from 2.5 m. The old way: -hacsKnob ShowcaseDirector.LeafNear=0,ShowcaseDirector.LeafNearOver=0.
@@ -1679,6 +1682,7 @@ namespace Hacs.Viewer.Showcase
             float bare = _stage == null && !OpenAir && string.IsNullOrEmpty(Shown) ? BareExposure : 0f;
             _switchAdjust.postExposure.Override(_exposureBase + _meter + _key + bare + (_stage == null ? 0f : Places.PlaceDress.For(_stage.Key).Indoor ? HallExposure : StageExposure));
             Shader.SetGlobalFloat("uHacsSkyGlareOff", Mathf.Clamp01(NightGlareOff));
+            Shader.SetGlobalFloat("uHacsNightMost", Mathf.Max(0f, NightSkyMost));
             Shader.SetGlobalVector("_HacsLeafNear", new Vector4(LeafNear, LeafNearOver, 0f, 0f));
             ExposureNow = _switchAdjust.postExposure.value;
             Shader.SetGlobalVector("_HacsSkinRoll", new Vector4(SkinKnee, SkinMost, 0f, 0f) * (SkinAsBefore ? 0f : Mathf.Pow(2f, -_switchAdjust.postExposure.value)));
