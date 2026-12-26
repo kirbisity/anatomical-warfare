@@ -1,5 +1,6 @@
 """The ashigaru's war hat (jingasa): a low cone of sixteen gores of thin iron, each lapped over the next with a raised seam, its foot turned flatter into a brim with a rolled edge,
 lacquered; a padded ring inside, and a white cord under the chin (photograph 18). And the headband of a man without one."""
+import heads
 import numpy as np
 from core import B, Mesh, keyed, unit
 from kabuto import head_out, one, place, turnway
@@ -81,7 +82,8 @@ def cushion(kit):
 
 def cord(kit):
     """The chin cord: from the hat's sides down before the ears, over the cheeks, crossed on the chin and tied under it."""
-    f = lambda a, y: place(kit, np.stack([(face_at(kit, y, a) + .0034) * np.cos(a), y, (face_at(kit, y, a) + .0034) * np.sin(a)], -1))
+    skin = lambda a, y: np.maximum(face_at(kit, y, a), heads.out(y, a)) + .0034
+    f = lambda a, y: place(kit, np.stack([skin(a, y) * np.cos(a), y, skin(a, y) * np.sin(a)], -1))
     out = lambda p: p - place(kit, [-.03, -.05, 0])
     a = r_(np.array([82, 80, 75, 66, 54, 38, 18, 0]))
     y = np.array([.052, .010, -.026, -.058, -.082, -.100, -.110, -.1125])
@@ -99,19 +101,10 @@ def cord(kit):
     return parts
 
 
-# the greatest outline of the game's five faces and of their skulls round the brow (m on a head of r = .1025; heights, then every 15 degrees from the front): the common head's own brow is
-# 5 to 9 mm slimmer, and a band laid on that sank into the men's foreheads
-BROWS = (np.array([.010, .020, .030, .040, .050, .060]), np.array([
-    [.1024, .1021, .0982, .0860, .0745, .0678, .0661, .0672, .0743, .0816, .0918, .0959, .0982], [.1025, .1026, .0994, .0862, .0739, .0684, .0653, .0674, .0755, .0829, .0931, .0971, .0991],
-    [.1018, .1019, .0990, .0861, .0742, .0686, .0657, .0680, .0759, .0831, .0936, .0971, .0989], [.1008, .1001, .0952, .0856, .0744, .0688, .0658, .0682, .0758, .0832, .0934, .0969, .0982],
-    [.0999, .0990, .0934, .0839, .0730, .0674, .0657, .0672, .0754, .0823, .0913, .0956, .0966], [.0983, .0974, .0918, .0833, .0724, .0654, .0642, .0660, .0744, .0808, .0886, .0907, .0914]]))
-
-
 def brow(y, a):
-    from scipy.ndimage import map_coordinates
-    y, a = np.broadcast_arrays(np.asarray(y, float), np.abs((np.asarray(a, float) + np.pi) % (2 * np.pi) - np.pi))
-    # (a man's cropped hair lies between it and his head from the temples back)
-    return map_coordinates(BROWS[1], [np.interp(y, BROWS[0], np.arange(6)), a / r_(15)], order=1, mode='nearest') + .0025 * np.clip((a - r_(50)) / r_(25), 0, 1)
+    """The greatest brow of the game's heads (the common head's own is 5 to 9 mm slimmer, and a band laid on that sank into the men's foreheads); a man's cropped hair over it from the temples back."""
+    a = np.abs((np.asarray(a, float) + np.pi) % (2 * np.pi) - np.pi)
+    return heads.out(y, a) + .0025 * np.clip((a - r_(50)) / r_(25), 0, 1)
 
 
 def band(kit):

@@ -1,7 +1,7 @@
 # The Japanese wardrobe, about 1550 to 1615 (owner, 2026-12-25)
 
 Source: `family.py`; one file a level, `SamuraiFamily.{near,crowd,far}.kit.bytes`; who wears what: `KitRecipes.cs`, `KitShelf.cs`. Numbers of photographs: aw-reference-images, armour/japanese-armour.
-The tosei gusoku accepted on 12-23 (`../samurai`) is taken in from its files as shipped, but for the shoulder boards (they lie on the shoulder and are tied to the do by doubled cords), the do's straps and the straw sandals on dark socks (`harness.py`); every other samurai wears its under-dress, sleeves, shoulders, skirt, thigh guards, shin guards and feet.
+The tosei gusoku accepted on 12-23 (`../samurai`) is taken in from its files as shipped, but for the shoulder boards (they lie on the shoulder and are tied to the do by doubled cords), the half mask (it stands off the game's own faces, `../common/heads.py`: his lips and chin came through it), the do's straps and the straw sandals on dark socks (`harness.py`); every other samurai wears its under-dress, sleeves, shoulders, skirt, thigh guards, shin guards and feet.
 
 | part | what | photograph | who |
 |---|---|---|---|
@@ -50,8 +50,8 @@ Until 12-25 the maker dressed every second samurai of these battles in o-yoroi, 
 
 ## Triangles a man (near, crowd, far)
 
-gunner 25,540, 1,134, 286; spearman 25,106, 1,314, 286; bare-headed 20,710, 1,034, 250, each counted with one lord's mark and one kind of feet (with all four marks, the back flag and both, as the file has them, the spearman stays under the crowd's 1,600);
-SamuraiTosei 39,942, 1,402, 376 (as shipped 39,962, 1,444, 376); SamuraiSuji 38,734, 1,300, 354; SamuraiZunari 37,690, 1,282, 348; SamuraiAntlers 39,054, 1,320, 376.
+gunner 25,556, 1,134, 286; spearman 25,122, 1,314, 286; bare-headed 20,710, 1,034, 250, each counted with one lord's mark and one kind of feet (with all four marks, the back flag and both, as the file has them, the spearman stays under the crowd's 1,600);
+SamuraiTosei 39,886, 1,402, 376 (as shipped 39,962, 1,444, 376); SamuraiSuji 38,678, 1,300, 354; SamuraiZunari 37,634, 1,282, 348; SamuraiAntlers 38,998, 1,320, 376.
 
 ## Clipping (common/check.py f28c15724, near, 15 poses, five winds)
 

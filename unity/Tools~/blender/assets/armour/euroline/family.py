@@ -126,9 +126,9 @@ def lifted(path, kit, want, letter):
     return out
 
 
-def arrays_of(mesh, name):
+def arrays_of(mesh, name, cords=80.0):
     m = facing.mesh(mesh.copy().named(name))
-    d = corners(m, parts=[name], cords=80.0)
+    d = corners(m, parts=[name], cords=cords)
     W = d.pop('W')
     top = np.argsort(-W, axis=1)[:, :4]
     w = np.take_along_axis(W, top, 1)

@@ -54,7 +54,8 @@ def build(body, level, folder, only=None):
         module = importlib.import_module(name)
         for n, m in module.build(kit).items():
             assert n not in out, n + ': made twice'
-            out[n] = wardrobe.arrays_of(m, n)
+            # (the accepted harness's cords and rolled edges are shaded round, four sides or not, as they were shipped)
+            out[n] = wardrobe.arrays_of(m, n, *([100.0] if name == 'harness' else []))
         covers.update(module.COVERS)
     out.update({n: a for n, a in shipped(folder, kit).items() if n not in out})        # (but what harness.py makes anew)
     covers['sleeves'] = samurai_set.COVERS          # (whichever do he has, his under-dress and the rest of his harness are the accepted ones)

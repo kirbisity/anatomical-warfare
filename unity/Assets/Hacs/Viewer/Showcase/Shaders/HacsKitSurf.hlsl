@@ -262,7 +262,9 @@ void HacsSurface(Varyings i, inout HacsSurf s)
             edge = (1.0 - KitStep(wide, pixel, abs(lame - round(lame)) * 0.0415)) * (0.0022 / wide);
         }
         edge *= 0.55 + 0.45 * HacsNoise(i.restOS * 21.0 + 13.0);
-        s.albedo = half3(s.albedo * (1.0 + 0.5 * edge) + float3(0.062, 0.056, 0.050) * edge);
+        // (more of it on black, which a wood's shade swallows; on a red lacquer the same would turn it pink)
+        float dark = 1.0 - saturate(6.0 * dot(s.albedo, float3(0.2126, 0.7152, 0.0722)));
+        s.albedo = half3(s.albedo * (1.0 + 0.5 * edge) + float3(0.062, 0.056, 0.050) * (1.0 + 1.1 * dark) * edge);
         s.smoothness = half(lerp(s.smoothness, 0.80, edge));
         s.coat = 1;
     }
