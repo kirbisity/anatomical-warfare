@@ -221,8 +221,19 @@ DOES = {"maru": "under", "quilts": "spear", "straw": "spear", "jars": "lift", "s
 searched, lost = {}, []
 
 
+doors = {}
+
+
 def door(yard):
-    return [gates[yard][0], gates[yard][1] + gates[yard][2] * 1.6]
+    """Where a pair stands and speaks before a yard's houses: inside its gate and to one side, toward the houses. (Outside, in the lane, they stood before the drain's mouth each time they went from the
+    one house to the other, and their torch shone into it.)"""
+    if yard not in doors:
+        x, z, out = gates[yard]
+        middle = [h["at"][0] for h in ground["houses"] if h["yard"] == yard]
+        side = 1 if sum(middle) / len(middle) >= x else -1
+        spot = next((s for s in (land.near([x + side * lateral * way, z - out * deep], 0.0, land.MAN, 0.6) for deep in (2.0, 2.6) for lateral in (2.8, 2.2) for way in (1, -1)) if s and s[2] < 0.05 and land.way([x, z + out * 1.2], land.at(s), near=0.6, round=6)), None)
+        doors[yard] = land.at(spot) if spot else [x, z + out * 1.6]
+    return doors[yard]
 
 
 def house_stops(house, first):
