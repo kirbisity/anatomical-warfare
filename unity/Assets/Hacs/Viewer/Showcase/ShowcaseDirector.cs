@@ -196,6 +196,7 @@ namespace Hacs.Viewer.Showcase
             RenderPipelineManager.beginContextRendering += OnBeginRendering;
             viewer.Dressing = OpenedSteps;
             viewer.AfterCameraPlaced = Place;
+            viewer.AfterBodiesPosed = v => BloodFx?.Marks(v.Bodies);
             var camera = viewer.ViewCamera;
             if (camera != null)
             {
@@ -327,6 +328,7 @@ namespace Hacs.Viewer.Showcase
             {
                 viewer.Dressing = null;
                 viewer.AfterCameraPlaced = null;
+                viewer.AfterBodiesPosed = null;
             }
             if (_dofVolume != null) { if (Application.isPlaying) Destroy(_dofVolume.gameObject); else DestroyImmediate(_dofVolume.gameObject); }
             if (_qualityBefore >= 0) QualitySettings.SetQualityLevel(_qualityBefore, true);

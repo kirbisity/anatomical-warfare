@@ -34,6 +34,8 @@
     <Compile Include="..\Assets\Hacs\Viewer\Body\Rig.cs" Link="Body\Rig.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Body\FootRoll.cs" Link="Body\FootRoll.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Body\Skinning.cs" Link="Body\Skinning.cs" />
+    <Compile Include="..\Assets\Hacs\Viewer\Body\SkinAnchor.cs" Link="Body\SkinAnchor.cs" />
+    <Compile Include="..\Assets\Hacs\Viewer\Body\LoftBody.cs" Link="Body\LoftBody.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Body\BodyRecord.cs" Link="Body\BodyRecord.cs" />
   </ItemGroup>
 
