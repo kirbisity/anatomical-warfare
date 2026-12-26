@@ -352,7 +352,8 @@ namespace Hacs.Sim.Physics
             Tables t = world.Tables;
             CfgWorld w = Cw(world);
             double sideOf = side ?? (world.Rng.Next() < 0.5 ? 1 : -1);
-            if (fighter.State != FighterStates.Up || fighter.Netted != null) return false;
+            // (Getting up, once he is on one knee, his arms are free to ward: Rising.OnHisKnee.)
+            if (fighter.State != FighterStates.Up && !(IsBlock(name) && Rising.OnHisKnee(fighter)) || fighter.Netted != null) return false;
             if (fighter.Jump != null && fighter.Jump.Over.HasValue && fighter.Jump.Phase != "land") return false;
             if (name == "shieldBlock" && fighter.Shield == null) name = "guard";
             if (name == "shieldBlock" && fighter.ShieldOpen > world.Time) return false;

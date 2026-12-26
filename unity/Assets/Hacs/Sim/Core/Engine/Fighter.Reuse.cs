@@ -39,6 +39,11 @@ namespace Hacs.Sim.Engine
         // (How high his floor was when the stage of getting up he is in began, m: its points are heights over that floor, Physics/Rising.cs Fallen. NaN: none.)
         internal double RiseFloor = double.NaN;
 
+        // (Getting up in a fight with weapons, AiFns.LooksToHimselfRising: the enemy whose blow is coming at him, -1 none, and when he has seen it. And how far round he rolls away from him, rad about his
+        // trunk, 0: he does not, and the way over the floor it takes him, [x, z] m: Rising.RollAway.)
+        internal double RisingFoe = -1, RisingFoeAt;
+        internal double RollsRound, RollsX, RollsZ;
+
         /// <summary>He has no footing and swims (a stage's water, Game/Level/StageWade.cs, sets it each step; nobody in a battle): his arms stroke (IntentFns.SwimPose).</summary>
         internal bool Swims;
 
