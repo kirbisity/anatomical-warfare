@@ -339,13 +339,19 @@ namespace Hacs.Viewer
             PlantScene plants = null;
             if (!NoPlants && PlantScene.Has(_spec.Place) && !_planted.TryGetValue(key, out plants))
             {
-                using (LoadLap.Time("place lit: plants planted (PlantScene)")) plants = PlantScene.Build(_spec, sun);
+                long lap = LoadLap.Now;
+                yield return PlantScene.BuildSteps(_spec, sun, made => plants = made);
+                LoadLap.Add("place lit: plants planted (PlantScene)", lap);
                 _planted[key] = plants;
                 yield return "place lit: plants planted";
             }
             if (!_lands.TryGetValue(key, out LandView land))
             {
-                using (LoadLap.Time("place lit: land built (LandView)")) land = new LandView(_spec.Place, LieArena.Of(_spec.HalfX, _spec.HalfZ), landShader, _root.parent, sun, plants?.Shadows, plants?.Footprints);
+                long lap = LoadLap.Now;
+                var making = new LandView.Making(_spec.Place, LieArena.Of(_spec.HalfX, _spec.HalfZ), sun, plants?.Shadows, plants?.Footprints);
+                yield return making.Work;
+                land = new LandView(making, landShader, _root.parent);
+                LoadLap.Add("place lit: land built (LandView)", lap);
                 _lands[key] = land;
                 yield return "place lit: land built";
             }

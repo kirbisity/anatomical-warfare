@@ -23,6 +23,7 @@ namespace Hacs.Viewer
         public static double CrowdAheadMs = 2;
 
         private CancellationTokenSource _ahead;
+        private Task _aheadWork = Task.CompletedTask;
         private readonly ConcurrentQueue<(int Template, Pending Pending)> _shaped = new ConcurrentQueue<(int, Pending)>();
         private readonly Stopwatch _aheadClock = new Stopwatch();
 
@@ -37,7 +38,7 @@ namespace Hacs.Viewer
             _ = HairStyles.Keys; // (the styles' table made here, before the workers read it)
             var options = new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount / 2), CancellationToken = cancel.Token };
             ConcurrentQueue<(int, Pending)> shaped = _shaped;
-            Task.Run(() =>
+            _aheadWork = Task.Run(() =>
             {
                 try
                 {
@@ -72,6 +73,24 @@ namespace Hacs.Viewer
                 if (next.Pending.Made || !_pending.TryGetValue(next.Template, out Pending waiting) || waiting != next.Pending) continue;
                 MakeCrowdMeshes(next.Template, next.Pending, next.Pending.Geometry, next.Pending.Cards, ref t);
             }
+        }
+
+        /// <summary>A load that is watched (LoadSteps) has the time: the waiting heads begun on the workers now, beside the rest of it.</summary>
+        public void BeginCrowd() { if (CrowdAhead && _pending.Count > 0 && _ahead == null) StartCrowdAhead(); }
+
+        /// <summary>And made into meshes, some a step, before the first picture, which else made them all at once.</summary>
+        public System.Collections.IEnumerator CrowdSteps()
+        {
+            if (_ahead == null) yield break;
+            yield return _aheadWork;
+            long since = LoadLap.Now, t = since;
+            while (_shaped.TryDequeue(out (int Template, Pending Pending) next))
+            {
+                if (next.Pending.Made || !_pending.TryGetValue(next.Template, out Pending waiting) || waiting != next.Pending) continue;
+                MakeCrowdMeshes(next.Template, next.Pending, next.Pending.Geometry, next.Pending.Cards, ref t);
+                if (LoadLap.MsSince(since) > 20) { yield return "heads: some of the crowd's"; since = t = LoadLap.Now; }
+            }
+            yield return "heads: the crowd's";
         }
 
         private void StopCrowdAhead()

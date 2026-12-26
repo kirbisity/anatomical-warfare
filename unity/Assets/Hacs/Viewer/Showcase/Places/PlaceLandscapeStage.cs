@@ -143,7 +143,8 @@ namespace Hacs.Viewer.Showcase.Places
                 List<PlaceScatter.Thing> things = Read(near, far);
                 if (things.Count == 0)
                 {
-                    things = PlaceScatter.Plan(plan, height, rules);
+                    things = new List<PlaceScatter.Thing>();
+                    yield return PlaceScatter.PlanSteps(things, plan, height, rules);
                     LoadLap.Add("stands: landscape: trees and rocks scattered", lap);
                     yield return "landscape: trees and rocks scattered";
                     lap = LoadLap.Now;

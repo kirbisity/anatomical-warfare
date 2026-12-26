@@ -86,11 +86,19 @@ namespace Hacs.Player
             GameSession session = GameSession.Current;
             if (_leaving) return;
             // (the load as the player waits through it: how long the card stood and its longest single frame, for the log)
-            if (session.Phase == GamePhase.Loading)
+            // (by the clock, not Unity's own frame time, which is held under a most; the frame that draws the first picture is the load's too: the card goes after it)
+            if (session.Phase == GamePhase.Loading || _loadOver)
             {
-                _loadFrames++;
-                if (_loadFrames > 1) { _loadLongest = Mathf.Max(_loadLongest, Time.unscaledDeltaTime); if (Time.unscaledDeltaTime > 0.1f) _loadLong++; }
-                else _loadBegan = Time.realtimeSinceStartup;
+                float now = Time.realtimeSinceStartup;
+                if (_loadFrames++ == 0) _loadBegan = now;
+                else { _loadLongest = Mathf.Max(_loadLongest, now - _loadAt); if (now - _loadAt > 0.1f) _loadLong++; }
+                _loadAt = now;
+                if (_loadOver)
+                {
+                    _loadOver = false;
+                    Debug.Log("[load] the card stood " + (now - _loadBegan).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + " s in " + _loadFrames + " frames, the longest "
+                        + (_loadLongest * 1000f).ToString("0", System.Globalization.CultureInfo.InvariantCulture) + " ms, " + _loadLong + " over 100 ms");
+                }
             }
             // (Esc and the pad's Menu are the battle screen's once a fight stands on it; before that, and when none ever will, they lead back to the menu)
             // (a story that plays has a screen of its own, and asks before it is left)
@@ -129,8 +137,7 @@ namespace Hacs.Player
                     if (_watch.Shown != null && _watch.Shown.Status != null && Time.realtimeSinceStartup >= HoldLoadingUntil)
                     {
                         session.Loaded();
-                        Debug.Log("[load] the card stood " + (Time.realtimeSinceStartup - _loadBegan).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + " s in " + _loadFrames + " frames, the longest "
-                            + (_loadLongest * 1000f).ToString("0", System.Globalization.CultureInfo.InvariantCulture) + " ms, " + _loadLong + " over 100 ms");
+                        _loadOver = true;
                         Debug.Log("[game] " + session.Request?.Title + ": playing");
                     }
                     break;
@@ -156,7 +163,8 @@ namespace Hacs.Player
 
         private bool _leaving;
         private int _loadFrames, _loadLong;
-        private float _loadBegan, _loadLongest;
+        private float _loadBegan, _loadLongest, _loadAt;
+        private bool _loadOver;
         private float _stood, _still;
         private int _stage = -1;
 

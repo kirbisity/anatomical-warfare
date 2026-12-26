@@ -64,7 +64,12 @@ namespace Hacs.Viewer
             long began = Stopwatch.GetTimestamp();
             while (_at.Count > 0)
             {
-                if (_wait != null && !_wait.IsCompleted) return false;
+                if (_wait != null && !_wait.IsCompleted)
+                {
+                    // (what is left of the frame's time is given to the workers: frames of the card drawn as fast as they go would only take their cores)
+                    int rest = (int)(ms - (Stopwatch.GetTimestamp() - began) * 1000.0 / Stopwatch.Frequency);
+                    if (rest <= 0 || Task.WaitAny(new[] { _wait }, rest) < 0) return false;
+                }
                 Step(false);
                 if ((Stopwatch.GetTimestamp() - began) * 1000.0 / Stopwatch.Frequency >= ms) break;
             }

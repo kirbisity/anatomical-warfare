@@ -282,6 +282,9 @@ namespace Hacs.Viewer
             yield return _bodies.BuildSteps(source);
             LoadSteps.Mark(0.35f);
             _heads?.Build(source, _bodies);
+            // (watched, the crowd's heads are shaped beside the rest of the load; in one go they are made at the first draw that shows them, as ever)
+            bool watched = LoadSteps.BudgetMs > 0;
+            if (watched) _heads?.BeginCrowd();
             yield return "heads";
             yield return _figures.HandsFeet.BuildSteps(source, _bodies);
             LoadSteps.Mark(0.38f);
@@ -319,6 +322,7 @@ namespace Hacs.Viewer
             _statusLabel = "<color=#cccccc>" + _status + "</color>";
             yield return "the viewer's light";
             if (Dressing != null) yield return Dressing(this);
+            if (watched && _heads != null) yield return _heads.CrowdSteps();
             _putting = false;
             Opened?.Invoke(this);
         }

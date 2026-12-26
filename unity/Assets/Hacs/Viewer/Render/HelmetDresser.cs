@@ -113,7 +113,7 @@ namespace Hacs.Viewer
             if (_looks == null || !_looks.Lazy) yield break;
             var used = new HashSet<int>();
             foreach (int[] pieces in _lookPieces) if (pieces != null) used.UnionWith(pieces);
-            _looks.Warm(used);
+            yield return _looks.WarmAhead(used);
             _looks.Settle();
             LoadLap.Add("open: helmet dresser: the looks' pieces the men wear read and finished (" + used.Count + " of " + _looks.File.Pieces.Length + ")", t);
             yield return "helmets: their pieces";

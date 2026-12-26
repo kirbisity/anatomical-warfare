@@ -37,8 +37,8 @@ namespace Hacs.Player
             QualitySettings.vSyncCount = 0;
         }
 
-        /// <summary>How long a frame may build while the card stands (ms).</summary>
-        public static double FrameMs = 75;
+        /// <summary>How long a frame may build while the card stands (ms): a step begun just within it still ends by about a tenth of a second.</summary>
+        public static double FrameMs = 50;
 
         private void OnDestroy()
         {

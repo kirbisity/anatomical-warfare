@@ -251,6 +251,7 @@ namespace Hacs.Viewer
             // (slice G4-W1d: the lofted armour's build and fit, nearly all of an armoured lead's cost at open, is made for every lead at once on worker threads while this thread lofts the skins)
             long t = LoadLap.Now;
             Task<FitFinal>[] ahead = BuildArmourAhead(source, crowded, redLead, blueLead);
+            Task<LeadMade>[] leads = BuildLeadsAhead(source, crowded, redLead, blueLead, ahead);
             LoadLap.Add("bodies: armour started ahead", t);
             all += Since(began);
             yield return "bodies: armour started";
@@ -280,6 +281,15 @@ namespace Hacs.Viewer
                 };
                 int skin;
                 t = LoadLap.Add("bodies: rigs", t);
+                LeadMade lead = null;
+                if (!man.Crowd && leads?[i] != null)
+                {
+                    all += Since(began);
+                    yield return leads[i];
+                    lead = leads[i].Result;
+                    began = LoadLap.Now;
+                    t = LoadLap.Add("bodies: leads waited for (their skin and armour on workers)", t);
+                }
                 if (!man.Crowd)
                 {
                     // The page's default body is the base body (basebody.js) wherever the replay carries its record and the rig is baked.
@@ -288,6 +298,7 @@ namespace Hacs.Viewer
                     // (a great ape, the look's bodyStyle 'ape': its own furred body, apebody.js, its coat's saddle in its vertex colours)
                     ApeBody.Built ape = ApeOf(info);
                     LoftMesh full = ape != null ? ape.Mesh
+                        : lead != null ? lead.Full
                         : baseRigs != null ? BaseBody.Build(body, baseRig)
                         : LoftBody.Build(body, lowDetail: false);
                     man.Inverses = Skinning.Inverses(full.BindFrames);
@@ -296,7 +307,7 @@ namespace Hacs.Viewer
                     skin = skins.Count;
                     // (slice G4-W1: the page's lofted armour over the base body, bound to the same bind frames; a man it does not draw yet keeps his bare skin)
                     // (a machine and a robot dog's load wear no lofted armour: render.js :2708 leaves a machine's body mesh empty)
-                    man.Armour = baseRig != null && _armourShader != null && ape == null && man.Machine != MachineKind.Robot && man.Machine != MachineKind.Dog ? ArmourFor(info, baseRig, out man.ArmourNote, ahead?[i]) : null;
+                    man.Armour = baseRig != null && _armourShader != null && ape == null && man.Machine != MachineKind.Robot && man.Machine != MachineKind.Dog ? ArmourFor(info, baseRig, out man.ArmourNote, ahead?[i], lead) : null;
                     if (baseRig != null && _armourShader == null) man.ArmourNote = "no Hacs/Armour shader";
                     if (man.Armour != null)
                     {
@@ -478,11 +489,76 @@ namespace Hacs.Viewer
             return best;
         }
 
-        private ArmourSkin ArmourFor(FighterInfo info, BaseRig rig, out string note, Task<FitFinal> ahead = null)
+        /// <summary>A lead's skin, and his armour painted, made on a worker (<see cref="BuildLeadsAhead"/>).</summary>
+        private sealed class LeadMade
+        {
+            public LoftMesh Full;
+            public ArmourPaint Paint;
+            public float[] Occlusion;
+            /// <summary>What is not drawn of him, said as it would be here.</summary>
+            public NotSupportedException Not;
+        }
+
+        /// <summary>
+        /// Each lead's skin lofted and his armour painted on workers, over the armour <paramref name="ahead"/> builds there: what of him reads the Sim's tables (the paint's plan, his skin's
+        /// colour) is read here first. The same arrays as this thread would make. Null, and null for a man: made here, as ever.
+        /// </summary>
+        private Task<LeadMade>[] BuildLeadsAhead(IFrameSource source, bool crowded, int redLead, int blueLead, Task<FitFinal>[] ahead)
+        {
+            if (ahead == null) return null;
+            BaseRig[] rigs = BaseRig.Shared();
+            var leads = new Task<LeadMade>[ahead.Length];
+            for (int i = 0; i < ahead.Length; i++)
+            {
+                if (ahead[i] == null) continue;
+                FighterInfo info = source.Fighter(i);
+                BodyRecord body = info.Body;
+                MachineKind machine = MachineOf(info);
+                if (machine == MachineKind.Robot || machine == MachineKind.Dog || ApeOf(info) != null) continue;
+                BaseRig rig = rigs[body.Has(BodyRecord.Female) ? 1 : 0];
+                Color32 skin = MachineLook.SkinOf(info);
+                ArmourSkins.PaintPlan plan;
+                try { plan = ArmourSkins.Plan(info.Dress, ArmourPipeline.DressOf(info.Dress), HexOf(skin), HexOf(info.CornerColour)); }
+                catch (NotSupportedException) { continue; }
+                if (plan == null) continue;
+                uint faceColor = info.FaceColor;
+                Task<FitFinal> built = ahead[i];
+                _ = FaceData.Shared();
+                leads[i] = Task.Run(() =>
+                {
+                    var made = new LeadMade { Full = BaseBody.Build(body, rig) };
+                    try
+                    {
+                        FitFinal final;
+                        try { final = built.Result; }
+                        catch (AggregateException e) when (e.InnerException is NotSupportedException) { throw e.InnerException; }
+                        made.Paint = ArmourSkins.Paint(body, rig, plan, final);
+                        TintNeck(made.Paint, body, rig, skin, faceColor);
+                        made.Occlusion = ArmourSkins.OcclusionOf(made.Paint);
+                    }
+                    catch (NotSupportedException e) { made.Not = e; }
+                    return made;
+                });
+            }
+            return leads;
+        }
+
+        /// <summary>(v13: his face colour carried down the bare skin of his neck, faded out at the collar: NeckTint)</summary>
+        private static void TintNeck(ArmourPaint paint, BodyRecord body, BaseRig rig, Color32 skin, uint faceColor)
+        {
+            if (faceColor == 0) return;
+            D3 neck = NeckPoints(body, rig, out D3 head);
+            float[] fade = NeckTint.Fade(paint.Final.Positions, neck, head, body.Lengths[BodyRecord.HeadRadius], paint.SkinMask);
+            NeckTint.Paint(paint.Colors, fade, paint.SkinMask, skin, faceColor);
+        }
+
+        private ArmourSkin ArmourFor(FighterInfo info, BaseRig rig, out string note, Task<FitFinal> ahead = null, LeadMade lead = null)
         {
             note = null;
             try
             {
+                if (lead?.Not != null) throw lead.Not;
+                if (lead != null) return ArmourSkins.Make(lead.Paint, _armourShader, info.Name + " (armour)", lead.Occlusion);
                 // (a build that threw NotSupported on its thread is that exception here, as if it had been made here)
                 FitFinal built = null;
                 if (ahead != null)
@@ -496,13 +572,7 @@ namespace Hacs.Viewer
                     note = "the Sim's tables are not loaded: " + DressTables.Error;
                     return null;
                 }
-                // (v13: his face colour carried down the bare skin of his neck, faded out at the collar: NeckTint)
-                if (info.FaceColor != 0)
-                {
-                    D3 neck = NeckPoints(info.Body, rig, out D3 head);
-                    float[] fade = NeckTint.Fade(paint.Final.Positions, neck, head, info.Body.Lengths[BodyRecord.HeadRadius], paint.SkinMask);
-                    NeckTint.Paint(paint.Colors, fade, paint.SkinMask, MachineLook.SkinOf(info), info.FaceColor);
-                }
+                TintNeck(paint, info.Body, rig, MachineLook.SkinOf(info), info.FaceColor);
                 return ArmourSkins.Make(paint, _armourShader, info.Name + " (armour)");
             }
             catch (NotSupportedException e)
