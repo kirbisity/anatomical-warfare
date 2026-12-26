@@ -1,6 +1,6 @@
 """One wardrobe for the Japanese of about 1550 to 1615: every part authored once, on one body and one set of bones, in one file a level (SamuraiFamily.*.kit.bytes); what a man wears is a
-list of its parts (OUTFITS here for the pictures, KitRecipes.cs in the game). The accepted tosei gusoku (SamuraiTosei, ../samurai) is taken in point for point from its files as shipped,
-under its own parts' names.
+list of its parts (OUTFITS here for the pictures, KitRecipes.cs in the game). The accepted tosei gusoku (SamuraiTosei, ../samurai) is taken in from its files as shipped, under its own
+parts' names, but for what harness.py makes anew.
 
   python family.py <bodies.json> <folder of the shipped SamuraiTosei> <out folder> [near,crowd,far]
 
@@ -27,7 +27,7 @@ from kitfile import ZONES, read
 
 NAME = 'SamuraiFamily'
 BODY = 'standard'
-MODULES = ['okegawa', 'lacedo', 'tassets', 'dress', 'jingasa', 'gear', 'helmets', 'signs']
+MODULES = ['okegawa', 'lacedo', 'tassets', 'dress', 'jingasa', 'gear', 'helmets', 'signs', 'harness']
 REPLACES = samurai_set.REPLACES
 wardrobe.NAME, wardrobe.BODY, wardrobe.REPLACES = NAME, BODY, REPLACES
 SHIPPED = 'SamuraiTosei'
@@ -56,7 +56,7 @@ def build(body, level, folder, only=None):
             assert n not in out, n + ': made twice'
             out[n] = wardrobe.arrays_of(m, n)
         covers.update(module.COVERS)
-    out.update(shipped(folder, kit))
+    out.update({n: a for n, a in shipped(folder, kit).items() if n not in out})        # (but what harness.py makes anew)
     covers['sleeves'] = samurai_set.COVERS          # (whichever do he has, his under-dress and the rest of his harness are the accepted ones)
     return out, kit, covers
 

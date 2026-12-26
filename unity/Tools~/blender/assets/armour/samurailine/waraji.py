@@ -13,8 +13,8 @@ TOP = [(0, .036), (.05, .080), (.12, .150), (.25, .150), (.34, .100), (.46, .070
 def sections(kit, side, t, bare):
     k, frame = kit.k, kit.body.bind[B[t + 'Foot']]
     inner = 1.0 if frame[2, 2] * side < 0 else -1.0
-    cols = kit.pick(25 if bare else 19, 6, 4)
-    u = kit.pick(np.array([0, .01, .04, .10, .18, .27, .36, .47, .60, .70, .77, .82, .87, .92, .96, 1.0]), np.array([0, .12, .42, .78, 1.0]), np.array([0, .3, .75, 1.0]))
+    cols = kit.pick(25 if bare else 19, 5, 4)
+    u = kit.pick(np.array([0, .01, .04, .10, .18, .27, .36, .47, .60, .70, .77, .82, .87, .92, .96, 1.0]), np.array([0, .14, .50, 1.0]), np.array([0, .3, .75, 1.0]))
     half, top = keyed(HALF, u, True) * k, keyed(TOP, u, True) * k
     mid = inner * .006 * k * smooth(.3, .9, u)
     return k, frame, inner, cols, u, half, top, mid
@@ -59,7 +59,7 @@ def straw(kit, side, t):
         return []
     k, frame, inner, _, u, half, top, mid = sections(kit, side, t, False)
     base, parts = -kit.body.lengths['ankle'], []
-    m = kit.pick(13, 5, 0)
+    m = kit.pick(13, 4, 0)
     q = np.linspace(0, 1, m)
     hw, be = np.interp(q, u, half) * .99 + .0015 * k, np.interp(q, u, mid)
     yy = (HEEL - .003 + (LONG - .010) * q) * k

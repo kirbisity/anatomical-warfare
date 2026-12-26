@@ -19,6 +19,8 @@ namespace Hacs.Viewer
         public float Weathered;
         /// <summary>How much brighter (linear) than his dye its first tint is worn (0: as dyed): lacing, narrow cords over dark lacquer, is lost in shade (<see cref="KitShelf.LiftOf"/>).</summary>
         public float Lift;
+
+        public KitRecipe WithCloth() { Cloth = true; return this; }
     }
 
     /// <summary>
@@ -150,6 +152,8 @@ namespace Hacs.Viewer
             { "AshigaruBare", Ashigaru("hat.band", "gear.rations") },
             { "AshigaruBareGun", Ashigaru("hat.band", "gear.box", "gear.flask", "gear.match") },
             // (the samurai of 1575 to 1600 beside the accepted one: a ridged bowl and a do sewn in spaced lacing; a plain head-shaped bowl and a riveted do; a ridged bowl with antlers over the accepted do)
+            // (the accepted one himself, 12-23: the pointed bowl with its crescent and white hair, the closely riveted do; his loose cloth simulated as it was)
+            { "SamuraiTosei", Samurai("helmet.bowl", "helmet.crest", "helmet.plume", "helmet.nape", "helmet.mask", "cuirass").WithCloth() },
             { "SamuraiSuji", Samurai("helmet.suji", "helmet.neck", "helmet.crest.crescent", "helmet.mask", "do.nuinobe", "do.straps", "do.cords") },
             { "SamuraiZunari", Samurai("helmet.zunari", "helmet.neck", "helmet.crest.sun", "helmet.mask", "do.okegawa", "do.straps", "do.cords") },
             { "SamuraiAntlers", Samurai("helmet.suji", "helmet.nape", "helmet.crest.antlers", "helmet.mask", "cuirass") },

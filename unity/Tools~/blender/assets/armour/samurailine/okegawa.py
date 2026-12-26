@@ -39,7 +39,7 @@ def lift(kit, m, gap):
     return m
 
 
-def straps(kit):
+def straps(kit, rims=None):
     """The two shoulder straps (watagami): narrow plates from the back's upper edge over the shoulder's root to the tabs of the breast."""
     from dress import clear
     parts, skin, k = [], kit.body.region('skin', ['skin']), kit.k
@@ -59,7 +59,7 @@ def straps(kit):
         across = unit(np.cross(n, along))
         g = np.array([c + across * w * kit.k - n * d * kit.k for w, d in ((-.020, .0030), (-.017, 0), (0, -.0012), (.017, 0), (.020, .0030))])
         f = Held(g, np.broadcast_to(n, g.shape))
-        parts += Plate(kit, f.point, *f.grid(), f.out, B['chest'], 'lacquer', .0022, step=(.35, .35)).parts
+        parts += Plate(kit, f.point, *f.grid(), f.out, B['chest'], 'lacquer', .0022, step=(.35, .35), rims=rims).parts
     return parts
 
 

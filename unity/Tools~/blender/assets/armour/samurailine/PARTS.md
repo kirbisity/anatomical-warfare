@@ -1,7 +1,7 @@
 # The Japanese wardrobe, about 1550 to 1615 (owner, 2026-12-25)
 
 Source: `family.py`; one file a level, `SamuraiFamily.{near,crowd,far}.kit.bytes`; who wears what: `KitRecipes.cs`, `KitShelf.cs`. Numbers of photographs: aw-reference-images, armour/japanese-armour.
-The tosei gusoku accepted on 12-23 (`../samurai`) is taken in point for point from its files as shipped; every other samurai wears its under-dress, sleeves, shoulders, skirt, thigh guards, shin guards and feet.
+The tosei gusoku accepted on 12-23 (`../samurai`) is taken in from its files as shipped, but for the shoulder boards (they lie on the shoulder and are tied to the do by doubled cords), the do's straps and the straw sandals on dark socks (`harness.py`); every other samurai wears its under-dress, sleeves, shoulders, skirt, thigh guards, shin guards and feet.
 
 | part | what | photograph | who |
 |---|---|---|---|
@@ -50,8 +50,8 @@ Until 12-25 the maker dressed every second samurai of these battles in o-yoroi, 
 
 ## Triangles a man (near, crowd, far)
 
-gunner 26,134, 1,210, 286; spearman 25,848, 1,522, 286; bare-headed 21,304, 1,102, 250 (all four lords' marks counted: he has one); SamuraiSuji 38,770, 1,370, 354; SamuraiZunari 37,726, 1,352, 348; SamuraiAntlers 39,074, 1,362, 376;
-the accepted SamuraiTosei 39,962, 1,444, 376.
+gunner 26,134, 1,134, 286; spearman 25,848, 1,314, 286; bare-headed 21,304, 1,034, 250, each counted with one lord's mark and one kind of feet (with all four marks, the back flag and both, as the file has them, the spearman stays under the crowd's 1,600);
+SamuraiTosei 40,684, 1,402, 376 (as shipped 39,962, 1,444, 376); SamuraiSuji 39,572, 1,300, 354; SamuraiZunari 38,528, 1,282, 348; SamuraiAntlers 39,796, 1,320, 376.
 
 ## Clipping (common/check.py f28c15724, near, 15 poses, five winds)
 

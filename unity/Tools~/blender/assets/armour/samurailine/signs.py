@@ -19,9 +19,9 @@ def circle(r, n, x=0, y=0, turn=0):
     return np.stack([x + r * np.cos(a), y + r * np.sin(a)], 1)
 
 
-def leaf(turn):
+def leaf(turn, near=True):
     """A hollyhock leaf, its point to the middle."""
-    p = np.array([(.10, 0), (.30, -.30), (.56, -.42), (.76, -.30), (.80, -.10), (.70, 0), (.80, .10), (.76, .30), (.56, .42), (.30, .30)])
+    p = np.array([(.10, 0), (.62, -.42), (.74, 0), (.62, .42)] if not near else [(.10, 0), (.30, -.30), (.56, -.42), (.76, -.30), (.80, -.10), (.70, 0), (.80, .10), (.76, .30), (.56, .42), (.30, .30)])
     c, s = np.cos(turn), np.sin(turn)
     return p @ np.array([[c, s], [-s, c]])
 
@@ -36,7 +36,7 @@ def shapes(mark, near):
         i = np.arange(n)
         j = (i + 1) % n
         return p, np.concatenate([np.stack([i, j, i + n], 1), np.stack([j, j + n, i + n], 1)])
-    n = 24 if near else 8
+    n = 24 if near else 6
     if mark == 'bishi':
         # (each lozenge half the whole, a gap between)
         d = np.array([(.46, 0), (0, .29), (-.46, 0), (0, -.29)])
@@ -45,7 +45,7 @@ def shapes(mark, near):
         return [solid(circle(.86, n))]
     if mark == 'ring':
         return [hoop(1.0, .50, n)]
-    return [hoop(1.0, .88, n)] + [solid(leaf(np.pi / 2 + i * 2 * np.pi / 3)) for i in range(3)]
+    return [hoop(1.0, .88, n)] + [solid(leaf(np.pi / 2 + i * 2 * np.pi / 3, near)) for i in range(3)]
 
 
 def laid(kit, mark, to, bone, up):

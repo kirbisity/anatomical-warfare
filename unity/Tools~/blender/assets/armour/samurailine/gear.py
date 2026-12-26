@@ -87,7 +87,7 @@ def match(kit):
 def rations(kit):
     """A long bag of cloth, knotted between the meals, from the right shoulder down to the left hip and round behind."""
     T, k = kit.trunk, kit.k
-    n = kit.pick(66, 14, 0)
+    n = kit.pick(66, 11, 0)
     t = np.linspace(0, 1, n, endpoint=False)
     # round him from the shoulder, down before to the hip, back up behind
     keys = np.array([(0, 1.0, -62, 1.418), (.10, 1, -46, 1.350), (.25, 1, -6, 1.225), (.40, 1, 44, 1.115), (.50, 1, 92, 1.080), (.62, 1, 140, 1.120), (.78, 1, 196, 1.255), (.90, 1, 232, 1.375), (1.0, 1, 298, 1.418)])
@@ -100,4 +100,4 @@ def rations(kit):
     r = (.0085 + .0165 * f ** .55) if kit.near else np.full(n, .021)
     p, m = T.point(s, a, r * .82 + .007), T.normal(s, a)
     W = np.repeat(weights(1, {'chest': 1}, kit.bones), n, 0)
-    return tube(p, r, W, 'patch', kit.pick(8, 5, 0), True, up=m, squash=.88)
+    return tube(p, r, W, 'patch', kit.pick(8, 4, 0), True, up=m, squash=.88)
