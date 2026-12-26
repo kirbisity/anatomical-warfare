@@ -397,6 +397,54 @@ namespace Hacs.Story.Tests
         }
 
 
+        // Where the careful man stood stuck in the counts: put there, a player who pushes the stick any way, on his feet or creeping, gets out of it. (Sixteen directions, eight seconds each.)
+        [Test]
+        public void NobodyIsCaughtWhereTheWalkerWas([Values("father", "daughter")] string who)
+        {
+            var spots = new (string Name, double X, double Z, double Floor)[]
+            {
+                ("beside the flight, north", 48.0, 43.8, 0), ("beside the flight, east", 48.8, 44.6, 0), ("on the cellar's second step", 48.8, 47.3, 0.26), ("the cellar's foot", 49.4, 47.1, 0), ("under the cellar's lid", 48.2, 48.3, 0),
+                ("on the cellar's top steps", 48.9, 48.8, 0.78), ("the kitchen's hatch", 18.7, 29.6, 0), ("the kitchen", 19.7, 29.2, 0), ("the kitchen, north", 19.7, 27.6, 0), ("before the drain", 24.5, 35.9, 0),
+            };
+            var caught = new List<string>();
+            foreach (var spot in spots)
+            {
+                var all = new List<string>();
+                double best = 0;
+                foreach (bool creeps in new[] { false, true })
+                    for (int k = 0; k < 16; k++)
+                    {
+                        // (each a night of its own: whoever is pushed about for minutes in one world is spent and stirs no more)
+                        StoryRun run = Night(who, 1, true, out StoryStage stage, out StoryLevel _);
+                        World world = stage.World;
+                        Fighter me = world.Fighters[0];
+                        Think think = stage.Thinker(run, null);
+                        double[] at = StorySpace.Ground(spot.X, spot.Z);
+                        double turn = k * Math.PI / 8, cos = Math.Cos(turn), sin = Math.Sin(turn);
+                        if (me.Crawling == true) { me.Crawling = false; me.CrawlChosen = false; }
+                        Fighters.PlaceOnFloor(me, at[0], at[1], spot.Floor, turn);
+                        me.State = "up"; me.RootVelocity = new double[] { 0, 0 };
+                        bool low = creeps;
+                        // (under a roof he cannot stand: laid down first, as a waking does)
+                        me.Crawling = true; bool under = Hacs.Sim.Physics.Roots.LowOver(world, me); me.Crawling = false;
+                        if (under && !creeps) continue;
+                        if (low) { Hacs.Game.StageBed.Lay(world, me, new[] { at[0], spot.Floor, at[1] }, new[] { cos, -sin }, 1); me.State = "up"; me.MotorScale = 1; me.DownTimer = 0; me.TriedRise = false; me.StillFor = 0; me.CrawlChosen = true; IntentFns.StartCrawl(world, me, "goes down", keep: true); }
+                        double far = 0;
+                        Hacs.Sim.Engine.Sim.Advance(world, 8, (w, dt) =>
+                        {
+                            think(w, dt);
+                            me.GoTo = new[] { me.X[P.Pelvis * 3] + cos * 3, 0, me.X[P.Pelvis * 3 + 2] - sin * 3 }; me.Move = 1; me.Walking = true;
+                            far = Math.Max(far, StoryMinds.Flat(me, at));
+                        });
+                        best = Math.Max(best, far);
+                        all.Add((creeps ? "c" : "w") + (int)(k * 22.5) + ":" + far.ToString("0.0") + "@" + string.Join(",", StorySpace.Plan(me.X[P.Pelvis * 3], me.X[P.Pelvis * 3 + 2]).Select(v => v.ToString("0.0"))) + "/" + (me.Lift ?? 0).ToString("0.0") + (me.State == "up" ? "" : me.State));
+                    }
+                TestContext.Out.WriteLine("caught: " + who + ", " + spot.Name + " (" + spot.X + "," + spot.Z + "): the farthest " + best.ToString("0.0") + " m\n   " + string.Join(" ", all));
+                if (best < 1.5) caught.Add(spot.Name);
+            }
+            Assert.That(caught, Is.Empty, "a way out of each");
+        }
+
         // How high he stands, and how high the ground is at a point near there: the bank under the wall and the ice lie at other heights than the town.
         private static double Up(Fighter f) => f.Lift ?? 0;
         private static double On(World w, double[] at, double near) { double floor = Terrain.FloorAt(w.Arena.Terrain, at[0], at[1], near + 1); return double.IsNaN(floor) || double.IsInfinity(floor) ? near : floor; }
@@ -512,6 +560,20 @@ namespace Hacs.Story.Tests
             var hides = new List<Point>();
             foreach (DataNode h in content.Parse("stories/lastnight/place-ground.json")["hides"].Items)
                 hides.Add(new Point { At = StorySpace.Ground(h["at"][0].Number(), h["at"][1].Number()), Floor = h["y"][0].Number(), Low = true, Close = true, Plan = h["id"].Text() + " (" + h["kind"].Text() + ")" });
+            // (and what stands in a yard as high as a man's knee and more: a cart, a shed, a well, a heap of wood. He lies down behind it, on whichever side)
+            foreach (DataNode s in content.Parse("stories/lastnight/place-ground.json")["ground"].Items)
+            {
+                string id = s["id"].Text();
+                if (!new[] { "-cart", "-shed", "-well", "-wood", "-boat", "-jarterrace" }.Any(k => id.Contains(k)) || s["top"].Number() < 0.7 || s["bottom"].Number() > 0.5) continue;
+                for (int side = 0; side < 4; side++)
+                {
+                    double x = s["at"][0].Number() + (side == 0 ? 1 : side == 1 ? -1 : 0) * (s["size"][0].Number() / 2 + 0.55), z = s["at"][1].Number() + (side == 2 ? 1 : side == 3 ? -1 : 0) * (s["size"][1].Number() / 2 + 0.55);
+                    double[] at = StorySpace.Ground(x, z);
+                    double floor = Terrain.FloorAt(stage.World.Arena.Terrain, at[0], at[1], 1);
+                    if (double.IsNaN(floor) || double.IsInfinity(floor) || floor > 0.4) continue;
+                    hides.Add(new Point { At = at, Floor = floor, Low = true, Close = true, Plan = "behind " + id + " at " + x.ToString("0.0") + "," + z.ToString("0.0") });
+                }
+            }
             int refuge = -1;
             var last = new List<string>();
             double lastAt = -9;
@@ -532,6 +594,9 @@ namespace Hacs.Story.Tests
             List<Point> Back() { var home = Enumerable.Reverse(crumbs).ToList(); if (home.Count > 0) home[home.Count - 1].Close = true; return home; }
             void Leaves() { if (cameFrom != null) return; cameFrom = new Point { At = new[] { X(me), Z(me) }, Floor = me.X[P.Pelvis * 3 + 1] - (me.Crawling == true ? 0.4 : 0.85), Low = me.Crawling == true, Plan = "where he left his way" }; crumbs.Clear(); crumbs.Add(cameFrom); }
             double nookAt = -99;
+            // (how long it must have been quiet before he comes out: a pair that only stands and listens, or is in the next room, is not gone)
+            const double Quiet = 15;
+            int slips = 0;
             int home = 0;
             double[] noticed = null, sawAt = null;
             double choseAt = -9, onUntil = -9;
@@ -568,7 +633,7 @@ namespace Hacs.Story.Tests
             var hunted = new List<string>();
             double X(Fighter f) => f.X[P.Pelvis * 3];
             double Z(Fighter f) => f.X[P.Pelvis * 3 + 2];
-            for (int second = 0; second < 3000 && walker.Next < points.Count && walker.Stuck == null && blocked == null && me.State != "out" && run.Ended == null && !(StorySpace.Plan(X(me), Z(me))[1] > until); second++)
+            for (int second = 0; second < 3000 && walker.Next < points.Count && (walker.Stuck == null || slips < 6) && blocked == null && me.State != "out" && run.Ended == null && !(StorySpace.Plan(X(me), Z(me))[1] > until); second++)
                 Hacs.Sim.Engine.Sim.Advance(world, 1, (w, dt) =>
                 {
                     think(w, dt);
@@ -608,6 +673,22 @@ namespace Hacs.Story.Tests
                         int was = crumbs.FindIndex(c => StoryMinds.Flat(me, c.At) < 0.3);
                         if (was >= 0) crumbs.RemoveRange(was + 1, crumbs.Count - was - 1);
                         else if (StoryMinds.Flat(me, crumbs[crumbs.Count - 1].At) > 0.45) crumbs.Add(new Point { At = new[] { X(me), Z(me) }, Floor = me.X[P.Pelvis * 3 + 1] - (me.Crawling == true ? 0.4 : 0.85), Low = me.Crawling == true, Plan = "his own trail" });
+                    }
+                    // (slipped off a stair or past a corner and getting no farther: to the nearest point of his way that he can walk to on the ground he stands on, and on from there. A player gets out of every such
+                    // place: NobodyIsCaughtWhereTheWalkerWas)
+                    if (walker.Stuck != null && slips < 6)
+                    {
+                        slips++;
+                        int foot = -1;
+                        double least = 9;
+                        for (int i = Math.Max(0, walker.Next - 12); i < Math.Min(points.Count, walker.Next + 3); i++)
+                        {
+                            double off_ = StoryMinds.Flat(me, points[i].At) + (i == walker.Next ? 3 : 0);
+                            if (off_ >= least || off_ < 0.2 || Math.Abs(points[i].Floor - (me.Lift ?? 0)) > 0.35 || Terrain.RayBlocked(w.Arena.Terrain, new[] { X(me), Z(me) }, points[i].At, (me.Lift ?? 0) + 0.5, points[i].Floor + 0.5)) continue;
+                            least = off_; foot = i;
+                        }
+                        if (foot >= 0) { walker.Stuck = null; walker.Next = foot; walker.Left = double.NaN; walker.Nearer = w.Time; }
+                        else slips = 6;
                     }
                     int near = 0, comer = -1;
                     bool anybody = false, stirring = false;
@@ -751,7 +832,7 @@ namespace Hacs.Story.Tests
                             me.Move = 0; me.GoTo = null;
                         }
                         clearFor = comer < 0 && !stirring && w.Time - nearAt > 8 ? clearFor + dt : 0;
-                        if (clearFor >= 5)
+                        if (clearFor >= Quiet)
                         {
                             rhythm.Add(hidAt.ToString("0") + " s: " + (w.Time - hidAt).ToString("0") + " s at " + hidWhere + " for " + hidFrom);
                             if (refuge >= 0) walker.Next = refuge >= walker.Next ? Math.Min(points.Count - 1, back != null && back.Next >= backWay.Count ? refuge + 1 : walker.Next + Math.Max(0, (back?.Next ?? 0) - home)) : back != null && back.Next < backWay.Count ? Math.Max(refuge + 1, walker.Next - Math.Max(0, back.Next - home)) : refuge + 1;
@@ -797,7 +878,7 @@ namespace Hacs.Story.Tests
                         foreach (Point hide in hides)
                         {
                             double far = StoryMinds.Flat(me, hide.At);
-                            if (far > 12 || far >= best || Math.Abs(hide.Floor - (me.X[P.Pelvis * 3 + 1] - 0.85)) > 0.5 || StoryMinds.Flat(f, hide.At) < 5) continue;
+                            if (far > 12 || far >= best || Math.Abs(hide.Floor - (me.Lift ?? 0)) > 0.5 || StoryMinds.Flat(f, hide.At) < 5) continue;
                             if (stage.Minds.LitAt(w, level, hide.At[0], hide.At[1], hide.Floor + 0.5) > 0.3) continue;
                             if (Terrain.RayBlocked(w.Arena.Terrain, new[] { X(me), Z(me) }, hide.At, 0.4, hide.Floor + 0.4)) continue;
                             if (!Hidden(hide.At, hide.Floor)) continue;
