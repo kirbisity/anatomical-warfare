@@ -142,10 +142,12 @@ Shader "Hacs/Showcase/Shore"
 
                 // foam: a rim at the front, a hand to a forearm of ground wide, breaking up soon after the wave turns; behind it a lace that thins with the
                 // water's depth over the ground and with the time since the wave turned
-                float rimHigh = (0.012 + 0.03 * wind) * (1.0 + 0.6 * rag);
+                // (12-25, seen: the rim was a white rope of one thickness. The front is a thin glassy tongue; on it a broken line of bubbles, here and there none)
+                float rimHigh = (0.006 + 0.012 * wind) * (1.0 + 0.6 * rag);
                 float rim = (1.0 - smoothstep(rimHigh * 0.5, rimHigh * 1.6, under)) * (1.0 - 0.75 * smoothstep(0.15, 0.7, back));
                 float behind = exp(-max(under, 0.0) / (0.07 + 0.18 * wind));
-                float fullness = max(rim, (0.34 + 0.3 * wind) * behind * pow(1.0 - back, 0.7) + 0.12 * wind);
+                float bubbles = rim * smoothstep(-0.05, 0.35, FoamNoise(at.xz * 5.5 + float2(wave * 3.1, 0.0)) + FoamNoise(at.xz * 17.0) * 0.5);
+                float fullness = max(bubbles * 0.5, (0.34 + 0.3 * wind) * behind * pow(1.0 - back, 0.7) * smoothstep(0.0, rimHigh * 3.0, under) + 0.12 * wind * smoothstep(0.0, rimHigh * 3.0, under));
                 float2 way = dot(_ShoreWay.xy, _ShoreWay.xy) > 1e-4 ? normalize(_ShoreWay.xy) : float2(0.8, 0.6);
                 float foam = 0.0;
                 // (none on what is steeper than some forty degrees, none on a thin thing; never a closed white: grey-white and thin, more of it in a storm)
@@ -153,7 +155,7 @@ Shader "Hacs/Showcase/Shore"
                 if (lies > 0.01)
                 {
                     float net = FoamLace(at.xz, way, 1.0 + 0.5 * wind, _Shore.z * _Shore.w * 0.25, fullness, 0.45);
-                    foam = saturate(max(net, rim * 0.55 * (1.0 - back))) * lies * (0.62 + 0.3 * wind);
+                    foam = saturate(max(net, bubbles * 0.5 * (1.0 - back))) * lies * (0.62 + 0.3 * wind);
                 }
 
                 // wet: to the wet line and fading out over the damp band above it, its edge ragged

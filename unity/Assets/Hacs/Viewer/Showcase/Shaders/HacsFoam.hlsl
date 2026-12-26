@@ -38,9 +38,10 @@ float2 FoamTurn(float2 p, float angle)
     return float2(p.x * c - p.y * s, p.x * s + p.y * c);
 }
 
-// Foam as it lies on water or on sand: how much of the point it covers (0..1) for a fullness (0 none, 1 a closed sheet): a net of lines round
-// holes that grow as the fullness falls, two sizes of it turned against each other and bent by a broad noise, drawn out along the wind; `size`
-// is the net's scale (1: holes of half a metre).
+// Foam as it lies on water or on sand: how much of the point it covers (0..1) for a fullness (0 none, 1 a closed sheet; it falls as the foam ages).
+// Fresh it is dense with holes of very unlike size; as the fullness falls the holes grow and join, and what is left between them are threads that
+// thin out and are torn (they stand only in parts, never a closed net), drawn out along `way`; `size` is its scale (1: holes of half a metre).
+// (12-25, seen in the storm: the net of even veins read as a pattern.) By eye, unseen.
 float FoamLace(float2 p, float2 way, float stretch, float t, float fullness, float size)
 {
     float2 q = float2(dot(p, way) / (stretch * size), dot(p, float2(-way.y, way.x)) / size);
@@ -49,12 +50,18 @@ float FoamLace(float2 p, float2 way, float stretch, float t, float fullness, flo
     float a = FoamNoise(FoamTurn(q, 0.55) * 1.3 + float2(t * 0.06, 0.0));
     float c = FoamNoise(FoamTurn(q, -1.05) * 3.1 + float2(5.2, -t * 0.05));
     float e = FoamNoise(FoamTurn(q, 2.2) * 7.9 + float2(1.7, 0.0));
-    // (lines where either noise crosses nought, their edges frayed)
-    float web = max(1.0 - abs(a) * 3.2, 0.85 * (1.0 - abs(c) * 3.0)) + e * 0.22;
-    // (where it lies thick, where thin)
-    float patch = 0.5 + FoamNoise(q * 0.7 + float2(7.3, 2.9)) * 0.9;
-    float full = fullness * (0.55 + 0.9 * patch);
-    return smoothstep(1.02 - full, 1.22 - full, web) * saturate(fullness * 6.0);
+    // (the dense foam and its holes: three sizes of noise in one field, covered where it lies under a level that rises with the fullness)
+    float field = FoamNoise(q * 0.7 + float2(7.3, 2.9)) * 0.75 + c * 0.35 + e * 0.18;
+    float level = lerp(-0.6, 0.8, saturate(fullness));
+    float dense = 1.0 - smoothstep(level - 0.07, level + 0.03, field);
+    // (the threads: lines where a noise crosses nought, thinner as the foam ages and of unlike width from place to place, their edges frayed)
+    float wide = 0.5 + FoamNoise(q * 0.45 + float2(2.2, 8.1));
+    float thin = lerp(6.5, 2.4, saturate(fullness * 1.6)) * lerp(0.7, 1.7, saturate(wide));
+    float thread = max(1.0 - abs(a) * thin, 0.8 * (1.0 - abs(c) * thin * 1.3)) + e * 0.25;
+    // (torn: they stand only where a broad noise lets them, in more of the water the fuller it is)
+    float torn = smoothstep(-0.1, 0.3, FoamNoise(q * 0.8 + float2(4.4, 1.9)) + (fullness - 0.45));
+    float threads = smoothstep(0.4, 0.8, thread) * torn;
+    return max(dense, threads) * saturate(fullness * 6.0);
 }
 
 // Each wave's share of the biggest wave's height (Fx.SeaMap.Share: the same numbers): unequal, every fourth or fifth a big one.
@@ -145,14 +152,14 @@ float3 SeaFoamAge(SeaWave w)
     return float3(max(roll, max(left, older)), roll, milk);
 }
 
-// Foam's light: the brightest thing under a grey sky, cool white, a little under the sky's own brightness; never brown from a warm ambient.
+// Foam's light: the light that falls on it, as on chalk: no brighter than a pale wet stone in the same place, a little blue, never brown from a
+// warm ambient. (12-25, seen in the storm: held up to the cloud deck's own brightness it glowed white in a scene as dark as night; that floor is gone.)
+// Only a breaker's freshest roll comes near white: its caller gives it the last fifth.
 half3 FoamLight(half3 colour, half3 light)
 {
     half l = dot(light, half3(0.2126, 0.7152, 0.0722));
-    half deck = dot(uEnvCloudDark.rgb * uHacsSkyDeck.y, half3(0.2126, 0.7152, 0.0722)) * saturate(uHacsSkyDeck.x);
-    half most = max(l, 0.85 * deck);
-    half3 hue = lerp(light / max(l, 1e-3), half3(0.96, 1.0, 1.03), 0.6);
-    return colour * hue * most;
+    half3 hue = lerp(light / max(l, 1e-3), half3(0.93, 0.98, 1.06), 0.5);
+    return colour * hue * (l * 0.8);
 }
 
 // How much the sky is a storm's deck (0..1), and the deck's mean colour with its lightning.

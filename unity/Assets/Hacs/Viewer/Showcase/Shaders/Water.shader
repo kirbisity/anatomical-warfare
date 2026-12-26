@@ -441,6 +441,9 @@ Shader "Hacs/Showcase/Water"
                     float over = max(_SeaSurf * (0.5 + 1.6 * seaWind), 0.01);
                     float thin = 1.0 - saturate(down / over);
                     edge = thin * sqrt(thin) * (0.3 + 0.15 * seaWind);
+                    // (what stands in deep water, a jetty's post, a hull, is no shore: under each post the lace stood as a bright strip. Where the sea knows its
+                    // floor, only over a shallow one)
+                    edge *= lerp(1.0, saturate(1.5 - sea.depth), sea.seen);
                     // (the breakers' foam thins toward the sand)
                     aged.x *= lerp(0.6, 1.0, saturate(down / 0.4));
                 }
@@ -463,6 +466,8 @@ Shader "Hacs/Showcase/Water"
                 half3 daylight = ambient + sun.color * (saturate(sun.direction.y * 0.8 + 0.2) * shade);
                 lit = lerp(lit, half3(0.40, 0.52, 0.47) * daylight, 0.6 * aged.z);
                 half3 foamLit = FoamLight(_SeaFoam.rgb, SampleSH(half3(0, 1, 0)) + sun.color * (saturate(sun.direction.y * 0.8 + 0.2) * shade));
+                // (the roll just broken: the one foam that may come near white)
+                foamLit *= 1.0 + 0.25 * saturate(aged.y * 1.6 - 0.45);
                 lit = lerp(lit, foamLit, foam);
                 fresnel *= (1.0 - foam) * (1.0 - 0.5 * aged.z);
                 spec *= (1.0 - foam) * (1.0 - 0.6 * gloom);
