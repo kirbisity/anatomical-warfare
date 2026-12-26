@@ -231,7 +231,7 @@ def base_ring(kit):
         return np.array([-.022 + r * np.cos(phi), y / kit.k, r * np.sin(phi)]) * kit.k
 
     def leg(n, more):
-        # (how far out his thigh in its cuisse is: more before than beside)
+        # (how far out his thigh in its cuisse is: more before than beside; `more`: what the skirt clears it by, a centimetre or two, since in a run it is not at rest)
         wide = SIDE if 'Side' in n else .108 if 'Back' in n else .117
         out = []
         for t in 'lr' if n in ('mid', 'tail') else n[0]:
@@ -241,7 +241,7 @@ def base_ring(kit):
         return out
     y = np.array([1.040, .865, FOOT80] if kit.near else [1.040, FOOT80]) * kit.k
     loose = {n: ((1, 3) if 'Side' in n else (6, 9)) if kit.near else (3,) for n in P}
-    R = Ring(kit, 'k80.base', 'pelvis', {n: v[0] for n, v in P.items()}, line, y, (lambda n: [leg(n, m) for m in (.006, .010)]) if kit.near else (lambda n: [leg(n, .012)]), {n: (v[1],) for n, v in P.items()},
+    R = Ring(kit, 'k80.base', 'pelvis', {n: v[0] for n, v in P.items()}, line, y, (lambda n: [leg(n, m) for m in (.016, .020)]) if kit.near else (lambda n: [leg(n, .020)]), {n: (v[1],) for n, v in P.items()},
              hold={n: v[2] for n, v in P.items()}, limits=loose, pushed=kit.pick((125, 60), (125,), 0), hang=kit.pick((.55, .5), (.55,), 0), slide=kit.pick((.010, 0.0), (.010,), 0), ground=True)
     kit.chains['k80.base'] = R
     return R
