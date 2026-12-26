@@ -1044,6 +1044,9 @@ namespace Hacs.Viewer.Showcase
         /// when the fight has moved 2 m, and make its picture the ambient light: the nine spherical harmonics of its cube, as a light probe is, eased in.
         /// </summary>
         public const float LiveProbeMove = 6f;
+        /// <summary>How high over the ground at the fight the probe stands: 2.5 m, over the men's heads. A place whose men walk under roofs sets more and puts 2.5 back
+        /// (The Last Night: taken in a room, the whole picture's fill was the room's).</summary>
+        public static float ProbeOver = 2.5f;
         private int _probeId, _probeWait;
         private bool _probeTaken;
         private float _probeTime;
@@ -1064,7 +1067,7 @@ namespace Hacs.Viewer.Showcase
                 return;
             }
             _probeAge++;
-            var want = new Vector3(centre.x, GroundAt(centre) + 2.5f, centre.z);
+            var want = new Vector3(centre.x, GroundAt(centre) + ProbeOver, centre.z);
             // (slice V1, 60 fps: the six faces of the wood taken in one frame cost 110 to 140 ms, every 45 frames: the live game's long frame every 0.9 s (LS7's p99 of 112 ms).
             // A game played or watched live takes the probe when the bout opens (under the loading cover), then only when the fight has moved LiveProbeMove from where it
             // was taken (the wood's light does not change with the clock), and then a face a frame (URP's time slicing: each face is still a frame of 26 to 37 ms, the
@@ -1125,6 +1128,10 @@ namespace Hacs.Viewer.Showcase
         /// of the eye's depth, whole from LeafNearOver m beyond it, so from 2.5 m. The old way: -hacsKnob ShowcaseDirector.LeafNear=0,ShowcaseDirector.LeafNearOver=0.
         /// Seen once at 1 to 1.5 m from inside Pavia's hedge (pale ghosts of the leaves in the fade's band, the lens not cleared); at these values UNSEEN.</summary>
         public static float LeafNear = 1.5f, LeafNearOver = 1f;
+        /// <summary>(12-25, The Last Night: a blown white disc behind the cloud in its burnt night's west) By night the share of the light's glare in the sky and of
+        /// the clouds' lining toward it that is taken away (HacsSkyEnv.shader uHacsSkyGlareOff): 0, every place's, all of it kept; 1, none. A place's own night
+        /// sets it and puts 0 back when it goes. The moon's disc and the stars are not touched by it (the moon's own values are), nor is any day.</summary>
+        public static float NightGlareOff = 0f;
         private bool NightNow => Shown != null && (Places.PlaceLookApplier.Resolve(Shown)?.Data?.Night ?? false);
         private float NightFill => NightNow ? Places.PlaceDress.For(Shown).NightFill * NightFillKnob : 1f;
         private float FinishFill => OpenAir && Places.PlaceLookApplier.WeatherLook(Shown) is Places.PlaceWeatherLook f ? f.FillGain * NightFill * (Places.PlaceLookApplier.Resolve(Shown)?.Data?.WeatherName == "mist" ? f.MistFill : 1f) : 1f;
@@ -1674,6 +1681,7 @@ namespace Hacs.Viewer.Showcase
             // that meter, blew Carrhae's sand to white. Its own stop down)
             float bare = _stage == null && !OpenAir && string.IsNullOrEmpty(Shown) ? BareExposure : 0f;
             _switchAdjust.postExposure.Override(_exposureBase + _meter + _key + bare + (_stage == null ? 0f : Places.PlaceDress.For(_stage.Key).Indoor ? HallExposure : StageExposure));
+            Shader.SetGlobalFloat("uHacsSkyGlareOff", Mathf.Clamp01(NightGlareOff));
             float made = _switchAdjust.postExposure.value;   // (what the lamps, the leaves and the skin are held to: the picture as it is made)
             Shader.SetGlobalVector("_HacsLeafNear", new Vector4(LeafNear, LeafNearOver, 0f, 0f));
             ExposureNow = made;

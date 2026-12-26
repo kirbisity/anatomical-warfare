@@ -97,6 +97,7 @@ Shader "Hacs/SkyEnv"
             float4 uHacsDeckForm;   // (round 2) x the deck's lumps' scale; y their warp; z the relief's light; w the haze's share over it
             float4 uHacsSkyDeck;    // (round 2) x the storm deck's cover (0: the page's sheet); y its shade; z the break's light; w the torn edges' light
             float4 uHacsSkyHigh;    // (live10) rgb the dome's colour scaled overhead, toward the sun most (1: as it is), w the height (sine) it is reached by; w 0: unset
+            float uHacsSkyGlareOff; // (12-25, The Last Night) the share of the night light's glare and of the clouds' lining toward it taken away (0, unset: all of it kept; 1: none): a closed, burnt night has no moon behind its cloud
             float4 uHacsSkySun;     // (live10) x the haze's share looked up through overhead (0: unset, the page's); y the height (sine) it is reached by; z the sun's disc and glare through the haze; w the glare's tightness
             float4 uHacsDeckCells;  // (live5) x the deck's billows (0: round 4's streaks); y their cells' size (times the deck's scale); z the sun's march through them; w their drift
 
@@ -348,13 +349,14 @@ Shader "Hacs/SkyEnv"
                     deckVeil = max(deckVeil, uHacsSkyMapA.x);
                 }
                 float lining = pow(max(toSun, 0.0), 24.0) * (1.0 - density * 0.7);
-                cloud += sunTint * sunPower * lining * 0.9;
+                cloud += sunTint * sunPower * lining * 0.9 * (1.0 - uHacsSkyGlareOff * step(0.5, uEnvNight.w));
                 // (live6: the photographed sky reaches down to the horizon, its own haze there: the page's sheet's fade had left a band of bare dome over the land)
                 density *= lerp(HacsSmooth(0.0, HACS_CLOUD_HORIZON_FADE, up), HacsSmooth(0.0, 0.01, up), saturate(uHacsSkyMapA.x)) * above;
 
                 // The sun: its disc and the glare round it, behind the cloud.
                 float disc = HacsSmooth(cos(HACS_DISC_RADIUS * 1.25), cos(HACS_DISC_RADIUS), toSun);
                 float glare = HACS_GLOW_GAIN * pow(max(toSun, 0.0), 900.0) + 0.12 * pow(max(toSun, 0.0), 90.0) + uEnvGlare.x * pow(max(toSun, 0.0), uEnvGlare.y);
+                glare *= 1.0 - uHacsSkyGlareOff * step(0.5, uEnvNight.w);
                 float3 sun = sunTint * sunPower * (disc * HACS_DISC_GAIN * (1.0 - uEnvMirrorShot) * (1.0 - uEnvNight.w) + glare);
                 if (uEnvNight.w > 0.5) sun += (envSkyMoon(dir) + envSkyStars(dir) * uEnvMoon.w) * (1.0 - uEnvMirrorShot);
                 colour += sun * (1.0 - density) * step(0.0, dir.y + 0.01);

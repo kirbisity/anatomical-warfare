@@ -162,7 +162,7 @@ namespace Hacs.Viewer.Showcase.Places
                     Stub(l, at[0], at[1], alongX, len, thick, low, top, seed);
                     return;
                 case "paper": Lattice(l, at[0], at[1], alongX, len, thick, bottom, top, seed, 0.35); return;
-                case "ondol": l.Box(st.Rubble, x0, x1, low, top - 0.04, z0, z1, 0.7); l.Box("oldpaper", x0 + 0.02, x1 - 0.02, top - 0.04, top, z0 + 0.02, z1 - 0.02); return;
+                case "ondol": l.Box(st.Rubble, x0, x1, low, top - 0.04, z0, z1, 0.7); l.Box("floorpaper", x0 + 0.02, x1 - 0.02, top - 0.04, top, z0 + 0.02, z1 - 0.02); return;
                 case "boards":
                     if (!grounded) { Boards(l, x0, x1, z0, z1, bottom, top, seed, id.Contains("pavilion") ? 0 : 1.9); return; }
                     l.Box(st.Rubble, x0 - 0.04, x1 + 0.04, low, top - 0.07, z0 - 0.04, z1 + 0.04, 0.7); Boards(l, x0, x1, z0, z1, top - 0.07, top, seed, 0);
