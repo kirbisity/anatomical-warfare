@@ -151,6 +151,24 @@ namespace Hacs.Viewer.Tests
             Assert.That(worst, Is.LessThan(Bulge), where);
         }
 
+        /// <summary>A piece modelled close on a leg, as a pleated skirt is, is lifted clear of it before the leg has turned at all, and where it turns away and out.</summary>
+        [Test]
+        public void APieceModelledCloseOnTheLegIsClearOfItAtRest()
+        {
+            BoneFrame[] bind = Bind();
+            foreach (bool front in new[] { true, false })
+            {
+                KitBone[] bones = Panel(bind, 1, front, 2);
+                foreach (KitBone bone in bones) bone.Joint.X -= (front ? 1 : -1) * 0.04;
+                var kit = new KitBones(bind, bones);
+                foreach ((int thigh, int outward, int bend) in new[] { (0, 0, 0), (0, 20, 0), (10, 10, 20), (-15, 0, 10), (90, 30, 90), (60, 30, 60) })
+                {
+                    Affine[] posed = Posed(kit, new Man { LThigh = thigh, LOut = outward, LShin = bend }.Frames());
+                    for (int k = 0; k < 2; k++) Assert.That(Through(kit, k, posed), Is.LessThan(Bulge), (front ? "front " : "back ") + k + ", thigh " + thigh + " out " + outward + " bend " + bend);
+                }
+            }
+        }
+
         [Test]
         public void AStandingManIsAsHeWasModelled()
         {
@@ -423,7 +441,7 @@ namespace Hacs.Viewer.Tests
             var rnd = new System.Random(3);
             var before = new double[kit.Hinges * 2];
             double last = double.NaN;
-            for (double t = 0; t < 5; t += Drawn(rate, rnd))
+            for (double t = 0; t < 8; t += Drawn(rate, rnd))
             {
                 BoneFrame[] frames = Runner(t, speed, false);
                 double dt = DrawnClock.Since(ref last, DrawnClock.At((int)Math.Floor(t * 60 + 1e-9), 1 / 60.0, t));
@@ -431,7 +449,7 @@ namespace Hacs.Viewer.Tests
                 kit.Pose(frames, null, 1, new KitAir { GroundY = 0 }, swing, dt, false, into);
                 for (int h = 0; h < before.Length; h++)
                 {
-                    if (t > 3.5) Assert.That(Math.Abs(swing.Angle[h] - before[h]) / Rad, Is.LessThan(0.2), "line " + h + " at " + t);
+                    if (t > 6) Assert.That(Math.Abs(swing.Angle[h] - before[h]) / Rad, Is.LessThan(0.05), "line " + h + " at " + t);
                     before[h] = swing.Angle[h];
                 }
             }

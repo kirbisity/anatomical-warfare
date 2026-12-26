@@ -43,9 +43,9 @@ namespace Hacs.Viewer
         /// <see cref="BehindFrom"/> its push fades out.</summary>
         public const double Behind = 155 * Math.PI / 180, BehindFrom = 135 * Math.PI / 180;
 
-        /// <summary>How far (rad) from a piece's own way a limb may lie in the bind pose and be one it hangs along; how far past the limb's own turn such a limb can hold it out, all of it from
-        /// <see cref="EasedAt"/> on: its flesh and cloth swell from the joint to the calf.</summary>
-        public const double AlongMost = 50 * Math.PI / 180, Ease = 0.45, EasedAt = 0.3;
+        /// <summary>How far (rad) from a piece's own way a limb may lie in the bind pose and be one it hangs along; how far past the limb's own turn such a limb can hold it out: its flesh and
+        /// cloth swell from the joint to the calf, and a piece may be modelled close on it.</summary>
+        public const double AlongMost = 50 * Math.PI / 180, Ease = 0.45;
 
         private struct Sphere
         {
@@ -450,8 +450,8 @@ namespace Hacs.Viewer
                 if (double.IsNaN(_lies[k][i / 2])) continue;
                 LiesAlong(_posed[own[i]].At, _posed[own[i + 1]].At, rest, outward, out double lies, out double beside);
                 double turned = Math.IEEERemainder(lies - _lies[k][i / 2], 2 * Math.PI);
-                // (one that points along the hinge's line has no turn about it)
-                double at = (turned + Ease * Math.Max(0, Math.Min(1, turned / EasedAt))) * Math.Max(0, Math.Min(1, beside * 2));
+                // (one turned away may still press on its edge; one that points along the hinge's line has no turn about it)
+                double at = (Math.Max(0, turned) + Ease) * Math.Max(0, Math.Min(1, beside * 2));
                 if (at <= far) continue;
                 far = at;
                 by = i;
