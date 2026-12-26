@@ -3471,6 +3471,16 @@ namespace Hacs.Viewer.Showcase
         public static float RiseManDeep = 1.7f;
         /// <summary>The day decided (a defeat called, the verdict): the camera high over where the most men still stand turns this many degrees a second.</summary>
         public static float RiseTurn = 4f;
+        /// <summary>The day decided: the first stand over the field, farther and higher than a fall's (m), and the steepest it looks down (the back kept at this
+        /// many times the height over the look point). Seen 12-26 at the ends of Cerignola and Qi Jiguang's street: from a fall's stand the field's view looked
+        /// straight down on helmets, or stood so near that the men were cut by the frame and the turn left bare paving.</summary>
+        public static float RiseFieldBack = 9f, RiseFieldUp = 5.5f, RiseFieldFlat = 1.3f;
+        /// <summary>Between walls (a street: some way round the field's middle shut within <see cref="RiseShut"/> m at the camera's height) the camera stands along the
+        /// longest open view and swings this many degrees to either side of it, instead of turning all round over bare paving.</summary>
+        public static float RiseSwing = 18f, RiseShut = 14f;
+        private bool _riseSwings;
+        private float _risePhase;
+        private Vector3 _riseAxis;
         private bool _riseField;
         private float _riseFieldAge;
         private Vector3 _riseFieldAt, _riseFieldWant, _riseBack;
@@ -3548,13 +3558,46 @@ namespace Hacs.Viewer.Showcase
                     _riseFieldWant = best;
                     if (!_riseField)
                     {
-                        _riseField = true; _riseFieldAt = lies;
+                        // (seen 12-26 at Agincourt's end: begun where the man followed knelt, the view's first seconds were of empty mud. It begins on the men at once;
+                        // the rise's own ease carries the camera there)
+                        _riseField = true; _riseFieldAt = best;
                         Vector3 b = Flat(eye - lies);
                         _riseBack = b.sqrMagnitude > 0.04f ? b.normalized : Vector3.back;
+                        // (a street: the way with the longest open view along it, both ways added, the camera on the side nearer where it stands now)
+                        _riseSwings = false; _risePhase = 0f;
+                        ICameraWorld walls = Live?.Pad.World;
+                        if (walls != null)
+                        {
+                            Vector3 from = new Vector3(best.x, GroundAt(best) + RiseFieldUp, best.z);
+                            const int ways = 16; const float reach = 40f;
+                            var open = new float[ways];
+                            float least = reach;
+                            for (int k = 0; k < ways; k++)
+                            {
+                                Vector3 d = Quaternion.AngleAxis(360f * k / ways, Vector3.up) * Vector3.forward;
+                                open[k] = Sight(walls, from, from + d * reach) * reach;
+                                least = Mathf.Min(least, open[k]);
+                            }
+                            if (least < RiseShut)
+                            {
+                                int axis = 0; float longest = -1f;
+                                for (int k = 0; k < ways / 2; k++) { float both = open[k] + open[k + ways / 2]; if (both > longest) { longest = both; axis = k; } }
+                                Vector3 along = Quaternion.AngleAxis(360f * axis / ways, Vector3.up) * Vector3.forward;
+                                _riseAxis = Vector3.Dot(along, _riseBack) >= 0f ? along : -along;
+                                _riseSwings = true;
+                            }
+                        }
                     }
                 }
                 _riseFieldAt = Vector3.Lerp(_riseFieldAt, _riseFieldWant, 1f - Mathf.Exp(-0.7f * Mathf.Max(0f, dt)));
-                _riseBack = Quaternion.AngleAxis(RiseTurn * dt, Vector3.up) * _riseBack;
+                if (_riseSwings)
+                {
+                    _risePhase += dt * RiseTurn / Mathf.Max(1f, RiseSwing);
+                    Vector3 swung = Quaternion.AngleAxis(Mathf.Sin(_risePhase) * RiseSwing, Vector3.up) * _riseAxis;
+                    // (from where the camera stood to the street's line, eased, not at a jump)
+                    _riseBack = Vector3.Slerp(_riseBack, swung, 1f - Mathf.Exp(-1.2f * Mathf.Max(0f, dt))).normalized;
+                }
+                else _riseBack = Quaternion.AngleAxis(RiseTurn * dt, Vector3.up) * _riseBack;
                 lies = _riseFieldAt; man = -1;
             }
             else if (!want)
@@ -3596,11 +3639,13 @@ namespace Hacs.Viewer.Showcase
                 back = field ? _riseBack : back.sqrMagnitude > 0.04f ? back.normalized : Vector3.back;
                 Vector3 Stand(int k)
                 {
-                    Vector3 p = at + back * (RiseBack + 0.5f * (k - 1));
-                    p.y = Mathf.Max(ground + RiseUp + 1.4f * (k - 1), GroundAt(p) + RiseManTall + 0.4f);
+                    float tall = (field ? RiseFieldUp : RiseUp) + 1.4f * (k - 1), away = (field ? RiseFieldBack : RiseBack) + 0.5f * (k - 1);
+                    if (field) away = Mathf.Max(away, (tall - 1f) * RiseFieldFlat);
+                    Vector3 p = at + back * away;
+                    p.y = Mathf.Max(ground + tall, GroundAt(p) + RiseManTall + 0.4f);
                     return p;
                 }
-                int most = 1 + Mathf.Max(0, Mathf.CeilToInt((RiseMost - RiseUp) / 1.4f));
+                int most = 1 + Mathf.Max(0, Mathf.CeilToInt((RiseMost - (field ? RiseFieldUp : RiseUp)) / 1.4f));
                 // (never down again while it holds: a camera that sank whenever a man stepped out of the line would bob)
                 int step = _riseStep;
                 // (it stops under what is overhead: a roof, eaves, the Colosseum's arcades. A stand is taken only if the way up to it from the one below, or from the
