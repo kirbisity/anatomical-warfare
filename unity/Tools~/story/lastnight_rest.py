@@ -170,6 +170,20 @@ def join(g):
         # After a waking in the cellar it begins in the west yard, next door.)
         if s["id"] == "errand": continue     # (over by the time anybody has rested)
         s["wakes"] = {"hide1": 1 if s["id"] == "c" else 0, "hide2": 0}
+    # Pair c searches each of its houses once: nobody searches again the house he searched ten minutes before. Then to the fire on the market street, and there it stays, talks now and then and has its ears: a cry or a run on
+    # boards that reaches it brings it back to where that came from, and then to the fire again. In a night begun again from the cellar it is next door, then in the cellar's own yard, and then gone: who lies still
+    # till then sees its torch go away down the lane and hears it at the fire.
+    land, FIRE = g["land"], [64.0, 74.0]
+    def off_to_the_fire(order):
+        way = land.way(searched[order[-1]]["out"][-1], [61.6, 72.2], near=0.9, round=60)
+        if way is None: raise SystemExit("pair c: no way from %s to the fire" % order[-1])
+        houses = course(order)
+        while not isinstance(houses[-1], str): houses.pop()     # (course closes the round with the way back to its first house: they do not go it)
+        return houses + [{"do": "pass", "at": p[:2]} for p in way[1:-1]] + [{"do": "talk", "at": way[-1][:2], "by": [61.0, 73.6], "to": FIRE, "seconds": 4}]
+    for s in place["searches"]:
+        if s["id"] != "c": continue
+        s.update(again=False, idles=[14, 34], courses=[off_to_the_fire([n for n in o if n in searched]) for o in orders["c"]], rested={"hide1": [off_to_the_fire(o) for o in (["m1b", "m2h", "m2r"], ["m1b", "m2r", "m2h"])]})
+        s["wakes"].pop("hide1", None)
     # (from where he stands as the night begins to the first of his course, by a way: gone once)
     land, posts = g["land"], {m["id"]: m["post"] for m in place["men"]}
     for s in place["searches"]:

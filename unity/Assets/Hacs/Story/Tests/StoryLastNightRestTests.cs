@@ -290,15 +290,19 @@ namespace Hacs.Story.Tests
         // How often a careful man comes through, by three nights (each its own courses of the pairs) and five times of setting out: as the black lifts, a little later, as the pair comes back, and two when it has gone. He is right about four times in five; always is dull, less than half unfair.
         // ears: he hears steps and plates as the player's screen does (StoryMinds.Steps: the same loudness, way, walls and edge), how loud and no more: not who, nor where. Without: a player with the sound low.
         [Test]
-        public void ACarefulManComesThroughAStretchAboutFourTimesInFive([Values("bed to cellar", "cellar to pavilion, houses", "cellar to pavilion, lanes", "cellar to pavilion, roof", "pavilion to far bank", "bed to far bank by the wall")] string name, [Values(true, false)] bool ears)
+        public void ACarefulManComesThroughAStretchAboutFourTimesInFive([Values("bed to cellar", "cellar to pavilion, houses", "cellar to pavilion, lanes", "cellar to pavilion, roof", "pavilion to far bank", "bed to far bank by the wall")] string name, [Values(true, false)] bool ears, [Values(true, false)] bool waits)
         {
+            if (ears && !waits) Assert.Ignore("the man who never waits does not listen either");
+            string part = Environment.GetEnvironmentVariable("HACS_PART");
             int through = 0, of = 0, dull = 0, most = 0, second = 0, third = 0, hunts = 0, away = 0;
             var lines = new List<string>();
             // (47 s after the beginning, with the pair at the gate, nobody comes out of the house: that is the first five minutes' own test, not this one)
             foreach (uint seed in Counting ? new[] { 1u, 2u, 3u } : new[] { 1u })
                 foreach (double from in !Counting ? new[] { 30.0 } : name.StartsWith("bed") ? new[] { 13.0, 30, 110, 140 } : new[] { 5.0, 30, 60, 90 })
                 {
-                    var one = Careful(name, seed, from, ears);
+                    // (a long stretch in two runs, by the times of setting out)
+                    if (part == "1" && from > 30 || part == "2" && from <= 30) continue;
+                    var one = Careful(name, seed, from, ears, waits: waits);
                     of++;
                     hunts += one.Seen; away += one.Away;
                     if (one.Through) through++;
@@ -306,7 +310,7 @@ namespace Hacs.Story.Tests
                     else
                         for (int more = 1; more <= 2; more++)
                         {
-                            var again = Careful(name, seed + (uint)more, from, ears, one.Died);
+                            var again = Careful(name, seed + (uint)more, from, ears, one.Died, waits: waits);
                             hunts += again.Seen; away += again.Away;
                             most = Math.Max(most, again.Most);
                             one.Tale += "\n     AGAIN: " + again.Tale;
@@ -319,7 +323,7 @@ namespace Hacs.Story.Tests
                     most = Math.Max(most, one.Most);
                     lines.Add("night " + seed + " from " + from.ToString("0") + " s: " + one.Tale);
                 }
-            TestContext.Out.WriteLine("share: " + name + (ears ? "" : " DEAF TO STEPS") + ": " + through + " of " + of + " at the first try, " + (through + second) + " by the second, " + (through + second + third) + " by the third; seen " + hunts + " times and got away " + away + "; most men within 40 m " + most + "\n  " + string.Join("\n  ", lines));
+            TestContext.Out.WriteLine("share: " + name + (part == null ? "" : " (part " + part + ")") + (!waits ? " NEVER WAITS" : ears ? "" : " DEAF TO STEPS") + ": " + through + " of " + of + " at the first try, " + (through + second) + " by the second, " + (through + second + third) + " by the third; seen " + hunts + " times and got away " + away + "; most men within 40 m " + most + "\n  " + string.Join("\n  ", lines));
             if (!ears || !Counting) return;
             Assert.That(most, Is.LessThanOrEqualTo(18), "never more than eighteen men within forty metres");
             Assert.That(through / (double)of, Is.GreaterThanOrEqualTo(0.5), "a careful man comes through more often than not");
@@ -396,6 +400,58 @@ namespace Hacs.Story.Tests
             }
         }
 
+
+        // Pair c, its houses done, goes to the fire on the market street and stays; who lies in the cellar hears by then that it is gone; a cry from the quarter brings it back to where it came from, and then it goes to the fire
+        // again. In a night begun again from the cellar likewise, and sooner.
+        [Test]
+        public void ThePairThatHasDoneItsHousesGoesToTheFireAndComesBackForACry([Values(1u, 2u, 3u)] uint seed, [Values(false, true)] bool rested)
+        {
+            StoryRun run = Night("father", seed, false, out StoryStage stage, out StoryLevel _);
+            if (rested)
+            {
+                run.Facts.Fire = "hide1"; run.Facts.Area = "hide1"; run.Facts.Deaths = (int)seed;
+                stage.Make(run.Facts, stage.FireAt("hide1"), (int)seed * 7919);
+            }
+            World world = stage.World;
+            Fighter me = world.Fighters[0], c1 = stage.Man("c1"), c2 = stage.Man("c2");
+            foreach (StoryMind other in stage.Minds.Minds) if (other.Id != "c1" && other.Id != "c2") world.Fighters[other.Fighter].Dormant = true;
+            // (he lies in the cellar, where they do not look)
+            double[] cellar = StorySpace.Ground(47.4, 48.6), yard = StorySpace.Ground(42.0, 48.0), fire = StorySpace.Ground(64, 74);
+            StorySearch search = stage.Minds.Searches.Find(s => s.Pair.Id == "c");
+            Think think = stage.Thinker(run, null);
+            double done = double.NaN, last = 0;
+            int words = 0, heard = 0, number = -1;
+            Hacs.Sim.Engine.Sim.Advance(world, 900, (w, dt) =>
+            {
+                think(w, dt);
+                me.Move = 0;
+                if (!rested && w.Time < 1) { Fighters.PlaceOnFloor(me, cellar[0], cellar[1], 0, 0); }
+                if (double.IsNaN(done) && search.Done) done = w.Time;
+                if (double.IsNaN(done)) return;
+                StorySound word = stage.Minds.Sounds.Last.FindLast(s => s.Kind == "talk" && (s.Fighter == c1.Id || s.Fighter == c2.Id));
+                if (word == null || word.Id == number) return;
+                number = word.Id; words++; last = w.Time;
+                if (stage.Minds.Heard(w, 0.5).Exists(s => s.Id == word.Id)) heard++;
+            });
+            double off1 = StoryMinds.Flat(c1, fire), off2 = StoryMinds.Flat(c2, fire);
+            string log = string.Join(" | ", stage.Minds.Log.Where(l => l.Contains(" c1 ") || l.Contains(" c2 ")).Take(6));
+            // (a cry in the yard, as his own is)
+            double cry = world.Time, near = 99, back = double.NaN;
+            stage.Minds.Sound(world, yard[0], yard[1], 0, StoryScream.Calls, "heard a scream");
+            Hacs.Sim.Engine.Sim.Advance(world, 240, (w, dt) =>
+            {
+                think(w, dt); me.Move = 0;
+                near = Math.Min(near, StoryMinds.Flat(c1, yard));
+                if (double.IsNaN(back) && near < 6 && StoryMinds.Flat(c1, fire) < 5) back = w.Time - cry;
+            });
+            TestContext.Out.WriteLine("fire: night " + seed + (rested ? " rested" : "") + ": houses done and at the fire at " + done.ToString("0") + " s, " + off1.ToString("0.0") + " and " + off2.ToString("0.0") + " m from it; " + words + " words till 900 s, heard in the cellar " + heard + "; a cry from the yard brings them to "
+                + near.ToString("0.0") + " m of it, back at the fire after " + back.ToString("0") + " s; " + log);
+            Assert.That(done, Is.LessThan(rested ? 420 : 650));
+            Assert.That(off1, Is.LessThan(4.5)); Assert.That(off2, Is.LessThan(4.5));
+            Assert.That(words, Is.GreaterThan(5));
+            Assert.That(near, Is.LessThan(6), "the cry brings them");
+            Assert.That(back, Is.Not.NaN, "and then they are at the fire again");
+        }
 
         // Where the careful man stood stuck in the counts: put there, a player who pushes the stick any way, on his feet or creeping, gets out of it. (Sixteen directions, eight seconds each.)
         [Test]
@@ -552,7 +608,7 @@ namespace Hacs.Story.Tests
 
         // One careful man on one way: he acts on what he sees and hears from where he is, a breath after he notices it. He hides from whom he sees coming, chooses again when that place lies in the man's sight, goes
         // on before him where there is none, and lies still for whom he only hears. He may choose badly.
-        private static (bool Through, bool Quiet, int Most, string Tale, double[] Died, int Seen, int Away) Careful(string name, uint seed, double from, bool ears, double[] died = null, double until = double.NaN)
+        private static (bool Through, bool Quiet, int Most, string Tale, double[] Died, int Seen, int Away) Careful(string name, uint seed, double from, bool ears, double[] died = null, double until = double.NaN, bool waits = true)
         {
             const string who = "father";
             StoryRun run = Night(who, seed, false, out StoryStage stage, out StoryLevel level);
@@ -623,7 +679,8 @@ namespace Hacs.Story.Tests
             void Leaves() { if (cameFrom != null) return; cameFrom = new Point { At = new[] { X(me), Z(me) }, Floor = me.X[P.Pelvis * 3 + 1] - (me.Crawling == true ? 0.4 : 0.85), Low = me.Crawling == true, Plan = "where he left his way" }; crumbs.Clear(); crumbs.Add(cameFrom); }
             double nookAt = -99;
             // (how long it must have been quiet before he comes out: a pair that only stands and listens, or is in the next room, is not gone)
-            const double Quiet = 15;
+            // (and the one who never waits: up and on as soon as he sees nobody any more)
+            double Quiet = waits ? 15 : 1;
             int slips = 0;
             int home = 0;
             double[] noticed = null, sawAt = null;
@@ -859,7 +916,7 @@ namespace Hacs.Story.Tests
                             if (me.Crawling != true && me.State == "up") { me.CrawlChosen = true; Hacs.Sim.Physics.IntentFns.StartCrawl(w, me, "goes down", keep: true); }
                             me.Move = 0; me.GoTo = null;
                         }
-                        clearFor = comer < 0 && !stirring && w.Time - nearAt > 8 ? clearFor + dt : 0;
+                        clearFor = comer < 0 && !stirring && w.Time - nearAt > (waits ? 8 : 1) ? clearFor + dt : 0;
                         if (clearFor >= Quiet)
                         {
                             rhythm.Add(hidAt.ToString("0") + " s: " + (w.Time - hidAt).ToString("0") + " s at " + hidWhere + " for " + hidFrom);
