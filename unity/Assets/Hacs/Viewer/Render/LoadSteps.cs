@@ -26,6 +26,9 @@ namespace Hacs.Viewer
         /// <summary>The pieces done of whatever load since the game began: it grows while one goes on (who watches for a load that stands still reads it).</summary>
         public static int Pieces { get; private set; }
 
+        /// <summary>The piece last done, of whatever load (the log's, for a long frame).</summary>
+        public static string LastPiece { get; private set; }
+
         private readonly Stack<IEnumerator> _at = new Stack<IEnumerator>();
         private Task _wait;
 
@@ -121,6 +124,7 @@ namespace Hacs.Viewer
                 Done++;
                 Pieces++;
                 Last = top.Current as string;
+                LastPiece = Last;
             }
             finally
             {

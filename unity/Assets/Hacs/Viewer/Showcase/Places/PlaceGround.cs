@@ -506,12 +506,21 @@ namespace Hacs.Viewer.Showcase.Places
         }
 
         /// <summary>The splat for a Terrain whose layers are some of the roles (a role whose layer is not there goes to the first layer's).</summary>
-        public static float[,,] ToLayers(float[,,] roles, TerrainLayer[] layers)
+        public static float[,,] ToLayers(float[,,] roles, TerrainLayer[] layers) => ToLayers(roles, LayersAt(layers), layers.Length);
+
+        /// <summary>Which layer each role's share goes to (Unity's names: the main thread's to read).</summary>
+        public static int[] LayersAt(TerrainLayer[] layers)
         {
-            int a = roles.GetLength(0);
             var at = new int[4];
             for (int r = 0; r < 4; r++) at[r] = Math.Max(0, Array.FindIndex(layers, l => l != null && l.name == Names[r]));
-            var splat = new float[a, a, Math.Max(1, layers.Length)];
+            return at;
+        }
+
+        /// <summary>The same by the layers' places, plain arrays: a worker's.</summary>
+        public static float[,,] ToLayers(float[,,] roles, int[] at, int layers)
+        {
+            int a = roles.GetLength(0);
+            var splat = new float[a, a, Math.Max(1, layers)];
             for (int az = 0; az < a; az++)
                 for (int ax = 0; ax < a; ax++)
                     for (int r = 0; r < 4; r++) splat[az, ax, at[r]] += roles[az, ax, r];
