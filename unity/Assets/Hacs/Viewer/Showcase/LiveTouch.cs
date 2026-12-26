@@ -61,7 +61,7 @@ namespace Hacs.Viewer.Showcase
         public const float LeastTarget = TouchLayout.Least;
 
         // touch.js TOUCH
-        public const float MarkerIdle = 0.3f, MarkerAwake = 2.5f, MarkSeconds = 0.35f, LookYaw = 0.008f, LookPitch = 0.005f, IncomingSeconds = 0.7f, HintFade = 1.5f;
+        public const float MarkerIdle = 0.3f, MarkerAwake = 2.5f, MarkSeconds = 0.35f, IncomingSeconds = 0.7f, HintFade = 1.5f;
         /// <summary>control.js CONTROL.stick: the dead zone, and the run's threshold (a share of the stick's throw).</summary>
         public const float DeadZone = 0.12f, RunFrom = 0.6f;
         /// <summary>fightui/target.js FIGHT_UI_TAP.litFor; kit.js FIGHT_UI_KIT.callSeconds and afterOutcome.</summary>
@@ -587,8 +587,12 @@ namespace Hacs.Viewer.Showcase
                         EndStick();
                         break;
                     case TouchGestureKind.Look:
-                        // (the follow camera's own Look, as the mouse's drag: MouseCamera's signs)
-                        if (Watch != null && Watch.Played) Watch.Pad.Follow.Look(-g.Delta.x * LookYaw, -g.Delta.y * LookPitch, Watch.Now);
+                        // (which way: TouchLook, the one place for every touch camera)
+                        if (Watch != null && Watch.Played)
+                        {
+                            var (yaw, pitch) = TouchLook.Turn(g.Delta.x, g.Delta.y);
+                            Watch.Pad.Follow.Look(yaw, pitch, Watch.Now);
+                        }
                         Used(ref _usedLook);
                         break;
                     case TouchGestureKind.Zoom:

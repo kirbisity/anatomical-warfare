@@ -43,10 +43,12 @@
     <Compile Include="..\Assets\Hacs\Viewer\Land\LandData.g.cs" Link="Land\LandData.g.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Env\Plants\PlantTables.g.cs" Link="Env\Plants\PlantTables.g.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\BladeField.cs" Link="Places\BladeField.cs" />
+    <Compile Include="..\Assets\Hacs\Viewer\Showcase\TouchLook.cs" Link="TouchLook.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\WeatherPresets.cs" Link="Places\WeatherPresets.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\PlaceHours.cs" Link="Places\PlaceHours.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\PlaceWeatherLook.Snow.cs" Link="Places\PlaceWeatherLook.Snow.cs" />
     <Compile Include="..\Assets\Hacs\Prefs\BattleSky.cs" Link="Prefs\BattleSky.cs" />
+    <Compile Include="..\Assets\Hacs\Prefs\EditorArgs.cs" Link="Prefs\EditorArgs.cs" />
     <Compile Include="..\Assets\Hacs\Prefs\PlaceAlias.cs" Link="Prefs\PlaceAlias.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\PlaceTrench.cs" Link="Places\PlaceTrench.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\LevelWorks.g.cs" Link="Places\LevelWorks.g.cs" />
