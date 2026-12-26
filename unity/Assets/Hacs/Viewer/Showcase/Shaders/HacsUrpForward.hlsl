@@ -316,13 +316,13 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
     if (_HeadFeather > 0.5 && i.uv1.x > 0.5)
     {
         // (round 16) down the head's skirt, its surface turns into the neck's it ends in, so no crease where the two meet. uv1.x is 2 + how far
-        // down the skirt (0 at the jaw line, 1 where it ends in the neck, negative above). The crease was the fold at the jaw line, where the
-        // lattice's normals turn from the chin's underside down into the skirt: the normal turns to the neck's (the jaw line's course, uv1.yzw)
-        // from a skirt's length above the jaw line, done a third of the way down; the paint (part way to the cast's skin: the photo's
-        // shadow under the jaw softened, its grain kept) and the bare body's gloss from 0.8 above, done a fifth down.
+        // down the skirt (0 at the jaw line, 1 where it ends in the neck, negative above): the normal turns to the neck's (the jaw line's course,
+        // uv1.yzw), the paint part way to the cast's skin (the photo's grain kept) and the gloss to the bare body's.
         half share = half(i.uv1.x - 2.0);
-        half fp = half(smoothstep(-0.8, 0.2, share));
-        half fn = half(smoothstep(-1.0, 0.3, share));
+        // (the under-jaw is a surface of its own: the chin's underside and the skirt's first part keep their own normals and paint, lit from below as
+        // they face; only the skirt's lower part, where it turns down into the neck, takes the neck's normal and gloss)
+        half fp = half(smoothstep(0.2, 1.0, share));
+        half fn = half(smoothstep(0.4, 1.0, share));
         half3 neck = half3(TransformObjectToWorldNormal(i.uv1.yzw));
         s.normalWS = normalize(lerp(s.normalWS, neck, fn));
         s.smoothness = lerp(s.smoothness, 0.38h, fp);
