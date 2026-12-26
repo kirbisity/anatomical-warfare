@@ -18,9 +18,11 @@ namespace Hacs.Viewer.Showcase.Places
         public static Color HeathGround = new Color(0.2f, 0.17f, 0.14f), GrassGround = new Color(0.4f, 0.37f, 0.25f), EarthGround = new Color(0.34f, 0.27f, 0.2f), WaterGround = new Color(0.03f, 0.035f, 0.04f);
         public static float NightKept = 0.8f;
         /// <summary>The blades' colours by night against their colours by day: they take the page's sky light, far weaker by night than the fill the ground takes, and stood black on it.</summary>
-        public static float NightBlade = 5.5f;
+        public static float NightBlade = 1.25f;
+        /// <summary>The blades' colours raised at every hour (sRGB, so 5.5 is some forty times in light): in a story's place the page's sky light on them is that much weaker than the look's fill on the ground. Seen by day at 5.5: straw on green.</summary>
+        public static float BladeRaise = 5.5f;
         /// <summary>And their hue by night: the night sky's light is blue, the ground under them is lit neutral; this takes the blue out of them.</summary>
-        public static Color NightBladeHue = new Color(1f, 0.9f, 0.72f);
+        public static Color NightBladeHue = new Color(1f, 0.86f, 0.66f);
         /// <summary>A tile of each scan (m), the relief of their normals, and how smooth each lies in rain (the water's is a mirror's).</summary>
         public static float HeathTile = 3.2f, GrassTile = 2.6f, EarthTile = 2.2f, Relief = 1.5f;
         public static float HeathSmooth = 0.18f, GrassSmooth = 0.12f, EarthSmooth = 0.5f, WaterSmooth = 0.94f;
@@ -106,12 +108,13 @@ namespace Hacs.Viewer.Showcase.Places
             double wet = PlaceLookApplier.Resolve(key)?.Data?.Wet ?? 0;
             stood.Pools = PlacePuddles.LayLows(terrain, (x, z) => moor.Lows(x, north(z)), wet, Mathf.Max(sx, sz), (float)(moor.X0 + moor.X1) / 2, (float)(zLow + zHigh) / 2, parent);
 
+            Color raise = (night ? NightBladeHue * NightBlade : Color.white) * BladeRaise;
             if (Sward)
             {
                 stood.Blades = PlaceBlades.Stand(key, terrain, new PlaceBlades.Own
                 {
                     Spacing = Spacing, Share = Share, Radius = Radius, Low = Low, High = High, Density = Thick, Drift = Drift, DriftSize = DriftSize, ScrubShare = HeatherShare, Reach = Reach,
-                    Grass = night ? Blade * NightBladeHue * NightBlade : Blade, Dry = night ? Straw * NightBladeHue * NightBlade : Straw, Scrub = night ? HeatherClump * NightBladeHue * NightBlade : HeatherClump,
+                    Grass = Blade * raise, Dry = Straw * raise, Scrub = HeatherClump * raise,
                     // (Unity's x and z to the plan's)
                     Thick = (x, z) => moor.Blades(x, north(z)),
                 }, PlaceLookApplier.CapsFor(key));
