@@ -17,6 +17,9 @@ namespace Hacs.Sim.Tests
     /// other hand holds behind the main one (the heavy spear of the Bayara, of the Han and Jin lancers and of Li Rusong, the wolf brush, a lance afoot) went head over heels every 1.2 s, his
     /// state "up" throughout: the run's carry asked that other hand behind his own back (WeaponIntentFns.CarriedTargets). Measured before: heavy spear hips 0.20 and trunk 1.24 rad, wolf brush
     /// 0.12 and 1.92, lance 0.14 and 0.73; after: 0.40 and 0.42, 0.39 and 0.49, 0.33 and 0.46.
+    /// He is set down and stands two seconds first, settling to his ease, and the same holds there. (Seen in a battle of five lancers set down 40 m from the enemy: three tipped over backwards
+    /// in the first second as the point went up, both hands still on the shaft. Alone on this floor none falls, before or after; what this test shows of it is the trunk's sway in those two
+    /// seconds: heavy spear 0.23 rad before and 0.15 after, wolf brush 0.25 and 0.14, zweihander 0.31 and 0.16, where a man who only stands has 0.14.)
     /// </summary>
     public class RunWithAShaftTests
     {
@@ -52,20 +55,28 @@ namespace Hacs.Sim.Tests
                 if (he.Weapon == null || !he.Weapon.Held || he.Weapon.Spec.Hands != "two" || he.Mount != null || he.Body.Gear.Machine || he.Quad != null || (shafts && WeaponIntentFns.CarryKind(T, he.Weapon.Spec) != "pole") || !seen.Add(he.Weapon.Kind)) continue;
                 Fighters.PlaceFighter(he, 0.5, 0);
                 Fighters.PlaceFighter(world.Fighters[1], -190, 0);
-                double H = (double)he.Body.HeightM, lowest = double.PositiveInfinity, most = 0, fastest = 0;
+                double H = (double)he.Body.HeightM, lowest = double.PositiveInfinity, most = 0, fastest = 0, lowestStood = double.PositiveInfinity, mostStood = 0;
+                double arm = he.Body.Lengths.UpperArm + he.Body.Lengths.ForearmToFist, beyond = 0;
                 bool down = false;
-                Engine.Sim.Advance(world, 6.5, (w, dt) =>
+                Engine.Sim.Advance(world, 7.5, (w, dt) =>
                 {
-                    if (w.Time > 1) { he.GoTo = new[] { he.Root[0] + 60, 0.0, 0 }; he.Running = true; he.RunMode = false; he.Walking = false; he.Move = 1; he.Strafe = 0; }
-                    if (w.Time < 1.2) return;
+                    if (w.Time > 2) { he.GoTo = new[] { he.Root[0] + 60, 0.0, 0 }; he.Running = true; he.RunMode = false; he.Walking = false; he.Move = 1; he.Strafe = 0; }
                     double across = Math.Sqrt(Math.Pow(he.X[P.Neck * 3] - he.X[P.Pelvis * 3], 2) + Math.Pow(he.X[P.Neck * 3 + 2] - he.X[P.Pelvis * 3 + 2], 2));
                     most = Math.Max(most, Math.Atan2(across, he.X[P.Neck * 3 + 1] - he.X[P.Pelvis * 3 + 1]));
                     lowest = Math.Min(lowest, he.X[P.Pelvis * 3 + 1] / H);
+                    if (w.Time <= 2) { lowestStood = lowest; mostStood = most; }
+                    // (Standing, no hand is asked where its arm does not reach from its shoulder as the pose has it.)
+                    if (w.Time <= 2 && he.Intent != null && he.Desired != null)
+                        foreach (bool leftHand in new[] { true, false })
+                        {
+                            double[] asked = leftHand ? he.Intent.LHand : he.Intent.RHand, shoulder = he.Desired[leftHand ? P.LShoulder : P.RShoulder];
+                            if (asked != null) beyond = Math.Max(beyond, Math.Sqrt(Math.Pow(asked[0] - shoulder[0], 2) + Math.Pow(asked[1] - shoulder[1], 2) + Math.Pow(asked[2] - shoulder[2], 2)) / arm);
+                        }
                     fastest = Math.Max(fastest, Math.Sqrt(he.RootVelocity[0] * he.RootVelocity[0] + he.RootVelocity[1] * he.RootVelocity[1]));
                     if (he.State != "up") down = true;
                 });
                 string line = he.Weapon.Kind + " (" + preset + "): hips no lower than " + lowest.ToString("0.00", CultureInfo.InvariantCulture) + " of his height, trunk at most " + most.ToString("0.00", CultureInfo.InvariantCulture)
-                    + " rad from upright, " + fastest.ToString("0.0", CultureInfo.InvariantCulture) + " m/s" + (down ? ", DOWN" : "");
+                    + " rad from upright (standing, the first 2 s: " + lowestStood.ToString("0.00", CultureInfo.InvariantCulture) + " and " + mostStood.ToString("0.00", CultureInfo.InvariantCulture) + ", a hand asked to " + beyond.ToString("0.00", CultureInfo.InvariantCulture) + " of his arm's length from its shoulder), " + fastest.ToString("0.0", CultureInfo.InvariantCulture) + " m/s" + (down ? ", DOWN" : "");
                 said.Add(line);
                 if (down || lowest < 0.3 || most > Math.PI / 2 || fastest < 2) bad.Add(line);
             }
