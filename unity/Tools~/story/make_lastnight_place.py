@@ -221,8 +221,19 @@ DOES = {"maru": "under", "quilts": "spear", "straw": "spear", "jars": "lift", "s
 searched, lost = {}, []
 
 
+doors = {}
+
+
 def door(yard):
-    return [gates[yard][0], gates[yard][1] + gates[yard][2] * 1.6]
+    """Where a pair stands and speaks before a yard's houses: inside its gate and to one side, toward the houses. (Outside, in the lane, they stood before the drain's mouth each time they went from the
+    one house to the other, and their torch shone into it.)"""
+    if yard not in doors:
+        x, z, out = gates[yard]
+        middle = [h["at"][0] for h in ground["houses"] if h["yard"] == yard]
+        side = 1 if sum(middle) / len(middle) >= x else -1
+        spot = next((s for s in (land.near([x + side * lateral * way, z - out * deep], 0.0, land.MAN, 0.6) for deep in (2.0, 2.6) for lateral in (2.8, 2.2) for way in (1, -1)) if s and s[2] < 0.05 and land.way([x, z + out * 1.2], land.at(s), near=0.6, round=6)), None)
+        doors[yard] = land.at(spot) if spot else [x, z + out * 1.6]
+    return doors[yard]
 
 
 def house_stops(house, first):
@@ -467,7 +478,7 @@ def carries(db): return round(10 ** ((db - 25) / 20))
 
 place = {
     "version": 1, "kind": "story-place", "id": "lastnight", "source": "Tools~/story/make_lastnight_place.py", "frame": "the town's own numbers: x east, z south, streets at y 0",
-    "climate": "pyongyangNight", "ground_chill": True, "start": {"at": [21.3, 0.85, 28.75], "facing": -1.3, "low": True},
+    "climate": "pyongyangNight", "ground_chill": True, "start": {"at": [20.75, 0.85, 28.7], "facing": -0.9, "low": True},
     "opening": {"path": [[40, 4], [50, 4], [70, 3], [86, 2], [110, 2], [134, 2]], "speed": 4, "from": 4, "breath": 0.8, "calls": 18, "heard": carries(95), "black": [7, 6]},
     "areas": {
         "house": {"at": [22.2, 27.8], "size": [9.8, 5.0]}, "hide1": {"at": [48, 48], "size": [3.4, 3.4], "y": [-1.5, 0.7]}, "hide2": {"at": [42.7, 113.2], "size": [11.6, 11.0], "y": [-1.5, 0.9]},
@@ -498,10 +509,10 @@ level = {
 
 # ---- The player's ways, walked on the same cells: standing where he can, creeping where he must -------------------------------------------------------
 WAYS = {
-    "quick": [[21.3, 28.75], [30.7, 28.1], [33, 20], [33, 7], [57, 7], [57, 33], [61, 41], [55, 47], [55, 66], [55, 99], [33, 99], [31.6, 122.3], [12, 122.6]],
-    "slow": [[21.3, 28.75], [18.65, 31.7], [24, 34.4], [24, 41.6], [24.2, 45], [27.3, 63.7], [21.6, 70], [27.4, 84.6], [24.4, 96.7], [24.2, 103], [19.8, 120.7], [12, 122.6]],
+    "quick": [[20.75, 28.7], [30.7, 28.1], [33, 20], [33, 7], [57, 7], [57, 33], [61, 41], [55, 47], [55, 66], [55, 99], [33, 99], [31.6, 122.3], [12, 122.6]],
+    "slow": [[20.75, 28.7], [18.65, 31.7], [24, 34.4], [24, 41.6], [24.2, 45], [27.3, 63.7], [21.6, 70], [27.4, 84.6], [24.4, 96.7], [24.2, 103], [19.8, 120.7], [12, 122.6]],
     # (not under L2b's floor: a hide for whoever is warm; the daughter, who comes there with cold hands, creeps out and cannot rise)
-    "silent": [[21.3, 28.75], [30.7, 28.1], [35.3, 27.7], [48.85, 26.0], [48.85, 31.7], [57, 33.6], [61, 41], [39, 45], [44, 52], [46.7, 63.7], [40.6, 70], [41, 96.7], [40.4, 103], [35.3, 116.7], [31.6, 122.3], [12, 122.6]],
+    "silent": [[20.75, 28.7], [30.7, 28.1], [35.3, 27.7], [48.85, 26.0], [48.85, 31.7], [57, 33.6], [61, 41], [39, 45], [44, 52], [46.7, 63.7], [40.6, 70], [41, 96.7], [40.4, 103], [35.3, 116.7], [31.6, 122.3], [12, 122.6]],
 }
 proof = {}
 for name, points in WAYS.items():

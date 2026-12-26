@@ -228,11 +228,11 @@ namespace Hacs.Story
             return true;
         }
 
-        // The first stands on that very point, and he is close behind him.
-        private bool Held(World world, Fighter second)
+        // The first stands and does something on that very point: the second is close enough.
+        private bool Held(Fighter second)
         {
-            Fighter first = Pair.Men.Count > 1 ? world.Fighters.Find(f => f != second && f.Id != 0 && StoryMinds.Flat(f, Stops[_behind].At) < 0.8 && StoryMinds.Flat(second, new[] { StoryMinds.X(f), StoryMinds.Z(f) }) < Behind) : null;
-            return first != null && Stops[_behind].By == null;
+            double dx = Stops[_behind].At[0] - Stops[At].At[0], dz = Stops[_behind].At[1] - Stops[At].At[1];
+            return Stops[_behind].By == null && dx * dx + dz * dz < 0.16 && StoryMinds.Flat(second, Stops[At].At) < Behind + 0.2;
         }
 
         // The second man past the points the first has passed, one after the other.
@@ -240,7 +240,7 @@ namespace Hacs.Story
         {
             // (begun, taken up from a save, or back from elsewhere: from where they are now)
             if (_behind < 0 || _behind > At) _behind = At;
-            while (_behind < At && (There(world, second, _behind, 1) || Held(world, second))) { _behind++; _stalls = 0; _secondLeft = double.NaN; }
+            while (_behind < At && (There(world, second, _behind, 1) || Held(second))) { _behind++; _stalls = 0; _secondLeft = double.NaN; }
             if (_behind >= At) return;
             double left = StoryMinds.Flat(second, Point(_behind, 1));
             if (!(left > _secondLeft - 0.3)) { _secondLeft = left; _secondNearer = world.Time; }

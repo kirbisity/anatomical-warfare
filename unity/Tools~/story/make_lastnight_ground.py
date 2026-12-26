@@ -237,7 +237,7 @@ def yard(name, n=(), s=(), w=(), e=()):
 yard("N1", n=[(23.49, 25.19, "gate")], s=[(18.2, 19.1, "breach")], e=[(27.3, 28.9, "breach")])
 N1 = House("n1", "N1", "n", 17.4, 25.4, name="the family's house", rooms=[
     ("kitchen", 2.8, {"f": "door", "b": "hole", "p": "low", "things": [("hearth", 0.8, 2.6), ("brokenbar", 1.4, 0.1)]}),
-    ("room", 3.3, {"name": "room", "f": "door", "p": "gone", "roof": "slid", "hides": [("quilts", 0.15, 1.15, 2.4, 3.4, 0.5)], "things": [("chest", 2.7, 3.0), ("bedding", 1.1, 2.15), ("table", 2.4, 0.9, {"laid": True})]}),   # (12-25: the quilts in the south-west corner and his mat at plan (21.3, 28.75), lane C's places: stacked across the room they stood as a black block between the pillow's eye and the door)
+    ("room", 3.3, {"name": "room", "f": "door", "p": "gone", "roof": "slid", "hides": [("quilts", 0.15, 1.15, 2.4, 3.4, 0.5)], "things": [("chest", 2.7, 3.0), ("bedding", 0.95, 2.1), ("table", 2.4, 0.9, {"laid": True})]}),   # (12-25: the quilts in the south-west corner and his mat along x at plan (21.15, 28.7), he at its west end (20.75, 28.7), lane C's place; nearer the door he was found every night: stacked across the room they stood as a black block between the pillow's eye and the door)
     ("room", 3.5, {"name": "east", "burnt": True, "f": "gone", "e": "gap", "b": None, "things": [("loom", 1.2, 2.6, {"burnt": True})]}),
 ])
 # (the east room's wall to the yard is a gap one sees the lane through: line()'s burnt 'gap'.) The roof's north slope over the room one

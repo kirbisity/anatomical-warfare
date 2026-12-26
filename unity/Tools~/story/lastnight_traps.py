@@ -14,7 +14,7 @@ sys.argv = [GEN, sys.argv[1]]
 exec(compile(src[:src.index("def flat(way)")], GEN, "exec"), ns)      # (the generator as far as its ground: nothing is written)
 land = ns["land"]
 HIGH, DROP = land.LOW, 1.4
-START, GOAL = ([21.3, 28.75], 0.85), ([12.0, 123.5], 0.0)
+START, GOAL = ([20.75, 28.7], 0.85), ([12.0, 123.5], 0.0)
 
 
 def nexts(n):
