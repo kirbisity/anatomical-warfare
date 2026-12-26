@@ -332,11 +332,15 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
 
     // (wet and water: the rain's soak, the line of the water he stood in, the mud he lay in; HacsWet.hlsl. Not the ground's or a building's: HACS_WET_OFF)
 #ifndef HACS_WET_OFF
+    // (dry costs nothing: the one switch is asked before anything is worked out for it)
+    if (_HacsWetAll.w >= 0.5)
+    {
     #ifdef HACS_FINISH
     HacsWet(i.positionWS, normalize(i.normalWS), i.restOS, 1.0, length(fwidth(i.positionWS)), s);
     #else
     HacsWet(i.positionWS, normalize(i.normalWS), i.positionWS, 0.0, 1.0, s);
     #endif
+    }
 #endif
 
     InputData d = (InputData)0;

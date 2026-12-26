@@ -24,8 +24,9 @@ namespace Hacs.Viewer.Showcase.Blood
             double sr = Mix(0.2, 0.34, wet), sg = Mix(0.024, 0.012, wet), sb = Mix(0.02, 0.02, wet);
             double k = Mix(1.0, 0.5, deep);
             double r = Mix(lr, sr, soak) * k, g = Mix(lg, sg, soak) * k, b = Mix(lb, sb, soak) * k;
-            // (the wet stain, off by default: fresh blood lying in a pool or on the ground is a dark red, a third as bright as the page's 0.42, which glowed pink on wet mud under a bright sky)
-            if (WetStain) { double dim = Mix(1.0, 0.36, wet); r *= dim; g *= dim * 0.8; b *= dim * 0.6; }
+            // (the wet stain, off by default: blood lying wet is dark because the light goes into it and does not come out: an eighth as bright as the page's 0.42, which
+            // glowed pink on wet stone under a bright sky, and darker than a wet flagstone. What shines on it is the sky, in the sky's colour: see Rough)
+            if (WetStain) { double dim = Mix(1.0, 0.13, wet); r *= dim; g *= dim * 0.8; b *= dim * 0.6; }
             // (a place's own ground under blood, whichever way the sim holds it (the arena's sand is a hard floor to it): darker as the ground drinks it, browner as it dries;
             // 1 and 0 leave the page's tone)
             double shade = SoakShade, brown = SoakBrown * (1 - 0.6 * wet);
@@ -34,7 +35,12 @@ namespace Hacs.Viewer.Showcase.Blood
         }
 
         /// <summary>bloodRough.</summary>
-        public static double Rough(double soak, double wet, double deep) => Mix(Mix(0.5, 0.1, wet), Mix(1.0, Mix(0.9, 0.16, deep), wet), soak);
+        public static double Rough(double soak, double wet, double deep)
+        {
+            double rough = Mix(Mix(0.5, 0.1, wet), Mix(1.0, Mix(0.9, 0.16, deep), wet), soak);
+            // (the wet stain: a smoother face while it is wet, so the light on it is a narrow glint and not a pale sheet; uncoloured, as the maps hold no metal)
+            return WetStain ? rough * Mix(1.0, 0.45, wet) : rough;
+        }
 
         public static double Mix(double a, double b, double t) => a + (b - a) * t;
         public static double Smooth(double e0, double e1, double x) { double t = Math.Clamp((x - e0) / (e1 - e0), 0, 1); return t * t * (3 - 2 * t); }
