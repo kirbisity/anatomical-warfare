@@ -293,7 +293,8 @@ namespace Hacs.Story.Tests
         public void ACarefulManComesThroughAStretchAboutFourTimesInFive([Values("bed to cellar", "cellar to pavilion, houses", "cellar to pavilion, lanes", "cellar to pavilion, roof", "pavilion to far bank", "bed to far bank by the wall")] string name, [Values(true, false)] bool ears, [Values(true, false)] bool waits)
         {
             if (ears && !waits) Assert.Ignore("the man who never waits does not listen either");
-            string part = Environment.GetEnvironmentVariable("HACS_PART");
+            string part = Environment.GetEnvironmentVariable("HACS_PART"), only = Environment.GetEnvironmentVariable("HACS_WHO");
+            if (only != null && only != (!waits ? "never" : ears ? "patient" : "deaf")) Assert.Ignore("another's run");
             int through = 0, of = 0, dull = 0, most = 0, second = 0, third = 0, hunts = 0, away = 0;
             var lines = new List<string>();
             // (47 s after the beginning, with the pair at the gate, nobody comes out of the house: that is the first five minutes' own test, not this one)
@@ -420,6 +421,8 @@ namespace Hacs.Story.Tests
             StorySearch search = stage.Minds.Searches.Find(s => s.Pair.Id == "c");
             Think think = stage.Thinker(run, null);
             double done = double.NaN, last = 0;
+            var where = new List<string>();
+            int knew = 0;
             int words = 0, heard = 0, number = -1;
             Hacs.Sim.Engine.Sim.Advance(world, 900, (w, dt) =>
             {
@@ -427,6 +430,7 @@ namespace Hacs.Story.Tests
                 me.Move = 0;
                 if (!rested && w.Time < 1) { Fighters.PlaceOnFloor(me, cellar[0], cellar[1], 0, 0); }
                 if (double.IsNaN(done) && search.Done) done = w.Time;
+                if (search.Log.Count > knew) { for (int i = knew; i < search.Log.Count; i++) if (search.Log[i].Contains("stuck") && where.Count < 4) where.Add(search.Log[i] + " (c1 " + Where(c1) + " " + c1.State + ", c2 " + Where(c2) + " " + c2.State + ", to " + string.Join(",", StorySpace.Plan(search.Stops[Math.Max(0, search.At - 1)].At[0], search.Stops[Math.Max(0, search.At - 1)].At[1]).Select(v => v.ToString("0.0"))) + ")"); knew = search.Log.Count; }
                 if (double.IsNaN(done)) return;
                 StorySound word = stage.Minds.Sounds.Last.FindLast(s => s.Kind == "talk" && (s.Fighter == c1.Id || s.Fighter == c2.Id));
                 if (word == null || word.Id == number) return;
@@ -438,6 +442,7 @@ namespace Hacs.Story.Tests
             // (a cry in the yard, as his own is)
             double cry = world.Time, near = 99, back = double.NaN;
             stage.Minds.Sound(world, yard[0], yard[1], 0, StoryScream.Calls, "heard a scream");
+            stage.Minds.Cried(world, yard[0], yard[1]);
             Hacs.Sim.Engine.Sim.Advance(world, 240, (w, dt) =>
             {
                 think(w, dt); me.Move = 0;
@@ -445,7 +450,7 @@ namespace Hacs.Story.Tests
                 if (double.IsNaN(back) && near < 6 && StoryMinds.Flat(c1, fire) < 5) back = w.Time - cry;
             });
             TestContext.Out.WriteLine("fire: night " + seed + (rested ? " rested" : "") + ": houses done and at the fire at " + done.ToString("0") + " s, " + off1.ToString("0.0") + " and " + off2.ToString("0.0") + " m from it; " + words + " words till 900 s, heard in the cellar " + heard + "; a cry from the yard brings them to "
-                + near.ToString("0.0") + " m of it, back at the fire after " + back.ToString("0") + " s; " + log);
+                + near.ToString("0.0") + " m of it, back at the fire after " + back.ToString("0") + " s; " + log + "\n   " + string.Join(" | ", search.Log.Where(l => l.Contains("stuck") || l.Contains(" talk ")).TakeLast(8)) + "; c1 at " + Where(c1) + " c2 at " + Where(c2) + (where.Count == 0 ? "" : "\n   STUCK FIRST: " + string.Join(" | ", where)));
             Assert.That(done, Is.LessThan(rested ? 420 : 650));
             Assert.That(off1, Is.LessThan(4.5)); Assert.That(off2, Is.LessThan(4.5));
             Assert.That(words, Is.GreaterThan(5));
@@ -461,6 +466,8 @@ namespace Hacs.Story.Tests
             {
                 ("beside the flight, north", 48.0, 43.8, 0), ("beside the flight, east", 48.8, 44.6, 0), ("on the cellar's second step", 48.8, 47.3, 0.26), ("the cellar's foot", 49.4, 47.1, 0), ("under the cellar's lid", 48.2, 48.3, 0),
                 ("on the cellar's top steps", 48.9, 48.8, 0.78), ("the kitchen's hatch", 18.7, 29.6, 0), ("the kitchen", 19.7, 29.2, 0), ("the kitchen, north", 19.7, 27.6, 0), ("before the drain", 24.5, 35.9, 0),
+                // (where the proof of lastnight-3 stood wedged with the key held, and lastnight-2's)
+                ("beside the door step", 21.3, 25.1, 0), ("before the door step", 21.9, 24.8, 0), ("under the slid roof", 23.0, 25.25, 0),
             };
             var caught = new List<string>();
             var dead = new List<string>();

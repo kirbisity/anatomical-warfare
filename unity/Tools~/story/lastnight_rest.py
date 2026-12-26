@@ -173,6 +173,22 @@ def join(g):
     # Pair c searches each of its houses once: nobody searches again the house he searched ten minutes before. Then to the fire on the market street, and there it stays, talks now and then and has its ears: a cry or a run on
     # boards that reaches it brings it back to where that came from, and then to the fire again. In a night begun again from the cellar it is next door, then in the cellar's own yard, and then gone: who lies still
     # till then sees its torch go away down the lane and hears it at the fire.
+    # (up and down the burnt house's flight in its middle, as FLIGHT has the player: the way found on the cells ran a hand's breadth from its open side, and jostled there a man stepped off it and could not get up again)
+    def middle(p):
+        if 45.6 <= p[0] <= 47.95 and 43.95 <= p[1] <= 45.1: p[1] = 44.55
+    for h in place["searched"]:
+        if h["id"] != "m2r": continue
+        for p in h["in"] + h["out"]: middle(p)
+        # (and over the top step onto the veranda, as FLIGHT goes)
+        top, over = [48.05, 44.55], [48.0, 45.75]
+        i = max(k for k, s in enumerate(h["stops"]) if s["do"] == "pass" and 47.5 < s["at"][0] < 48.0 and s["at"][1] < 45.0)
+        h["stops"][i]["at"] = top
+        h["stops"].insert(i + 1, {"do": "pass", "at": over})
+        i = min(k for k, p in enumerate(h["out"]) if 47.0 < p[0] < 48.1 and p[1] < 45.2)
+        h["out"][i:i] = [over, top]
+        for s in h["stops"]:
+            for k in ("at", "by"):
+                if k in s: middle(s[k])
     land, FIRE = g["land"], [64.0, 74.0]
     def off_to_the_fire(order):
         way = land.way(searched[order[-1]]["out"][-1], [61.6, 72.2], near=0.9, round=60)
@@ -182,7 +198,7 @@ def join(g):
         return houses + [{"do": "pass", "at": p[:2]} for p in way[1:-1]] + [{"do": "talk", "at": way[-1][:2], "by": [61.0, 73.6], "to": FIRE, "seconds": 4}]
     for s in place["searches"]:
         if s["id"] != "c": continue
-        s.update(again=False, idles=[14, 34], courses=[off_to_the_fire([n for n in o if n in searched]) for o in orders["c"]], rested={"hide1": [off_to_the_fire(o) for o in (["m1b", "m2h", "m2r"], ["m1b", "m2r", "m2h"])]})
+        s.update(again=False, idles=[14, 34], quarter={"at": [33.5, 53.5], "size": [39.0, 25.0], "y": [-3, 6]}, courses=[off_to_the_fire([n for n in o if n in searched]) for o in orders["c"]], rested={"hide1": [off_to_the_fire(o) for o in (["m1b", "m2h", "m2r"], ["m1b", "m2r", "m2h"])]})
         s["wakes"].pop("hide1", None)
     # (from where he stands as the night begins to the first of his course, by a way: gone once)
     land, posts = g["land"], {m["id"]: m["post"] for m in place["men"]}

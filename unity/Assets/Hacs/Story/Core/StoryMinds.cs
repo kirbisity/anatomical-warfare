@@ -362,6 +362,12 @@ namespace Hacs.Story
         // His course is what he does; who has gone all of one that does not begin again, and has a round or prints of his own, takes that up.
         private static bool Errand(StoryMind mind) => mind.Search != null && !(mind.Search.Done && (mind.Tracker != null || mind.Patrol != null && mind.Patrol.Count > 1));
 
+        /// <summary>A cry at a point of the ground: the pairs that idle at their fire and whose quarter it comes from go to see, and back to the fire.</summary>
+        public void Cried(World world, double x, double z)
+        {
+            foreach (StorySearch search in Searches) search.Called(world, x, z);
+        }
+
         /// <summary>A searcher has him, by hand or by spear: he is given to the fight as one who has seen him.</summary>
         internal void Found(World world, StoryMind mind, string how)
         {
