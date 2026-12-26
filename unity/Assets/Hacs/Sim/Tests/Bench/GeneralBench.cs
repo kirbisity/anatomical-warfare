@@ -48,7 +48,8 @@ namespace Hacs.Sim.Tests.Bench
                 : battle.StartsWith("shots", StringComparison.Ordinal) ? Field(int.Parse(battle.Substring(5), CultureInfo.InvariantCulture), -1, seed, out play, out sim)
                 : BodyDumpBench.Started(battle, seed, out play, out sim);
             world.NoFieldGenerals = Environment.GetEnvironmentVariable("HACS_NO_GENERALS") != null;
-            world.NoWonField = Environment.GetEnvironmentVariable("HACS_NO_WON_FIELD") != null;
+            world.NoStandstill = Environment.GetEnvironmentVariable("HACS_NO_STANDSTILL") != null;
+            world.NoCollapseWithAsManyMen = Environment.GetEnvironmentVariable("HACS_COLLAPSE_BY_HEADS") != null;
             string mends = Environment.GetEnvironmentVariable("HACS_ROUT_MENDS") ?? "";
             world.RoutNoLossWhileOnField = mends.Contains("a");
             world.RoutByShare = mends.Contains("b");
@@ -90,7 +91,19 @@ namespace Hacs.Sim.Tests.Bench
                     SimEvent e = world.Events[read];
                     int by = e.Attacker >= 0 && e.Attacker < n ? (int)e.Attacker.Value : -1, to = e.Defender >= 0 && e.Defender < n ? (int)e.Defender.Value : -1;
                     if ((e.Kind == "loosed" || e.Kind == "shot") && by >= 0 && (e.Kind == "loosed" || e.Effects?.Contains("pellet") != true))
+                    {
+                        f["longest quiet"] = Math.Max(Get("longest quiet"), now - Math.Max(Get("last blow at"), Get("last shot at")));
                         Add(side[by] + " shots " + (contactOf[side[by]] < 0 ? "before" : "after") + " contact");
+                        f["last shot at"] = now;
+                        if (world.StandWouldAt != null && !f.ContainsKey("shot after standstill at")) f["shot after standstill at"] = now;
+                    }
+                    // (The field's quiet: the last blow that did harm between the sides, the last shot loosed, and the longest the field lay quiet before its end.)
+                    if (by >= 0 && to >= 0 && e.Harm > 0 && side[by] != side[to])
+                    {
+                        f["longest quiet"] = Math.Max(Get("longest quiet"), now - Math.Max(Get("last blow at"), Get("last shot at")));
+                        f["last blow at"] = now;
+                        if (world.StandWouldAt != null && !f.ContainsKey("blow after standstill at")) f["blow after standstill at"] = now;
+                    }
                     if (by >= 0 && to >= 0 && e.Harm > 0)
                     {
                         if (side[by] == side[to]) { Add(side[by] + " wounds on own men"); Add(side[by] + " own wounds " + arm[by] + " " + e.Kind); continue; }
@@ -158,7 +171,7 @@ namespace Hacs.Sim.Tests.Bench
                     f[side[i] + " foot wind at contact"] = 100 * foot.Average(m => m.Stamina);
                     f[side[i] + " foot pace at contact"] = foot.Average(m => Math.Sqrt(m.RootVelocity[0] * m.RootVelocity[0] + m.RootVelocity[1] * m.RootVelocity[1]));
                 }
-                if (trace != null && steps % 1800 == 1)
+                if (trace != null && steps % (Env("HACS_TRACE_EVERY", 30) * 60) == 1)
                 {
                     trace.Append(Clock(now));
                     foreach (string key in Enumerable.Range(0, n).Select(i => side[i] + " " + arm[i]).Distinct().OrderBy(k => k, StringComparer.Ordinal))
@@ -171,6 +184,26 @@ namespace Hacs.Sim.Tests.Bench
                             .Append(" x").Append(F(xs[0])).Append('/').Append(F(xs[xs.Length / 2])).Append('/').Append(F(xs[xs.Length - 1]))
                             .Append(" z").Append(F(zs[0])).Append('/').Append(F(zs[zs.Length - 1]))
                             .Append(" wind").Append(F(100 * ids.Average(i => world.Fighters[i].Stamina)));
+                    }
+                    // Each side's general: whether it has one, what he counts (the enemy standing unbroken, his own who hear him, how near the nearest), and his mind.
+                    foreach (string s in sides)
+                    {
+                        List<Fighter> line = CommandFns.EnemyLine(world, s);
+                        int theirs = line.Count(m => m.Panicked != true && m.Yielded == null), own = 0, crawl = 0;
+                        double nearest = double.PositiveInfinity;
+                        foreach (Fighter man in world.Fighters)
+                        {
+                            if (man.Corner != s) continue;
+                            if (man.Crawling == true && man.Fled != true && man.State != "out") crawl++;
+                            if (!CommandFns.InStateToHear(man)) continue;
+                            own++;
+                            foreach (Fighter foe in line) if (foe.Panicked != true && foe.Yielded == null) nearest = Math.Min(nearest, Math.Sqrt(Math.Pow(X(foe) - X(man), 2) + Math.Pow(Z(foe) - Z(man), 2)));
+                        }
+                        FieldGeneral mind = world.FieldGenerals != null && world.FieldGenerals.TryGetValue(s, out FieldGeneral kept) ? kept : null;
+                        bool led = world.Commanders != null && world.Commanders.TryGetValue(s, out double? who) && who != null;
+                        if (s == "red") trace.Append(" || quiet ").Append(F(now - Math.Max(Get("last blow at"), Get("last shot at")))).Append("s");
+                        trace.Append(" || ").Append(s).Append(led ? " general" : " NO GENERAL").Append(" own").Append(own).Append(" crawling").Append(crawl).Append(" theirs").Append(theirs).Append(" of").Append(mind?.Theirs ?? -1)
+                            .Append(" nearest").Append(F(nearest)).Append(" stance ").Append(mind?.Stance ?? "-").Append(" stoodFor ").Append(world.StandSince != null ? F(now - world.StandSince.Value) : "-").Append(" pending ").Append(world.VerdictPending != null ? world.VerdictPending.Loser + " beaten" : "-");
                     }
                     trace.Append('\n');
                 }
@@ -188,6 +221,8 @@ namespace Hacs.Sim.Tests.Bench
             }
             f["contact"] = contact;
             f["ends"] = world.Time;
+            f["standstill would be at"] = world.StandWouldAt ?? -1;
+            foreach (string s in sides) f[s + " still fighting"] = world.Fighters.Count(man => man.Corner == s && AiFns.StillFighting(man));
             words = "won=" + (world.Verdict == null ? "undecided" : world.Verdict.Winner ?? "draw") + "\thow=" + (world.Verdict?.How ?? "none") + "\torders=" + (orders.Length > 0 ? orders : "none");
             trace?.Append(Clock(world.Time)).Append(" END ").Append(words.Replace('\t', ' ')).Append(" | red lost ").Append(Get("red lost")).Append('/').Append(Get("red men")).Append(" fled ").Append(Get("red fled"))
                 .Append(" | blue lost ").Append(Get("blue lost")).Append('/').Append(Get("blue men")).Append(" fled ").Append(Get("blue fled")).Append('\n');
@@ -239,6 +274,9 @@ namespace Hacs.Sim.Tests.Bench
             int seeds = Env("HACS_SEEDS", 10), from = Env("HACS_FROM", 1);
             string path = Environment.GetEnvironmentVariable("HACS_BENCH_OUT");
             (string Battle, int Seed)[] jobs = battles.SelectMany(b => Enumerable.Range(from, seeds).Select(s => (b, s))).ToArray();
+            // (HACS_FIGHTS: these fights alone, `battle:seed` comma-separated.)
+            string fights = Environment.GetEnvironmentVariable("HACS_FIGHTS");
+            if (!string.IsNullOrEmpty(fights)) jobs = fights.Split(',').Select(one => (one.Split(':')[0], int.Parse(one.Split(':')[1], CultureInfo.InvariantCulture))).ToArray();
             var writing = new object();
             Parallel.ForEach(Partitioner.Create(jobs, EnumerablePartitionerOptions.NoBuffering), new ParallelOptions { MaxDegreeOfParallelism = Env("HACS_THREADS", 4) }, job =>
             {

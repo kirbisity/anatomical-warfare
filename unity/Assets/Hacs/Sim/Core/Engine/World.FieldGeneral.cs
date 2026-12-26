@@ -23,12 +23,6 @@ namespace Hacs.Sim.Engine
         public string Stance;
         /// <summary>Since when his foot have been at the enemy without a break (s; null: they are not), and when he sent his horse in (s; null: not yet).</summary>
         public double? FootAtItSince, HorseSentAt;
-        /// <summary>A side standing by its level's plan: since when he has seen only a remnant before him (s; null: he has not), how near its nearest man was then (m), and at how many looks running.</summary>
-        public double? WonSeenAt;
-        public double WonNearest;
-        public int WonLooks;
-        /// <summary>He has taken his line forward on the remnant; and has halted it again, the remnant gone.</summary>
-        public bool Pursues, PursuitOver;
     }
 
     public sealed partial class World
@@ -38,8 +32,5 @@ namespace Hacs.Sim.Engine
 
         /// <summary>The sides nobody plays are given no orders, as before there were generals: for measuring one against the other (Tests/Bench/GeneralBench.cs).</summary>
         public bool NoFieldGenerals;
-
-        /// <summary>A general who stands by his level's plan never judges the field won (FieldGeneralFns.FieldWon): for measuring with the rule and without (GeneralBench).</summary>
-        public bool NoWonField;
     }
 }
