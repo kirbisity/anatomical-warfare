@@ -51,7 +51,10 @@ namespace Hacs.Prefs
         public static string StormRainOf(string ground) { int i = ground == null ? -1 : Array.IndexOf(StormGrounds, ground); return i < 0 ? null : StormRains[i]; }
         public const string StormKey = "storm";
         private static string _stormGround;
-        public static bool OffersStorm(string ground) => ground != null && Array.IndexOf(StormGrounds, ground) >= 0;
+        /// <summary>Whether the menus offer the storm at all. Off since 12-26: its puddles read as paper and wet cloth as dry; on again when both are mended. (A run started with
+        /// <c>-hacsStormOffered</c> has it, for looking; a story's own storm and the films' asked weather do not go by this.)</summary>
+        public static bool StormOffered = Array.IndexOf(EditorArgs.Get(), "-hacsStormOffered") >= 0;
+        public static bool OffersStorm(string ground) => StormOffered && ground != null && Array.IndexOf(StormGrounds, ground) >= 0;
         /// <summary>A custom battle on <paramref name="ground"/> seen in the storm, or not (a duel picks it as its weather: <see cref="PickWeather"/>).</summary>
         public static bool PickStorm(string ground, bool storm) { if (storm && !OffersStorm(ground)) return false; _stormGround = storm ? ground : null; return true; }
         public static bool StormFor(string ground) => ground != null && ground == _stormGround;
