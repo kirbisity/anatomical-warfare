@@ -168,11 +168,13 @@ def join(g):
         if s["id"] in orders: s["courses"] = [course([n for n in o if n in searched]) for o in orders[s["id"]]]
         # (pair c finishes one yard before the next: the west yard first, then the burnt house of M3, then the cellar's yard; so it crosses the lane at the drain once and does not go to and fro.
         # After a waking in the cellar it begins in the west yard, next door.)
+        if s["id"] == "errand": continue     # (over by the time anybody has rested)
         s["wakes"] = {"hide1": 1 if s["id"] == "c" else 0, "hide2": 0}
     # (from where he stands as the night begins to the first of his course, by a way: gone once)
     land, posts = g["land"], {m["id"]: m["post"] for m in place["men"]}
     for s in place["searches"]:
         for c in s["courses"]:
+            if not c: continue
             to, at = searched[c[0]]["in"][0] if isinstance(c[0], str) else c[0]["at"] if isinstance(c[0], dict) else c[0], posts[s["men"][0]]
             way = land.way([at[0], at[2]], to, ya=at[1], near=0.9, round=30) if at[1] < 1 else None
             if way: c[0:0] = [{"do": "pass", "at": p[:2], "once": True} for p in way[1:-1]]
