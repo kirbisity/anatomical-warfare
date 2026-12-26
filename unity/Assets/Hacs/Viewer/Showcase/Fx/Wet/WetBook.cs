@@ -58,6 +58,8 @@ namespace Hacs.Viewer.Showcase.Fx
         private readonly float[] _nearest = new float[Size * Size];
         private readonly List<int> _touched = new List<int>(4096);
         private bool _fieldShown, _fieldBlank;
+        // (asleep: nobody wet, no rain, no water to stand in, nothing forced, no drop or print alive. Then nothing here runs but the test for the first drop)
+        private bool _asleep;
         private readonly GameObject _root;
         private readonly Material _dropMaterial, _ringMaterial, _foamMaterial, _printMaterial;
         private readonly ParticleSystem _drips, _spray, _rings, _foam, _printMarks;
@@ -142,7 +144,24 @@ namespace Hacs.Viewer.Showcase.Fx
             var sky = new WetMan { Top = _open };
             WetRules.Step(ref sky, dt, rain, 0f, 0f, false, 0f, 0f, wind);
             _open = sky.Top;
+            bool waters = (fords != null && fords.On && fords.All.Count > 0) || Waters.Count > 0;
+            // (dry must cost nothing: with nobody wet, no rain, no water in the place and nothing forced, no man is read, no field laid, no particle system stepped
+            // or drawn, and the shaders' one switch is off; the first drop wakes it)
+            bool forced = ForcedSoak >= 0f || ForcedDepth > 0f;
+            if (!forced && !waters && rain <= 0f && _open <= 0.003f && Wet == 0 && (_asleep || Alive + Prints == 0))
+            {
+                if (!_asleep) { ClearField(); Hide(); _root.SetActive(false); _asleep = true; }
+                return;
+            }
+            if (_asleep)
+            {
+                _asleep = false;
+                _root.SetActive(true);
+                for (int i = 0; i < n; i++) _was[i] = drawn.Particle(i, P.Pelvis);
+            }
             Soak = ForcedSoak >= 0f ? ForcedSoak : _open;
+            // (a dry man in a place with water, while nothing falls: only asked whether water stands over his feet)
+            bool calm = !forced && rain <= 0f && Soak <= 0.003f;
 
             // (from: where the picture is taken from when that is not yet where the camera stands; a held still's eye is set on the camera after this)
             Vector3 eye = from ?? camera.transform.position;
@@ -152,7 +171,6 @@ namespace Hacs.Viewer.Showcase.Fx
             // (the fires are read once a frame, and only when somebody was wet the frame before)
             bool wetBefore = Wet > 0;
             int wet = 0;
-            bool waters = (fords != null && fords.On && fords.All.Count > 0) || Waters.Count > 0;
             Step(_drips, dt); Step(_spray, dt); Step(_rings, dt); Step(_foam, dt); Step(_printMarks, dt);
             if (rain > 0.05f && _printMarks.particleCount > 0) _printMarks.Clear();
             _fireCount = 0;
@@ -168,7 +186,14 @@ namespace Hacs.Viewer.Showcase.Fx
             for (int i = 0; i < n; i++)
             {
                 byte flags = drawn.Flags[i];
-                Vector3 pelvis = drawn.Particle(i, P.Pelvis), head = drawn.Particle(i, P.Head), left = drawn.Particle(i, P.LFoot), right = drawn.Particle(i, P.RFoot);
+                Vector3 pelvis = drawn.Particle(i, P.Pelvis), left = drawn.Particle(i, P.LFoot), right = drawn.Particle(i, P.RFoot);
+                if (calm && _men[i].Top <= 0f && _men[i].Low <= 0f && _men[i].Lain <= 0f && _stepsOut[i] >= 24
+                    && (!waters || SurfaceAt(fords, pelvis) <= Mathf.Min(pelvis.y, Mathf.Min(left.y, right.y)) - 0.15f))
+                {
+                    _was[i] = pelvis;
+                    continue;
+                }
+                Vector3 head = drawn.Particle(i, P.Head);
                 float floor = ground != null ? ground(pelvis) : Mathf.Min(left.y, right.y);
                 bool mounted = FrameFlags.Mounted(flags);
                 bool lying = !mounted && (FrameFlags.State(flags) != FrameFlags.Up || pelvis.y - floor < 0.4f);
@@ -225,6 +250,7 @@ namespace Hacs.Viewer.Showcase.Fx
             _men = new WetMan[n]; _was = new Vector3[n]; _owedDrip = new float[n]; _owedRing = new float[n]; _owedSpray = new float[n]; _owedStep = new float[n]; _stepsOut = new int[n];
             for (int i = 0; i < n; i++) { _men[i].Top = top; _was[i] = drawn.Particle(i, P.Pelvis); _stepsOut[i] = 99; }
             _open = top;
+            Wet = top > 0f ? n : 0;
             _drips.Clear(); _spray.Clear(); _rings.Clear(); _foam.Clear(); _printMarks.Clear();
         }
 
