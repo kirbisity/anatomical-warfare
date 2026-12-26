@@ -160,13 +160,16 @@ void HacsSkinRelief(float2 map, float4 lies, inout HacsSkinStep a, inout HacsSur
     float3 slope = rise.x * lies.xyz + rise.y * lies.w * cross(n, lies.xyz);
     slope -= n * dot(n, slope);
     s.normalWS = half3(normalize(n - slope / sqrt(1.0 + dot(slope, slope) / 0.5625)));
-    s.glossWS = half3(normalize(n - 1.6 * slope / sqrt(1.0 + dot(slope, slope) / 0.5625)));
+    // (a muscle's shine is sharper than its shade; a bone's is not, its skin lies dry and thin over it: a collar bone was a polished bar)
+    float2 lean = abs(slopes.xy) * shows.x, bony = abs(slopes.zw) * shows.y;
+    float sharper = lerp(1.6, 0.9, saturate((bony.x + bony.y) / max(lean.x + lean.y + bony.x + bony.y, 1e-4)));
+    s.glossWS = half3(normalize(n - sharper * slope / sqrt(1.0 + dot(slope, slope) / 0.5625)));
     float stands = clamp(dot(form.xy * 2.0 - 1.004, shows) * fade, -1.0, 1.0);
     float hollow = saturate(-stands), proud = saturate(stands);
     s.occlusion *= half(1.0 - 0.55 * hollow);
     s.albedo *= half3(lerp(float3(1, 1, 1), float3(0.74, 0.62, 0.58), hollow * 0.6));
     s.smoothness = half(s.smoothness + 0.10 * proud - 0.14 * hollow);
-    s.satin = half(own * saturate(0.6 + 0.55 * proud) * (1.0 - 0.9 * hollow));
+    s.satin = half(own * saturate(0.6 + 0.55 * proud) * (1.0 - 0.9 * hollow) * (1.0 - 0.45 * saturate(shows.y)));
     s.hollow = half(hollow);
     a.joint = form.z * own;
 }
@@ -720,7 +723,7 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
         float3 hs = normalize(sun.direction + d.viewDirectionWS);
         float nhs = saturate(dot(s.glossWS, hs)), fs = 0.028 + 0.972 * pow(1.0 - saturate(dot(hs, d.viewDirectionWS)), 5.0);
         float3 shine = sun.color * lit * nlg * fs * (_HacsSkinShine.x * 1.19 * pow(nhs, 22.0) + _HacsSkinShine.z * 5.9 * pow(nhs, 140.0) * (0.25 + 0.75 * s.wet));
-        shine += HacsHeld(GlossyEnvironmentReflection(half3(reflect(-d.viewDirectionWS, s.glossWS)), d.positionWS, 0.45h, 1.0h, d.normalizedScreenSpaceUV)) * _HacsSkinShine.y * (0.03 + 0.45 * pow(1.0 - nv, 4.0)) * s.occlusion;
+        shine += HacsHeld(GlossyEnvironmentReflection(half3(reflect(-d.viewDirectionWS, s.glossWS)), d.positionWS, 0.45h, 1.0h, d.normalizedScreenSpaceUV)) * _HacsSkinShine.y * (0.035 + 0.25 * pow(1.0 - nv, 4.0)) * s.occlusion;
         shine *= s.satin;
         // (never past a light of its own: a wet back in a low sun shines, it is not a lamp)
         float most = max(shine.r, max(shine.g, shine.b));

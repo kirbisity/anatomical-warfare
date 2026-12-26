@@ -26,7 +26,7 @@ namespace Hacs.Viewer
 
         private static Vector4 ShineAsked()
         {
-            var shine = new Vector4(3f, 1f, 0.7f, 0.75f);
+            var shine = new Vector4(3.2f, 0.9f, 0.8f, 0.9f);
             string[] args = global::Hacs.Prefs.EditorArgs.Get() ?? Array.Empty<string>();
             int at = Array.IndexOf(args, "-hacsSkinShine");
             if (at < 0 || at + 1 >= args.Length) return shine;
