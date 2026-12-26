@@ -237,7 +237,7 @@ def yard(name, n=(), s=(), w=(), e=()):
 yard("N1", n=[(23.49, 25.19, "gate")], s=[(18.2, 19.1, "breach")], e=[(27.3, 28.9, "breach")])
 N1 = House("n1", "N1", "n", 17.4, 25.4, name="the family's house", rooms=[
     ("kitchen", 2.8, {"f": "door", "b": "hole", "p": "low", "things": [("hearth", 0.8, 2.6), ("brokenbar", 1.4, 0.1)]}),
-    ("room", 3.3, {"name": "room", "f": "door", "p": "gone", "roof": "slid", "hides": [("quilts", 0.3, 1.9, 2.2, 3.3, 0.5)], "things": [("chest", 2.7, 3.0), ("bedding", 1.6, 1.4), ("table", 2.4, 0.9, {"laid": True})]}),
+    ("room", 3.3, {"name": "room", "f": "door", "p": "gone", "roof": "slid", "hides": [("quilts", 0.15, 1.15, 2.4, 3.4, 0.5)], "things": [("chest", 2.7, 3.0), ("bedding", 1.1, 2.15), ("table", 2.4, 0.9, {"laid": True})]}),   # (12-25: the quilts in the south-west corner and his mat at plan (21.3, 28.75), lane C's places: stacked across the room they stood as a black block between the pillow's eye and the door)
     ("room", 3.5, {"name": "east", "burnt": True, "f": "gone", "e": "gap", "b": None, "things": [("loom", 1.2, 2.6, {"burnt": True})]}),
 ])
 # (the east room's wall to the yard is a gap one sees the lane through: line()'s burnt 'gap'.) The roof's north slope over the room one
@@ -256,7 +256,7 @@ ceiling("n1-beam-partition", *_p, FLOOR + UNDER, FLOOR + UNDER + 0.3)           
 piece("slidroof", "n1-slid", at=[r((_xs + _x1 + 3.4) / 2), r(_z0 + 0.1)], size=[r(_x1 + 3.4 - _xs), 2.4], y=[0, EAVE], house="n1")
 piece("beam", "n1-ridge-beam", points=[[_x1 + 0.05, FLOOR + UNDER + 0.15, _z1 + 3.2], [_x1 + 0.05, FLOOR + UNDER + 0.15, _z1 + 0.3], [_x1 + 2.6, 0.5, _z0 - 0.3]], thick=0.24, glow=0.5, house="n1")
 # (the night sky's red come in by the room's door and lattice: a dim patch on the floor and the bedding, falling off; no lamp. The coordinator, 12-25)
-light("n1-room-sky", 21.85, 27.9, FLOOR + 0.45, 4.5, 0.08, show="sky")   # (low and 1.2 m inside the door: seen 12-25, the walls beside the door and the doorway read, the floor is a dark plane)
+light("n1-room-sky", 21.85, 27.3, FLOOR + 2.0, 5.5, 0.08, show="sky")   # (the north slope over this room has slid off: the sky's red comes in from above, over the door's half. Low and by the door (seen 12-25) it lit only what faced the door: floor, bedding and chest were black from the pillow)
 embers("n1-east-bed", *N1.mid(6.1, 9.6, MARU, N1.D), FLOOR + 0.25, [2.4, 2.0], reach=5.0, lit=0.5)
 embers("n1-maru-bed", _x1 + 0.8, _z0 + 0.5, FLOOR + 0.1, [1.2, 0.8], reach=3.0, lit=0.35, reek=0.5)
 piece("snowfall", "n1-east-snow", at=N1.mid(6.1, 9.6, MARU, N1.D), size=[3.5, 3.6], y=[FLOOR, RIDGE], house="n1")   # snow through the open roof onto warm ash: it melts, steams

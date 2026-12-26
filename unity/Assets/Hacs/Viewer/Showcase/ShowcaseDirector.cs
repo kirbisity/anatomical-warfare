@@ -1037,6 +1037,9 @@ namespace Hacs.Viewer.Showcase
         /// when the fight has moved 2 m, and make its picture the ambient light: the nine spherical harmonics of its cube, as a light probe is, eased in.
         /// </summary>
         public const float LiveProbeMove = 6f;
+        /// <summary>How high over the ground at the fight the probe stands: 2.5 m, over the men's heads. A place whose men walk under roofs sets more and puts 2.5 back
+        /// (The Last Night: taken in a room, the whole picture's fill was the room's).</summary>
+        public static float ProbeOver = 2.5f;
         private int _probeId, _probeWait;
         private bool _probeTaken;
         private float _probeTime;
@@ -1057,7 +1060,7 @@ namespace Hacs.Viewer.Showcase
                 return;
             }
             _probeAge++;
-            var want = new Vector3(centre.x, GroundAt(centre) + 2.5f, centre.z);
+            var want = new Vector3(centre.x, GroundAt(centre) + ProbeOver, centre.z);
             // (slice V1, 60 fps: the six faces of the wood taken in one frame cost 110 to 140 ms, every 45 frames: the live game's long frame every 0.9 s (LS7's p99 of 112 ms).
             // A game played or watched live takes the probe when the bout opens (under the loading cover), then only when the fight has moved LiveProbeMove from where it
             // was taken (the wood's light does not change with the clock), and then a face a frame (URP's time slicing: each face is still a frame of 26 to 37 ms, the
