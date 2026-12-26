@@ -249,6 +249,10 @@ _x0, _x1, _z0, _z1 = N1.X(2.8, 6.1, 0, MARU)
 _xs = 22.4
 ceiling("n1-slid-roof", _xs, _x1, _z0 - 0.5, _z1, FLOOR + UNDER, FLOOR + UNDER + 0.2)
 box("slab", "n1-door-step", 21.4, 22.3, _z0 - 0.4, _z0, 0, r(FLOOR / 2), "stone")
+# (between the eave, the beam, the veranda and the door's steps there was a pit half a metre wide and too deep to step out of: who came down off the veranda there stood in it for good, lane C, 12-26. What came down
+# with the slope fills it to a step's height: out by the door's steps, or up on the veranda)
+slab("n1-slid-heap", _xs - 0.05, _x1 - 0.1, _z0 - 0.5, _z0, -0.3, 0.43, "rubble")
+slab("n1-slid-heap2", _x1 + 0.2, _x1 + 1.3, _z0 - 0.5, _z0, -0.3, 0.43, "rubble")     # (and the same pit on the beam's other side)
 wall("n1-slid-eave", _xs, _x1 + 3.5, _z0 - 0.75, _z0 - 0.5, 0, FLOOR + 0.7, "burnt")     # the slid slope's foot in the yard: no way out north from under it
 wall("n1-beam-east", _x1 - 0.1, _x1 + 0.2, _z0 - 0.5, _z1, 0, FLOOR + 1.0, "burnt")
 _p = N1.X(6.1 - 0.25, 6.1 + 0.25, MARU + WALL + 0.3, N1.D - WALL - 0.3)
