@@ -46,3 +46,35 @@ Everything round the hips hangs on the one ring of the bascinet's mail skirt (`b
 
 Estimates: the quilted coat's weight, the jack's cloths on the sleeves, the back plate. The jack: 12 cloths on the body and 6 on the sleeves, 0.25 kg a square metre and cloth, over 0.85 and 0.42 m2 of this model.
 Not carried by the simulation: hose, shoes beyond their own cover, belts, purse, knife, the surcoat's wool (it weighs, it stops nothing).
+
+## The knights (knight1480.py with k80/, whiteharness.py, marks.py)
+
+White steel is zone `steel_white`. How far a kit is let out for a stout man: 1.05 with k80 parts, 1.10 with k00 parts (not measured on the heavy man).
+
+| Part | What | Photograph; what is inferred |
+|---|---|---|
+| helmet.k80.bowl, .visor, .nape | the sallet of 1480, its visor and the lames of its tail | 13, 14, 78 |
+| helmet.k80.plume, helmet.k00.plume | ostrich feathers in a brass socket (third colour) | 08; no photograph shows one on a sallet |
+| k80.bevor, k80.collar | bevor; the plate at the neck's root | 13, 14 |
+| k80.breast, k80.back, k80.belt | fluted breast with stepped plackart; fluted back | 13, 14; 83, 85 |
+| lK80.pauldron, rK80.pauldron | laced, unequal: the right one cut away for the lance; leaves over breast and shoulder blade | 13, 14; behind 88 (later) |
+| k80.lanceRest | on his right | 14 |
+| lK80.arm, rK80.arm | with winged couter; the two narrow plates inside the bend are ours, so that no wide gap of cloth stands open | 13, 14 |
+| lHand.k80, rHand.k80 | gauntlets, closed | 13 |
+| k80.fauld, lK80.tasset, rK80.tasset, k80.mail | four hoops, pointed tassets, a hem of mail | 13; tassets 30; the small fan behind 85, 88 |
+| lK80.leg, rK80.leg, lK80.sabaton, rK80.sabaton | open behind the thigh; the points shorter than the real long ones | 13, 15 |
+| helmet.k80.armet, .armetVisor, k80.gorget | an armet of about 1510 | skull, comb, pointed visor, one sight, breaths: 05, 08, 36, close helmets of later in the century. Inferred: the cheek-pieces' seam at the chin and the round plate at the nape, from the Metropolitan Museum's descriptions; the date of the whole form; no photograph of an armet itself |
+| k00.breast, k00.back, k00.fauld | the white harness of 1415: closed cuirass and five hoops | 31 has the globose breast under its cloth; the closed back and the hoops from RESEARCH (white harness), no photograph |
+| k00.covered, k00.covered.straps | red cloth over plates; the crossed straps behind as on the bascinet knight | 31 |
+| all other k00 parts | the bascinet knight's own, point for point | |
+| k00.tabard.england, .albret; helmet.crown | cloth in arms; a gold circlet with lilies | none; see below |
+| k80.base.cordoba, .nemours, .order, .france | pleated skirts, worn in place of fauld, tassets and mail hem | none: the fashion of 1500 to 1525. Open before and behind for the saddle, after what the Metropolitan Museum says of its steel skirt made in imitation of the cloth one (22285: arched cut-outs front and back, to sit a horse; read as quoted by a search, no picture seen); length and pleats ours |
+| k00.billets | eleven billets of white cloth | none |
+
+**The arms.** England quartered with France, and a crown on the bascinet: accounts of Agincourt. Albret, France quartered with plain red from the 14th century: fr.wikipedia, Maison d'Albret.
+Beaumanoir, blue with eleven silver billets 4, 3, 4: fr.wikipedia, Maison de Beaumanoir. Córdoba, gold with three red bars: blason.es. Nemours, silver with a red lion quartered with red with a gold lion: the
+arms of the Armagnac branch; the blue label some of it bore is left off, as nothing was found for Louis himself. Francis I in blue with gold lilies: the arms of France; what he wore at Pavia was not found. The white
+cross on red of the Order of St John: general knowledge. Bemborough: no arms found, so he has none.
+
+**In the simulation** all of marks.py is cloth and stops nothing, and a man in a pleated skirt keeps the protection of the hoops and tassets it covers. The armet's weight, 3.58 kg, is the
+mean of three in the Metropolitan Museum: 25.188.21 (about 1500 to 1510) 3655 g, 14.25.584 (about 1510 to 1515) 4350 g, 1985.259.3 (about 1520) 2721 g. Its thickness was not found: it takes the sallet's and bevor's.

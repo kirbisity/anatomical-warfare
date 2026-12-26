@@ -4316,7 +4316,7 @@
           },
           "outfit": {
             "kind": "knight",
-            "design": 4,
+            "design": 0,
             "colors": {
               "top": "#d8d4c7"
             },
@@ -4523,7 +4523,7 @@
           },
           "outfit": {
             "kind": "knight",
-            "design": 1,
+            "design": 0,
             "colors": {
               "top": "#2b3f80",
               "bottom": "#182346"
@@ -4934,7 +4934,7 @@
           },
           "outfit": {
             "kind": "knight",
-            "design": 1
+            "design": 0
           },
           "accessories": ["plume"]
         },
@@ -5158,7 +5158,7 @@
           },
           "outfit": {
             "kind": "knight",
-            "design": 2,
+            "design": 0,
             "colors": {
               "top": "#a42929",
               "bottom": "#611d1d"

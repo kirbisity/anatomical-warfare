@@ -69,6 +69,9 @@ namespace Hacs.Viewer
 
         private static bool _focused = true;
 
+        /// <summary>The window has the focus (a walk that proves the loss of it puts its own here).</summary>
+        public static System.Func<bool> Focused = () => UnityEngine.Application.isFocused;
+
         /// <summary>
         /// The game's own say over the keys (the player's key book): a key pressed (true) or let go, by its page name, and the page's key it goes to the fight as; null: it does not
         /// go there. Set, Shift changes no name (a runner's 8 is still an 8) and the sound's own keys (F8, M) are left to the settings. Null: the page's keys as they are.
@@ -83,8 +86,8 @@ namespace Hacs.Viewer
         public static void Poll(LiveKeys keys, double now)
         {
             // (the window lost the focus: every key let go, as the page's blur)
-            bool focused = UnityEngine.Application.isFocused;
-            if (_focused && !focused) keys.Blur();
+            bool focused = Focused();
+            if (_focused && !focused) { keys.Blur(); System.Array.Clear(PressedAs, 0, PressedAs.Length); }
             _focused = focused;
             Keyboard board = Keyboard.current;
             if (board == null || !focused) return;

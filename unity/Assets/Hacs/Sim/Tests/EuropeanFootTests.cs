@@ -11,7 +11,7 @@ namespace Hacs.Sim.Tests
     public class EuropeanFootTests
     {
         private static readonly Tables T = Tables.Load(name => SimFiles.Read("Data", name));
-        private static readonly string[] Kinds = { "footBrigandine", "footBreastplate", "footMail", "footMail1200", "jack", "jackArcher" };
+        private static readonly string[] Kinds = { "footBrigandine", "footBreastplate", "footMail", "footMail1200", "jack", "jackArcher", "jackCape", "harness1480", "harness1415", "covered1415" };
 
         [Test]
         public void EveryTableKnowsAKind([ValueSource(nameof(Kinds))] string kind)
@@ -27,6 +27,17 @@ namespace Hacs.Sim.Tests
         {
             foreach (OutfitDesign design in T.Outfits.Outfits[kit].Designs) // js-for-of
                 Assert.That(T.SoundLog.ArmourCovering.ContainsKey(design.Armor.Kind), kit + ": " + design.Label);
+        }
+
+        /// <summary>The Order's men (footman 5, archer 4) wear what they wore before the foot was remade.</summary>
+        [Test]
+        public void TheOrdersMenKeepTheirArmour()
+        {
+            OutfitSpec foot = Outfits.OutfitOf(T, new MemoTables(), ArmourBuildTests.Man("footman", 5)).Spec, archer = Outfits.OutfitOf(T, new MemoTables(), ArmourBuildTests.Man("archer", 4)).Spec;
+            Assert.That(foot.ExtraMass, Is.EqualTo(0.135));
+            Assert.That(archer.ExtraMass, Is.EqualTo(0.05));
+            foreach ((string region, double cut) in new[] { ("UpperArm", 0.7), ("Forearm", 0.7), ("Thigh", 0.45), ("Shank", 0.45) })
+                Assert.That(foot.Protection.Regions[region].Cut, Is.EqualTo(cut), region);
         }
     }
 }

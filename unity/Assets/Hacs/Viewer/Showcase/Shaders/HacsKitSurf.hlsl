@@ -68,6 +68,60 @@ void KitPlates(float2 uv, float pixel, inout HacsSurf s, inout float3 normal)
     s.occlusion = half((1.0 - 0.6 * gap) * (1.0 - 0.5 * under));
 }
 
+// Iron lamellar (KitZone.Lamellar; Tools~ mingline/lamellar.py): plates 16.5 mm wide in rows of 62 mm, a leaf's point at each one's top; a pull of cord over every top and two lines of small
+// stitches under it, in the lacing's colour. No finer than a pixel; far off the pulls run into a band along each row, and at last into their mean.
+void KitLamellar(float2 uv, float pixel, float3 rest, float3 lace, inout HacsSurf s, inout float3 normal)
+{
+    float2 cell = float2(0.0165, 0.062), at = uv / cell, id = floor(at);
+    float x = (at.x - id.x - 0.5) * cell.x, f = (at.y - id.y) * cell.y, soft = 0.5 * pixel + 0.0003;
+    if (s.facing < 0)
+    {
+        s.albedo = half3(0.075, 0.035, 0.018); s.metallic = 0; s.smoothness = 0.4;     // (its leather backing)
+        return;
+    }
+    float tone = HacsNoise(float3(id * 5.3, 2.0)), lean = HacsNoise(float3(id * 3.1, 7.0)) - 0.5;
+    float near = saturate(2.0 - pixel / 0.0050), rows = saturate(2.0 - pixel / 0.0190);
+    // the cord: how far from the middle line of a pull, and from the middle of a stitch
+    float2 pull = float2(x, f - clamp(f, 0.0, 0.0135)), stitch = float2(x, 0.95 * (f < 0.029 ? f - 0.0245 : f - 0.0335));
+    float a = length(pull), b = length(stitch);
+    float wide = 1.0 - KitStep(0.0050, 2.0 * soft, a), small = 1.0 - KitStep(0.0032, 2.0 * soft, b);
+    float cord = lerp(lerp(0.19, (1.0 - KitStep(0.0185, max(0.002, pixel), f)) * 0.60 + (1.0 - KitStep(0.0082, max(0.002, pixel), abs(f - 0.029))) * 0.30, rows), max(wide, small), near);
+    // the plates: their joints, their pointed tops with the dark between them, the shade where a row goes in under the next one's top
+    float gap = (1.0 - KitStep(0.0008, 0.0009 + pixel, 0.5 * cell.x - abs(x))) * near;
+    float leaf = (1.0 - KitStep(0.0075 * pow(abs(x) / (0.5 * cell.x), 1.6), 0.0012 + pixel, f)) * near;
+    float under = exp(-(cell.y - f) / 0.0045) * rows;
+    float cast = max(1.0 - smoothstep(0.0050, 0.0080, a), 1.0 - smoothstep(0.0032, 0.0052, b)) * near;
+    float broad = HacsNoise(rest * 9.0 + 11.0), rust = smoothstep(0.60, 0.92, 0.62 * broad + 0.38 * HacsNoise(rest * 60.0)) * 0.5;
+    float3 iron = lerp(s.albedo * (0.70 + 0.55 * lerp(0.5, tone, near)), float3(0.062, 0.030, 0.016), rust);
+    float dark = (1.0 - 0.55 * gap) * (1.0 - 0.75 * leaf) * (1.0 - 0.60 * under) * (1.0 - 0.45 * cast);
+    float3 fibre = lace * (0.80 + 0.35 * HacsNoise(float3(id * 2.7, 4.0 + floor(f / 0.006)))) * lerp(1.0, 1.0 - 0.40 * saturate(wide > 0.5 ? a / 0.0050 : b / 0.0032), near) * (1.0 - 0.35 * under);
+    s.albedo = half3(lerp(iron * dark, fibre, cord));
+    s.metallic = half(s.metallic * (1.0 - 0.8 * rust) * (1.0 - cord));
+    s.smoothness = half(lerp(lerp(s.smoothness, 0.2, rust), 0.10, cord));
+    s.occlusion = half(1.0 - 0.6 * (1.0 - dark) * (1.0 - cord));
+    s.sheen = half(0.4 * cord);
+    float2 plate = float2(x / (0.5 * cell.x) * 0.10 + lean * 0.10, lean * 0.06), over = wide > 0.5 ? pull / 0.0050 : stitch / 0.0032;
+    normal.xy = lerp(plate, over * 0.75, max(wide, small)) * near;
+}
+
+// The field on a man's legs: caked to the calf, splashed above it, the foot of his coat dark with wet. `mud`: how much of it (0 none), KitRecipes.Mud; by his place at rest (m).
+void KitMud(float3 rest, float mud, int finish, inout HacsSurf s, inout float3 normal)
+{
+    if (mud <= 0.0 || rest.y > 0.95) return;
+    float broad = HacsNoise(rest * 13.0), fine = HacsNoise(rest * 57.0 + 3.0);
+    float caked = smoothstep(-0.05, 0.08, 0.42 * mud + 0.26 * (broad - 0.5) + 0.10 * (fine - 0.5) - rest.y);
+    float drops = smoothstep(0.70, 0.78, 0.55 * HacsNoise(rest * 41.0 + 9.0) + 0.45 * HacsNoise(rest * 95.0)) * saturate(1.15 - rest.y / (0.90 * mud + 0.05));
+    float hem = finish >= 7 ? 0.45 * mud * smoothstep(0.83, 0.70, rest.y + 0.05 * (broad - 0.5)) * smoothstep(0.55, 0.66, rest.y) : 0.0;
+    float on = max(caked, 0.85 * drops);
+    float3 earth = float3(0.092, 0.066, 0.043) * (0.75 + 0.5 * fine);
+    s.albedo = half3(lerp(s.albedo * (1.0 - hem), earth, 0.92 * on));
+    s.metallic *= half(1.0 - on);
+    s.smoothness = half(lerp(s.smoothness, 0.16 + 0.20 * caked * mud, on));
+    s.sheen *= half(1.0 - on);
+    s.coat *= half(1.0 - on);
+    normal.xy *= 1.0 - 0.55 * on;
+}
+
 void HacsSurface(Varyings i, inout HacsSurf s)
 {
     int finish = (int)(i.uv1.w + 0.5);
@@ -77,8 +131,9 @@ void HacsSurface(Varyings i, inout HacsSurf s)
     s.metallic = half(i.uv.z);
     s.smoothness = half(1.0 - i.uv.w);
     float3 normal = float3(0, 0, 1);
+    float chipped = 0.0;
     // (10: the plates inside, on faces of their own; on the coarse levels, a single skin, the riveted cloth's own back)
-    if (finish == 10 || (finish == 6 || finish >= 13) && s.facing < 0)
+    if (finish == 10 || (finish == 6 || finish == 13 || finish == 14) && s.facing < 0)
     {
         // (the boxes' uv in steps, a plate two of them)
         KitPlates(finish >= 13 ? uv * float2(0.050 / 0.064, 0.055 / 0.072) : uv, pixel, s, normal);
@@ -187,6 +242,7 @@ void HacsSurface(Varyings i, inout HacsSurf s)
         s.smoothness = half(0.6 - 0.12 * dull);
         s.occlusion = half(saturate(0.45 + 1.2 * shine));
     }
+    else if (finish == 15) KitLamellar(uv, pixel, i.restOS, _Bones[(int)(UNITY_ACCESS_INSTANCED_PROP(Props, _BoneBase) + 0.5) * 3 + 3].rgb, s, normal);
     else if (finish == 6 || finish >= 13)
     {
         // a brigandine: the plates' rivet heads in rows on its cloth, every other row half a step on; its edges bound, a line of stitches inside the binding
@@ -226,13 +282,23 @@ void HacsSurface(Varyings i, inout HacsSurf s)
         float scuff = smoothstep(0.5, 0.8, worn) * saturate(2.0 - pixel / 0.0012);
         s.albedo = half3(s.albedo * (1.0 + 0.7 * rubbed) + float3(0.030, 0.026, 0.022) * rubbed + 0.006 * scuff);
         normal.xy = (float2(HacsNoise(i.restOS * float3(420.0, 60.0, 420.0)), HacsNoise(i.restOS * float3(60.0, 420.0, 60.0) + 7.0)) - 0.5) * 0.10 * scuff;
+        // (a soldier's red hat, slot 5: chipped to the dark iron along its brim's edge and in a few spots over it, uv.y metres from the edge)
+        if (i.uv1.x > 4.5 && i.uv1.x < 5.5)
+        {
+            float chip = 0.6 * HacsNoise(i.restOS * 95.0) + 0.4 * HacsNoise(i.restOS * 310.0 + 5.0);
+            float bare = smoothstep(-0.05, 0.05, chip - lerp(0.40, 0.80, saturate(uv.y / 0.012))) * saturate(2.0 - pixel / 0.006);
+            s.albedo = half3(lerp(s.albedo, float3(0.075, 0.062, 0.052), bare));
+            s.smoothness = half(lerp(s.smoothness, 0.35, bare));
+            chipped = bare;
+        }
     }
     // (metal: its polish is HacsFinish's; a clear coat over it and over lacquer, as the lofted armour's and the helmets')
-    if (finish < 7) s.coat = finish == 4 ? 1 : finish == 0 ? 0.6 : 0;
+    if (finish < 7) s.coat = finish == 4 ? half(1.0 - chipped) : finish == 0 ? 0.6 : 0;
     // (a plate's turned rim, dark under it)
     if (finish == 0 || finish == 4) s.occlusion = half(1.0 - 0.5 * KitRim(i.color.a, 0.004, pixel));
     // (not on its laces and straps, which lie over it)
     if (i.uv1.x > KIT_BADGE_SLOTS - 1.5 && finish != 2 && finish != 3) normal.xy *= 1.0 - HacsBadge(i.restOS, _Bones[(int)(UNITY_ACCESS_INSTANCED_PROP(Props, _BoneBase) + 0.5) * 3 + 4].yzw, finish == 1 || finish == 6, s);
+    KitMud(i.restOS, _Bones[(int)(UNITY_ACCESS_INSTANCED_PROP(Props, _BoneBase) + 0.5) * 3 + 2].w, finish, s, normal);
     normal.z *= s.facing;
     s.normalTS = half3(normalize(normal));
     s.useTS = 1;

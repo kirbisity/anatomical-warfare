@@ -1801,7 +1801,8 @@
         "harness": {
           "men": {
             "newer": 0.4,
-            "older": 0.6
+            "older": 0.45,
+            "covered": 0.15
           }
         }
       },
@@ -1821,7 +1822,8 @@
         "harness": {
           "foot": {
             "newer": 0.2,
-            "older": 0.6,
+            "older": 0.45,
+            "covered": 0.15,
             "brigandine": 0.15,
             "mail": 0.05
           },

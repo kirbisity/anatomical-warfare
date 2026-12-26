@@ -20,7 +20,6 @@ namespace Hacs.Menu.UI
     public sealed class MenuRouter : MonoBehaviour
     {
         // where a visitor's having been through the tutorial's yard is kept (tutorial.js TUTORIAL.storageKey, '1' when done)
-        private const string TutorialDoneKey = PrefKeys.TutorialDone;
 
         [SerializeField] private UIDocument document;
         [SerializeField] private StyleSheet theme;
@@ -62,7 +61,11 @@ namespace Hacs.Menu.UI
         private MotionSetting _motion;   // the player's reduced-motion choice (D9), kept in the prefs
         private Tooltips _tooltips;
         private BranchMemory _branch;   // the war open last (menu.js openBranch), kept in the player's prefs
-        private TutorialPart? _tutorialPart;  // the tutorial card's part, for the session (menu.js `tutorialPart`)
+        private string _tutorialPart;  // the tutorial card's lesson picked, for the session (menu.js `tutorialPart`); null: the next one not done
+
+        /// <summary>How far the player has come from his first start (the player's store).</summary>
+        public static NewcomerPath Newcomer => new NewcomerPath(Store);
+        private static readonly IPrefsStore Store = new PlayerPrefsStore();
         private float _start;
 
         /// <summary>The picture behind the screens; null until Open.</summary>
@@ -190,10 +193,15 @@ namespace Hacs.Menu.UI
             _start = Time.unscaledTime;
             _ground = Gradients.ScreenGround();
             _home = new HomeScreen(homeLayout, _strings, _catalog);
+            Newcomer.Migrate();
+            _home.Newcomer = !Newcomer.Done(NewcomerPath.Basics);
             _home.Chosen += OnHomeChosen;
             _home.QuitAsked += AskQuit;
+            _home.LangAsked += SetLang;
             _stack.Clear();
             Push(_home.Root, HomeScreen.PosterGroup, null, ownGround: true);
+            if (Notice is (string failed, string word)) ShowRefusal(failed ?? "", HudWords.Of(_strings.Lang, word));
+            Notice = null;
         }
 
         // Frees what the router baked: the screens' textures, the backdrop's, and the screens' subscriptions to the language.
@@ -266,7 +274,7 @@ namespace Hacs.Menu.UI
             {
                 case HomeAction.Versus: return GameRequest.Versus("plate", "tosei", "colosseum");
                 case HomeAction.Sandbox: return SandboxSetup.Open(ReadSimData).ToRequest(Environment.TickCount & 0x7fffffff);   // the content's default sandbox (tables/sandbox.json)
-                case HomeAction.Tutorial: return GameRequest.Tutorial("yard");
+                case HomeAction.Tutorial: return GameRequest.Tutorial(NewcomerPath.Basics);
                 case HomeAction.BattleTutorial: return GameRequest.Tutorial("battle");
                 // ON HOLD (D53, D55): stubbed entry points, refused by GameSession.Begin with their reason
                 // (12-25: the story's first night, in the making, where the game's story host has set its door; else refused as before)
@@ -283,10 +291,13 @@ namespace Hacs.Menu.UI
         /// </summary>
         public static bool StartGame(GameRequest request)
         {
+            // (a second press while the first is loading: the first goes on, and nothing is said of a failure there is not)
+            if (GameSession.Current.Phase == GamePhase.Loading) return false;
             // (lane U-FACE: the face the player chose to wear goes with every run, whichever screen began it)
             if (request.FaceJson == null) request.FaceJson = FaceStore().FaceForFight();
             // the loading card's words for the modes that have no catalog card (main.js matchLoadInfo, the menuGame entries)
-            Strings words = FindAnyObjectByType<MenuRouter>()?._strings;
+            // (from the live scene, the tutorial's Next, no menu stands: its words as it handed them over)
+            Strings words = FindAnyObjectByType<MenuRouter>()?._strings ?? LiveLaunch.Words;
             if (words != null) LoadInfo.ForRun(request, words);
             if (!GameSession.Current.Begin(request, out string refusal))
             {
@@ -309,6 +320,16 @@ namespace Hacs.Menu.UI
             string about = (string.IsNullOrEmpty(kicker) ? "" : kicker + "\n") + (string.IsNullOrEmpty(line) ? "" : line + "\n");
             Overlay(title, about + _strings.T("load.loading") + "…", false);
         }
+
+        private void SetLang(Lang lang)
+        {
+            PlayerPrefs.SetString(LangChoice.StorageKey, LangChoice.ToStored(lang));
+            PlayerPrefs.Save();
+            _strings.SetLang(lang);
+        }
+
+        /// <summary>What the menu says as it opens again: a fight that could not go on, its title and the word's key (fail.start, fail.stopped); null: nothing.</summary>
+        public static (string Title, string Word)? Notice;
 
         private void ShowRefusal(string title, string why) => Overlay(title, why, true);
 
@@ -374,18 +395,19 @@ namespace Hacs.Menu.UI
 
         private void OpenLevels()
         {
-            // menu.js `tutorialPart ??= tutorialDone() ? 'battle' : 'yard'`: worked out at the first visit, kept for the session
-            _tutorialPart ??= PlayerPrefs.GetInt(TutorialDoneKey, 0) == 1 ? TutorialPart.Battle : TutorialPart.Yard;
+            // (the card opens on the first lesson not done; kept for the session once he has picked another)
+            NewcomerPath path = Newcomer;
+            string next = _tutorialPart ?? path.Next;
             // menu.js levels(): the war kept last opens at once (`openBranch`), else the wars are listed
             _branch ??= new BranchMemory(() => PlayerPrefs.HasKey(BranchMemory.StorageKey) ? PlayerPrefs.GetString(BranchMemory.StorageKey) : null,
                 key => { if (key == null) PlayerPrefs.DeleteKey(BranchMemory.StorageKey); else PlayerPrefs.SetString(BranchMemory.StorageKey, key); });
-            var levels = new LevelsScreen(levelsLayout, _strings, _catalog, _emblems, emblemSheet, _images, _tutorialPart.Value);
+            var levels = new LevelsScreen(levelsLayout, _strings, _catalog, _emblems, emblemSheet, _images, next, path.Done(NewcomerPath.Basics), path.Offered);
             levels.TutorialPartChanged += part => _tutorialPart = part;
             levels.Back += Back;
             // (lane B4c) the custom battle: the battle kept last (its file, custombattle.js readCustomBattle's storage), else the first visit's; its
             // setup screen (U-CB) comes later. The tutorial: its part.
             levels.CustomChosen += OpenCustomPicker;
-            levels.TutorialStarted += part => StartGame(GameRequest.Tutorial(part == TutorialPart.Battle ? "battle" : "yard"));
+            levels.TutorialStarted += part => StartGame(GameRequest.Tutorial(part));
             levels.WarChosen += OpenWar;
             levels.DuelChosen += OpenDuel;
             Push(levels.Root, LevelsScreen.PosterGroup, levels);
@@ -477,14 +499,10 @@ namespace Hacs.Menu.UI
         {
             var screen = new SettingsScreen(settingsLayout, _strings, _motion, OsMotion.Reduced(), setting => DisplaySettings.Read(new PlayerPrefsStore(), setting, Motion.IsReduced(_motion, OsMotion.Reduced())));
             screen.Back += Back;
-            screen.DisplayPicked += (setting, value) => { DisplaySettings.Write(new PlayerPrefsStore(), setting, value); PlayerPrefs.Save(); };
+            screen.DisplayPicked += (setting, value) => { DisplaySettings.Write(new PlayerPrefsStore(), setting, value); if (setting == DisplaySettings.Quality && value == "auto") PlayerPrefs.DeleteKey(PrefKeys.QualityAuto); PlayerPrefs.Save(); };
             screen.BenchChosen += () => StartGame(GameRequest.Bench(BenchUnit));
             screen.FaceChosen += () => { if (FaceRequested != null) FaceRequested(this); else Debug.Log("[menu] the face customiser is not in this build"); };
-            screen.LangPicked += lang =>
-            {
-                PlayerPrefs.SetString(LangChoice.StorageKey, LangChoice.ToStored(lang));
-                _strings.SetLang(lang);
-            };
+            screen.LangPicked += SetLang;
             screen.MotionPicked += motion =>
             {
                 _motion = motion;
@@ -501,7 +519,7 @@ namespace Hacs.Menu.UI
             foreach (War each in _catalog.Wars()) if (each.Key == key) war = each;
             if (war == null) return;
             _branch.Keep(key);
-            var screen = new WarScreen(warLayout, _strings, _catalog, war, _images);
+            var screen = new WarScreen(warLayout, _strings, _catalog, war, _images, Newcomer.Offered);
             screen.Back += () => { _branch.Keep(null); Back(); };
             screen.BattleChosen += battle => OpenBattle(screen, battle);
             screen.SetupChosen += battle => OpenBattleSetup(battle);
@@ -571,12 +589,23 @@ namespace Hacs.Menu.UI
             line.style.marginBottom = 14;
             _overlay.Add(head);
             _overlay.Add(line);
+            if (briefs != null && (briefs[0]?.Count > 1 || briefs[1]?.Count > 1))
+            {
+                var lead = new Label(HudWords.Of(_strings.Lang, "side.lead")) { name = "side-lead" };
+                lead.style.fontSize = 14;
+                lead.style.color = line.style.color;
+                lead.style.marginTop = -8;
+                lead.style.marginBottom = 14;
+                _overlay.Add(lead);
+            }
             // the two armies face to face, each in its colour; to watch is the smaller thing under them
             var armies = new VisualElement { name = "side-armies" };
             armies.style.flexDirection = FlexDirection.Row;
             armies.style.flexWrap = Wrap.Wrap;
             armies.style.justifyContent = Justify.Center;
             _overlay.Add(armies);
+            // (a battle offered to a newcomer is offered on its good side)
+            _firstSide = request.Mode == GameModeKeys.Battle && request.Key == Newcomer.Offered ? SideChoice.Blue : SideChoice.Red;
             foreach (SideChoice choice in SidePick.Choices)
             {
                 SideChoice picked = choice;
@@ -608,6 +637,20 @@ namespace Hacs.Menu.UI
             document.rootVisualElement.Add(_overlay);
         }
 
+        private SideChoice _firstSide;
+
+        /// <summary>A battle offered to a newcomer, on its good side, with its card's words.</summary>
+        public static GameRequest OfferedBattle(string key, MenuCatalog catalog, Strings strings)
+        {
+            GameRequest request = GameRequest.Battle(key);
+            if (catalog != null && strings != null && catalog.Battles.TryGetValue(key, out Battle battle))
+            {
+                request.Title = strings.Name(battle.Title);
+                LoadInfo.ForBattle(request, battle, strings);
+            }
+            return SidePick.Apply(request, SideChoice.Blue);
+        }
+
         // One side's card: its emblem, "Play red", who leads it, his faction and its men (main.js labelSides).
         private void ArmyCard(Button card, SideChoice choice, SideBrief brief)
         {
@@ -619,7 +662,7 @@ namespace Hacs.Menu.UI
             card.style.justifyContent = Justify.Center;
             card.style.borderTopWidth = 4;
             card.style.borderTopColor = colour;
-            if (choice == SideChoice.Red) card.Pad(PadMarks.First);
+            if (choice == _firstSide) card.Pad(PadMarks.First);
             VisualElement emblem = brief != null && brief.People.Length > 0 ? EmblemMarks.Make(brief.People, null, 52f) : null;
             if (emblem != null) { emblem.style.marginRight = 0; emblem.style.marginBottom = 8; card.Add(emblem); }
             void Say(string text, float size, Color tint, bool bold)

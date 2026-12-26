@@ -378,18 +378,21 @@ namespace Hacs.Content
             PickOne(new[] { "Li", "Zhao", "Han", "Gongsun", "Lu", "Cheng", "Su", "Wei" }, random) + " " + PickOne(new[] { "Guang", "Qing", "Chong", "Ping", "Gan", "Jian", "Bo", "Xiang" }, random);
 
         /// <summary>cast.js:764 nobleKnight(random, style): a noble knight in full plate, named for his rank and house.</summary>
-        public BodyInputs NobleKnight(Rng random, string style = "longsword")
+        public BodyInputs NobleKnight(Rng random, string style = "longsword", string year = null)
         {
             BodyInputs b = VaryCharacter(style == "warhammer" ? Preset("warhammer") : Preset("knight"), random, "male");
             string title = PickOne(new[] { "Sir", "Sir", "Lord" }, random);
             string house = PickOne(new[] { "de Beauchamp", "de Courtenay", "de Mowbray", "Montagu", "de Vere", "Fitzalan", "Percy", "Neville", "de Clifford", "Holland" }, random);
             string first = PickOne(new[] { "Thomas", "John", "William", "Hugh", "Robert", "Richard", "Ralph", "Guy", "Henry", "Walter" }, random);
-            double design = Outfits.RandomDesign(_t, "knight", random);
+            double design = year == "1351" ? 15 + Math.Floor(random.Next() * 3) : year == "1381" ? HarnessOf1381(random) : Outfits.RandomDesign(_t, "knight", random);
             return Normalise(With(b, ("sex", "male"), ("name", title + " " + first + " " + house), ("style", style), ("outfit", Outfit(("kind", "knight"), ("design", design))), ("accessories", new[] { "plume" })));
         }
 
+        /// <summary>The knights of 1381: bascinet and mail, bare or in a jupon, or a breast covered in cloth (designs 8, 9, 11); never the white harness, nor the plate of 1480. Those of 1351 have the covered breast and a bascinet without the pointed visor (15 to 17): the breast follows a piece of about 1400 and is still some decades late for them, the nearest the wardrobe has.</summary>
+        private static double HarnessOf1381(Rng random) => new[] { 8.0, 9.0, 11.0 }[(int)Math.Floor(random.Next() * 3)];
+
         /// <summary>cast.js:773 mountedKnight(random, style): a noble knight on his destrier.</summary>
-        public BodyInputs MountedKnight(Rng random, string style = "longsword") => With(NobleKnight(random, style), ("mounted", true));
+        public BodyInputs MountedKnight(Rng random, string style = "longsword", string year = null) => With(NobleKnight(random, style, year), ("mounted", true));
 
         /// <summary>cast.js:778 footSoldier(random, style): a foot soldier in whatever armour he has.</summary>
         public BodyInputs FootSoldier(Rng random, string style = "spear")

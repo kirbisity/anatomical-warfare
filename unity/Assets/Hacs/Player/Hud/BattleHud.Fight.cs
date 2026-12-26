@@ -18,7 +18,7 @@ namespace Hacs.Player
         /// <summary>Seconds a place aimed at stays marked, a blow's word stays, and the word of one coming.</summary>
         public const float MarkFor = 0.9f, ToastFor = 1.5f, ComingFor = 0.7f;
 
-        private static readonly Dictionary<string, Color> BlowColour = new Dictionary<string, Color>
+        internal static readonly Dictionary<string, Color> BlowColour = new Dictionary<string, Color>
         {
             // (fightui/logic.js FIGHT_UI.colours: Okabe and Ito's colour-blind-safe set)
             ["straight"] = HudKit.Hex(0x56b4e9), ["side"] = HudKit.Hex(0xe69f00), ["down"] = HudKit.Hex(0xcc79a7), ["rising"] = HudKit.Hex(0x2bc48a), ["low"] = HudKit.Hex(0xf0e442), ["push"] = HudKit.Hex(0xe3622b),
@@ -32,6 +32,8 @@ namespace Hacs.Player
         private VisualElement _comingKey;
         private string _comingCap;
         private string _hintsDrawn;
+        // (the man under the plate now, -1: none)
+        private int _foeShown = -1;
         private float _markUntil = -100f, _toastUntil = -100f, _comingUntil = -100f;
         private HostAsk _askSeen;
         private bool _askKnown;
@@ -100,6 +102,7 @@ namespace Hacs.Player
             bool on = watch.Played && !over && !PauseOpen && !Touch && !_handOff.Falling && me >= 0 && me < bout.Status.Men.Length && bout.Status.Men[me].State != 2;
             if (!on)
             {
+                _foeShown = -1;
                 HudKit.Show(_ring, false); HudKit.Show(_zone, false); HudKit.Show(_foe, false);
                 HudKit.Show(_toast, false); HudKit.Show(_coming, false); HudKit.Show(_hints, false);
                 _askKnown = false;
@@ -113,10 +116,10 @@ namespace Hacs.Player
             if (foe >= 0 && FoeShown != null && !FoeShown(foe)) foe = -1;
             bool seen = foe >= 0 && foe < bout.Status.Men.Length && panel.width > 0 && TouchAim.Figure(cam, drawn, foe, new Vector2(panel.width, panel.height), _figure);
             var sim = watch.Sim as CSharpSim;
-            Refused(r);
             Asked(sim?.LastAsk, seen, now);
             Coming(sim, foe, now);
-            DrawFoe(bout, foe, seen, now, bout.FighterCount == 2);
+            HorseReading horse = r != null ? r.HorseOf(foe) : default;
+            DrawFoe(bout, foe, seen, now, bout.FighterCount == 2, horse.There ? WearWords.Horse(horse.Harm, horse.Bleeding, horse.Lame, horse.Down) : null);
             DrawHints(watch, bout, r);
         }
 
@@ -125,11 +128,13 @@ namespace Hacs.Player
         /// <summary>Whether a man's plate may be shown (a story: only a man the player has seen, never through a wall); null: every man's.</summary>
         public static System.Func<int, bool> FoeShown;
 
-        private void DrawFoe(LiveJsFrames bout, int foe, bool seen, float now, bool duel)
+        private void DrawFoe(LiveJsFrames bout, int foe, bool seen, float now, bool duel, string horse)
         {
             bool locked = seen && bout.Status.Lock == foe;
             HudKit.Show(_ring, seen);
-            HudKit.Show(_foe, seen && !duel);
+            // (in a duel his health is at the top: his plate only once his horse has something to tell)
+            HudKit.Show(_foe, seen && (!duel || horse != null));
+            _foeShown = seen && !duel ? foe : -1;
             HudKit.Show(_zone, seen && now < _markUntil);
             HudKit.Show(_toast, seen && now < _toastUntil);
             HudKit.Show(_coming, seen && now < _comingUntil);
@@ -143,11 +148,11 @@ namespace Hacs.Player
             Vector2 head = _figure[0];
             float over = Mathf.Clamp(tall * 0.14f, 10f, 46f);
             float right = _fitted.x;
-            if (!duel)
+            if (!duel || horse != null)
             {
                 HudKit.Show(_foeLock, locked);
                 HudKit.Set(_foeName, ShortOf(bout.Fighter(foe).Name));
-                HudKit.Set(_foeTag, Tag(man) ?? "");
+                HudKit.Set(_foeTag, Tag(man) ?? (horse != null ? W(horse) : ""));
                 _foeFill.style.width = Length.Percent(Mathf.Clamp01(man.Health) * 100);
                 _foeFill.style.backgroundColor = HudKit.Side(bout.Fighter(foe).Corner == 0);
                 float wide = _foe.resolvedStyle.width;
@@ -197,21 +202,6 @@ namespace Hacs.Player
             HudKit.Set(_toastHow, "");
             _toast.style.borderLeftColor = colour;
             _toastUntil = now + ToastFor;
-        }
-
-        private int _refusedSeen;
-
-        /// <summary>An order of his that is not done: which, and why, in the place his blows are named (it was dropped without a word).</summary>
-        private void Refused(BattleReading r)
-        {
-            if (r == null || r.RefusedNumber == _refusedSeen) return;
-            bool told = r.RefusedNumber > _refusedSeen && r.Refused != null;
-            _refusedSeen = r.RefusedNumber;
-            if (!told || _toast == null) return;
-            HudKit.Set(_toastBlow, W(r.Refused));
-            HudKit.Set(_toastHow, "");
-            _toast.style.borderLeftColor = HudKit.Gold;
-            _toastUntil = Time.unscaledTime + 2 * ToastFor;
         }
 
         /// <summary>The foe's blow as it begins, at the man played: its name, and what answers it.</summary>
@@ -317,10 +307,13 @@ namespace Hacs.Player
                 if (!string.IsNullOrEmpty(me.Action)) _chances.Add("special");
                 if (me.Can(LivePlayer.Art)) _chances.Add("art");
             }
+            // (a general's orders first: on a pad and on a touch screen nothing else on the screen says how they are given)
+            bool leads = r != null && r.CanCommand, orders = leads && _onPad;
+            if (orders) _lessons.Add("wheel");
             _lessons.Add("strike");
             _lessons.Add("guard");
             if (bout.Status.Lock < 0) _lessons.Add("lock");
-            if (r != null && r.CanCommand) _lessons.Add("wheel");
+            if (leads && !orders) _lessons.Add("wheel");
             _lessons.Add("stepOut");
             _lessons.Add("run");
             List<string> show = _learnt.Pick(_chances, _lessons);
@@ -333,7 +326,7 @@ namespace Hacs.Player
             {
                 VisualElement row = HudKit.Box(_hints, "row hint");
                 AddCap(row, id);
-                HudKit.Text(row, "hint-word", id == "special" ? ActionWord(me.Action) : id == "guard" ? W(me != null && me.Can(LivePlayer.Deflects) ? "hint.deflect" : "hint.guard") : W("hint." + id));
+                HudKit.Text(row, "hint-word", id == "special" ? ActionWord(me.Action) : id == "guard" ? W(me != null && me.Can(LivePlayer.Deflects) ? "hint.deflect" : "hint.guard") : id == "strike" && _onPad ? W("hint.strikePad") : W("hint." + id));
             }
         }
 

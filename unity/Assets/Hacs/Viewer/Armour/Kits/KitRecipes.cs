@@ -9,6 +9,8 @@ namespace Hacs.Viewer
     {
         public string File;
         public string[] Parts, Roles;
+        /// <summary>Of these parts a man wears one alone, the first or, one man in three, the second (<see cref="KitRecipes.Second"/>); null: he wears all of his.</summary>
+        public string[] Either;
         /// <summary>Its loose cloth simulated on the few men the player sees close (the elite's alone).</summary>
         public bool Cloth;
         /// <summary>What men of one outfit differ in: of each group a man has one ("" none of them, "purse+knife" both), by his name (<see cref="KitRecipes.LeftOff"/>). Small things that stop nothing: never armour.</summary>
@@ -29,7 +31,7 @@ namespace Hacs.Viewer
     /// <list type="bullet">
     /// <item>low, the garrison: a padded coat, no iron;</item>
     /// <item>middle, the Ming brigandine foot and the Green Standard: an iron hat and a brigandine to the hips (the musketeer's long, without sleeves);</item>
-    /// <item>high, the Ming elite foot in the same coat close riveted, with the neck curtain (dunxiang) and the split skirts (qunjia) tied on; and the banners, in the Qing cut: a sleeveless
+    /// <item>high, the Ming elite foot in the same iron hat and coat, close riveted, with the neck curtain (dunxiang) and the split skirts (qunjia) tied on; and the banners, in the Qing cut: a sleeveless
     /// jacket closed down the front, a winged board of its own on each shoulder, borders in the banner's second colour;</item>
     /// <item>top: the officer as he was, in iron arm guards; the Bayara in the Qing cut with brigandine sleeves.</item>
     /// </list>
@@ -53,19 +55,23 @@ namespace Hacs.Viewer
         private static readonly string[]
             Curtain = { "helmet.nape", "helmet.lCheek", "helmet.rCheek" }, ClosedCurtain = { "helmet.nape", "helmet.lFold", "helmet.rFold" }, Skirts = { "skirt.lFront", "skirt.rFront", "skirt.lBack", "skirt.rBack", "skirt.lining" },
             Neckcloth = { "scarf", "scarf.ends" }, Wraps = { "lWrap", "rWrap" }, LegCloths = { "lLeg", "rLeg" }, Boots = { "lBoot", "rBoot" },
-            Hat = { "helmet.kettle", "helmet.cloth" }, Robe = { "robe", "robe.sleeves" }, OchreCoat = { "coat.plain", "hem.plain", "lSleeve.plain", "rSleeve.plain" }, ShortCoat = { "coat.boxed", "hem.boxed", "lSleeve.boxed", "rSleeve.boxed" },
+            Hat = { "helmet.kettle", "helmet.cloth" }, MingHat = { "helmet.kettle", "helmet.yong" }, LacquerHat = { "helmet.lacquer", "helmet.yong" }, HeadCloth = { "helmet.cloth" }, Robe = { "robe", "robe.sleeves" }, OchreCoat = { "coat.plain", "hem.plain", "lSleeve.plain", "rSleeve.plain" }, ShortCoat = { "coat.boxed", "hem.boxed", "lSleeve.boxed", "rSleeve.boxed" },
             DenseCoat = { "coat.dense", "lSleeve.dense", "rSleeve.dense" }, Belts = { "girdle", "strap" }, QingCut = { "collar", "coat.vest", "coat.border", "lBoard", "rBoard", "apron", "skirt.border" };
 
         private static readonly string[]
-            Legs = { "lHose", "rHose", "lShoe", "rShoe" }, Quilted = { "quilt.collar", "lSleeve.quilt", "rSleeve.quilt" }, Kettle = { "helmet.kettle", "helmet.coif" }, Sallet = { "helmet.sallet", "helmet.coif" },
+            Legs = { "lHose", "rHose", "lShoe", "rShoe" }, LegsAndMore = { "lShoe", "rShoe", "lAnkleBoot", "rAnkleBoot", "lRoll", "rRoll", "lGarter", "rGarter", "lHose", "rHose" }, Quilted = { "quilt.collar", "lSleeve.quilt", "rSleeve.quilt" }, Under = { "quilt.collar", "lSleeve.under", "rSleeve.under" }, Kettle = { "helmet.kettle", "helmet.kettleLow", "helmet.hood", "helmet.coif" }, Sallet = { "helmet.sallet", "helmet.hood", "helmet.coif" }, SalletAndCap = { "helmet.sallet", "helmet.coif" }, KettleAndCape = { "helmet.kettle", "helmet.kettleLow", "helmet.coif" },
             Gear = { "purse", "knife", "belt", "hipBelt" }, Brigandine = { "brigandine", "brigandine.straps", "quilt.yoke", "quilt.hem" }, Jack = { "jack", "quilt.body" },
             Mail = { "mail.coat", "lMail.sleeve", "rMail.sleeve", "quilt.body" };
 
         /// <summary>His coat's cloth, his quilted coat's, leather, his hose.</summary>
         private static readonly string[] FootRoles = { "cloth", "top", "leather", "kit" };
+        // (two kettle hats, the older one dark from the forge; a hood under it or a plain arming cap)
+        private static readonly string[][] OnTheHead = { new[] { "helmet.kettle", "helmet.kettle", "helmet.kettleLow" } }, HoodOrCap = { new[] { "helmet.hood", "helmet.hood", "helmet.coif" } };
+        // (low shoes or laced ankle boots; his hose as it is, rolled down to below the knee, or tied there with a strap; no breeches gathered at the knee: those are of the next century)
+        private static readonly string[][] OnTheLegs = { new[] { "lShoe+rShoe", "lShoe+rShoe", "lAnkleBoot+rAnkleBoot" }, new[] { "", "", "lRoll+rRoll", "lGarter+rGarter" } };
         private static readonly string[][] AtTheBelt = { new[] { "purse", "knife", "purse+knife", "" }, new[] { "belt", "belt", "hipBelt" } };
 
-        private static readonly string[] MingRoles = { "cloth", "top", "cloth2", "cloth*0.45" }, QingRoles = { "cloth", "top", "leather", "cloth2" };
+        private static readonly string[] MingRoles = { "cloth", "top", "cloth2", "cloth*0.45" }, LacedRoles = { "cloth", "top", "cloth2", "lace" }, QingRoles = { "cloth", "top", "leather", "cloth2" };
 
         // ---- the Japanese
         private static readonly string[]
@@ -122,12 +128,15 @@ namespace Hacs.Viewer
         /// <summary>By the kit's name (KitShelf.Wearers).</summary>
         public static readonly Dictionary<string, KitRecipe> All = new Dictionary<string, KitRecipe>
         {
+            // (every Ming soldier in iron wears the brimmed kettle hat, one in three of them red lacquered with a gold 勇; the pointed helmet is the elite's and the officers', the owner 12-25)
             { "MingGarrison", Of(MingRoles, new[] { "hat.wrap", "coat.padded", "hem.padded", "lSleeve.padded", "rSleeve.padded", "girdle", "gear.bag" }, Neckcloth, Robe, LegCloths) },
             // (the ochre coats of Qi Jiguang's men have their heads staggered, the indigo and the rest theirs in boxes: photographs 35 to 42)
-            { "MingBrigandineOchre", Of(MingRoles, Hat, Neckcloth, OchreCoat, Belts, new[] { "patch", "gear.gourd", "gear.tally", "gear.bag" }, Wraps, Robe, LegCloths) },
-            { "MingBrigandine", Of(MingRoles, Hat, Neckcloth, ShortCoat, Belts, new[] { "patch", "gear.gourd", "gear.tally", "gear.bag" }, Wraps, Robe, LegCloths) },
-            { "MingMusketeer", Of(MingRoles, new[] { "helmet.lacquer", "helmet.cloth" }, Neckcloth, new[] { "coat", "long.lFront", "long.rFront", "long.lBack", "long.rBack", "skirt.lining", "lGuard", "rGuard", "gear.pouch", "robe.sleeves" }, Belts, LegCloths) },
-            { "MingEliteFoot", Of(MingRoles, new[] { "helmet.plumed" }, Curtain, DenseCoat, new[] { "waistband", "robe.sleeves" }, Skirts, Wraps, LegCloths) },
+            { "MingBrigandineOchre", Either(MingHat, HeadCloth, Neckcloth, OchreCoat, Belts, new[] { "patch", "gear.gourd", "gear.tally", "gear.bag" }, Wraps, Robe, LegCloths) },
+            { "MingBrigandine", Either(MingHat, HeadCloth, Neckcloth, ShortCoat, Belts, new[] { "patch", "gear.gourd", "gear.tally", "gear.bag" }, Wraps, Robe, LegCloths) },
+            { "MingMusketeer", Either(LacquerHat, HeadCloth, Neckcloth, new[] { "coat", "long.lFront", "long.rFront", "long.lBack", "long.rBack", "skirt.lining", "lGuard", "rGuard", "gear.pouch", "robe.sleeves" }, Belts, LegCloths) },
+            // (iron lamellar, without sleeves, to the knee; its cord and bindings in the lacing's colour)
+            { "MingLamellar", In(LacedRoles, Either(MingHat, HeadCloth, Neckcloth, new[] { "coat.lamellar", "lamellar.lFront", "lamellar.rFront", "lamellar.lBack", "lamellar.rBack", "skirt.lining", "robe.sleeves", "gear.bag" }, Belts, Wraps, LegCloths)) },
+            { "MingEliteFoot", Either(MingHat, HeadCloth, new[] { "helmet.band" }, Curtain, DenseCoat, new[] { "waistband", "robe.collar", "robe.sleeves" }, Skirts, Wraps, LegCloths) },
             // (the coat's cloth in its palette range, the plain robe under it, the strap in madder; owner 12-23, 12-24)
             { "MingOfficer", new KitRecipe { File = Family, Cloth = true, Roles = new[] { "cloth", "top", "strap", "cloth*0.45" }, Parts = new[] { "helmet.bowl" }.Concat(Curtain).Concat(new[] { "helmet.plume", "helmet.pennant", "lShoulder", "rShoulder", "lArm", "rArm", "lHand", "rHand" })
                 .Concat(Skirts).Concat(new[] { "gorget", "mirror", "belt", "sash" }).Concat(Boots).Concat(new[] { "coat", "sleeves" }).ToArray() } },
@@ -135,17 +144,22 @@ namespace Hacs.Viewer
             { "BannerArmour", Of(QingRoles, new[] { "helmet.banner" }, ClosedCurtain, QingCut, new[] { "robe.sleeves" }, Skirts, Wraps, Boots) },
             { "Bayara", Of(QingRoles, new[] { "helmet.bayara" }, ClosedCurtain, QingCut, new[] { "lSleeve.long", "rSleeve.long", "mirror" }, Skirts, Boots) },
             // ---- the Europeans
-            { "FootBrigandine", Foot(Kettle, Gear, Brigandine, Quilted, Legs) },
-            { "FootBrigandineSallet", Foot(Sallet, Gear, Brigandine, Quilted, Legs) },
-            { "FootBreastplate", Foot(Sallet, new[] { "belt.low", "breast", "back", "fauld", "breast.straps", "quilt.laces", "quilt.skirt", "quilt.body" }, Quilted, Legs) },
-            { "FootMail", Foot(Kettle, Gear, Mail, Quilted, Legs) },
-            { "Foot1200", Foot(new[] { "helmet.nasal", "helmet.mail" }, new[] { "belt.over", "surcoat" }, Mail, Quilted, Legs) },
-            { "Jack", Foot(Kettle, Gear, Jack, new[] { "jack.laces" }, Quilted, Legs) },
-            { "JackSallet", Foot(Sallet, Gear, Jack, new[] { "brigandine.straps" }, Quilted, Legs) },
-            { "JackBare", Foot(new[] { "helmet.linen" }, Gear, Jack, new[] { "jack.laces" }, Quilted, Legs) },
+            { "KnightHarness", new KitRecipe { File = Euro, Roles = new[] { "top", "top", "corner", "armor" }, Most = 1.05, Parts = new[] { "helmet.k80.bowl", "helmet.k80.visor", "helmet.k80.nape", "helmet.k80.plume", "lHand.k80", "rHand.k80", "lK80.pauldron",
+                "rK80.pauldron", "lK80.tasset", "rK80.tasset", "k80.lanceRest", "k80.bevor", "lK80.arm", "rK80.arm", "lK80.leg", "rK80.leg", "lK80.sabaton", "rK80.sabaton", "k80.fauld", "k80.belt", "k80.mail", "k80.breast", "k80.back", "k80.collar", "k80.doublet" } } },
+            { "KnightWhite", ManAtArms(new[] { "top", "top", "corner", "armor" }, "k00.breast", "k00.back", "k00.fauld") },
+            { "KnightCovered", ManAtArms(new[] { "cloth", "top", "corner", "armor" }, "k00.covered", "k00.covered.straps") },
+            { "FootBrigandine", Foot(Kettle, Gear, LegsAndMore, Brigandine, Quilted) },
+            { "FootBrigandineSallet", Foot(Sallet, Gear, LegsAndMore, Brigandine, Quilted) },
+            { "FootBreastplate", LetOut(1.08, Foot(SalletAndCap, LegsAndMore, new[] { "belt.low", "breast", "back", "fauld", "breast.straps", "quilt.laces", "quilt.skirt", "quilt.body" }, Quilted)) },   // (plate gives less than a coat: wider, a stout man's arms hung inside it)
+            { "FootMail", Foot(Kettle, Gear, LegsAndMore, Mail, Under) },
+            { "Foot1200", Foot(new[] { "helmet.nasal", "helmet.mail" }, new[] { "belt.over", "surcoat" }, Mail, Under, Legs) },
+            { "Jack", Foot(Kettle, Gear, LegsAndMore, Jack, new[] { "jack.laces" }, Quilted) },
+            { "JackSallet", Foot(Sallet, Gear, LegsAndMore, Jack, new[] { "brigandine.straps" }, Quilted) },
+            { "JackBare", Foot(new[] { "helmet.linen" }, Gear, LegsAndMore, Jack, new[] { "jack.laces" }, Quilted) },
             // (the continental crossbowman's, its sleeve heads stuffed out: photographs 57, 59, 71; a third of the Gascons at Cerignola)
             { "JackPuffed", Foot(Sallet, Gear, Jack, new[] { "jack.laces", "quilt.collar", "lSleeve.puff", "rSleeve.puff" }, Legs) },
-            { "JackCape", Foot(Kettle, Gear, new[] { "quilt.cape" }, Jack, new[] { "jack.laces" }, Quilted, Legs) },
+            { "JackMail", Foot(KettleAndCape, Gear, LegsAndMore, new[] { "mail.cape" }, Jack, new[] { "brigandine.straps" }, Quilted) },
+            { "JackCape", Foot(KettleAndCape, Gear, LegsAndMore, new[] { "quilt.cape" }, Jack, new[] { "jack.laces" }, Quilted) },
             // ---- the Japanese
             { "AshigaruSpear", Ashigaru("helmet.jingasa", "gear.rations") },
             { "AshigaruGun", Ashigaru("helmet.jingasa", "gear.box", "gear.flask", "gear.match") },
@@ -159,10 +173,29 @@ namespace Hacs.Viewer
             { "SamuraiAntlers", Samurai("helmet.suji", "helmet.nape", "helmet.crest.antlers", "helmet.mask", "cuirass") },
         };
 
+        private static KitRecipe LetOut(double most, KitRecipe recipe)
+        {
+            recipe.Most = most;
+            return recipe;
+        }
+
+        /// <summary>The man-at-arms of about 1400 to 1415: the accepted bascinet knight's own helmet, limbs and mail, point for point, under another breast.</summary>
+        private static KitRecipe ManAtArms(string[] roles, params string[] breast) => new KitRecipe
+        {
+            File = Euro, Roles = roles, Most = 1.10,
+            Parts = new[] { "helmet.k00.bowl", "helmet.k00.visor", "helmet.k00.aventail", "helmet.k00.plume", "lHand.k00", "rHand.k00", "lK00.spaudler", "rK00.spaudler", "lK00.arm", "rK00.arm", "lK00.leg", "rK00.leg", "lK00.sabaton", "rK00.sabaton" }
+                .Concat(breast).Concat(new[] { "mail.skirt", "k00.mail", "mail.collar", "k00.sleeves" }).ToArray(),
+        };
+
         private static KitRecipe Foot(params string[][] parts)
         {
             string[] all = parts.SelectMany(p => p).ToArray();
-            return new KitRecipe { File = Euro, Roles = FootRoles, Parts = all, One = all.Contains("purse") ? AtTheBelt : null, Weathered = 0.16f };
+            var one = new List<string[]>();
+            if (all.Contains("purse")) one.AddRange(AtTheBelt);
+            if (all.Contains("helmet.kettleLow")) one.AddRange(OnTheHead);
+            if (all.Contains("helmet.coif") && all.Contains("helmet.hood")) one.AddRange(HoodOrCap);
+            if (all.Contains("lAnkleBoot")) one.AddRange(OnTheLegs);
+            return new KitRecipe { File = Euro, Roles = FootRoles, Parts = all, One = one.Count > 0 ? one.ToArray() : null, Weathered = 0.16f };
         }
 
         /// <summary>The parts of his recipe a man of this name goes without; null for none.</summary>
@@ -181,6 +214,14 @@ namespace Hacs.Viewer
         /// <summary>What a tint of his is multiplied by (1: as dyed); each of his garments its own.</summary>
         public static float Wear(KitRecipe recipe, string man, int tint) => recipe.Weathered == 0 ? 1f : 1f + recipe.Weathered * (Number(man, 7 + tint) % 2001 / 1000f - 1f);
 
+        /// <summary>How much of the field is on his legs, 0 to 1 (HacsKitSurf.hlsl KitMud): on a field of mud to the calf and beyond, elsewhere the road's; nobody the same. For kits whose cloth is worn at all.</summary>
+        public static float Mud(KitRecipe recipe, string man, bool muddy)
+        {
+            if (recipe.Weathered == 0) return 0f;
+            float his = Number(man, 23) % 1001 / 1000f;
+            return muddy ? 0.75f + 0.25f * his : 0.18f + 0.30f * his;
+        }
+
         /// <summary>A number from a man's name, the same every time.</summary>
         private static uint Number(string man, int salt)
         {
@@ -190,6 +231,37 @@ namespace Hacs.Viewer
             h *= 0x85ebca6bu;
             return h ^ h >> 13;
         }
+
+        /// <summary>A Ming soldier's: the first two parts are his two hats, of which he wears one.</summary>
+        private static KitRecipe Either(string[] hats, params string[][] parts)
+        {
+            KitRecipe recipe = Of(MingRoles, parts.Prepend(hats).ToArray());
+            recipe.Either = hats;
+            return recipe;
+        }
+
+        private static KitRecipe In(string[] roles, KitRecipe recipe)
+        {
+            recipe.Roles = roles;
+            return recipe;
+        }
+
+        /// <summary>Whether the man of this number in his fight wears the second of his kit's two (<see cref="KitRecipe.Either"/>): one in three, mixed through a rank, the same man always.</summary>
+        public static bool Second(int man) => Mixed(man) % 3 == 2;
+
+        /// <summary>How dark his red lacquer is: 0 vermilion, 1 a deep red.</summary>
+        public static float DarkRed(int man) => (Mixed(man) >> 8 & 3) * 0.33f;
+
+        private static uint Mixed(int man)
+        {
+            uint h = unchecked((uint)man * 0x9E3779B1u);
+            h ^= h >> 15;
+            h = unchecked(h * 0x85EBCA6Bu);
+            return h ^ h >> 13;
+        }
+
+        /// <summary>The part of his kit's two that a man goes without, or null.</summary>
+        public static string Without(string kit, int man) => All.TryGetValue(kit, out KitRecipe recipe) && recipe.Either != null ? recipe.Either[Second(man) ? 0 : 1] : null;
 
         private static KitRecipe Of(string[] roles, params string[][] parts) => new KitRecipe { File = Family, Roles = roles, Parts = parts.SelectMany(p => p).ToArray() };
     }

@@ -99,13 +99,14 @@
       "knight": [
         {
           "key": "sallet",
-          "designs": [0, 2],
+          "designs": [0, 2, 12, 13, 14],
           "name": "Gothic harness — sallet and bevor",
           "blurb": {
             "en": "German plate of about 1480, fluted like frost on a window. Fitted to one body by the best smiths of Augsburg, for the price of a small farm.\nHis levy marched behind him in leftovers.\nCharles the Bold of Burgundy rode to Nancy in 1477 in such a suit. The eye slit was narrow. A Swiss peasant’s halberd split his skull, and wolves found him before his servants did.\nHe was found at last in a frozen pond.",
             "zh": "一四八〇年前后的德意志板甲。甲面压出细槽，如冬日窗上的冰花。奥格斯堡最好的甲匠量一人之身而打，价抵一座小庄园。\n他身后的征召兵，穿的是挑剩的旧甲。\n一四七七年，勃艮第的大胆查理身披这样一副甲，进兵南锡。眼缝狭窄，一个瑞士农夫的长戟劈开了他的头颅。仆从寻到他之前，狼已先到。\n最后找到他的地方，是一片结冰的池塘。"
           },
           "patch": {
+            "extraMass": 0.304,
             "helmet": {
               "mass": 2.4,
               "padding": 0.65,
@@ -326,6 +327,85 @@
           }
         },
         {
+          "key": "coveredBreast",
+          "designs": [11],
+          "name": "Covered breast of about 1400",
+          "blurb": {
+            "en": "A breast of steel plates under red velvet, laced over mail, with a pointed helmet and closed limbs. The velvet hides the seams and tells a rich man from a hired one.\nIt is open behind. A man who paid for velvet did not mean to be seen from there.\nMost of the plate harnesses of its day were melted down for the next one. The cloth went to the moths.\nWhat is left hangs in museums, faded to the colour of old brick.",
+            "zh": "红丝绒下铆着钢片的胸甲，系在锁子甲外，配尖顶盔与封闭的臂甲腿甲。丝绒遮住接缝，也分出富人与雇来的人。\n它背后是敞开的。买得起丝绒的人，没打算让人看见后背。\n那时的板甲，多半熔了去打下一副；布，喂了蛀虫。\n留下来的挂在博物馆里，褪成了旧砖的颜色。"
+          },
+          "patch": {
+            "metal": "lowSteel",
+            "barding": "chanfron",
+            "extraMass": 0.278,
+            "bulletRating": 340,
+            "helmet": {
+              "mass": 3,
+              "padding": 0.7,
+              "curve": 0.92,
+              "face": "closed"
+            },
+            "protection": {
+              "bullet": {
+                "head": 0.3,
+                "torso": 0.5,
+                "limb": 0.2
+              },
+              "regions": {
+                "head": {
+                  "blunt": 0.6,
+                  "cut": 1,
+                  "pierce": 0.95,
+                  "deflects": true
+                }
+              }
+            },
+            "gaps": {
+              "mail": ["armpit", "elbow", "groin", "neck"],
+              "wide": ["armpit", "elbow", "groin", "neck", "knee"]
+            }
+          }
+        },
+        {
+          "key": "openBascinet",
+          "designs": [15, 16, 17],
+          "name": "Covered breast and open bascinet",
+          "blurb": {
+            "en": "A covered breast over mail and a bascinet with no visor. He sees everything, and everything can reach his face.\nBrittany, March 1351. Thirty men a side met by appointment at an oak between two castles, and fought all day, with a pause for wine.\nOne of them, wounded, asked for water. Drink your blood, Beaumanoir, said the man beside him, and the thirst will pass.\nThe oak is gone. The road still bends round the place.",
+            "zh": "锁子甲外罩覆布胸甲，头戴无面甲的尖盔。他什么都看得见，什么也都够得着他的脸。\n一三五一年三月，布列塔尼。双方各出三十人，约在两座城堡之间的一棵橡树下，打了一整天，中途停下来喝了酒。\n有人负伤，讨水喝。身旁的人说：喝你自己的血吧，博马努瓦，渴就过去了。\n橡树早已不在，路却还在那里拐一道弯。"
+          },
+          "patch": {
+            "metal": "lowSteel",
+            "barding": "chanfron",
+            "extraMass": 0.265,
+            "bulletRating": 340,
+            "helmet": {
+              "mass": 2.0,
+              "padding": 0.65,
+              "curve": 0.9,
+              "hold": "enclosed"
+            },
+            "protection": {
+              "bullet": {
+                "head": 0.2,
+                "torso": 0.5,
+                "limb": 0.2
+              },
+              "regions": {
+                "head": {
+                  "blunt": 0.58,
+                  "cut": 0.93,
+                  "pierce": 0.7
+                }
+              }
+            },
+            "gaps": {
+              "mail": ["armpit", "elbow", "groin", "neck"],
+              "wide": ["armpit", "elbow", "groin", "neck", "knee"]
+            }
+          }
+        },
+        {
           "key": "whiteHarness",
           "designs": [10],
           "name": "White harness — about 1415",
@@ -336,7 +416,7 @@
           "patch": {
             "metal": "steel",
             "barding": "chanfron",
-            "extraMass": 0.28,
+            "extraMass": 0.294,
             "helmet": {
               "mass": 3.2,
               "padding": 0.7,
@@ -548,6 +628,45 @@
           }
         },
         {
+          "key": "jackMail",
+          "designs": [10],
+          "name": "Quilted jack and mail cape",
+          "blurb": {
+            "en": "A dark linen jack buckled down the front, a cape of mail over neck and shoulders, a kettle hat. A man of a lord\\u2019s retinue, armed out of the lord\\u2019s chest.\nThe mail had been a shirt once. It was cut up when the shirt went out of fashion, and went on round the necks of poorer men.\nAgincourt, 1415. They came up behind the great names, and could not see over them.\nWhat stopped in front of them was a heap.",
+            "zh": "深色亚麻棉甲，胸前皮扣系紧，颈肩披一片锁子，头戴铁锅盔。领主扈从，兵甲出自领主的箱子。\n那片锁子原是一件衫。衫子过了时，被裁开，围到更穷的人颈上。\n一四一五年，阿金库尔。他们跟在显赫的名字后面，看不见前头。\n挡在他们面前停下来的，是一堆人。"
+          },
+          "patch": {
+            "extraMass": 0.091,
+            "helmet": {
+              "mass": 2,
+              "padding": 0.45,
+              "curve": 0.6,
+              "hold": "open"
+            },
+            "protection": {
+              "blunt": 0.2,
+              "cut": 0.45,
+              "pierce": 0.3,
+              "bites": null,
+              "bullet": {
+                "head": 0.1,
+                "torso": 0.08,
+                "limb": 0
+              },
+              "regions": {
+                "head": {
+                  "blunt": 0.55,
+                  "cut": 0.92,
+                  "pierce": 0.65
+                }
+              }
+            },
+            "gaps": {
+              "opens": false
+            }
+          }
+        },
+        {
           "key": "breastplate",
           "designs": [3],
           "name": "Breastplate and sallet",
@@ -641,7 +760,7 @@
       "archer": [
         {
           "key": "kettle",
-          "designs": [0, 2],
+          "designs": [0, 2, 5],
           "name": "Archer — jack and kettle hat",
           "blurb": {
             "en": "Padded jacket and kettle hat of an English longbowman, and a yew bow taller than he was. A commoner on a carpenter’s wage, who could kill a knight in a fortune of steel from two hundred paces.\nIt is said the French cut off the two drawing fingers of any archer they took. It is said the English archers waved those fingers at the French in reply, and kept shooting.\nTwo fingers were worth a knight.",
@@ -1605,66 +1724,28 @@
         {
           "key": "lamellar",
           "designs": [3, 4],
-          "name": "Ming iron lamellar — pointed helmet",
+          "name": "Ming iron lamellar — iron douli",
           "blurb": {
-            "en": "Iron plates laced in rows, and a plain pointed helmet. A design older than the dynasty, every plate on the outside where anyone could check it. A border soldier might wear his grandfather’s.\nWith nothing hidden to steal, the quartermaster saved on the laces. Cheap cord rotted in the rainy season.\nKorea, 1593. Ming soldiers met Japanese swordsmen in the spring mud, and the sodden laces gave way.",
-            "zh": "明军的札甲与素面尖盔。铁甲片成排编缀，形制比大明还老，片片露在外头，谁都查得到。边军身上的，兴许是祖父那一副。\n无物可偷，管库的便省在绳子上。廉价的绳，到雨季就烂。\n一五九三年，朝鲜。明军在春泥中迎上日本刀手，泡软的甲绳一扯便断。"
+            "en": "Iron plates laced in rows, under the brimmed iron hat. A design older than the dynasty, every plate on the outside where anyone could check it. A border soldier might wear his grandfather’s.\nWith nothing hidden to steal, the quartermaster saved on the laces. Cheap cord rotted in the rainy season.\nKorea, 1593. Ming soldiers met Japanese swordsmen in the spring mud, and the sodden laces gave way.",
+            "zh": "明军的札甲与铁斗笠盔。铁甲片成排编缀，形制比大明还老，片片露在外头，谁都查得到。边军身上的，兴许是祖父那一副。\n无物可偷，管库的便省在绳子上。廉价的绳，到雨季就烂。\n一五九三年，朝鲜。明军在春泥中迎上日本刀手，泡软的甲绳一扯便断。"
           },
           "patch": {
-            "extraMass": 0.15,
+            "extraMass": 0.151,
+            "helmet": {
+              "mass": 1.6,
+              "padding": 0.35,
+              "curve": 0.75
+            },
             "protection": {
               "blunt": 0.6,
               "cut": 0.83,
               "pierce": 0.85,
               "regions": {
                 "head": {
-                  "blunt": 0.54,
-                  "cut": 0.86,
-                  "pierce": 0.78
-                },
-                "UpperArm": {
-                  "blunt": 0.6,
-                  "cut": 0.83,
-                  "pierce": 0.85
-                },
-                "Forearm": {
-                  "blunt": 0.6,
-                  "cut": 0.83,
-                  "pierce": 0.85
-                }
-              }
-            }
-          }
-        },
-        {
-          "key": "scale",
-          "designs": [5],
-          "name": "Ming iron scale coat",
-          "blurb": {
-            "en": "Coat of overlapping iron scales under the bell helmet, running down the chest like a fish’s flank. A blade slides off it as a fish slips from the hand.\nA starving garrison sells its costliest coat first.\nSarhu, 1619. The Ming sent four separate columns against the Manchus, who destroyed them one at a time, stripped the scales from the dead and wore them home.",
-            "zh": "明军的鳞甲与钟形盔。铁鳞层层相叠，顺胸而下，如鱼的侧身。刀砍上去会滑开，如鱼从手中溜走。\n卫所饿着肚子时，最先卖掉的就是最贵的甲。\n一六一九年，萨尔浒。明军分兵四路进攻后金，被逐路击破。八旗兵从死人身上剥下鳞甲，穿着回了家。"
-          },
-          "patch": {
-            "extraMass": 0.15,
-            "protection": {
-              "blunt": 0.58,
-              "cut": 0.84,
-              "pierce": 0.85,
-              "regions": {
-                "head": {
-                  "blunt": 0.55,
-                  "cut": 0.85,
-                  "pierce": 0.75
-                },
-                "UpperArm": {
                   "blunt": 0.58,
-                  "cut": 0.84,
-                  "pierce": 0.85
-                },
-                "Forearm": {
-                  "blunt": 0.58,
-                  "cut": 0.84,
-                  "pierce": 0.85
+                  "cut": 0.87,
+                  "pierce": 0.78,
+                  "deflects": true
                 }
               }
             }
@@ -2133,7 +2214,6 @@
       "brigandine": "Brigandine soldier’s vambraces",
       "toseiDo": "Tōsei sode and kote",
       "mingBrigandine": "Ming brigandine sleeves",
-      "mingLamellar": "Ming lamellar shoulder guards",
       "mingScaleCoat": "Ming scale-coat sleeves",
       "mingEliteInfantry": "Ming elite infantry arm guards",
       "ironManScale": "Iron man scale sleeves",

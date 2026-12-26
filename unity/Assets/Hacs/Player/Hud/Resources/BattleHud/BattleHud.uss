@@ -90,6 +90,10 @@
 .pause-menu .bh-button.apart { margin-top: 22px; }
 .result { width: 760px; max-width: 96%; padding: 24px 32px; background-color: rgba(12, 11, 9, 0.95); }
 .result .title { font-size: 40px; white-space: normal; }
+.felled { margin-top: 12px; font-size: 14px; }
+.felled .soft { white-space: normal; margin-top: 2px; }
+.fate { font-size: 17px; letter-spacing: 2px; }
+.result .tip { font-size: 15px; color: var(--gold); white-space: normal; margin-bottom: 12px; }
 .result .why { font-size: 15px; color: var(--soft); white-space: normal; }
 .bh .result .why { margin-top: 4px; margin-bottom: 12px; }
 .chart { height: 130px; margin-bottom: 8px; }
@@ -125,7 +129,16 @@
 
 /* the orders and the arms */
 .army { position: absolute; left: 50%; bottom: 14px; translate: -50% 0; align-items: center; }
+/* a pad in hand: the orders are its wheel's, and their keys are not shown */
+.onpad .order-key, .onpad .arm-key { display: none; }
 .barred { color: var(--soft); }
+.refused { color: var(--gold); font-size: 15px; }
+.bh .refused { padding: 6px 14px; margin-bottom: 6px; }
+.touch .refused { font-size: 14px; white-space: normal; max-width: 280px; }
+.bh.touch .refused { margin-top: 6px; }
+.wear { position: absolute; left: 12px; }
+.wear-line { font-size: 12.5px; }
+.bh .wear-line { margin-top: 5px; }
 .bh .barred { padding: 6px 14px; }
 .orders { flex-direction: row; padding: 4px; margin-bottom: 6px; }
 .bh-button.order { width: 64px; height: 50px; padding: 4px 2px; flex-direction: column; border-width: 0; background-color: rgba(0, 0, 0, 0); font-size: 11px; margin: 0 1px; }

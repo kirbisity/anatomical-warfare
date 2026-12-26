@@ -239,8 +239,11 @@ namespace Hacs.Player
             {
                 List<string> cut = Pads.Unreached(out int all);
                 Expect(cut.Count == 0, "step " + (i + 1) + ": no way to " + string.Join(", ", cut));
-                yield return Tap(GamepadButton.RightShoulder, 0.5f);
+                if (i < FighterCreator.Steps.Count - 1) yield return NextCreatorStep();
             }
+            // (B goes back a step at a time: to the first, where his name is)
+            for (int i = 1; i < FighterCreator.Steps.Count; i++) yield return Tap(GamepadButton.East, 0.3f);
+            Expect(Scoped("creator-name") != null, "B did not lead back to the first step");
         }
 
         private IEnumerator NameByPad()

@@ -90,13 +90,15 @@ namespace Hacs.Sim.Tests
         {
             foreach (string kind in T.LeafBody.ArmorKinds.Names()) // js-for-of
             {
-                if (kind == "knightBascinet" || kind == "knightJupon") continue;
+                if (kind == "knightBascinet" || kind == "knightJupon" || kind == "harness1480" || kind == "harness1415" || kind == "covered1415") continue;   // (the knights: plate open at the crook, the fork and the back of the thigh)
                 ArmourCover cover = Coverage.CoverageOf(T, kind);
                 // (the brigandines of the Ming and the Qing wear thinner plates on the arm than on the trunk, 12-25: thinned, on no side)
-                bool sleeved = kind == "mingBrigandine" || kind == "mingEliteInfantry" || kind == "bannerCoat" || kind == "bayaraCoat";
+                bool sleeved = kind == "mingBrigandine" || kind == "mingEliteInfantry" || kind == "bannerCoat" || kind == "bayaraCoat" || kind == "jack";
+                // (the archer's jack: 6 mm of linen on the body and 3 on the sleeves, where his figures were given for 12: thinned all over, on no side)
+                bool whole = kind == "jackArcher" || kind == "jackCape";
                 foreach (List<CoverPiece> pieces in new[] { cover.Trunk, cover.UpperArm, cover.Forearm, cover.Thigh, cover.Shank }) // js-for-of
                     foreach (CoverPiece piece in pieces) // js-for-of
-                        if (piece.Reach != null) Assert.That(sleeved && piece.Reach.Round == null && piece.Reach.Open == null && piece.Reach.Thick <= 1 && (pieces == cover.UpperArm || pieces == cover.Forearm), kind);
+                        if (piece.Reach != null) Assert.That((whole || sleeved && (pieces == cover.UpperArm || pieces == cover.Forearm)) && piece.Reach.Round == null && piece.Reach.Open == null && piece.Reach.Thick <= 1, kind);
             }
             for (int i = 0; i < T.Outfits.Outfits.Count; i++) Assert.That(T.Outfits.Outfits.ValueAt(i).Gaps?.Wide, Is.Null, T.Outfits.Outfits.KeyAt(i));
             Assert.That(T.Outfits.ArmourMetals["iron"].Proof, Is.EqualTo(1));
@@ -105,14 +107,15 @@ namespace Hacs.Sim.Tests
         }
 
         [Test]
-        public void AtAgincourtThreeInFiveFrenchOnFootWearHimAFewTheNewerHarnessInFrontAndAFewAPoorerOneBehind()
+        public void AtAgincourtThreeInFiveFrenchOnFootWearTheOlderHarnessAFewTheNewerInFrontAndAFewAPoorerOneBehind()
         {
             Scenarios levels = OrdersTool.Levels;
             CastSides cast = levels.BattleOf("agincourt").Cast(Rng.Seeded(3));
             var foot = new List<double>();
             var horse = new List<double>();
             foreach (BodyInputs man in cast["red"]) if (man.Outfit.Kind == "knight") (man.Mounted == true ? horse : foot).Add(man.Outfit.Design.Value); // js-for-of
-            Assert.That(foot.FindAll(d => d == 8 || d == 9).Count, Is.EqualTo(10), "of 18");
+            Assert.That(foot.FindAll(d => d == 8 || d == 9).Count, Is.EqualTo(8), "of 18");
+            Assert.That(foot.FindAll(d => d == 11).Count, Is.EqualTo(2), "and two of the older harnesses with a breast covered in cloth");
             Assert.That(foot.GetRange(0, 4), Is.All.EqualTo(10), "the first of the line, who stand in front");
             int poorer = 0;
             foreach (BodyInputs man in cast["red"]) if (man.Outfit.Kind == "footman" && man.Skill == T.Outfits.Outfits["knight"].Skill && man.Outfit.Courage == T.Outfits.Outfits["knight"].Courage) poorer++; // js-for-of
@@ -121,7 +124,7 @@ namespace Hacs.Sim.Tests
             Assert.That(horse, Is.EqualTo(new[] { 10.0, 10.0, 8.0 }));
             var english = new List<double>();
             foreach (BodyInputs man in cast["blue"]) if (man.Outfit.Kind == "knight") english.Add(man.Outfit.Design.Value); // js-for-of
-            Assert.That(english, Is.EqualTo(new[] { 10.0, 10.0, 8.0, 9.0, 8.0 }), "the English by the same judgement: two newer in front, three older");
+            Assert.That(english, Is.EqualTo(new[] { 10.0, 10.0, 8.0, 9.0, 11.0 }), "the English by the same judgement: two newer in front, three older");
         }
     }
 }

@@ -49,11 +49,20 @@ namespace Hacs.Sim.AI
                 {
                     fighter.AiBind = new AiBind { Time = e.Time, Man = Defined(e.Attacker, "ai.js:1899 aiBind.man (event.attacker undefined)"), Weighed = false };
                 }
-                if (guarded && e.Fighter == fighter.Id && fighter.Player != true)
+                // (The port's own, duel-feel: a blow stopped on his shield opens his answer as one met with his blade does. The web gave the
+                // answer to the blade alone, so a shield man who had stopped a blow stood behind it.)
+                bool onShield = Js.SameText(kind, "blocked") && e.Target.Kind == JsKind.String && e.Target.Text == "shield";
+                if (((guarded && e.Fighter == fighter.Id) || (onShield && e.Defender == fighter.Id)) && fighter.Player != true)
                 {
                     fighter.Cooldown = Js.Min(fighter.Cooldown, ByReading(d, world.Tables, fighter, ai.GuardIntent.Counter));
                     fighter.JsSet("cooldown");
                 }
+                // (The port's own, duel-feel.) His own blow stopped on his man's blade or shield: the attack is over. What he had drilled to
+                // follow it (the rest of a combination, a burst's next blow, both thrown "as soon as the hand is back" whatever became of the
+                // first) is not thrown blind into a guard that has just stopped him; his next attack comes after the rest that follows any
+                // attack, and till then the time is his man's to answer in. (The web threw the rest of the combination: after a blow stopped
+                // the striker struck again in 52 of 100, the man who stopped it answered in 39.)
+                if ((guarded || onShield) && e.Attacker == fighter.Id && fighter.Player != true) AttackStopped(d, world, fighter);
                 if (Js.SameText(kind, "clash") && e.Struck == true)
                 {
                     double? strong = ClashStrength(e, fighter.Id);
@@ -159,6 +168,8 @@ namespace Hacs.Sim.AI
             double score(Fighter other)
             {
                 double dx = other.X[P.Pelvis * 3] - atX, dy = other.X[P.Pelvis * 3 + 1] - atY, dz = other.X[P.Pelvis * 3 + 2] - atZ;
+                // (Unity's own: a man he can strike from where he stands crowds nobody and takes him nowhere.)
+                if (InHisReach(d, world, fighter, other, JsMath.Hypot(dx, dz))) return JsMath.Sqrt(dx * dx + dy * dy + dz * dz);
                 return JsMath.Sqrt(dx * dx + dy * dy + dz * dz) + crowding(other) + ai.Cohesion.Focus * FromMyLeader(world, fighter, other)
                     - (Truthy(shooters) && other.Mount == null && StyleRanged(t, other.Style) ? shooters : 0);
             }
@@ -206,6 +217,27 @@ namespace Hacs.Sim.AI
             return man ?? throw new InvalidOperationException("TypeError: " + site + " is undefined (the source throws here)");
         }
 
+        /// <summary>(duel-feel) His blow stopped on a guard: his combination and his burst are over, and he rests as after any attack (nextGap's rest, without a burst).</summary>
+        private static void AttackStopped(AiData d, World world, Fighter fighter)
+        {
+            StyleSpec style = StyleAt(world.Tables, fighter.Style);
+            if (style == null) return;
+            fighter.AiCombo = null;
+            fighter.JsSet("aiCombo");
+            // (His spell of work is over with it, AI.cadence: the next begins as any does. A man who never rests, a machine or a relentless one, has no such spell.)
+            AiCadence phase = fighter.AiCadence;
+            if (phase != null)
+            {
+                phase.BurstLeft = 0;
+                if (phase.Name == "work" && !double.IsInfinity(phase.Length)) phase.T = Js.Max(phase.T, phase.Length + 1e-6);
+            }
+            if (fighter.AiBurst != null) { fighter.AiBurst = null; fighter.JsSet("aiBurst"); }
+            double rest = RestAfterAttack(d, fighter, style, world.Rng)
+                * (fighter.Body.Gear.Machine ? d.Ai.Ai.Machine.Rest : Relentless(d, world.Tables, fighter) ? d.Ai.Ai.Relentless.Rest : 1);
+            fighter.Cooldown = Js.Max(fighter.Cooldown, rest);
+            fighter.JsSet("cooldown");
+        }
+
         // ---- ai.js:2066 holdWithBrush, :2084 closerAtHand -----------------------------------------------------------------------------------
 
         /// <summary>
@@ -249,9 +281,19 @@ namespace Hacs.Sim.AI
                 if (other == current || !FoeOf(d, world, fighter, other) || other.State != "up" || PastFighting(other)) continue;
                 double distance = away(other);
                 if (distance < mine - spec.Margin && distance < mine * spec.Ratio) return true;
+                // (Unity's own: or one he can strike from where he stands, while the one he is on is out of his reach by a hand and more.)
+                if (distance < mine - 0.2 && InHisReach(d, world, fighter, other, distance) && !InHisReach(d, world, fighter, current, mine - 0.2)) return true;
             }
             return false;
         }
+
+        /// <summary>
+        /// (Unity's own.) Whether a man who fights hand to hand on foot can strike `other`, `distance` m off, from where he stands: within his weapon's reach and no comrade in the line. (In a press
+        /// men stood with an enemy at arm's length and their eyes on one further off, whom fewer of their comrades were at.)
+        /// </summary>
+        private static bool InHisReach(AiData d, World world, Fighter fighter, Fighter other, double distance) =>
+            fighter.Mount == null && other.Mount == null && distance < Wounding.ReachOf(fighter) + other.Body.Lengths.HeadRadius && !ShootsAt(world.Tables, fighter)
+            && !LineBlocked(d, world, fighter, other, d.Ai.Ai.LineOfFire);
 
         // ---- ai.js:2143 strikeFouled --------------------------------------------------------------------------------------------------------
 

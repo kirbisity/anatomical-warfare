@@ -460,6 +460,7 @@ namespace Hacs.Viewer.Showcase.Places
                     if (f.Length >= 5 && f[0] == "mat")
                     {
                         var m = new Material(shader) { name = f[1], hideFlags = HideFlags.DontSave, enableInstancing = true };
+                        m.SetFloat("_NearFade", 1f);
                         owned.Add(m);
                         if (f[2] != "-" && ShowcaseForest.Load(root + f[2], typeof(Texture)) is Texture diff) m.SetTexture("_BaseMap", diff);
                         if (f[3] != "-" && ShowcaseForest.Load(root + f[3], typeof(Texture)) is Texture nor) m.SetTexture("_NormalMap", nor);

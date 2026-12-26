@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text;
 using Hacs.Game.Frames;
 using Hacs.Game.Host;
@@ -90,6 +91,43 @@ namespace Hacs.Sim.Tests
         }
 
         [Test]
+        public void TheTwoLessons_AreTheYardCutInTwo_AndTheSecondStagesItsOwn()
+        {
+            var basics = TutorialSteps.Of(TutorialGuide.Basics).Select(s => s.Key).ToArray();
+            var arms = TutorialSteps.Of(TutorialGuide.Arms).Select(s => s.Key).ToArray();
+            Assert.That(basics, Is.EqualTo(new[] { "look", "move", "lock", "strike", "combo", "shove", "guard", "evade" }));
+            Assert.That(basics.Concat(arms), Is.EqualTo(TutorialSteps.All.Select(s => s.Key)));
+            var run = new Run(TutorialGuide.Arms);
+            Assert.That(Link.Current.Part, Is.EqualTo("arms"));
+            Assert.That(Link.Current.Count, Is.EqualTo(arms.Length));
+            Assert.That(Link.Current.Key, Is.EqualTo("pickUp"));
+            for (int i = 0; i < 5; i++) run.Tick();
+            Assert.That(run.Host.World.Fighters.Find(f => f.Corner == "red").Weapon?.Held, Is.Not.True, "his sword is knocked from his hands");
+            SkipTo(run, "bow");
+            run.Tick();
+            Assert.That(run.Host.World.Debris.Exists(d => d.Offered == true), Is.True, "the bow is laid out");
+            SkipTo(run, "deflect");
+            run.Tick();
+            Assert.That(run.Errors, Is.Empty);
+            Assert.That(YardStage.IsArmoured(run.Host.World.Fighters.Find(f => f.Corner == "red")), Is.True, "he meets the knight in armour");
+        }
+
+        [Test]
+        public void TheSecondLesson_WaitsForTheSwordAndForTheLockLetGo()
+        {
+            var run = new Run(TutorialGuide.Arms);
+            // (a tick with no time in it: the sword is still in his hand, and that does not pass for picking it up)
+            run.Tick(0);
+            Assert.That(Link.Current.Key + " " + Link.Current.Done, Is.EqualTo("pickUp False"));
+            for (int i = 0; i < 20; i++) run.Tick();
+            Assert.That(Link.Current.Key + " " + Link.Current.Done, Is.EqualTo("pickUp False"), "disarmed, he has it to do");
+            Skips(run, 1);
+            Assert.That(Link.Current.Key, Is.EqualTo("unlock"));
+            for (int i = 0; i < 20; i++) run.Tick();
+            Assert.That(Link.Current.Key + " " + Link.Current.Done, Is.EqualTo("unlock False"), "locked on still: a tick, or a turn of the view, does not let go");
+        }
+
+        [Test]
         public void TheYardsCard_CarriesTheStepsWordsInBothLanguagesAndHands()
         {
             var run = new Run("yard");
@@ -114,6 +152,8 @@ namespace Hacs.Sim.Tests
         }
 
         [TestCase("yard")]
+        [TestCase("basics")]
+        [TestCase("arms")]
         [TestCase("battle")]
         public void Skip_PassesEachStepInTurn_ToTheFinish(string part)
         {
@@ -330,6 +370,21 @@ namespace Hacs.Sim.Tests
             Assert.That(run.Host.World, Is.Not.SameAs(before), "the yard made anew");
             Assert.That(Link.Current.Key, Is.EqualTo(resumes));
             Assert.That(run.Host.World.Fighters[0].State, Is.EqualTo("up"));
+        }
+
+        /// <summary>This port's: a restart asked for in the yard begins at the step he is on, and the card says after a fall, only then and only for that step, that a man went down.</summary>
+        [Test]
+        public void ARestartInTheYard_StaysAtItsStep_AndAFallIsSaid()
+        {
+            var run = new Run(TutorialGuide.Basics);
+            SkipTo(run, "guard");
+            run.Restart();
+            Assert.That(Link.Current.Key + " " + Link.Current.Fell, Is.EqualTo("guard False"));
+            run.Host.World.Fighters[0].State = "out";
+            run.Tick(0.1);
+            Assert.That(Link.Current.Key + " " + Link.Current.Fell, Is.EqualTo("guard True"));
+            Skips(run, 1);
+            Assert.That(Link.Current.Key + " " + Link.Current.Fell, Is.EqualTo("evade False"));
         }
 
         [Test]

@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Text.RegularExpressions;
 using Hacs.Game.Tutorial;
 using Hacs.Menu;
+using Hacs.Prefs;
 using Hacs.Menu.UI;
 using Hacs.Viewer;
 using Hacs.Viewer.Showcase;
@@ -15,8 +16,8 @@ namespace Hacs.Player.Tutorial
     /// The tutorial's guidance on screen (slice S10, D61): a UI Toolkit card over the live game, for the run of a tutorial mode. It reads the card the bout's
     /// host publishes (<see cref="TutorialLink"/> on the sim's data: the step's words in both languages and hands, its place among the steps, the finish,
     /// the battle's mistake) and shows the step's title and instruction, a progress bar with its count, a Skip button (Next once the step is done), and at
-    /// the end a done card (Again: the part run afresh; after the yard, Next: the battle tutorial; Back to menu). The yard's finish is kept as the menu's
-    /// tutorial-done preference, which moves the Levels screen on to the battle part. A Skip tutorial button is on screen all through, and a battle mistake offers
+    /// the end a done card (Again: the part run afresh; Next: the battle after the basics, a first battle after that; Back to menu). Each lesson finished is kept
+    /// (NewcomerPath), which moves the Levels screen's card on to the next. A Skip tutorial button is on screen all through, and a battle mistake offers
     /// Try again (the host's: the fire held again, or the part begun again at the fire step for a late volley). The card is made when the live scene loads for a tutorial run (a hook on <see cref="SceneManager.sceneLoaded"/>, as
     /// <see cref="LiveGameFlow"/>'s: no scene is edited); only its buttons take the pointer, so the game's own controls are untouched. The ground's guides
     /// (rings, arrows) are the viewer's.
@@ -35,7 +36,8 @@ namespace Hacs.Player.Tutorial
         private VisualElement _mistake;
         private Button _skip, _dismiss, _skipAll, _again, _next;
         private TutorialView _shown;
-        private bool _kept;
+        // (_didOne: a step was really done; a lesson only skipped through is not called training complete)
+        private bool _kept, _didOne;
         private Lang _lang;
         private bool _touch;
 
@@ -108,6 +110,9 @@ namespace Hacs.Player.Tutorial
             _skipAll.style.display = view == null || view.Finished || PadDevice.Using ? DisplayStyle.None : DisplayStyle.Flex;
             _finish.style.display = view != null && view.Finished ? DisplayStyle.Flex : DisplayStyle.None;
             if (view != null && !view.Finished) KeepAboveBars();
+            // (the language may be changed in the pause)
+            Lang lang = Hacs.Viewer.Showcase.LiveTouch.Language();
+            if (lang != _lang) { _lang = lang; _shown = null; }
             if (view == null || ReferenceEquals(view, _shown)) return;
             _shown = view; // (a view is a new object with each change; the serial restarts with a new part's guide, so it is not compared)
             Show(view);
@@ -191,7 +196,7 @@ namespace Hacs.Player.Tutorial
             root.Add(_card);
 
             // Out of the tutorial to the menu at any moment (the page's tutorial-skip): in the corner, always there while a part is on.
-            _skipAll = Pill(new Button(BackToMenu) { name = "tutorial-skip-all" }, gold);
+            _skipAll = Pill(new Button(SkipTutorial) { name = "tutorial-skip-all" }, gold);
             _skipAll.style.position = Position.Absolute;
             _skipAll.style.top = 16;
             _skipAll.style.right = 16;
@@ -242,34 +247,54 @@ namespace Hacs.Player.Tutorial
             _dismiss.text = Say("tryAgain");
             _skipAll.text = Say("skipAll");
             _again.text = Say("tutAgain");
-            _next.text = Say("nextBattle");
             _finish.Q<Label>("finish-title").text = Say("doneTitle");
             _finish.Q<Button>("finish-back").text = Say("backToMenu");
+        }
+
+        private static NewcomerPath Newcomer => MenuRouter.Newcomer;
+
+        private string _lesson;
+
+        private void KeepDone(string lesson)
+        {
+            if (_kept) return;
+            _kept = true;
+            Newcomer.Finish(lesson);
+            PlayerPrefs.Save();
+        }
+
+        /// <summary>What comes after the lesson: the battle's after the basics, a first battle after that, the second lesson once a battle is fought; null: nothing more.</summary>
+        private static string After(string lesson)
+        {
+            if (lesson == TutorialGuide.Basics) return NewcomerPath.BattleLesson;
+            if (lesson != TutorialGuide.Battle) return null;
+            return !Newcomer.Fought ? NewcomerPath.FirstBattle : !Newcomer.Done(NewcomerPath.Arms) ? NewcomerPath.Arms : null;
         }
 
         private void Show(TutorialView view)
         {
             Retext();
+            _lesson = view.Part;
+            if (view.Index == 0 && !view.Done && !view.Finished) _didOne = false;
+            _didOne |= view.Done;
             string lang = _lang == Lang.Zh ? "zh" : "en";
             if (view.Finished)
             {
-                bool yard = view.Part == TutorialGuide.Yard;
-                _next.style.display = yard ? DisplayStyle.Flex : DisplayStyle.None; // (only the yard has a next part)
-                _finish.Q<Label>("finish-line").text = Say(yard ? "yardDone" : "battleDone");
-                // (the yard's finish is the menu's tutorial-done: its Levels screen opens at the battle part next time)
-                if (yard && !_kept)
-                {
-                    PlayerPrefs.SetInt(Hacs.Prefs.PrefKeys.TutorialDone, 1);
-                    PlayerPrefs.Save();
-                }
-                _kept = true;
+                KeepDone(view.Part);
+                _finish.Q<Label>("finish-title").text = Say(_didOne ? "doneTitle" : "skippedTitle");
+                string after = After(view.Part);
+                _next.style.display = after != null ? DisplayStyle.Flex : DisplayStyle.None;
+                _next.text = Say(after == NewcomerPath.FirstBattle ? "nextFirst" : after == NewcomerPath.Arms ? "nextArms" : "nextBattle");
+                _finish.Q<Label>("finish-line").text = Say(view.Part == TutorialGuide.Basics ? "yardDone" : view.Part != TutorialGuide.Battle ? "armsDone" : after == NewcomerPath.FirstBattle ? "battleDone" : "battleDoneAgain");
                 return;
             }
-            _count.text = Say("step") + " " + (view.Index + 1) + " / " + view.Count;
+            _count.text = Say("step") + " " + (view.Index + 1) + " / " + view.Count + (view.Fell ? "  \u00b7  " + Say(view.Part == TutorialGuide.Battle ? "tut.lost" : "tut.fell") : "");
             _title.text = view.TitleIn(lang);
             // (said for the hand he has: a finger, the keys, or a pad with his own buttons)
             string pad = PadDevice.Using ? PadLessons.Of(view.Key, _lang) : null;
-            _body.text = pad != null ? PadDevice.Say(pad, _lang) : Words(view.BodyIn(lang, _touch));
+            _body.text = pad != null ? PadDevice.Say(pad, _lang) : KeyLessons.Fill(Words(view.BodyIn(lang, _touch)), _touch ? null : BattleHud.Book, _lang);
+            // (the keys that strike, in few words: thrust, from above, from the right, from the left)
+            if (pad == null && !_touch && view.Key == "strike") _body.text += " " + Say("tut.strikeKeys").Replace("{keys}", KeyLessons.Caps(BattleHud.Book, _lang, "thrust", "above", "fromRight", "fromLeft"));
             _bar.style.width = Length.Percent(100f * (view.Done ? view.Index + 1 : view.Index) / view.Count);
             _skip.text = Say(view.Done ? "next" : "skip");
             // (a pad has its own work in the fight and cannot reach the card's buttons: the pause has them, and the card says so)
@@ -302,8 +327,17 @@ namespace Hacs.Player.Tutorial
         /// <summary>Next, after the yard: the battle tutorial begun.</summary>
         private void NextPart()
         {
-            if (LiveGameFlow.Running != null) LiveGameFlow.Running.Replace(GameRequest.Tutorial("battle"));
+            string after = After(_lesson);
+            if (LiveGameFlow.Running != null && after != null)
+                LiveGameFlow.Running.Replace(after == NewcomerPath.FirstBattle ? MenuRouter.OfferedBattle(after, LiveLaunch.Catalog, LiveLaunch.Words) : GameRequest.Tutorial(after));
             else BackToMenu();
+        }
+
+        // Skipped: offered no more on the first screen (it stays in the menu).
+        private void SkipTutorial()
+        {
+            if (_lesson == TutorialGuide.Basics) { Newcomer.Finish(NewcomerPath.Basics); PlayerPrefs.Save(); }
+            BackToMenu();
         }
 
         private void BackToMenu()

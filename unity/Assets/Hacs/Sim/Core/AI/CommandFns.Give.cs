@@ -205,6 +205,7 @@ namespace Hacs.Sim.AI
             // (It stands all the same: a man who comes to himself hears it then.)
             if (kind != "free" && !AnyHears(world, by, group)) Refuse(world, by.Id, kind, "nobody");
             Rally(d, world, by);
+            if ((group == "all" || group == "foot") && kind != "charge") SettleStopped(d, world, by.Corner);
             if (!world.GroupCommands.TryGetValue(by.Corner, out GroupCommand arms) || arms == null) world.GroupCommands[by.Corner] = arms = NewArms();
             if (group == "horse") OrderHorse(d, world, by.Corner, kind);
             // (An order to all is to the horse too: a charge lets a waiting wing go, a hold reins it in, any other gives those held by order back to their wing's own time. It went past them, and
@@ -247,6 +248,10 @@ namespace Hacs.Sim.AI
         /// <summary>An order given and not done, noted for the screen (Unity's own: they were dropped without a word). The same standing order is told once.</summary>
         private static void Refuse(World world, double by, string kind, string why, double serial = 0)
         {
+            // (Only the man played is told: a computer general's refused order would have hidden the player's own, and been told as his to whoever then took that general's command.)
+            bool played = false;
+            for (int i = 0; i < world.Fighters.Count && !played; i++) played = world.Fighters[i].Id == by && world.Fighters[i].Player == true;
+            if (!played) return;
             OrderRefusal last = world.Refused;
             if (serial > 0 && last != null && last.Serial == serial && last.Why == why) return;
             world.Refused = new OrderRefusal { Kind = kind, Why = why, By = by, At = world.Time, Serial = serial, Number = (last?.Number ?? 0) + 1 };

@@ -21,6 +21,8 @@ namespace Hacs.Game.Host
         public int Hurt;
         /// <summary>Men who broke at some point (a 'panic' event), men taken (yielded and spared, still on the field) and men who came back to the fight: battletally.js.</summary>
         public int Broke, Taken, Rallied;
+        /// <summary>What its men went out of: an arrow or a ball, a cannon's shot, a horseman or his horse, a man on foot. ToOther: none of these (a fall, a blast, water).</summary>
+        public int ToShot, ToGuns, ToHorse, ToHand, ToOther;
         /// <summary>The time the side's general was out of the fight (NaN: he is not, or the side has none), and the time it was first half broken or lost (NaN: never).</summary>
         public double GeneralFell = double.NaN;
         public string General;
@@ -60,6 +62,13 @@ namespace Hacs.Game.Host
         public bool BledOut;
         public double Seconds;
         public int Bleeding;
+    }
+
+    /// <summary>A rider's horse for the screen (mounted.js horseHealth, touch.js paintHorse): its harm 0 (sound) to 1 (down) and its wind spent, 0 (fresh) to 1; <see cref="There"/> false: he is on foot.</summary>
+    public struct HorseReading
+    {
+        public bool There, Bleeding, Lame, Down;
+        public double Harm, Spent;
     }
 
     /// <summary>What the battle HUD shows now: both sides' counts ("mine" is the player's corner), the orders, and the verdict once there is one.</summary>
@@ -102,6 +111,14 @@ namespace Hacs.Game.Host
         public BodyReading Body;
         public bool PlayerOut;
         public int WakeAs = -1;
+        /// <summary>Each man's horse by his id; null while nobody rides.</summary>
+        public HorseReading[] Horses;
+        /// <summary>The men no ring may tell of (siderings.js ringStrength): hidden in an ambush, not yet in the fight, or fled; null: none.</summary>
+        public bool[] Unseen;
+        /// <summary>The faction most of a side's men are of, for its emblem (emblems.js sideFactionOf); null: none known.</summary>
+        public string RedFaction, BlueFaction;
+        /// <summary>The horse of the man <paramref name="id"/>.</summary>
+        public HorseReading HorseOf(int id) => Horses != null && id >= 0 && id < Horses.Length ? Horses[id] : default;
         public bool BattleMode;
         /// <summary>A duel decided: the wound that decided it (null: not over, no duel, or nothing in the events says).</summary>
         public WoundReading Wound;
@@ -113,6 +130,8 @@ namespace Hacs.Game.Host
         // (each by the men's ids: killed, broke at some point, put out for good, played; how many each put out; the arm each went out in)
         private readonly List<bool> _killed = new List<bool>(), _broke = new List<bool>(), _finished = new List<bool>(), _played = new List<bool>();
         private int[] _by = System.Array.Empty<int>();
+        // (what each man's last wound that did harm came of, and what he went out of)
+        private WentDownBy[] _hitOf = System.Array.Empty<WentDownBy>(), _felled = System.Array.Empty<WentDownBy>();
         private string[] _arm = System.Array.Empty<string>();
         private readonly double[] _fell = { double.NaN, double.NaN };
         private readonly int[] _rallied = new int[2], _general = { -1, -1 };
@@ -120,6 +139,90 @@ namespace Hacs.Game.Host
         private WoundReading _wound;
         /// <summary>The sides' names (red, blue), set by the host as the bout is made (main.js sideName).</summary>
         public string[] Red = System.Array.Empty<string>(), Blue = System.Array.Empty<string>();
+
+        private string _redFaction, _blueFaction;
+
+        /// <summary>
+        /// The faction an army of the battles' table fights for: the one whose periods draw on it (factions.json), else those named here; null for an army in neither, a side with no
+        /// emblem of its own (the Tlaxcalans, the Bretons).
+        /// </summary>
+        public static string FactionOfArmy(FactionBook book, string army)
+        {
+            // (the commons of 1381 are not the king's: his lions are not theirs)
+            if (army == null || army == "commons") return null;
+            string listed = book.PolityOfArmy(army, null);
+            if (listed != null) return listed;
+            switch (army)
+            {
+                case "ayyubids1187": return "ayyubids";
+                case "crusaders1187": case "malta1565": return "orders";
+                case "mongols": case "oirats": return "mongols";
+                case "ming1449": return "ming";
+                case "france1525": return "france";
+                case "imperial1525": return "empire";
+                case "bemborough1351": return "england";
+                case "mexica": return "mexica";
+                case "oda": case "takeda": case "kira": case "ako": case "satsuma": case "imperial1877": return "japanese";
+                default: return null;
+            }
+        }
+
+        /// <summary>
+        /// A side's faction: the level's own (a custom battle's first), else its army's, else (no level at all) the one most of its men are of. The men of a battle's army are
+        /// not asked: a man in harness is on England's card, and the French at Agincourt read as English by it.
+        /// </summary>
+        public void Factions(World world, LevelPlain level, FactionBook book)
+        {
+            _redFaction = FactionOf(world, level, book, "red");
+            _blueFaction = FactionOf(world, level, book, "blue");
+        }
+
+        private static string FactionOf(World world, LevelPlain level, FactionBook book, string corner)
+        {
+            if (level != null && !level["factions"].IsNullish)
+            {
+                LevelPlain own = level["factions"][corner];
+                if (own.Kind == LevelPlain.Kinds.Array) foreach (LevelPlain each in own.Items) if (each.Kind == LevelPlain.Kinds.String) return each.Text(); // js-for-of (a read)
+                if (own.Kind == LevelPlain.Kinds.String) return own.Text();
+            }
+            if (level != null && !level["armies"].IsNullish && level["armies"][corner].Kind == LevelPlain.Kinds.Array)
+            {
+                foreach (LevelPlain army in level["armies"][corner].Items) // js-for-of (a read)
+                    if (army.Kind == LevelPlain.Kinds.String && FactionOfArmy(book, army.Text()) is string known) return known;
+                return null;
+            }
+            var count = new OrderedMap<string, int>();
+            string best = null;
+            for (int i = 0; i < world.Fighters.Count; i++)
+            {
+                Fighter f = world.Fighters[i];
+                string polity = f.Corner == corner ? book.PolityOfMan(world.Memo, f.Body.Inputs) : null;
+                if (polity == null) continue;
+                count.TryGetValue(polity, out int n);
+                count[polity] = n + 1;
+                if (best == null || n + 1 > count[best]) best = polity;
+            }
+            return best;
+        }
+
+        private enum WentDownBy : byte { None, Shot, Gun, Horse, Hand, Other }
+
+        /// <summary>A blow, a shot or a horse's hooves that did a man harm: kept as the last of his wounds, whoever dealt it (a riderless horse deals its own).</summary>
+        private void Struck(World world, SimEvent e)
+        {
+            double? man = e.Kind == "trampled" ? e.Fighter : e.Defender;
+            if (man == null || man.Value < 0 || man.Value >= world.Fighters.Count) return;
+            if (e.Kind != "trampled" && (e.Attacker == null || e.Attacker.Value < 0 || e.Attacker.Value >= world.Fighters.Count || man == e.Attacker)) return;
+            WentDownBy how;
+            if (e.Kind == "arrow" || e.Kind == "shot") how = e.Gun.IsNullish ? WentDownBy.Shot : WentDownBy.Gun;
+            else if (e.Kind == "trampled") how = WentDownBy.Horse;
+            else if (e.Kind == "landed") how = world.Fighters[(int)e.Attacker.Value].Mount != null ? WentDownBy.Horse : WentDownBy.Hand;
+            else return;
+            int id = (int)man.Value;
+            bool harm = (e.Harm ?? 0) > 0 || (e.Cut ?? 0) > 0 || (e.Pierce ?? 0) > 0 || how == WentDownBy.Horse;
+            if (!harm && _hitOf[id] != WentDownBy.None) return;
+            _hitOf[id] = how;
+        }
 
         private static void Mark(List<bool> marks, int id)
         {
@@ -160,11 +263,12 @@ namespace Hacs.Game.Host
         /// <summary>The reading now. <paramref name="health"/>: each man's health 0..1 by his id, as the status sends it (null: no man is counted hurt).</summary>
         public BattleReading Read(AiData ai, World world, int? player, double[] health = null)
         {
-            if (_by.Length < world.Fighters.Count) { System.Array.Resize(ref _by, world.Fighters.Count); System.Array.Resize(ref _arm, world.Fighters.Count); }
+            if (_by.Length < world.Fighters.Count) { System.Array.Resize(ref _by, world.Fighters.Count); System.Array.Resize(ref _arm, world.Fighters.Count); System.Array.Resize(ref _hitOf, world.Fighters.Count); System.Array.Resize(ref _felled, world.Fighters.Count); }
             List<SimEvent> events = world.Events;
             for (; _seen < events.Count; _seen++)
             {
                 SimEvent e = events[_seen];
+                Struck(world, e);
                 if (e.Fighter == null) continue;
                 int id = (int)e.Fighter.Value;
                 if (id < 0 || id >= world.Fighters.Count) continue;
@@ -177,6 +281,7 @@ namespace Hacs.Game.Host
                     int by = e.Attacker != null && e.Attacker.Value >= 0 && e.Attacker.Value < world.Fighters.Count && e.Attacker.Value != id ? (int)e.Attacker.Value : -1;
                     Mark(_finished, id);
                     if (by >= 0) _by[by]++;
+                    _felled[id] = _hitOf[id] != WentDownBy.None ? _hitOf[id] : WentDownBy.Other;
                 }
                 if (death) Mark(_killed, id);
             }
@@ -189,9 +294,20 @@ namespace Hacs.Game.Host
             {
                 Fighter f = world.Fighters[i];
                 if (f.Corner == "red") red++; else blue++;
+                if (f.Mount != null)
+                {
+                    HorseHealth horse = Mounted.HorseHealthOf(world.Tables, f.Mount);
+                    (reading.Horses ??= new HorseReading[world.Fighters.Count])[i] = new HorseReading { There = true, Harm = horse.Harm, Bleeding = horse.Bleeding, Lame = horse.Lame, Down = horse.Down, Spent = f.Mount.Tire };
+                }
+                if (f.Hidden == true || f.Dormant == true || f.Fled == true) (reading.Unseen ??= new bool[world.Fighters.Count])[i] = true;
                 BattleCount side = f.Corner == corner ? reading.Mine : f.Corner == other ? reading.Theirs : null;
                 if (side == null) continue;
                 side.Start++;
+                if (_felled[f.Id] == WentDownBy.Shot) side.ToShot++;
+                else if (_felled[f.Id] == WentDownBy.Gun) side.ToGuns++;
+                else if (_felled[f.Id] == WentDownBy.Horse) side.ToHorse++;
+                else if (_felled[f.Id] == WentDownBy.Hand) side.ToHand++;
+                else if (_felled[f.Id] == WentDownBy.Other) side.ToOther++;
                 if (f.Id < _broke.Count && _broke[f.Id]) side.Broke++;
                 if (f.Yielded != null && f.Spared == true && f.Fled != true) side.Taken++;
                 if (Hacs.Sim.Physics.IntentFns.InFight(f) && f.Panicked != true)
@@ -203,6 +319,8 @@ namespace Hacs.Game.Host
                 else if (f.Fled == true) side.Fled++;
             }
             reading.Battle = red > 1 && blue > 1;
+            reading.RedFaction = _redFaction;
+            reading.BlueFaction = _blueFaction;
             reading.BattleMode = world.BattleMode == true;
             reading.Mine.Rallied = _rallied[corner == "red" ? 0 : 1];
             reading.Theirs.Rallied = _rallied[corner == "red" ? 1 : 0];

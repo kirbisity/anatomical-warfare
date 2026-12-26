@@ -1712,7 +1712,7 @@
         "courage": 0.4,
         "deflects": true,
         "family": "knight",
-        "picked": [0, 1, 2, 3],
+        "picked": [0, 12, 13, 14],
         "designs": [
           {
             "label": "Gothic plate",
@@ -1725,7 +1725,7 @@
               "color": "#1e1b18"
             },
             "armor": {
-              "kind": "plate",
+              "kind": "harness1480",
               "color": "#b7bcc4",
               "fluted": "sprays",
               "decor": {
@@ -1795,7 +1795,7 @@
               "color": "#1c1a18"
             },
             "armor": {
-              "kind": "plate",
+              "kind": "harness1480",
               "color": "#3a3d42",
               "fluted": "sprays"
             },
@@ -2073,7 +2073,7 @@
               "color": "#2a2622"
             },
             "armor": {
-              "kind": "plate",
+              "kind": "harness1415",
               "color": "#b4bac2",
               "fluted": false
             },
@@ -2087,6 +2087,261 @@
               "kind": "sabaton",
               "color": "#b4bac2"
             }
+          },
+          {
+            "label": "Covered breast, red, about 1400",
+            "top": {
+              "kind": "longsleeve",
+              "color": "#26324f"
+            },
+            "bottom": {
+              "kind": "tights",
+              "color": "#2a2622"
+            },
+            "armor": {
+              "kind": "covered1415",
+              "color": "#aeb4bc",
+              "mail": "#6f737a",
+              "cloth": "#8a1f22",
+              "cloth2": "#8a1f22",
+              "leather": "#4a2e1a",
+              "gold": "#c9a23a"
+            },
+            "head": {
+              "kind": "bascinet",
+              "color": "#aeb4bc",
+              "pointed": true,
+              "design": "hounskull"
+            },
+            "feet": {
+              "kind": "sabaton",
+              "color": "#aeb4bc"
+            }
+          },
+          {
+            "label": "Gothic plate, wine doublet",
+            "top": {
+              "kind": "longsleeve",
+              "color": "#5a1a22"
+            },
+            "bottom": {
+              "kind": "tights",
+              "color": "#2a2622"
+            },
+            "armor": {
+              "kind": "harness1480",
+              "color": "#b7bcc4",
+              "fluted": "sprays",
+              "decor": {
+                "kind": "brass",
+                "gold": "#c9a23a"
+              },
+              "gold": "#c9a23a"
+            },
+            "head": {
+              "kind": "bascinet",
+              "color": "#b7bcc4",
+              "pointed": true,
+              "design": "sallet",
+              "decor": {
+                "kind": "brass",
+                "gold": "#c9a23a"
+              },
+              "gold": "#c9a23a"
+            },
+            "feet": {
+              "kind": "sabaton",
+              "color": "#b7bcc4",
+              "point": 0.17,
+              "lames": 6,
+              "rivets": true,
+              "decor": {
+                "kind": "brass",
+                "gold": "#c9a23a"
+              },
+              "gold": "#c9a23a"
+            }
+          },
+          {
+            "label": "Gothic plate, navy doublet",
+            "top": {
+              "kind": "longsleeve",
+              "color": "#23304f"
+            },
+            "bottom": {
+              "kind": "tights",
+              "color": "#1e1b18"
+            },
+            "armor": {
+              "kind": "harness1480",
+              "color": "#b7bcc4",
+              "fluted": "sprays",
+              "decor": {
+                "kind": "brass",
+                "gold": "#c9a23a"
+              },
+              "gold": "#c9a23a"
+            },
+            "head": {
+              "kind": "bascinet",
+              "color": "#b7bcc4",
+              "pointed": true,
+              "design": "sallet",
+              "decor": {
+                "kind": "brass",
+                "gold": "#c9a23a"
+              },
+              "gold": "#c9a23a"
+            },
+            "feet": {
+              "kind": "sabaton",
+              "color": "#b7bcc4",
+              "point": 0.17,
+              "lames": 6,
+              "rivets": true,
+              "decor": {
+                "kind": "brass",
+                "gold": "#c9a23a"
+              },
+              "gold": "#c9a23a"
+            }
+          },
+          {
+            "label": "Gothic plate, green doublet",
+            "top": {
+              "kind": "longsleeve",
+              "color": "#2f4a34"
+            },
+            "bottom": {
+              "kind": "tights",
+              "color": "#2a2622"
+            },
+            "armor": {
+              "kind": "harness1480",
+              "color": "#b7bcc4",
+              "fluted": "sprays",
+              "decor": {
+                "kind": "brass",
+                "gold": "#c9a23a"
+              },
+              "gold": "#c9a23a"
+            },
+            "head": {
+              "kind": "bascinet",
+              "color": "#b7bcc4",
+              "pointed": true,
+              "design": "sallet",
+              "decor": {
+                "kind": "brass",
+                "gold": "#c9a23a"
+              },
+              "gold": "#c9a23a"
+            },
+            "feet": {
+              "kind": "sabaton",
+              "color": "#b7bcc4",
+              "point": 0.17,
+              "lames": 6,
+              "rivets": true,
+              "decor": {
+                "kind": "brass",
+                "gold": "#c9a23a"
+              },
+              "gold": "#c9a23a"
+            }
+          },
+          {
+            "label": "Covered breast, red, open bascinet",
+            "top": {
+              "kind": "longsleeve",
+              "color": "#26324f"
+            },
+            "bottom": {
+              "kind": "tights",
+              "color": "#2a2622"
+            },
+            "armor": {
+              "kind": "covered1415",
+              "color": "#aeb4bc",
+              "mail": "#6f737a",
+              "cloth": "#7c1f22",
+              "cloth2": "#7c1f22",
+              "leather": "#4a2e1a",
+              "gold": "#c9a23a"
+            },
+            "head": {
+              "kind": "bascinet",
+              "color": "#aeb4bc",
+              "pointed": true,
+              "design": "hounskull"
+            },
+            "feet": {
+              "kind": "sabaton",
+              "color": "#aeb4bc"
+            },
+            "chosen": true
+          },
+          {
+            "label": "Covered breast, blue, open bascinet",
+            "top": {
+              "kind": "longsleeve",
+              "color": "#26324f"
+            },
+            "bottom": {
+              "kind": "tights",
+              "color": "#2a2622"
+            },
+            "armor": {
+              "kind": "covered1415",
+              "color": "#aeb4bc",
+              "mail": "#6f737a",
+              "cloth": "#2a3a5c",
+              "cloth2": "#2a3a5c",
+              "leather": "#4a2e1a",
+              "gold": "#c9a23a"
+            },
+            "head": {
+              "kind": "bascinet",
+              "color": "#aeb4bc",
+              "pointed": true,
+              "design": "hounskull"
+            },
+            "feet": {
+              "kind": "sabaton",
+              "color": "#aeb4bc"
+            },
+            "chosen": true
+          },
+          {
+            "label": "Covered breast, ochre, open bascinet",
+            "top": {
+              "kind": "longsleeve",
+              "color": "#26324f"
+            },
+            "bottom": {
+              "kind": "tights",
+              "color": "#2a2622"
+            },
+            "armor": {
+              "kind": "covered1415",
+              "color": "#aeb4bc",
+              "mail": "#6f737a",
+              "cloth": "#8a6a34",
+              "cloth2": "#8a6a34",
+              "leather": "#4a2e1a",
+              "gold": "#c9a23a"
+            },
+            "head": {
+              "kind": "bascinet",
+              "color": "#aeb4bc",
+              "pointed": true,
+              "design": "hounskull"
+            },
+            "feet": {
+              "kind": "sabaton",
+              "color": "#aeb4bc"
+            },
+            "chosen": true
           }
         ]
       },
@@ -2663,7 +2918,7 @@
             },
             "bottom": {
               "kind": "tights",
-              "color": "#3a3326"
+              "color": "#5a3f28"
             },
             "armor": {
               "kind": "footBrigandine",
@@ -2692,7 +2947,7 @@
             },
             "bottom": {
               "kind": "tights",
-              "color": "#3a3326"
+              "color": "#b0a07c"
             },
             "armor": {
               "kind": "footBrigandine",
@@ -2722,7 +2977,7 @@
             },
             "bottom": {
               "kind": "tights",
-              "color": "#3a3326"
+              "color": "#4a3524"
             },
             "armor": {
               "kind": "footMail",
@@ -2751,7 +3006,7 @@
             },
             "bottom": {
               "kind": "tights",
-              "color": "#3a3326"
+              "color": "#2c3a5a"
             },
             "armor": {
               "kind": "footBreastplate",
@@ -2780,7 +3035,7 @@
             },
             "bottom": {
               "kind": "tights",
-              "color": "#3a3326"
+              "color": "#7a2a22"
             },
             "armor": {
               "kind": "footBrigandine",
@@ -2842,7 +3097,7 @@
             },
             "bottom": {
               "kind": "tights",
-              "color": "#4a4238"
+              "color": "#8a7b5c"
             },
             "armor": {
               "kind": "footMail1200",
@@ -2870,7 +3125,7 @@
             },
             "bottom": {
               "kind": "tights",
-              "color": "#3a342c"
+              "color": "#3c4a5c"
             },
             "armor": {
               "kind": "footMail1200",
@@ -2898,7 +3153,7 @@
             },
             "bottom": {
               "kind": "tights",
-              "color": "#4f4a40"
+              "color": "#5a4028"
             },
             "armor": {
               "kind": "footMail1200",
@@ -2941,6 +3196,36 @@
               "design": "c",
               "brim": 1.8,
               "tall": true
+            },
+            "feet": {
+              "kind": "turnshoe",
+              "color": "#3a2a1c"
+            }
+          },
+          {
+            "label": "Dark jack, mail cape",
+            "chosen": true,
+            "top": {
+              "kind": "longsleeve",
+              "color": "#26272b"
+            },
+            "bottom": {
+              "kind": "tights",
+              "color": "#6a5a3e"
+            },
+            "armor": {
+              "kind": "jackCape",
+              "color": "#26272b",
+              "cloth": "#26272b",
+              "cloth2": "#26272b",
+              "mail": "#8d9097",
+              "gold": "#c9a85a"
+            },
+            "head": {
+              "kind": "kettleHat",
+              "color": "#9aa0a8",
+              "design": "a",
+              "brim": 1.9
             },
             "feet": {
               "kind": "turnshoe",
@@ -6643,8 +6928,8 @@
             "label": "Iron lamellar, red lacing",
             "chosen": true,
             "top": {
-              "kind": "longsleeve",
-              "color": "#1d1b18"
+              "kind": "mingRobe",
+              "color": "#66272b"
             },
             "bottom": {
               "kind": "pants",
@@ -6653,8 +6938,8 @@
             "armor": {
               "kind": "mingLamellar",
               "color": "#8f949b",
-              "cloth": "#2a2622",
-              "cloth2": "#0f0d0c",
+              "cloth": "#1e324b",
+              "cloth2": "#c9bfa6",
               "gold": "#c9a24a",
               "leather": "#2a1d14",
               "lace": "#9a1f1a"
@@ -6663,7 +6948,7 @@
               "kind": "mingHat",
               "color": "#8f949b",
               "tassel": "#b3161b",
-              "design": "plainPoint",
+              "design": "douli",
               "finish": "steel"
             },
             "feet": {
@@ -6672,11 +6957,11 @@
             }
           },
           {
-            "label": "Black lamellar, blue lacing",
+            "label": "Iron lamellar, undyed lacing",
             "chosen": true,
             "top": {
-              "kind": "longsleeve",
-              "color": "#141416"
+              "kind": "mingRobe",
+              "color": "#e6dec8"
             },
             "bottom": {
               "kind": "pants",
@@ -6684,51 +6969,18 @@
             },
             "armor": {
               "kind": "mingLamellar",
-              "color": "#3a3c42",
-              "cloth": "#1c1c20",
-              "cloth2": "#0a0a0b",
-              "gold": "#c9a24a",
-              "leather": "#2a1d14",
-              "lace": "#22356a",
-              "cord": "#22356a"
-            },
-            "head": {
-              "kind": "mingHat",
-              "color": "#3a3c42",
-              "tassel": "#b3161b",
-              "design": "plainPoint",
-              "finish": "steel"
-            },
-            "feet": {
-              "kind": "clothBoot",
-              "color": "#17171c"
-            }
-          },
-          {
-            "label": "Iron scale, red coat",
-            "chosen": true,
-            "top": {
-              "kind": "longsleeve",
-              "color": "#6c1612"
-            },
-            "bottom": {
-              "kind": "pants",
-              "color": "#22201e"
-            },
-            "armor": {
-              "kind": "mingScaleCoat",
               "color": "#8f949b",
-              "cloth": "#9a1f1a",
-              "cloth2": "#360b09",
+              "cloth": "#8a6a2e",
+              "cloth2": "#c9bfa6",
               "gold": "#c9a24a",
               "leather": "#2a1d14",
-              "lace": "#3a1410"
+              "lace": "#d8ccac"
             },
             "head": {
               "kind": "mingHat",
               "color": "#8f949b",
               "tassel": "#b3161b",
-              "design": "yongBell",
+              "design": "douli",
               "finish": "steel"
             },
             "feet": {
@@ -6747,21 +6999,29 @@
         "fists": "bare",
         "sidearm": "changdao",
         "spare": "dagger",
-        "extraMass": 0.236,
+        "extraMass": 0.231,
         "protection": {
           "blunt": 0.58,
           "cut": 0.91,
           "pierce": 0.74,
           "bullet": {
-            "head": 0.4,
+            "head": 0.3,
             "torso": 0.5,
             "limb": 0.15
           },
           "regions": {
             "head": {
+              "blunt": 0.58,
+              "cut": 0.87,
+              "pierce": 0.78,
               "deflects": true
             }
           }
+        },
+        "helmet": {
+          "mass": 1.6,
+          "padding": 0.35,
+          "curve": 0.75
         },
         "deflects": false,
         "gaps": {
@@ -6791,14 +7051,12 @@
               "leather": "#2a1d14"
             },
             "head": {
-              "kind": "mingHelm",
+              "kind": "mingHat",
               "color": "#8f949b",
-              "gold": "#c9a24a",
-              "coif": "#243c58",
               "aventail": "brigandine",
-              "lace": "#3a2016",
               "tassel": "#b3161b",
-              "design": "jiandingkui"
+              "design": "douli",
+              "finish": "steel"
             },
             "feet": {
               "kind": "clothBoot",
@@ -6824,14 +7082,12 @@
               "leather": "#2a1d14"
             },
             "head": {
-              "kind": "mingHelm",
+              "kind": "mingHat",
               "color": "#8f949b",
-              "gold": "#c9a24a",
-              "coif": "#8f6f34",
               "aventail": "brigandine",
-              "lace": "#3a2016",
               "tassel": "#b3161b",
-              "design": "jiandingkui"
+              "design": "douli",
+              "finish": "steel"
             },
             "feet": {
               "kind": "clothBoot",
@@ -6857,14 +7113,12 @@
               "leather": "#2a1d14"
             },
             "head": {
-              "kind": "mingHelm",
+              "kind": "mingHat",
               "color": "#8f949b",
-              "gold": "#c9a24a",
-              "coif": "#2b4666",
               "aventail": "brigandine",
-              "lace": "#3a2016",
               "tassel": "#b3161b",
-              "design": "jiandingkui"
+              "design": "douli",
+              "finish": "steel"
             },
             "feet": {
               "kind": "clothBoot",
@@ -6890,14 +7144,12 @@
               "leather": "#2a1d14"
             },
             "head": {
-              "kind": "mingHelm",
+              "kind": "mingHat",
               "color": "#8f949b",
-              "gold": "#c9a24a",
-              "coif": "#94733a",
               "aventail": "brigandine",
-              "lace": "#3a2016",
               "tassel": "#b3161b",
-              "design": "jiandingkui"
+              "design": "douli",
+              "finish": "steel"
             },
             "feet": {
               "kind": "clothBoot",
@@ -11346,7 +11598,7 @@
             },
             "bottom": {
               "kind": "tights",
-              "color": "#3a3326"
+              "color": "#3c4a5e"
             },
             "armor": {
               "kind": "jackArcher",
@@ -11395,7 +11647,7 @@
             },
             "bottom": {
               "kind": "tights",
-              "color": "#2a2622"
+              "color": "#6b5a3c"
             },
             "armor": {
               "kind": "jackArcher",
@@ -11438,6 +11690,34 @@
               "design": "a",
               "color": "#7d8087",
               "brim": 1.6
+            },
+            "feet": {
+              "kind": "turnshoe",
+              "color": "#2a1d14"
+            }
+          },
+          {
+            "label": "Red jack, kettle hat",
+            "chosen": true,
+            "top": {
+              "kind": "longsleeve",
+              "color": "#8a2a22"
+            },
+            "bottom": {
+              "kind": "tights",
+              "color": "#6b5a3c"
+            },
+            "armor": {
+              "kind": "jackArcher",
+              "color": "#9a3a2c",
+              "cloth": "#9a3a2c",
+              "cloth2": "#7a2a20"
+            },
+            "head": {
+              "kind": "kettleHat",
+              "design": "a",
+              "color": "#8a8e95",
+              "brim": 1.7
             },
             "feet": {
               "kind": "turnshoe",
@@ -11526,7 +11806,7 @@
             },
             "bottom": {
               "kind": "pants",
-              "color": "#3a3326"
+              "color": "#6a5a42"
             },
             "armor": {
               "kind": "jack",
@@ -11553,7 +11833,7 @@
             },
             "bottom": {
               "kind": "pants",
-              "color": "#2a2622"
+              "color": "#4f4636"
             },
             "armor": {
               "kind": "jack",

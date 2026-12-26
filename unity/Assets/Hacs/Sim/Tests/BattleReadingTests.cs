@@ -17,14 +17,14 @@ namespace Hacs.Sim.Tests
         private static readonly Lazy<LiveHostData> HostData = new Lazy<LiveHostData>(() =>
             new LiveHostData(name => SimFiles.Read("Data", name), path => File.ReadAllText(Path.Combine(Repo, "assets", path))));
 
-        private static LiveHost Start(string entry, int playAs, out string error)
+        private static LiveHost Start(string entry, int playAs, out string error, int seed = 5)
         {
             string failed = null;
             var host = new LiveHost(HostData.Value, () => 0, (kind, payload, length) =>
             {
                 if (kind == LivePackets.Error) failed = Encoding.UTF8.GetString(payload, 0, length).Split('\n')[0];
             });
-            byte[] start = Encoding.UTF8.GetBytes("{\"entry\":" + entry + ",\"seed\":5,\"playAs\":" + playAs + "}");
+            byte[] start = Encoding.UTF8.GetBytes("{\"entry\":" + entry + ",\"seed\":" + seed + ",\"playAs\":" + playAs + "}");
             host.Receive(LivePackets.Start, start, start.Length);
             error = failed;
             return host;
@@ -66,6 +66,119 @@ namespace Hacs.Sim.Tests
             Assert.That(later.Time, Is.GreaterThan(first.Time));
             Assert.That(later.Mine.Fit + later.Mine.Dead + later.Mine.Fled, Is.LessThanOrEqualTo(later.Mine.Start));
             Assert.That(later.Mine.Lost, Is.EqualTo(later.Mine.Start - later.Mine.Fit));
+        }
+
+        [Test, Timeout(600000)]
+        public void EachSideHasItsFaction_AndARidersHorseIsRead()
+        {
+            HostData.Value.Battle = null;
+            LiveHost host = Start("{\"mode\":\"battle\",\"key\":\"agincourt\"}", 0, out string error);
+            Assert.That(error, Is.Null);
+            BattleReading r = HostData.Value.Battle;
+            Assert.That(new[] { r.RedFaction, r.BlueFaction }, Is.EquivalentTo(new[] { "england", "france" }));
+            Fighter rider = host.World.Fighters.Find(f => f.Mount != null), walker = host.World.Fighters.Find(f => f.Mount == null);
+            Assume.That(rider, Is.Not.Null, "the French horse");
+            Assert.That(r.HorseOf(rider.Id).There, Is.True);
+            Assert.That(r.HorseOf(rider.Id).Harm, Is.EqualTo(0).Within(1e-9), "sound as the battle opens");
+            Assert.That(r.HorseOf(walker.Id).There, Is.False);
+            Assert.That(r.HorseOf(-1).There, Is.False);
+        }
+
+        [TestCase("france1415", "france")]
+        [TestCase("france1525", "france")]
+        [TestCase("imperial1525", "empire")]
+        [TestCase("lords", "england")]
+        [TestCase("raiders", "japanese")]
+        [TestCase("crusaders1187", "orders")]
+        [TestCase("tlaxcala", null)]
+        [TestCase("commons", null)]
+        public void AnArmysFaction_IsItsOwn_NotItsMensCards(string army, string faction)
+        {
+            string found = BattleTally.FactionOfArmy(HostData.Value.Game.Factions, army);
+            Assert.That(found, Is.EqualTo(faction));
+            if (faction != null) Assert.That(HostData.Value.Game.Factions.PolityKey(faction), Is.EqualTo(faction), "a faction there is");
+        }
+
+        /// <summary>The battle a newcomer is offered (Prefs' NewcomerPath): his side carries it though he stands and gives no order. By hand: it fights six battles out.</summary>
+        [Test, Explicit, Timeout(3600000)]
+        public void TheFirstBattle_IsWonThoughItsGeneralDoesNothing()
+        {
+            int won = 0, over = 0;
+            for (int seed = 1; seed <= 6; seed++)
+            {
+                LiveHost host = Start("{\"mode\":\"battle\",\"key\":\"qiJiguang\"}", 1, out string error, seed);
+                Assert.That(error, Is.Null);
+                for (int i = 0; i < 90 && !HostData.Value.Battle.Over; i++) Tick(host, 60);
+                BattleReading r = HostData.Value.Battle;
+                TestContext.WriteLine("seed " + seed + ": " + (r.Winner ?? "undecided") + " (" + r.How + ") at " + r.Time.ToString("F0") + " s, Qi's " + r.Mine.Fit + " of " + r.Mine.Start + ", the raiders' " + r.Theirs.Fit + " of " + r.Theirs.Start + "; the general " + (r.PlayerOut ? "out" : "stands"));
+                if (r.Over) over++;
+                if (r.Winner == "blue") won++;
+            }
+            Assert.That(won, Is.GreaterThanOrEqualTo(5), over + " decided");
+        }
+
+        /// <summary>After four times the speed on a machine that keeps up with less, a pause holds the fight at once and slow motion is slow at once (SimHost's backlog).</summary>
+        [Test, Timeout(600000)]
+        public void AfterFourTimesTheSpeed_APauseHolds_AndSlowIsSlow_AtOnce()
+        {
+            foreach (double after in new[] { 0, 0.25 })
+            {
+                LiveHost host = Start("{\"mode\":\"versus\",\"red\":[\"plate\"],\"blue\":[\"tosei\"]}", -1, out string error);
+                Assert.That(error, Is.Null);
+                double clock = 0;
+                void Go(double dt, double speed)
+                {
+                    var o = new HrplWriter(128);
+                    o.F64(dt); o.F64(speed); o.F64(clock += dt); o.U8(0); o.Bytes(Encoding.UTF8.GetBytes("{}"));
+                    byte[] payload = o.Done();
+                    host.Receive(LivePackets.Tick, payload, payload.Length);
+                }
+                for (int i = 0; i < 60; i++) Go(0.05, 4);
+                double was = host.World.Time;
+                Assert.That(was, Is.GreaterThan(3), "it ran faster than the clock");
+                for (int i = 0; i < 40; i++) Go(0.025, after);
+                Assert.That(host.World.Time - was, Is.LessThanOrEqualTo(after + 1.5 * SimStep.Step), "a second at " + after + " times the speed");
+            }
+        }
+
+        /// <summary>The short slow motion as a blow lands, on a machine that lags: what the fight owed before it is still stepped, so the hit does not skip.</summary>
+        [Test, Timeout(600000)]
+        public void TheSlowMotionOfABlow_DropsNothingOwed()
+        {
+            LiveHost host = Start("{\"mode\":\"versus\",\"red\":[\"plate\"],\"blue\":[\"tosei\"]}", -1, out string error);
+            Assert.That(error, Is.Null);
+            double clock = 0;
+            void Go(double dt, double speed)
+            {
+                var o = new HrplWriter(128);
+                o.F64(dt); o.F64(speed); o.F64(clock += dt); o.U8(0); o.Bytes(Encoding.UTF8.GetBytes("{}"));
+                byte[] payload = o.Done();
+                host.Receive(LivePackets.Tick, payload, payload.Length);
+            }
+            for (int i = 0; i < 20; i++) Go(1.0 / 60, 1);
+            // (one long frame owes twelve steps and takes six)
+            double was = host.World.Time;
+            Go(0.2, 1);
+            for (int i = 0; i < 6; i++) Go(1.0 / 60, 0.3);
+            Assert.That(host.World.Time - was, Is.EqualTo(0.2 + 6 * 0.3 / 60).Within(1.5 * SimStep.Step));
+        }
+
+        /// <summary>What the men went out of is counted for both sides, never more than were lost: the raiders at Taizhou fall to spears and guns on foot, none to a horse.</summary>
+        [Test, Timeout(600000)]
+        public void WhatBroughtTheMenDown_IsCounted()
+        {
+            LiveHost host = Start("{\"mode\":\"battle\",\"key\":\"qiJiguang\"}", -1, out string error);
+            Assert.That(error, Is.Null);
+            for (int i = 0; i < 30 && !HostData.Value.Battle.Over; i++) Tick(host, 20);
+            BattleReading r = HostData.Value.Battle;
+            foreach (BattleCount side in new[] { r.Mine, r.Theirs })
+            {
+                Assert.That(side.ToHorse, Is.EqualTo(0));
+                Assert.That(side.ToShot + side.ToGuns + side.ToHorse + side.ToHand, Is.LessThanOrEqualTo(side.Start));
+            }
+            BattleCount raiders = r.Mine;
+            TestContext.WriteLine("raiders lost " + raiders.Lost + ": shot " + raiders.ToShot + ", hand " + raiders.ToHand);
+            Assert.That(raiders.ToShot + raiders.ToHand, Is.GreaterThan(raiders.Dead / 2), "most of the falls are known");
         }
 
         [Test, Timeout(600000)]

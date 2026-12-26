@@ -36,6 +36,10 @@ namespace Hacs.Viewer
             /// <summary>His kit's place among the fight's, and the parts of it he goes without at each level (bits).</summary>
             public int SetAt;
             public int[] Less;
+            /// <summary>How dark his lacquer is, where his kit's is red (KitZone.RedTint).</summary>
+            public float DarkRed;
+            /// <summary>How much of the field is on his legs (<see cref="KitRecipes.Mud"/>).</summary>
+            public float Mud;
             /// <summary>His side's badge (<see cref="SignsKit.Sewn"/>).</summary>
             public Vector4 Badge;
             public KitSwing Near, Crowd;
@@ -146,6 +150,14 @@ namespace Hacs.Viewer
             return man.Armour != null ? KitShelf.Of(source.Fighter(i).Dress) : null;
         }
 
+        /// <summary>Whether the fight's ground is a field of mud (Agincourt's), not a puddle in it.</summary>
+        private static bool Muddy(IFrameSource source)
+        {
+            foreach (Hacs.Sim.Engine.SoftGroundView soft in source.PlaceFx.Soft)
+                if (soft.Surface == "mud" && (soft.MaxX - soft.MinX) * (soft.MaxZ - soft.MinZ) > 200) return true;
+            return false;
+        }
+
         private Worn Wear(IFrameSource source, int i, Man man, KitSet set, Dictionary<string, Vector4[]> tints)
         {
             FighterInfo info = source.Fighter(i);
@@ -164,9 +176,11 @@ namespace Hacs.Viewer
                 for (int t = 0; t < his.Length; t++) if (t != 2) { float worn = KitShelf.WearOf(set.Name, info.Dress, t); his[t] = new Vector4(his[t].x * worn, his[t].y * worn, his[t].z * worn, his[t].w); }
             }
             string[] less = KitShelf.LessOf(info.Dress);
+            string other = KitRecipes.Without(set.Name, i);
+            if (other != null) less = less == null ? new[] { other } : new List<string>(less) { other }.ToArray();
             return new Worn
             {
-                Badge = SignsKit.Sewn(info.Dress),
+                Badge = SignsKit.Sewn(info.Dress), DarkRed = KitRecipes.DarkRed(i), Mud = KitShelf.MudOf(set.Name, info.Dress, Muddy(source)),
                 Less = new[] { set.Levels[0].BitsOf(less), set.Levels[1].BitsOf(less), set.Levels[2].BitsOf(less) },
                 Set = set, Tints = his, Level = man.Crowd ? KitLevels.Crowd : KitLevels.Near,
                 Wearer = KitWearer.Fit(set.Bind, own, KitBodies.GirthOf(info.Body), info.Body.Lengths[BodyRecord.HeadRadius] / set.HeadRadius, set.Most),
@@ -312,8 +326,8 @@ namespace Hacs.Viewer
                 _boneRows[to++] = kit.Tints[t].x;
                 _boneRows[to++] = kit.Tints[t].y;
                 _boneRows[to++] = kit.Tints[t].z;
-                // (the first's: how gilt his studs are)
-                _boneRows[to++] = t == 0 ? kit.Tints[t].w : 1f;
+                // (the first's: how gilt his studs are; the second's: how dark his red lacquer; the third's: how much of the field is on his legs)
+                _boneRows[to++] = t == 0 ? kit.Tints[t].w : t == 1 ? kit.DarkRed : t == 2 ? kit.Mud : 1f;
             }
             _boneRows[to] = (kit.HelmetOff ? model.HelmetBits : 0) | (kit.HandsOff ? model.HandBits : 0) | kit.Less[level];
             _boneRows[to + 1] = kit.Badge.x;
