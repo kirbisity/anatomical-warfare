@@ -86,6 +86,7 @@ namespace Hacs.Sim.Physics
                 || fighter.Calm && (fighter.Punch != null || fighter.Defence != null || fighter.Pickup != null || fighter.State != FighterStates.Up)
                 || JsMath.Hypot(fighter.RootVelocity[0], fighter.RootVelocity[1]) > 0.3)) want = 0;
             double next = fighter.Rest + (want - fighter.Rest) * Js.Min(1, (want > fighter.Rest ? Settles : Wakes) * dt);
+            fighter.Settling = want > fighter.Rest;
             return fighter.Rest = next < 0.01 && want == 0 ? 0 : next;
         }
 

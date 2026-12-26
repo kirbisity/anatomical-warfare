@@ -8,6 +8,12 @@ namespace Hacs.Viewer
     public struct JawPoint
     {
         public double Y, R, Fill, Slope, Wall;
+        /// <summary>
+        /// The under-jaw: how far the neck's top lies inside the line under the jaw's body (head radii), where the scan's neck ring stands so steeply under
+        /// the line that the wall share would set the neck flush with it (Fill = R), and the chin's underside ran straight into the neck. The skirt's end and
+        /// the base body's neck top (BaseBody.NeckUnderHead) are drawn in by it; the line itself, and the head above it, do not move.
+        /// </summary>
+        public double Inset;
     }
 
     /// <summary>
@@ -21,6 +27,8 @@ namespace Hacs.Viewer
         // BASE_BODY.neckUnder
         public const double Throat = 0.914, From = 0.8, Rise = 0.12, Margin = 0.03, Clear = 0.08, Band = 0.4, Inward = 1, Shade = 0.3, Tuck = 0.6, WallMargin = 0.02;
         public const double ReachFrom = 1.4, ReachTo = 2;
+        /// <summary>The under-jaw's least depth (head radii, about 12 mm), held from the chin round to UnderFrom and let go by UnderTo (radians from the front: 50 and 85 degrees), where the jaw's angle turns up to the ear and the neck's side rises under it.</summary>
+        public const double UnderJaw = 0.12, UnderFrom = 0.87, UnderTo = 1.48;
         /// <summary>basebody.js HEAD_SKULL.</summary>
         public static readonly double[] Skull = { 0.94, 1.06, 0.86 };
 
@@ -87,7 +95,10 @@ namespace Hacs.Viewer
             double wall = Math.Min(1, Math.Max(0, (steep - 0.5) / 1));
             double share = wall * wall * (3 - 2 * wall);
             double lean = (hr - _aboveR(angle)) / Math.Min(-1e-6, hy - _aboveY(angle));
-            return new JawPoint { Y = hy, R = hr, Fill = Math.Min(hr, lr + (hr - lr) * share), Slope = Math.Max(-1, Math.Min(1, lean)) * share, Wall = share };
+            double fill = Math.Min(hr, lr + (hr - lr) * share);
+            double round = Math.Min(1, Math.Max(0, (Math.Abs(angle) - UnderFrom) / (UnderTo - UnderFrom)));
+            double under = UnderJaw * (1 - round * round * (3 - 2 * round));
+            return new JawPoint { Y = hy, R = hr, Fill = fill, Slope = Math.Max(-1, Math.Min(1, lean)) * share, Wall = share, Inset = Math.Max(0, fill - (hr - under)) };
         }
 
         /// <summary>A least-squares cosine series round the head through [angle, value] pairs.</summary>

@@ -92,6 +92,8 @@ namespace Hacs.Game
         public string Climate;
         /// <summary>When the battle is judged at the latest (s); null: the game's own limit.</summary>
         public double? TimeLimit;
+        /// <summary>The side that had ground to hold in this battle (Game/GroundToHold.cs); null: neither.</summary>
+        public string HeldGround;
         public BoutGeneral General;
     }
 }

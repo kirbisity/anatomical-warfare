@@ -826,7 +826,8 @@ namespace Hacs.Viewer
                 double weight = 1 - Smooth(HeadJaw.ReachFrom, HeadJaw.ReachTo, rho / line.R);
                 double lifted = rim.Contains(p.Vertex) && weight >= 1 ? top : Math.Min(top, p.Y + (up - p.Y) * weight);
                 double over = lifted - line.Y;
-                double edge = line.Fill + line.Slope * over - HeadJaw.MarginAt(line) * Smooth(-HeadJaw.Clear, 0, over) - (HeadJaw.Inward * JsMath.Pow(Math.Max(0, over), 2)) / HeadJaw.Rise;
+                // (less the under-jaw's inset: the neck's top lies in under the jaw's body, where the head's skirt now ends, HeadJaw.Inset)
+                double edge = line.Fill - line.Inset + line.Slope * over - HeadJaw.MarginAt(line) * Smooth(-HeadJaw.Clear, 0, over) - (HeadJaw.Inward * JsMath.Pow(Math.Max(0, over), 2)) / HeadJaw.Rise;
                 double toward = Smooth(baseY, line.Y, lifted) * (edge / Math.Max(1e-6, rho) - 1);
                 double drawnIn = Math.Max(weight, Smooth(line.Y - HeadJaw.Band / 2, line.Y, lifted)) * toward;
                 double kept = Smooth(0, HeadJaw.Tuck * HeadJaw.Rise, over) * (edge / Math.Max(1e-6, rho) - 1);

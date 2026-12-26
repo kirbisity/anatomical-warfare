@@ -48,7 +48,7 @@ namespace Hacs.Player
         private LiveTouch _touch;
         private LiveWatch _boundTo;
         private LiveJsFrames _bout;
-        private BattleReading _read;
+        private BattleReading _read, _atEnd;
         private readonly NewsDesk _desk = new NewsDesk();
         private readonly BattleChronicle _course = new BattleChronicle();
         private NewsItem _newsShown;
@@ -79,7 +79,7 @@ namespace Hacs.Player
         private static string N(string english) => LiveLaunch.Words != null ? LiveLaunch.Words.Name(english) : english ?? "";
 
         private static bool Touch => LiveTouch.Wanted;
-        private bool Narrow => _fitted.x < 640f;
+        private bool Narrow => _fitted.x < 640f || Touch && TouchLayout.HudNarrow(_fitted.x, _fitted.y);
         private bool Low => _fitted.y <= 480f;
 
         /// <summary>A tutorial is under way: its card teaches, so the hints keep quiet and nobody is handed over.</summary>
@@ -96,7 +96,7 @@ namespace Hacs.Player
             _doc = gameObject.GetComponent<UIDocument>() ?? gameObject.AddComponent<UIDocument>();
             _doc.panelSettings = HudPanelScale.Load(gameObject);   // (round 31: its scale kept by HudPanelScale, not asked of the screen every frame)
             CjkFonts.Install(_doc.panelSettings);   // Chinese words need the font
-            _doc.sortingOrder = 12;
+            _doc.panelSettings.sortingOrder = 12;   // (over LiveTouch's panel, 11, whose surface takes every finger that no button here takes; under the tutorial's, 50, and the loading card's, 100)
             _activeAt = Time.unscaledTime;
             Build();
         }
@@ -224,6 +224,12 @@ namespace Hacs.Player
 
         // ---- the states the keys and the proof open --------------------------------------------------------------------------------
 
+        /// <summary>The Conclude button shown with none beaten (the walk that tries every button).</summary>
+        public static bool EveryButton;
+
+        /// <summary>The end's card is on the screen.</summary>
+        public bool EndOpen => _end != null && _end.style.display == DisplayStyle.Flex;
+
         /// <summary>The list of what happened is open.</summary>
         public bool LogOpen { get => _logOpen; set => _logOpen = value; }
 
@@ -285,14 +291,21 @@ namespace Hacs.Player
             BattleReading r = watch.Sim is CSharpSim ? CSharpSim.Data.Battle : null;
             bool fresh = !ReferenceEquals(r, _read);
             _read = r;
-            if (r != null && r.Battle) DrawBattle(watch, r, fresh); else DrawDuel(watch, bout);
+            // (the day decided, the figures, the clock and the card stay at that moment: a man who dies of his wounds after it was not in the sentence and stood in the table)
+            if (r == null || !r.Battle || !r.Over) _atEnd = null; else _atEnd ??= r;
+            BattleReading told = _atEnd ?? r;
+            if (r != null && r.Battle) DrawBattle(watch, told, fresh); else DrawDuel(watch, bout);
             DrawNews(watch);
             DrawCamera(watch, bout, over);
             DrawCommand(watch, bout, r, over);
             DrawMarks(watch, bout, r, over);
             if (_concludePlayed != watch.Played) PadCaps();
-            HudKit.Show(_conclude, bout.Hud.VerdictPending && bout.Status.Winner == 0 && !over && !PauseOpen);
-            DrawPanels(watch, bout, r, over);
+            // (a side beaten, or in a battle he plays the field stood still: then too the end is his to call, BattleEnd.StoodStill)
+            bool still = watch.Played && r != null && r.StoodStill;
+            _mayEnd = (bout.Hud.VerdictPending || still) && bout.Status.Winner == 0 && !over;
+            HudKit.Show(_conclude, (_mayEnd || EveryButton && !over) && !PauseOpen);
+            _conclude.tooltip = W(still && !bout.Hud.VerdictPending ? "concludeStill" : "concludeTitle");
+            DrawPanels(watch, bout, told, over);
             Hush(Hushed);
             bool idle = Time.unscaledTime - _activeAt > IdleAfter && !Touch && !PauseOpen;
             _corner.style.opacity = _camera.style.opacity = idle ? 0.4f : 1f;
@@ -314,6 +327,7 @@ namespace Hacs.Player
         private void NewBout(LiveJsFrames bout)
         {
             _bout = bout;
+            _atEnd = null;
             _desk.Clear();
             _course.Clear();
             _logRows.Clear();
@@ -351,8 +365,27 @@ namespace Hacs.Player
             _root.style.right = safe.Right;
             _root.style.top = safe.Top;
             _root.style.bottom = safe.Bottom;
-            // (upright the bar spans the screen: the corner goes under it)
-            _corner.style.top = Narrow ? 84 : 10;
+            // (what a finger presses stands clear of the controls of the other panel: one table for both)
+            var at = TouchLayout.Hud(size.x, size.y, safe);
+            void Stand(VisualElement e, HudPart part) { e.style.left = at[part].x - safe.Left; e.style.top = at[part].y - safe.Top; }
+            Stand(_army, HudPart.Arms);
+            _corner.style.top = at[HudPart.Pause].y - safe.Top;
+            _conclude.style.top = at[HudPart.Conclude].y - safe.Top;
+            _conclude.style.width = at[HudPart.Conclude].width;
+            Stand(_drum, HudPart.Orders);
+            _drum.style.bottom = StyleKeyword.Auto;
+            _drum.style.translate = new Translate(0, 0);
+            // (on its side the bar between the arms and the corner)
+            if (Low)
+            {
+                _strength.style.left = at[HudPart.Arms].xMax - safe.Left + 6f;
+                _strength.style.right = size.x - safe.Right - at[HudPart.Log].x + 6f;
+                _strength.style.width = StyleKeyword.Auto;
+                _strength.style.translate = new Translate(0, 0);
+            }
+            // (turned upright again: the sheet's own)
+            else _strength.style.left = _strength.style.right = _strength.style.width = StyleKeyword.Null;
+            if (!Low) _strength.style.translate = StyleKeyword.Null;
         }
 
         // ---- the strength bar -----------------------------------------------------------------------------------------------------
@@ -407,7 +440,7 @@ namespace Hacs.Player
             _right = right;
             _leftName = SideName(flip ? r.TheirNames : r.MineNames, _leftRed);
             _rightName = SideName(flip ? r.MineNames : r.TheirNames, !_leftRed);
-            _desk.Read(r.Time, _lang, _leftName, _left, _rightName, _right);
+            _desk.Read(r.Time, _lang, _leftName, _left, _rightName, _right, r.Over);
             if (!r.Over || _course.Samples.Count == 0) _course.Read(r.Time, _left, _right);
             if (!changed) return;
             _sidesDrawn = true;
@@ -419,7 +452,7 @@ namespace Hacs.Player
             HudKit.Set(_byHand, watch.Played ? W("hud.byHand").Replace("{n}", r.ByHand.ToString()) : "");
         }
 
-        private bool _sidesDrawn, _playedDrawn;
+        private bool _mayEnd, _sidesDrawn, _playedDrawn;
         private int _handDrawn, _clockSecond = -1;
 
         private void SetClock(double time)
@@ -509,14 +542,17 @@ namespace Hacs.Player
             }
             float stays = latest != null && latest.Weight >= 3 ? NewsFor * 1.7f : NewsFor;
             // (a story has no battle's news: nobody is told that a man he cannot see staggers)
-            _news.style.opacity = latest != null && !InStory && !_logOpen && !PauseOpen && Time.unscaledTime - _newsAt < stays ? 1f : 0f;
+            // (on a phone the wheel has its place: the line waits till it closes)
+            bool waits = Touch && WheelOpen;
+            if (waits) _newsAt += Time.unscaledDeltaTime;
+            _news.style.opacity = latest != null && !InStory && !waits && !(Touch && Lessons) && !_logOpen && !PauseOpen && Time.unscaledTime - _newsAt < stays ? 1f : 0f;
             // (over the man's plate while one is played; on a phone clear of the thumbs, under the corner)
             bool above = watch.Played && !Touch;
             // (his plate grows by a line or two when something ails him)
             float over = above && _me.layout.height > 0f ? Mathf.Max(136f, _me.layout.height + 26f) : 136f;
-            if (Touch && watch.Played) { _news.style.bottom = StyleKeyword.Auto; _news.style.top = Narrow ? 136 : 76; }
+            if (Touch && watch.Played) { _news.style.bottom = StyleKeyword.Auto; _news.style.top = Narrow ? 184 : 76; }
             else { _news.style.top = StyleKeyword.Auto; _news.style.bottom = above ? over : Narrow ? 84 : 16; }
-            _logPanel.style.bottom = above ? over : 58;
+            if (!Touch) _logPanel.style.bottom = above ? over : 58;
             // (nothing has happened yet: nothing is drawn)
             HudKit.Show(_logPanel, _logOpen && _desk.Log.Count > 0);
             if (!_logOpen) return;

@@ -298,11 +298,29 @@ namespace Hacs.Sim.Physics
                 double inward = march ? 0 : spec.Pole.Hand[2];
                 hand = fighter.Vec.Add(fighter.Vec.Add(trunk.Shoulder, fighter.Vec.Scale(trunk.Front, forward * H)), fighter.Vec.Add(fighter.Vec.Scale(trunk.Spine, -down * H), fighter.Vec.Of(0, 0, -side * inward * H)));
                 dir = march ? UprightWay(fighter, weapon, hand[1], side) : fighter.Vec.Of(spec.Pole.Dir[0], spec.Pole.Dir[1], side * spec.Pole.Dir[2]);
+                // A shaft he keeps both hands on at a run whose other hand holds BEHIND the main one (a heavy spear, a lance, a wolf brush: no `leadAhead`): the carry's place is the
+                // rear hand's, by its own shoulder, and the shaft slopes away from that side, as a pike's does from its rear hand; the main hand is then the one ahead on it. Placed by
+                // the main hand's shoulder, as it was for every pole, the other hand was asked half a metre back and down across his own body, where no arm goes: the trunk went after
+                // it to the floor and over, every second stride (the Bayara's lancers, the Han and Jin lancers, the wolf-brush men, a knight afoot with his lance).
+                double behind = -N(Weapons.OffHandAlong(weapon.Spec)) * PoleGrip.OffHandSide(weapon);
+                if (!march && behind > 0 && weapon.Spec.Hands == "two" && !string.IsNullOrEmpty(weapon.Off))
+                {
+                    RunTrunkFrame rear = RunTrunk(t, fighter, weapon.Off);
+                    dir = fighter.Vec.Normalize(fighter.Vec.Of(spec.Pole.Dir[0], spec.Pole.Dir[1], -side * spec.Pole.Dir[2]));
+                    double[] place = fighter.Vec.Add(fighter.Vec.Add(rear.Shoulder, fighter.Vec.Scale(rear.Front, forward * H)), fighter.Vec.Add(fighter.Vec.Scale(rear.Spine, -down * H), fighter.Vec.Of(0, 0, side * inward * H)));
+                    hand = fighter.Vec.Add(place, fighter.Vec.Scale(dir, behind * (1 - t.Weapons.LeadGrip.RearShare)));
+                }
             }
             else
             {
                 hand = fighter.Vec.Of(spec.LongHand[0] * H, spec.LongHand[1] * H, side * spec.LongHand[2] * H);
                 dir = spec.LongDir;
+                // Too heavy to slope in the one hand, so both stay on it at a run, and the other hand holds BELOW the main one (the kanabo): out by the main hand's side that other
+                // hand was asked across his own belly to beyond the far shoulder, and a stout man in armour went over after it. The grip's middle is then before the middle of his
+                // chest, where both arms reach it alike; the weapon still leans as it did.
+                double below = -N(Weapons.OffHandAlong(weapon.Spec)) * PoleGrip.OffHandSide(weapon);
+                if (below > 0 && weapon.Spec.Hands == "two" && !string.IsNullOrEmpty(weapon.Off) && !InOneHandAtARun(t, weapon))
+                    hand[2] = fighter.Vec.Normalize(dir)[2] * below / 2;
             }
             if (fighter.Slopes > 0)
             {
@@ -538,7 +556,11 @@ namespace Hacs.Sim.Physics
                 weapon.JsSet("draw");
             }
             // (Marching at ease he holds a long weapon in the one hand, upright by that shoulder, and the other swings with his step.)
-            bool marching = fighter.RunPose > 0.5 && punch == null && !blocking && (Marching(t, fighter, weapon) || fighter.Slopes > 0.5) || resting && fighter.Rest > 0.5;
+            // (Settling to his ease he lets go with the other hand FIRST and then brings the weapon to his side; waking, the other hand takes hold again when it is half way back. Before,
+            // both hands stayed on it through the first half of the way: the weapon went to the main hand's side and upright with the other hand still asked along it, for a heavy spear
+            // half a metre behind the main hand and so behind his own back, and the lancers set down facing an enemy 40 m off tipped over backwards in the first second.)
+            bool eased = resting && (fighter.Rest > 0.5 || fighter.Settling);
+            bool marching = fighter.RunPose > 0.5 && punch == null && !blocking && (Marching(t, fighter, weapon) || fighter.Slopes > 0.5) || eased;
             if (weapon.Spec.LeadAhead == true && !marching)
             {
                 target = new HandDir(fighter.Vec.Sub(target.Hand, fighter.Vec.Scale(target.Dir, N(weapon.Spec.Spacing) * t.Weapons.LeadGrip.RearShare * PoleGrip.OffHandSide(weapon))), target.Dir);
@@ -570,7 +592,7 @@ namespace Hacs.Sim.Physics
             }
             bool free = oneHanded && off == null && fighter.Shield == null && fighter.Net?.Held != true;
             bool alone = free && weapon.Spec.Ranged != true;
-            if (alone && !(resting && fighter.Rest > 0.5)) HeldOut(world, fighter, weapon, intent, style, stroke, blocker == weapon);
+            if (alone && !eased) HeldOut(world, fighter, weapon, intent, style, stroke, blocker == weapon);
             // (A bow or a gun in one hand and nothing levelled: the other hand is as free as a swordsman's.)
             else if (free && !Aiming(fighter, punch)) RestOffHand(world, fighter, weapon, intent);
             double[] counter = punch?.Spec.CounterArm;

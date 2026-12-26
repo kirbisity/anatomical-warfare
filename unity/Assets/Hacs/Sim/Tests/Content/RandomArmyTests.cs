@@ -31,7 +31,7 @@ namespace Hacs.Sim.Tests
             return n / (army.Cast.Count - 1);
         }
 
-        private static bool Plated(BodyInputs inputs) => Outfits.OutfitOf(K.T, K.Memo, inputs).Spec.Metal == "hardenedSteel";
+        private static bool Plated(BodyInputs inputs) => RandomArmy.FullPlate(K.T, K.Memo, inputs);
 
         private static bool Mounted(BodyInputs inputs) => HorsesFns.IsMounted(K.T, K.Memo, inputs);
 
