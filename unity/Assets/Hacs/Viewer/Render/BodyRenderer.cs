@@ -217,8 +217,12 @@ namespace Hacs.Viewer
         public ClothSwing SwayOf(int i) => Lofted(i) ? _men[i].Sway : null;
 
         /// <summary>Build the skins of a fight's men (once a fight: lofting, relaxing and weighting a skin is a millisecond or two).</summary>
-        public void Build(IFrameSource source)
+        public void Build(IFrameSource source) => LoadSteps.Drain(BuildSteps(source));
+
+        /// <summary>The same in steps (LoadSteps): a lead at a time, some of the crowd at a time, and what the workers do waited for between frames.</summary>
+        public System.Collections.IEnumerator BuildSteps(IFrameSource source)
         {
+            double all = 0;
             long began = LoadLap.Now;
             Release();
             int n = source.FighterCount;
@@ -247,9 +251,18 @@ namespace Hacs.Viewer
             // (slice G4-W1d: the lofted armour's build and fit, nearly all of an armoured lead's cost at open, is made for every lead at once on worker threads while this thread lofts the skins)
             long t = LoadLap.Now;
             Task<FitFinal>[] ahead = BuildArmourAhead(source, crowded, redLead, blueLead);
-            t = LoadLap.Add("bodies: armour started ahead", t);
-            Dictionary<int, (LoftMesh Skin, FarMesh Far)> lofted = LoftCrowd(source, crowded, redLead, blueLead);
+            Task<LeadMade>[] leads = BuildLeadsAhead(source, crowded, redLead, blueLead, ahead);
+            LoadLap.Add("bodies: armour started ahead", t);
+            all += Since(began);
+            yield return "bodies: armour started";
+            t = began = LoadLap.Now;
+            var lofting = new CrowdLoft(source, crowded, redLead, blueLead);
+            yield return lofting.Work;
+            Dictionary<int, (LoftMesh Skin, FarMesh Far)> lofted = lofting.Made();
             t = LoadLap.Add("bodies: crowd lofted and far bodies made (worker threads)", t);
+            all += Since(began);
+            yield return "bodies: crowd lofted";
+            t = began = LoadLap.Now;
             for (int i = 0; i < n; i++)
             {
                 FighterInfo info = source.Fighter(i);
@@ -268,6 +281,15 @@ namespace Hacs.Viewer
                 };
                 int skin;
                 t = LoadLap.Add("bodies: rigs", t);
+                LeadMade lead = null;
+                if (!man.Crowd && leads?[i] != null)
+                {
+                    all += Since(began);
+                    yield return leads[i];
+                    lead = leads[i].Result;
+                    began = LoadLap.Now;
+                    t = LoadLap.Add("bodies: leads waited for (their skin and armour on workers)", t);
+                }
                 if (!man.Crowd)
                 {
                     // The page's default body is the base body (basebody.js) wherever the replay carries its record and the rig is baked.
@@ -276,6 +298,7 @@ namespace Hacs.Viewer
                     // (a great ape, the look's bodyStyle 'ape': its own furred body, apebody.js, its coat's saddle in its vertex colours)
                     ApeBody.Built ape = ApeOf(info);
                     LoftMesh full = ape != null ? ape.Mesh
+                        : lead != null ? lead.Full
                         : baseRigs != null ? BaseBody.Build(body, baseRig)
                         : LoftBody.Build(body, lowDetail: false);
                     man.Inverses = Skinning.Inverses(full.BindFrames);
@@ -284,7 +307,7 @@ namespace Hacs.Viewer
                     skin = skins.Count;
                     // (slice G4-W1: the page's lofted armour over the base body, bound to the same bind frames; a man it does not draw yet keeps his bare skin)
                     // (a machine and a robot dog's load wear no lofted armour: render.js :2708 leaves a machine's body mesh empty)
-                    man.Armour = baseRig != null && _armourShader != null && ape == null && man.Machine != MachineKind.Robot && man.Machine != MachineKind.Dog ? ArmourFor(info, baseRig, out man.ArmourNote, ahead?[i]) : null;
+                    man.Armour = baseRig != null && _armourShader != null && ape == null && man.Machine != MachineKind.Robot && man.Machine != MachineKind.Dog ? ArmourFor(info, baseRig, out man.ArmourNote, ahead?[i], lead) : null;
                     if (baseRig != null && _armourShader == null) man.ArmourNote = "no Hacs/Armour shader";
                     if (man.Armour != null)
                     {
@@ -334,6 +357,13 @@ namespace Hacs.Viewer
                 }
                 men[skin].Add(i);
                 _men[i] = man;
+                if (!man.Crowd || Since(began) > 20)
+                {
+                    LoadLap.Add("bodies: rigs", t);
+                    all += Since(began);
+                    yield return man.Crowd ? "bodies: some of the crowd" : "bodies: a lead";
+                    t = began = LoadLap.Now;
+                }
             }
             _skins = new Skin[skins.Count];
             for (int s = 0; s < skins.Count; s++)
@@ -343,33 +373,55 @@ namespace Hacs.Viewer
             }
             t = LoadLap.Add("bodies: rigs", t);
             ShareTinySkins(source, templates, templateMeshes, lofted);
-            t = LoadLap.Add("bodies: shared far bodies", t);
-            PlanCrowdDress(source);
-            t = LoadLap.Add("bodies: crowd dress groups", t);
-            if (_skins.Length == 0) { LoadLap.Add("bodies", began); return; }
+            LoadLap.Add("bodies: shared far bodies", t);
+            all += Since(began);
+            yield return "bodies: shared far bodies";
+            t = LoadLap.Now;
+            yield return DressSteps(source);
+            LoadLap.Add("bodies: crowd dress groups", t);
+            all += Since(t);
+            began = LoadLap.Now;
+            if (_skins.Length == 0) { LoadLap.AddMs("bodies", all); yield break; }
             int bones = PlanBones(source);
             _boneRows = new float[bones * 12];
             // (No graphics device, -nographics: the men are posed and chosen as ever, and nothing is sent to be drawn.)
-            if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) { LoadLap.Add("bodies", began); return; }
+            if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) { LoadLap.AddMs("bodies", all + Since(began)); yield break; }
             _bones = new ComputeBuffer(bones * 3, 16);
             _bones.SetData(_boneRows);
             _block.Clear();
             _block.SetBuffer(BonesId, _bones);
             ClothForget();
-            LoadLap.Add("bodies", began);
+            LoadLap.AddMs("bodies", all + Since(began));
+            yield return "bodies: their bones' store";
         }
+
+        private static double Since(long lap) => (LoadLap.Now - lap) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
 
         /// <summary>A lead's lofted armour from his records (<see cref="ArmourSkins"/>), or null and why: the pipeline does not draw him yet (NotSupported), or no tables.</summary>
         /// <summary>
         /// (the load split) Each crowd template's low skin and far body, made on worker threads (a custom battle's 500 men are 500 templates: 2.3 s on one
         /// thread). The same pure builds as before, so the same meshes; the meshes themselves are made on this thread after.
         /// </summary>
-        private static Dictionary<int, (LoftMesh Skin, FarMesh Far)> LoftCrowd(IFrameSource source, bool crowded, int redLead, int blueLead)
+        private sealed class CrowdLoft
         {
+            /// <summary>The workers' part, begun at once.</summary>
+            public readonly Task Work = Task.CompletedTask;
+            private readonly List<int> _templates = new List<int>();
+            private readonly LoftMesh[] _skins = Array.Empty<LoftMesh>();
+            private readonly FarMesh[] _fars = Array.Empty<FarMesh>();
+
+            public Dictionary<int, (LoftMesh Skin, FarMesh Far)> Made()
+            {
+                var made = new Dictionary<int, (LoftMesh, FarMesh)>();
+                for (int k = 0; k < _templates.Count; k++) made.Add(_templates[k], (_skins[k], _fars[k]));
+                return made;
+            }
+
+            public CrowdLoft(IFrameSource source, bool crowded, int redLead, int blueLead)
+            {
             int n = source.FighterCount;
-            var made = new Dictionary<int, (LoftMesh, FarMesh)>();
-            if (!crowded) return made;
-            var templates = new List<int>();
+            if (!crowded) return;
+            List<int> templates = _templates;
             var bodies = new List<BodyRecord>();
             var colours = new List<float[]>();
             var seen = new HashSet<int>();
@@ -385,15 +437,14 @@ namespace Hacs.Viewer
                 bodies.Add(of.Body);
                 colours.Add(new[] { (float)(ofSkin.r / 255.0), (float)(ofSkin.g / 255.0), (float)(ofSkin.b / 255.0) });
             }
-            var skins = new LoftMesh[templates.Count];
-            var fars = new FarMesh[templates.Count];
-            Parallel.For(0, templates.Count, k =>
+            LoftMesh[] skins = _skins = new LoftMesh[templates.Count];
+            FarMesh[] fars = _fars = new FarMesh[templates.Count];
+            Work = Task.Run(() => Parallel.For(0, templates.Count, k =>
             {
                 skins[k] = LoftBody.Build(bodies[k], lowDetail: true);
                 fars[k] = FarBody.Build(skins[k], colours[k]);
-            });
-            for (int k = 0; k < templates.Count; k++) made.Add(templates[k], (skins[k], fars[k]));
-            return made;
+            }));
+            }
         }
 
         /// <summary>(round 12) Each crowd man's shared far body for when he is small: the first template of his sex, his bones stretched to it.</summary>
@@ -438,11 +489,76 @@ namespace Hacs.Viewer
             return best;
         }
 
-        private ArmourSkin ArmourFor(FighterInfo info, BaseRig rig, out string note, Task<FitFinal> ahead = null)
+        /// <summary>A lead's skin, and his armour painted, made on a worker (<see cref="BuildLeadsAhead"/>).</summary>
+        private sealed class LeadMade
+        {
+            public LoftMesh Full;
+            public ArmourPaint Paint;
+            public float[] Occlusion;
+            /// <summary>What is not drawn of him, said as it would be here.</summary>
+            public NotSupportedException Not;
+        }
+
+        /// <summary>
+        /// Each lead's skin lofted and his armour painted on workers, over the armour <paramref name="ahead"/> builds there: what of him reads the Sim's tables (the paint's plan, his skin's
+        /// colour) is read here first. The same arrays as this thread would make. Null, and null for a man: made here, as ever.
+        /// </summary>
+        private Task<LeadMade>[] BuildLeadsAhead(IFrameSource source, bool crowded, int redLead, int blueLead, Task<FitFinal>[] ahead)
+        {
+            if (ahead == null) return null;
+            BaseRig[] rigs = BaseRig.Shared();
+            var leads = new Task<LeadMade>[ahead.Length];
+            for (int i = 0; i < ahead.Length; i++)
+            {
+                if (ahead[i] == null) continue;
+                FighterInfo info = source.Fighter(i);
+                BodyRecord body = info.Body;
+                MachineKind machine = MachineOf(info);
+                if (machine == MachineKind.Robot || machine == MachineKind.Dog || ApeOf(info) != null) continue;
+                BaseRig rig = rigs[body.Has(BodyRecord.Female) ? 1 : 0];
+                Color32 skin = MachineLook.SkinOf(info);
+                ArmourSkins.PaintPlan plan;
+                try { plan = ArmourSkins.Plan(info.Dress, ArmourPipeline.DressOf(info.Dress), HexOf(skin), HexOf(info.CornerColour)); }
+                catch (NotSupportedException) { continue; }
+                if (plan == null) continue;
+                uint faceColor = info.FaceColor;
+                Task<FitFinal> built = ahead[i];
+                _ = FaceData.Shared();
+                leads[i] = Task.Run(() =>
+                {
+                    var made = new LeadMade { Full = BaseBody.Build(body, rig) };
+                    try
+                    {
+                        FitFinal final;
+                        try { final = built.Result; }
+                        catch (AggregateException e) when (e.InnerException is NotSupportedException) { throw e.InnerException; }
+                        made.Paint = ArmourSkins.Paint(body, rig, plan, final);
+                        TintNeck(made.Paint, body, rig, skin, faceColor);
+                        made.Occlusion = ArmourSkins.OcclusionOf(made.Paint);
+                    }
+                    catch (NotSupportedException e) { made.Not = e; }
+                    return made;
+                });
+            }
+            return leads;
+        }
+
+        /// <summary>(v13: his face colour carried down the bare skin of his neck, faded out at the collar: NeckTint)</summary>
+        private static void TintNeck(ArmourPaint paint, BodyRecord body, BaseRig rig, Color32 skin, uint faceColor)
+        {
+            if (faceColor == 0) return;
+            D3 neck = NeckPoints(body, rig, out D3 head);
+            float[] fade = NeckTint.Fade(paint.Final.Positions, neck, head, body.Lengths[BodyRecord.HeadRadius], paint.SkinMask);
+            NeckTint.Paint(paint.Colors, fade, paint.SkinMask, skin, faceColor);
+        }
+
+        private ArmourSkin ArmourFor(FighterInfo info, BaseRig rig, out string note, Task<FitFinal> ahead = null, LeadMade lead = null)
         {
             note = null;
             try
             {
+                if (lead?.Not != null) throw lead.Not;
+                if (lead != null) return ArmourSkins.Make(lead.Paint, _armourShader, info.Name + " (armour)", lead.Occlusion);
                 // (a build that threw NotSupported on its thread is that exception here, as if it had been made here)
                 FitFinal built = null;
                 if (ahead != null)
@@ -456,13 +572,7 @@ namespace Hacs.Viewer
                     note = "the Sim's tables are not loaded: " + DressTables.Error;
                     return null;
                 }
-                // (v13: his face colour carried down the bare skin of his neck, faded out at the collar: NeckTint)
-                if (info.FaceColor != 0)
-                {
-                    D3 neck = NeckPoints(info.Body, rig, out D3 head);
-                    float[] fade = NeckTint.Fade(paint.Final.Positions, neck, head, info.Body.Lengths[BodyRecord.HeadRadius], paint.SkinMask);
-                    NeckTint.Paint(paint.Colors, fade, paint.SkinMask, MachineLook.SkinOf(info), info.FaceColor);
-                }
+                TintNeck(paint, info.Body, rig, MachineLook.SkinOf(info), info.FaceColor);
                 return ArmourSkins.Make(paint, _armourShader, info.Name + " (armour)");
             }
             catch (NotSupportedException e)

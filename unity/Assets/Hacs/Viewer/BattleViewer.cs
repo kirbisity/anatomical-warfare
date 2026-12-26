@@ -77,7 +77,7 @@ namespace Hacs.Viewer
         private bool _statsValid;
         private int _tickerEnd = -1, _tickerCount = -1;
 
-        public IFrameSource Source => _source;
+        public IFrameSource Source => _putting && !LoadSteps.Stepping ? null : _source;
         public Playback Playback => _playback;
         public OrbitRig Rig => _rig;
         public FigureRenderer Figures => _figures;
@@ -250,9 +250,22 @@ namespace Hacs.Viewer
         }
 
         /// <summary>Show any source (a recording read from a file; later a live sim).</summary>
-        public void Open(IFrameSource source, bool keepIndex = false)
+        public void Open(IFrameSource source, bool keepIndex = false) => LoadSteps.Drain(OpenSteps(source, keepIndex));
+
+        /// <summary>Raised within an open, last: the showcase's own part of it (its stands), in steps (LoadSteps), before <see cref="Opened"/>.</summary>
+        public Func<BattleViewer, System.Collections.IEnumerator> Dressing;
+
+        // (an open under way in steps: between two of them there is no fight here for anybody)
+        private bool _putting;
+
+        /// <summary>An open left off half way: nothing is shown, and what was built goes with the next open or the viewer.</summary>
+        public void LeaveOff() { _source = null; _putting = false; }
+
+        /// <summary>The same open, a piece at a time (LoadSteps).</summary>
+        public System.Collections.IEnumerator OpenSteps(IFrameSource source, bool keepIndex = false)
         {
             Prepare();
+            _putting = true;
             if (source != null && source.Live) Leftovers.Log(_source != null && _source.Live);
             if (!keepIndex) _current = -1;
             _source = source;
@@ -262,13 +275,24 @@ namespace Hacs.Viewer
             _b = source.CreateBuffer();
             _mix = source.CreateBuffer();
             _playback.Open(source.FrameCount, source.FrameSeconds);
+            yield return "the buffers";
             _arena.Build(source.Arena);
-            _helmets?.Open(source);
-            _bodies.Build(source);
+            yield return "the place's own shapes";
+            if (_helmets != null) yield return _helmets.OpenSteps(source);
+            LoadSteps.Mark(0.05f);
+            yield return _bodies.BuildSteps(source);
+            LoadSteps.Mark(0.35f);
             _heads?.Build(source, _bodies);
-            _figures.HandsFeet.Build(source, _bodies);
+            // (watched, the crowd's heads are shaped beside the rest of the load; in one go they are made at the first draw that shows them, as ever)
+            bool watched = LoadSteps.BudgetMs > 0;
+            if (watched) _heads?.BeginCrowd();
+            yield return "heads";
+            yield return _figures.HandsFeet.BuildSteps(source, _bodies);
+            LoadSteps.Mark(0.38f);
             _machines.Build(source, _bodies);
+            yield return "machines";
             _horses.Build(source);
+            yield return "horses";
             _rebuilder = new FighterRebuilder(_bodies, _heads, _figures.HandsFeet, _horses, _helmets, _machines);
             _rebuilder.Opened(source);
             _names = new string[source.FighterCount];
@@ -281,7 +305,10 @@ namespace Hacs.Viewer
             _tickerCount = -1;
             _statsValid = false;
             // (a place of the pilot fights is lit as the page lights it, PlaceView; any other as G1 had it)
-            if (!_arena.ApplyLight(viewCamera))
+            yield return "names";
+            yield return _arena.LightSteps(viewCamera);
+            LoadSteps.Mark(0.47f);
+            if (!_arena.Lit)
             {
                 viewCamera.backgroundColor = source.Arena.Sky;
                 RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
@@ -294,6 +321,10 @@ namespace Hacs.Viewer
             _lastFrame = -1;
             _status = source.Title;
             _statusLabel = "<color=#cccccc>" + _status + "</color>";
+            yield return "the viewer's light";
+            if (Dressing != null) yield return Dressing(this);
+            if (watched && _heads != null) yield return _heads.CrowdSteps();
+            _putting = false;
             Opened?.Invoke(this);
         }
 
@@ -304,7 +335,7 @@ namespace Hacs.Viewer
         private void Update()
         {
             using var hacsMarker = HacsUpdateMarker.Auto();   // (round 36 probe: RenderProbe reads it in a development player)
-            if (_source == null) return;
+            if (_source == null || _putting) return;
             float dt = Time.unscaledDeltaTime;
             _fps = Mathf.Lerp(_fps, 1f / Mathf.Max(dt, 1e-4f), 0.05f);
             Tick(dt);
@@ -457,7 +488,7 @@ namespace Hacs.Viewer
         private void OnGUI()
         {
             // (nothing drawn: Unity is told to lay nothing out for it either, which it does and allocates for at every event; shown again, from the next frame)
-            if (_source == null || Played) { useGUILayout = false; return; }
+            if (_source == null || _putting || Played) { useGUILayout = false; return; }
             if (!useGUILayout) { useGUILayout = true; return; }
             float scale = Mathf.Max(1f, Screen.height / 720f);
             GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));

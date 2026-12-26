@@ -294,13 +294,14 @@ namespace Hacs.Viewer
         }
 
         /// <summary>At <see cref="Build"/>: the crowd men grouped by their dress, each man's bones fitted to his group's first (nothing is built yet).</summary>
-        private void PlanCrowdDress(IFrameSource source)
+        private System.Collections.IEnumerator DressSteps(IFrameSource source)
         {
             _groups.Clear();
             _dressRunning = 0;
-            if (!DressCrowd || _armourShader == null || SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) return;
+            if (!DressCrowd || _armourShader == null || SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) yield break;
             BaseRig[] rigs = BaseRig.SharedCrowd();
-            if (rigs == null) return;
+            if (rigs == null) yield break;
+            long lap = LoadLap.Now;
             int n = source.FighterCount;
             var byKey = new Dictionary<string, int>();
             var own = new BoneFrame[Rig.BoneCount];
@@ -328,7 +329,10 @@ namespace Hacs.Viewer
                     if (of >= 0) Begin(group, source, of, rigs);
                 }
                 group.Men.Add(i);
+                if (Since(lap) > 20) { yield return "crowd dress: groups begun"; lap = LoadLap.Now; }
             }
+            yield return "crowd dress: groups begun";
+            lap = LoadLap.Now;
             // (each man's bones stretched to his group's body; a group with no crowd record, or a dress the pipeline cannot read, keeps the stand-in)
             foreach (DressGroup group in _groups)
             {
@@ -344,9 +348,11 @@ namespace Hacs.Viewer
                     _men[i].DressGroup = _groups.IndexOf(group);
                 }
                 SplitColours(group, source);
+                if (Since(lap) > 20) { yield return "crowd dress: men stretched to their groups"; lap = LoadLap.Now; }
             }
+            yield return "crowd dress: men stretched to their groups";
             // (all built now, at the load; or, -hacsCrowdDressLater, started now and built through the battle, the nearest the camera wants first)
-            if (DressAtLoad) BuildAllNow();
+            if (DressAtLoad) yield return BuildAllSteps();
             else StartBuilds();
         }
 
@@ -442,26 +448,33 @@ namespace Hacs.Viewer
         /// (load) Every group built now, on all the workers, and made into its meshes on this thread: the battle opens with its crowd dressed and no dress
         /// thread running.
         /// </summary>
-        private void BuildAllNow()
+        private System.Collections.IEnumerator BuildAllSteps()
         {
             var clock = Stopwatch.StartNew();
+            long lap = LoadLap.Now;
             var todo = new List<DressGroup>();
-            foreach (DressGroup g in _groups) if (!g.Failed && g.Skin < 0 && g.Task == null && PlanPaints(g)) todo.Add(g);
+            foreach (DressGroup g in _groups)
+            {
+                if (!g.Failed && g.Skin < 0 && g.Task == null && PlanPaints(g)) todo.Add(g);
+                if (Since(lap) > 20) { yield return "crowd dress: paints planned"; lap = LoadLap.Now; }
+            }
             int gcFrom = GC.CollectionCount(0);
             long heapFrom = GC.GetTotalMemory(false);
             var made = new Made[todo.Count][];
             var failed = new Exception[todo.Count];
-            System.Threading.Tasks.Parallel.For(0, todo.Count, new ParallelOptions { MaxDegreeOfParallelism = LoadWorkers }, k =>
+            yield return System.Threading.Tasks.Task.Run(() => System.Threading.Tasks.Parallel.For(0, todo.Count, new ParallelOptions { MaxDegreeOfParallelism = LoadWorkers }, k =>
             {
                 try { made[k] = Work(todo[k]); }
                 catch (Exception e) { failed[k] = e; }
-            });
+            }));
+            yield return "crowd dress: built (workers)";
             for (int k = 0; k < todo.Count; k++)
             {
                 DressGroup g = todo[k];
                 g.Task = failed[k] != null ? System.Threading.Tasks.Task.FromException<Made[]>(failed[k]) : System.Threading.Tasks.Task.FromResult(made[k]);
-                while (!Make(g)) { }
+                while (!Make(g)) yield return "crowd dress: a group's meshes";
                 g.Task = null;
+                yield return "crowd dress: a group's meshes";
             }
             DressLoadMs = clock.Elapsed.TotalMilliseconds;
             if (Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-hacsCrowdDetailAB") >= 0) BuildOtherDetail();

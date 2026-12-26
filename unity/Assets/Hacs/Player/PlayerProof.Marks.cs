@@ -149,6 +149,53 @@ namespace Hacs.Player
             finally { LiveKeyboard.Focused = real; LiveGameFlow.HoldLoadingUntil = 0f; }
         }
 
+        /// <summary>
+        /// -hacsWalk loadesc-KEY-SECONDS (loadesc-custom150-1,4,7): the battle left with Esc that many seconds into its loading card, once for each, the time from the key to the menu
+        /// said; then the same battle begun again and let stand, in the same player.
+        /// </summary>
+        private IEnumerator WalkLoadEsc(string path)
+        {
+            System.Func<bool> real = LiveKeyboard.Focused;
+            LiveKeyboard.Focused = () => true;
+            try
+            {
+                int cut = path.LastIndexOf('-');
+                if (cut <= 0) throw new InvalidOperationException("loadesc-KEY-SECONDS, as loadesc-custom150-1,4,7: " + path);
+                string key = path.Substring(0, cut);
+#if ENABLE_INPUT_SYSTEM
+                foreach (string part in path.Substring(cut + 1).Split(','))
+                {
+                    double second = double.Parse(part, System.Globalization.CultureInfo.InvariantCulture);
+                    yield return Step(key + ": Esc " + part + " s into its card", LeftAt(key, second), null);
+                    yield return Home();
+                }
+#endif
+                yield return Step(key + ": begun once more, and it stands", StoodAfter(key), "09-stands");
+                yield return Home();
+            }
+            finally { LiveKeyboard.Focused = real; }
+        }
+
+#if ENABLE_INPUT_SYSTEM
+        private IEnumerator LeftAt(string key, double second)
+        {
+            yield return Begun(key);
+            double from = Time.realtimeSinceStartupAsDouble;
+            while (Time.realtimeSinceStartupAsDouble - from < second && GameSession.Current.Phase == GamePhase.Loading) yield return null;
+            if (GameSession.Current.Phase != GamePhase.Loading) { Note("it stood before " + second.ToString("F1", System.Globalization.CultureInfo.InvariantCulture) + " s: nothing left"); yield break; }
+            double pressed = Time.realtimeSinceStartupAsDouble;
+            yield return EscFromLoading();
+            Note("Esc at " + (pressed - from).ToString("F2", System.Globalization.CultureInfo.InvariantCulture) + " s, the menu " + (Time.realtimeSinceStartupAsDouble - pressed).ToString("F2", System.Globalization.CultureInfo.InvariantCulture) + " s after the key");
+        }
+#endif
+
+        private IEnumerator StoodAfter(string key)
+        {
+            yield return Begun(key);
+            yield return Until(() => GameSession.Current.Phase == GamePhase.Playing, 120, "the battle standing");
+            yield return For(3f);
+        }
+
         private IEnumerator Begun(string key)
         {
             Expect(MenuRouter.StartGame(BigBattle.Of(key)), "the battle '" + key + "' was refused");

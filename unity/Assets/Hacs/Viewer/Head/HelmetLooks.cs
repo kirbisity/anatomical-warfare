@@ -160,13 +160,16 @@ namespace Hacs.Viewer
         }
 
         /// <summary>Read (and dress) the pieces given now, on worker threads: what a battle's men wear, before its first frame asks for them.</summary>
-        public void Warm(IEnumerable<int> pieces)
+        public void Warm(IEnumerable<int> pieces) => WarmAhead(pieces).GetAwaiter().GetResult();
+
+        /// <summary>The same, begun: done when the task is.</summary>
+        public System.Threading.Tasks.Task WarmAhead(IEnumerable<int> pieces)
         {
             var unread = new List<int>();
             foreach (int p in pieces) if (File.Pieces[p].Unread) unread.Add(p);
-            if (unread.Count == 0) return;
+            if (unread.Count == 0) return System.Threading.Tasks.Task.CompletedTask;
             File.Unsettle();
-            System.Threading.Tasks.Parallel.ForEach(unread, ViewerWorkers.Parallel, p => File.Pieces[p].Read());
+            return System.Threading.Tasks.Task.Run(() => System.Threading.Tasks.Parallel.ForEach(unread, ViewerWorkers.Parallel, p => File.Pieces[p].Read()));
         }
 
         /// <summary>The looks baked (each has pieces), in the file's order.</summary>
