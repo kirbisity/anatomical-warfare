@@ -25,6 +25,8 @@ namespace Hacs.Sim.Engine
         // How far under his standing height his hips were last asked to be (m), and how far his trunk to lean over them (rad): IntentFns.HipsAtLegSpeed moves
         // both at his legs' speed. NaN: not yet asked.
         internal double HipsDrop = double.NaN, HipsLean = double.NaN;
+        // (How high his floor was when the stage of getting up he is in began, m: its points are heights over that floor, Physics/Rising.cs Fallen. NaN: none.)
+        internal double RiseFloor = double.NaN;
 
         /// <summary>He has no footing and swims (a stage's water, Game/Level/StageWade.cs, sets it each step; nobody in a battle): his arms stroke (IntentFns.SwimPose).</summary>
         internal bool Swims;
