@@ -22,7 +22,7 @@ namespace Hacs.Game.Host
         /// <summary>Men who broke at some point (a 'panic' event), men taken (yielded and spared, still on the field) and men who came back to the fight: battletally.js.</summary>
         public int Broke, Taken, Rallied;
         /// <summary>What its dead went out of (together: Dead): an arrow or a ball, a cannon's shot, a horseman or his horse, a man on foot. ToOther: none of these (a fall, a blast, water).</summary>
-        public int ToShot, ToGuns, ToHorse, ToHand, ToOther;
+        public int ToShot, ToGuns, ToHorse, ToHand, ToSmothered, ToOther;
         /// <summary>The time the side's general was out of the fight (NaN: he is not, or the side has none), and the time it was first half broken or lost (NaN: never).</summary>
         public double GeneralFell = double.NaN;
         public string General;
@@ -131,6 +131,8 @@ namespace Hacs.Game.Host
         private readonly List<bool> _killed = new List<bool>(), _broke = new List<bool>(), _finished = new List<bool>(), _played = new List<bool>();
         private int[] _by = System.Array.Empty<int>();
         // (what each man's last wound that did harm came of, and what he went out of)
+        // (the man the log last said was smothered: his death is the next it writes of him)
+        private int _smothered = -1;
         private double[] _outAt = System.Array.Empty<double>();
         // (_cutOf: the last that opened him, which is what a man who bleeds out went out of)
         private WentDownBy[] _hitOf = System.Array.Empty<WentDownBy>(), _cutOf = System.Array.Empty<WentDownBy>(), _felled = System.Array.Empty<WentDownBy>();
@@ -207,7 +209,7 @@ namespace Hacs.Game.Host
             return best;
         }
 
-        private enum WentDownBy : byte { None, Shot, Gun, Horse, Hand, Other }
+        private enum WentDownBy : byte { None, Shot, Gun, Horse, Hand, Smothered, Other }
 
         /// <summary>A blow, a shot or a horse's hooves that did a man harm: kept as the last of his wounds, whoever dealt it (a riderless horse deals its own).</summary>
         private void Struck(World world, SimEvent e)
@@ -276,6 +278,7 @@ namespace Hacs.Game.Host
                 if (e.Fighter == null) continue;
                 int id = (int)e.Fighter.Value;
                 if (id < 0 || id >= world.Fighters.Count) continue;
+                if (e.Kind == "smothered") _smothered = id;
                 if (e.Kind == "panic") Mark(_broke, id);
                 else if (e.Kind == "rally" && e.Effects != null && e.Effects.Count > 0 && e.Effects[0] == "comes back to the fight") _rallied[world.Fighters[id].Corner == "red" ? 0 : 1]++;
                 bool death = IsDeath(e);
@@ -290,6 +293,8 @@ namespace Hacs.Game.Host
                     WentDownBy of = bled && _cutOf[id] != WentDownBy.None ? _cutOf[id] : _hitOf[id];
                     // (men out of the player's sight fight hand to hand by their strength, Physics/TableDuel.cs: who won is known, and no blow of it is logged)
                     if (bled && by >= 0 && world.Fighters[id].TableStruck == true) of = world.Fighters[by].Mount != null ? WentDownBy.Horse : WentDownBy.Hand;
+                    // (no blow: under the heap, or face down in the mud, FieldWorks.cs)
+                    if (_smothered == id) of = WentDownBy.Smothered;
                     _felled[id] = of != WentDownBy.None ? of : WentDownBy.Other;
                 }
                 if (death) Mark(_killed, id);
@@ -326,6 +331,7 @@ namespace Hacs.Game.Host
                     else if (_felled[f.Id] == WentDownBy.Gun) side.ToGuns++;
                     else if (_felled[f.Id] == WentDownBy.Horse) side.ToHorse++;
                     else if (_felled[f.Id] == WentDownBy.Hand) side.ToHand++;
+                    else if (_felled[f.Id] == WentDownBy.Smothered) side.ToSmothered++;
                     else side.ToOther++;
                 }
                 else if (f.Fled == true) side.Fled++;
