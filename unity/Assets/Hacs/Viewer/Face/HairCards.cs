@@ -924,7 +924,7 @@ namespace Hacs.Viewer
             }
 
             /// <summary>One card along a path: a strip <paramref name="width"/> wide (tapering by <paramref name="taper"/> to the tip), lying round the head.</summary>
-            private void Strip(List<Vector3> path, double width, double taper, float kind, float ragged, int anchor, bool near, bool far, double twist = 0, double rootLength = 0, double core = 0, double twistFrom = 0, float depth = 1f)
+            private void Strip(List<Vector3> path, double width, double taper, float kind, float ragged, int anchor, bool near, bool far, double twist = 0, double rootLength = 0, double core = 0, double twistFrom = 0, float depth = 1f, float card = 0f)
             {
                 int count = path.Count;
                 if (count < 2) return;
@@ -956,8 +956,9 @@ namespace Hacs.Viewer
                     // root shade: the card's root sits in the cap's shadow
                     float ao = Mathf.Lerp(0.55f, 1f, Mathf.Clamp01(t * 3));
                     var c = new Color(ao, 0.5f + 0.5f * (float)core, rootShare, depth);
-                    ids[i * 2] = _m.Add(p - across * w, normal, along, new Vector2(0, t), new Vector2(ragged, kind), c, anchor, swing);
-                    ids[i * 2 + 1] = _m.Add(p + across * w, normal, along, new Vector2(1, t), new Vector2(ragged, kind), c, anchor, swing);
+                    // (hair 7: uv0.z the card's own number, so its clumps and their ends are its own, not every card's alike)
+                    ids[i * 2] = _m.Add(p - across * w, normal, along, new Vector4(0, t, card, 0), new Vector2(ragged, kind), c, anchor, swing);
+                    ids[i * 2 + 1] = _m.Add(p + across * w, normal, along, new Vector4(1, t, card, 0), new Vector2(ragged, kind), c, anchor, swing);
                 }
                 for (int i = 0; i < count - 1; i++)
                 {
@@ -970,6 +971,13 @@ namespace Hacs.Viewer
             {
                 _s.AtPolar(polar, azimuth, out Vector3 p, out _, out _, out _, out _);
                 return Thickness(polar, azimuth, p);
+            }
+
+            /// <summary>(hair 7) A hanging card's own number, 0.05 to 0.95 by its ring and place (not drawn from the build's random numbers: the cards stay where they were).</summary>
+            private static float CardNumber(int ring, int i)
+            {
+                double x = Math.Sin(ring * 12.9898 + i * 78.233 + 0.5) * 43758.5453;
+                return (float)(0.05 + 0.9 * (x - Math.Floor(x)));
             }
 
             /// <summary>(hair 4) The innermost ring of hanging cards' light, of the outermost's (a shell's innermost layer has 0.55 of its outermost's).</summary>
@@ -1006,7 +1014,7 @@ namespace Hacs.Viewer
                             double top = 0.25 + 0.1 * ring;
                             double thick = CapThickAt(top, azimuth);
                             List<Vector3> path = Fall(top, azimuth, thick * (0.85 + 0.15 * ring), _shape.Fringe * _r, 0, 0, false, out int an, aside: false);
-                            Strip(Resample(path, far ? 3 : 6), 2 * Math.PI * _r * 0.75 / count * 1.9, 0.15, kind, ragged, an, true, far, 0, 0.05 * _r, depth: depth);
+                            Strip(Resample(path, far ? 3 : 6), 2 * Math.PI * _r * 0.75 / count * 1.9, 0.15, kind, ragged, an, true, far, 0, 0.05 * _r, depth: depth, card: CardNumber(ring, i));
                             continue;
                         }
                         if (double.IsNaN(_shape.Fringe) && a < 0.5) continue;
@@ -1032,7 +1040,7 @@ namespace Hacs.Viewer
                         double width = 2 * Math.PI * _r * 1.05 / count * (ring == 0 ? 2.0 : ring == 1 ? 1.7 : 1.2) * (0.8 + 0.4 * _random.NextDouble());
                         // (the outer ring's cards are turned a good deal, so seen from any side some show their face and no edge lines up)
                         double twist = (_random.NextDouble() - 0.5) * (ring == 2 ? 70 : 20);
-                        Strip(Resample(fall, segments), width, longHair ? 0.5 : 0.3, kind, ragged, anchor, true, far, twist, 0.28 * _r, depth: depth);
+                        Strip(Resample(fall, segments), width, longHair ? 0.5 : 0.3, kind, ragged, anchor, true, far, twist, 0.28 * _r, depth: depth, card: CardNumber(ring, i));
                     }
                 }
             }
