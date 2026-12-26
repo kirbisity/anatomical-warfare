@@ -38,6 +38,7 @@ namespace Hacs.Sim.Tests.Bench
             int n = world.Fighters.Count, read = 0, steps = 0;
             string[] arm = world.Fighters.Select(ArmOf).ToArray(), side = world.Fighters.Select(m => m.Corner).ToArray();
             var gone = new bool[n];
+            var wrestled = new HashSet<int>();
             var struckBy = new double?[n];
             var struckWith = new string[n];
             var busyAt = Enumerable.Repeat(-1e9, n).ToArray();
@@ -73,6 +74,8 @@ namespace Hacs.Sim.Tests.Bench
                         if (contact < 0) Add(side[by] + " wounds before contact");
                     }
                     else if (by >= 0 && (e.Kind == "landed" || e.Kind == "blocked" || e.Kind == "parry" || e.Kind == "clash")) busyAt[by] = now;
+                    // (Who lets his weapon fall to wrestle, and has none in his hands at the end, or when he goes out.)
+                    if (e.Kind == "grips" && e.Fighter.HasValue && wrestled.Add((int)e.Fighter.Value)) Add(side[(int)e.Fighter.Value] + " " + arm[(int)e.Fighter.Value] + " went to grips");
                     if (e.Kind == "fled" && e.Fighter.HasValue) Add(side[(int)e.Fighter.Value] + " fled");
                     if (e.Kind == "yield" && e.Fighter.HasValue) Add(side[(int)e.Fighter.Value] + " yielded");
                     if (e.Kind == "panic" && e.Fighter.HasValue) Add(side[(int)e.Fighter.Value] + " broke");
@@ -137,6 +140,8 @@ namespace Hacs.Sim.Tests.Bench
                     if (contact >= 0 && near < 3) Add("close", every);
                 }
             }
+            foreach (int i in wrestled) if (world.Fighters[i].Weapon?.Held != true) Add(side[i] + " " + arm[i] + " never armed again");
+            for (int i = 0; i < n; i++) if (!gone[i] && world.Fighters[i].State == "up" && world.Fighters[i].Weapon?.Held != true) Add(side[i] + " " + arm[i] + " bare-handed at the end");
             f["contact"] = contact; f["first shot"] = firstShot; f["first wound"] = firstHarm; f["first out"] = firstGone; f["half gone"] = half; f["decided"] = decided;
             f["ends"] = world.Time; f["quiets"] = quiets; f["quiet"] = quiet;
             f["last wound"] = lastHarm;
