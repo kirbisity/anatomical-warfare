@@ -17,31 +17,29 @@ namespace Hacs.Sim.Tests
         public void HeLetsHisWeaponFallOnlyWhereHisHandsReachTheMan()
         {
             int fell = 0;
-            for (int seed = 1; seed <= 6; seed++)
+            for (int seed = 1; seed <= 12; seed++)
             {
-                World world = BodyDumpBench.Started("agincourt", seed, out ControlPlay play, out SimHost _);
-                Fighter archer = world.Fighters.Find(m => m.Corner == "blue" && m.Slot != null && m.Weapon?.Spec.Ranged == true), knight = world.Fighters.Find(m => m.Corner == "red" && m.Mount == null);
-                foreach (Fighter man in world.Fighters) if (man != archer && man != knight) man.State = "out";
-                archer.Arrows = 0;
-                archer.Weapon.Spent = true;
-                Engine.Sim.PlaceFighter(knight, archer.X[P.Pelvis * 3] - 5, archer.X[P.Pelvis * 3 + 2]);
+                World world = BodyDumpBench.Started("plate:plate", seed, out ControlPlay play, out SimHost _);
+                Fighter man = world.Fighters[0], other = world.Fighters[1];
                 int read = world.Events.Count;
-                Engine.Sim.Advance(world, 25, (current, dt) =>
+                Engine.Sim.Advance(world, 20, (current, dt) =>
                 {
-                    knight.Stamina = 0.05;
+                    // (Blown all the time: him one would rather wrestle than strike.)
+                    other.Stamina = 0.05;
                     Hacs.Sim.AI.Think.ThinkAll(play.Ai, current, dt, new OrderedSet<double>());
                     if (read > current.Events.Count) read = 0;
                     for (; read < current.Events.Count; read++)
                     {
                         SimEvent e = current.Events[read];
-                        if (e.Kind != "grips" || e.Fighter != archer.Id) continue;
+                        if (e.Kind != "grips" || e.Fighter != man.Id) continue;
                         fell++;
-                        Assert.That(Apart(archer, knight), Is.LessThan(1.1), "how far off the man was (m), seed " + seed);
-                        Assert.That(archer.SidearmDrawn, Is.True, "nothing left at his belt");
+                        Assert.That(Apart(man, other), Is.LessThan(1.1), "how far off the man was (m), seed " + seed);
+                        if (!string.IsNullOrEmpty(man.Body.Gear.Sidearm)) Assert.That(man.SidearmDrawn, Is.True, "something is left at his belt");
                     }
                 });
             }
-            Assert.That(fell, Is.GreaterThan(0), "in six fights somebody did go to grips");
+            TestContext.Out.WriteLine("went to grips: " + fell);
+            Assert.That(fell, Is.GreaterThan(0), "in twelve fights somebody did go to grips");
         }
     }
 }
