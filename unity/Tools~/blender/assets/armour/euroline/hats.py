@@ -56,7 +56,7 @@ KEEL = lambda az, y: .0042 * np.exp(-(np.abs(np.sin(az)) / .055) ** 1.4) * smoot
 BOWL = Skull([(-.02, .1235, .1255, .1040), (.02, .1230, .1250, .1035), (.06, .1185, .1215, .1000), (.095, .1055, .1100, .0895), (.125, .0835, .0900, .0710), (.148, .0555, .0635, .0465), (.163, .0270, .0360, .0220), (TALL, .0010, .0100, .0012)], KEEL)
 
 
-def kettle(kit, zone='steel'):
+def kettle(kit, zone='steel', BOWL=BOWL, TALL=TALL, BRIM=BRIM, fall=1.0):
     near = kit.near
     rows, cols = kit.pick((12, 36), (5, 12), (3, 7))
     az = np.arange(cols) * 2 * np.pi / cols
@@ -73,7 +73,7 @@ def kettle(kit, zone='steel'):
     base = BOWL.at(az, FOOT(az))
     out = np.stack([np.cos(az), 0 * az, np.sin(az)], 1)
     lay = kit.pick([(0, .002), (.08, -.003), (.30, -.0150), (.60, -.0285), (.85, -.0385), (1, -.0430)], [(0, .003), (1, -.0420)], [(0, .003), (1, -.0420)])
-    G = np.array([base + out * (BRIM * q + .0012) + [0, h, 0] for q, h in lay])
+    G = np.array([base + out * (BRIM * q + .0012) + [0, h * fall, 0] for q, h in lay])
     m = face_out(sheet(place(kit, G), len(lay), cols, many(kit, len(lay) * cols), zone, wrap=True), np.tile(turn(kit, [[0, 1.0, 0]]), (len(lay) * cols, 1)))
     under = m.copy(m.v - turn(kit, [[0, .0018, 0]]))
     under.f = m.f[:, ::-1]
@@ -86,6 +86,11 @@ def kettle(kit, zone='steel'):
     a = np.linspace(0, 2 * np.pi, 16, endpoint=False) + .19
     parts.append(border(studs(place(kit, BOWL.at(a, FOOT(a) + .013, .0004)), turn(kit, BOWL.way(a, FOOT(a) + .013)), .0042, many(kit, 16), zone, 8, .6, rings=2)))
     return parts
+
+
+# an older, plainer one: a round low skull, a broad flat brim, left dark from the forge (the kettle hats of the 14th century have both shapes)
+LOW = Skull([(-.02, .1240, .1260, .1050), (.02, .1235, .1255, .1045), (.05, .1205, .1230, .1020), (.080, .1090, .1130, .0935), (.105, .0900, .0955, .0780), (.125, .0650, .0715, .0565), (.138, .0360, .0430, .0310), (.144, .0010, .0060, .0012)],
+            lambda az, y: .0016 * np.exp(-(np.abs(np.sin(az)) / .06) ** 1.4) * smooth(-.01, .11, y))
 
 
 # ---- the open sallet
@@ -189,7 +194,7 @@ def head_r(kit, az, y):
     return np.interp(away(az), np.linspace(0, np.pi, 9), col) * .1025
 
 
-def coif(kit, zone='black'):
+def coif(kit, zone='cloth_dark'):
     """Of dark wool, or of mail (photographs 93 to 96), over the ears and down to the collar; open round the face."""
     if kit.far:
         return []
@@ -215,45 +220,62 @@ def coif(kit, zone='black'):
 
 
 def hood(kit):
-    """The hood of dark wool a man wears under his helmet: over the ears and down the neck, its foot spread on the shoulders in soft folds, open before (photograph 29)."""
+    """The hood of wool a man wears under his helmet, in the cloth of his hose: close over the ears and under the chin, down the neck, its foot lying on the shoulders all round in heavy
+    folds (photograph 29)."""
     if kit.far:
         return []
     from shells import quilt
     S, k = quilt(kit), kit.k
-    cols = kit.pick(40, 9, 0)
-    az = np.linspace(r_(62), r_(298), cols)
+    cols = kit.pick(64, 12, 0)
+    az = np.linspace(-np.pi, np.pi, cols + 1)                # (its last column at the first's place)
+    fore, rear = smooth(r_(80), r_(20), np.abs(az)), smooth(r_(95), r_(140), np.abs(az))          # (behind, over the coat's collar)
     G, H = [], []                     # (its places; how much each row goes with the head, the neck and the chest)
-    for y in kit.pick((.050, .020, -.015, -.050, -.080, -.100), (.045, -.05), ()):
-        r = np.maximum(head_r(kit, az, y) + .0075 + .008 * smooth(-.05, -.12, y), .080 * smooth(-.02, -.08, y))
+    for y in kit.pick((.050, .020, -.012, -.040, -.066, -.088, -.104), (.045, -.05, -.10), ()):
+        r = np.maximum(head_r(kit, az, max(y, -.092)) + .0075 + .004 * smooth(-.05, -.10, y), (.080 + .014 * rear) * smooth(-.02, -.08, y))
+        r = r - .010 * fore * smooth(-.090, -.104, y) + kit.pick(0, .012, 0)
         if kit.near:
-            r = r + .0024 * np.sin(az * 9 + y * 30) * smooth(-.03, -.10, y)
+            r = r + .0020 * np.sin(az * 9 + y * 30) * smooth(-.03, -.09, y)
         G.append(place(kit, np.stack([r * np.cos(az), 0 * az + y, r * np.sin(az)], 1)))
         a = float(smooth(-.115, -.070, y))
         H.append((a, 1 - a, 0))
     last = G[-1]
-    # the foot: on the shell of the quilted coat, a little farther down before and behind than over the arms, in folds that open to the hem
-    fold = .0065 * np.sin(az * 8 + .8 * np.sin(2 * az)) + .0030 * np.sin(az * 13 + 1)
-    low = .918 - .016 * np.cos(2 * az) + .006 * np.sin(5 * az + 1)
-    for t in kit.pick((.30, .55, .78, 1.0), (1.0,), ()):
-        p, n = S.up(.985 + (low - .985) * t, az, .0165 + (.004 + fold) * t * (1 if kit.near else 0))
-        near = smooth(0, .55, t)      # (from the neck out to the shell in one line)
+    # drawn in under the jaw, slack at the neck, then out over the shell of the quilted coat to an uneven hem a hand below the neck
+    fold = .0080 * (1 - np.abs(np.sin(az * 3.5 + .9 * np.sin(2 * az)))) ** 1.5 + .0028 * np.sin(az * 12 + 1)
+    low = .885 + .020 * np.sin(az) ** 2 + .008 * np.sin(5 * az + 1) + .005 * np.sin(8 * az)
+    for t in kit.pick((.12, .26, .40, .54, .68, .82, .93, 1.0), (.35, 1.0), ()):
+        p, n = S.up(.990 + (low - .990) * t, az, .0165 + (.002 + fold) * smooth(.15, .8, t) * (1 if kit.near else .5))
+        near = smooth(0, .42, t)
         q = last * (1 - near) + p * near
-        q[:, 1] = np.minimum(q[:, 1], last[:, 1] - .012 * t * k)
+        q[:, 1] = np.minimum(q[:, 1], last[:, 1] - .030 * t * k)
+        if kit.near:                  # (a slack roll of cloth where it turns from the neck to the shoulder)
+            out = unit((q - q.mean(0)) * [1, 0, 1])
+            q = q + out * (.0050 * np.exp(-((t - .20) / .10) ** 2) * (1 + .6 * np.sin(az * 5 + 2)) + .010 * rear * np.exp(-((t - .28) / .18) ** 2))[:, None] * k
         G.append(q)
         c = float(smooth(.05, .75, t))
         H.append((0, 1 - c, c))
     G = np.array(G)
-    W = np.zeros((len(G) * cols, kit.bones))
+    rows = len(G)
+    W = np.zeros((rows * (cols + 1), kit.bones))
     for i, bone in enumerate(('head', 'neck', 'chest')):
-        W[:, B[bone]] = np.repeat([h[i] for h in H], cols)
-    way = np.tile(turn(kit, np.stack([np.cos(az), 0 * az + .15, np.sin(az)], 1)), (len(G), 1))
-    m = face_out(sheet(G, len(G), cols, W, 'black'), way)
+        W[:, B[bone]] = np.repeat([h[i] for h in H], cols + 1)
+    way = np.tile(turn(kit, np.stack([np.cos(az), 0 * az + .15, np.sin(az)], 1)), (rows, 1))
+    whole = face_out(sheet(G, rows, cols + 1, W, 'trim'), way)
+    # his face, from the brow to under the chin
+    row = np.repeat(np.array(list(kit.pick((.050, .020, -.012, -.040, -.066, -.088, -.104), (.045, -.05, -.10), ())) + [-.2] * (rows - kit.pick(7, 3, 0))), cols + 1)
+    x, y = np.tile(np.abs(np.degrees(az)) / 60, rows), np.maximum(.010 - row, 0) / .102
+    m, cut_ = clip(whole, (x ** 2.6 + y ** 2.6) ** (1 / 2.6) - 1)
     if not kit.near:
         return [m]
-    back = m.copy(m.v - way * .003)
+    nn = m.normals()[0]
+    back = m.copy(m.v - nn * .003)
     back.f, back.side = m.f[:, ::-1], np.ones(len(m.f), int)
-    e = np.concatenate([np.arange(len(G)) * cols, (len(G) - 1) * cols + np.arange(1, cols), np.arange(len(G) - 2, -1, -1) * cols + cols - 1])
-    return [m, back, tube(m.v[e], .0028, W[e], 'black', 5)]
+    parts = [m, back]
+    for path, closed in loops(cut_):
+        if len(path) > 8:
+            q, w, up = resample(m.v[path], 34, closed, (m.W[path], nn[path]))
+            parts.append(tube(q, .0030, w, 'trim', 5, closed, up=up))
+    e = (rows - 1) * (cols + 1) + np.arange(cols)
+    return parts + [tube(whole.v[e], .0034, W[e], 'trim', 5, True, up=way[e])]
 
 
 def chin(kit):
@@ -271,5 +293,5 @@ def chin(kit):
 
 
 def build(kit):
-    out = {'helmet.kettle': kettle(kit), 'helmet.sallet': sallet(kit), 'helmet.nasal': nasal(kit), 'helmet.coif': coif(kit) + chin(kit), 'helmet.hood': hood(kit) + chin(kit), 'helmet.mail': coif(kit, 'mail') + chin(kit)}
+    out = {'helmet.kettle': kettle(kit), 'helmet.kettleLow': kettle(kit, 'iron', LOW, .144, .060, .52), 'helmet.sallet': sallet(kit), 'helmet.nasal': nasal(kit), 'helmet.coif': coif(kit) + chin(kit), 'helmet.hood': hood(kit) + chin(kit), 'helmet.mail': coif(kit, 'mail') + chin(kit)}
     return {n: Mesh.join(p) for n, p in out.items() if p}

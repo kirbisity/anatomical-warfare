@@ -101,10 +101,11 @@ def skirt_(kit, foot, top=1.045):
         up = foot + .046 * np.exp(-((np.abs(A) - r_(98)) / r_(24)) ** 2)
         Y = top + (Y - top) * (top - up) / (top - foot)
     o = .001
+    wide = .0045 * np.exp(-((np.abs(A) - r_(95)) / r_(40)) ** 2) * smooth(.97, .90, Y)          # (over the widest of his thighs)
     if near:
         o = rolls(Y - foot, .0062, pitch) * (.40 + .60 * np.abs(np.sin(A * 8)) ** .4) - .003 + .0022 * crumple(A, Y)
         o = o + .0045 * smooth(.92, .70, Y) * np.sin(A * 4 + .8)      # (it stands off the thighs in broad waves)
-        o = o * smooth(top, top - .045, Y) - .002
+        o = o * smooth(top, top - .045, Y) - .002 + wide
     p, m3 = S.on(Y, A, o)
     parts = cloth(kit, p, m3, phi, 'sleeve', wrap=True, deep=6, thick=.010)
     if near:

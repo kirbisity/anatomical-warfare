@@ -36,15 +36,15 @@ HALF = [(0, .046), (.15, .054), (.6, .064), (.9, .058), (1, .044)]
 
 
 def purse(kit, y0, over):
-    """A black leather purse with a flap, at his left hip; it goes with what the hips' ring does there."""
+    """A black leather purse with a flap, before his left hip, clear of the arm; it goes with what the hips' ring does there."""
     if kit.far:
         return []
-    S, a = quilt(kit), np.array([r_(98.0)])
+    S, a = quilt(kit), np.array([r_(60.0)])
     c, n = S.on(np.array([y0 + .004]), a, over + .010)
     c, n = c[0], unit(n[0] * [1, 0, 1])
     # (hung clear of the coat, which spreads below the belt)
     foot = S.on(np.array([y0 - .15]), a, over + .008)[0][0]
-    c = c + n * max(0.0, float((foot - c) @ n)) * .8
+    c = c + n * max(0.0, float((foot - c) @ n)) * .6
     s = np.array([n[2], 0, -n[0]])
     w = weigh(kit, np.array([c - [0, .09, 0]]), a)
     rows, cols = kit.pick((9, 9), (3, 3), (0, 0))
@@ -69,10 +69,10 @@ def purse(kit, y0, over):
 
 
 def knife(kit, y0, over):
-    """A plain knife in a black sheath at his right hip, its grip of wood, hung by a thong from the belt."""
+    """A plain knife in a black sheath before his right hip, its grip of wood, hung by a thong from the belt."""
     if kit.far:
         return []
-    S, a = quilt(kit), np.array([r_(-104.0)])
+    S, a = quilt(kit), np.array([r_(-68.0)])
     c, n = S.on(np.array([y0]), a, over + .030)
     foot, _ = S.on(np.array([y0 - .20]), a, over + .036)
     c, n, foot = c[0], unit(n[0] * [1, 0, 1]), foot[0]

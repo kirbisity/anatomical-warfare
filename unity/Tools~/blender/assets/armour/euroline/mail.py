@@ -36,7 +36,7 @@ def coat(kit):
     for m in parts:                   # (whole files of rings round him; the last column meets the first)
         if len(m.uv) == p.shape[0] * (cols + 1):
             m.uv[:, 0] = np.tile(a, p.shape[0]) * 1.000 / (2 * np.pi)
-    parts[0], _ = clip(parts[0], hole(kit, parts[0].v))
+    parts[0], _ = clip(parts[0], hole(kit, parts[0].v) + (.28 if kit.near else .16))       # (its sleeves are one piece with it: no edge there)
     if kit.near:                      # the slits
         for f in (0.0, np.pi):
             v = np.linspace(.86, FOOT + .002, 12)

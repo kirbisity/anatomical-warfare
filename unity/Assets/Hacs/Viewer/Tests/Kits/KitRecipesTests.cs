@@ -99,9 +99,10 @@ namespace Hacs.Viewer.Tests
                 foreach (string part in off)
                 {
                     Assert.That(Array.IndexOf(recipe.Parts, part), Is.InRange(0, 23), part);
-                    Assert.That(new[] { "purse", "knife", "belt", "hipBelt" }, Has.Member(part), "nothing that stops a blow");
+                    Assert.That(new[] { "purse", "knife", "belt", "hipBelt", "helmet.kettle", "helmet.kettleLow", "helmet.hood", "helmet.coif" }, Has.Member(part), "nothing that stops a blow, but for one kettle hat in the other's place");
                 }
-                Assert.That(off.Count(p => p == "belt" || p == "hipBelt"), Is.EqualTo(1), "one belt");
+                foreach (string[] pair in new[] { new[] { "belt", "hipBelt" }, new[] { "helmet.kettle", "helmet.kettleLow" }, new[] { "helmet.hood", "helmet.coif" } }) // js-for-of
+                    if (pair.All(p => recipe.Parts.Contains(p))) Assert.That(off.Count(pair.Contains), Is.EqualTo(1), "one of the two: " + pair[0]);
                 Assert.That(KitRecipes.Wear(recipe, man, 0), Is.InRange(1 - recipe.Weathered - 1e-4, 1 + recipe.Weathered + 1e-4));
                 ways.Add(string.Join("+", off));
             }

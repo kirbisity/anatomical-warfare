@@ -48,12 +48,14 @@ namespace Hacs.Viewer
             DenseCoat = { "coat.dense", "lSleeve.dense", "rSleeve.dense" }, Belts = { "girdle", "strap" }, QingCut = { "collar", "coat.vest", "coat.border", "lBoard", "rBoard", "apron", "skirt.border" };
 
         private static readonly string[]
-            Legs = { "lHose", "rHose", "lShoe", "rShoe" }, Quilted = { "quilt.collar", "lSleeve.quilt", "rSleeve.quilt" }, Kettle = { "helmet.kettle", "helmet.hood" }, Sallet = { "helmet.sallet", "helmet.hood" }, KettleAndCape = { "helmet.kettle", "helmet.coif" },
+            Legs = { "lHose", "rHose", "lShoe", "rShoe" }, Quilted = { "quilt.collar", "lSleeve.quilt", "rSleeve.quilt" }, Kettle = { "helmet.kettle", "helmet.kettleLow", "helmet.hood", "helmet.coif" }, Sallet = { "helmet.sallet", "helmet.hood", "helmet.coif" }, SalletAndCap = { "helmet.sallet", "helmet.coif" }, KettleAndCape = { "helmet.kettle", "helmet.kettleLow", "helmet.coif" },
             Gear = { "purse", "knife", "belt", "hipBelt" }, Brigandine = { "brigandine", "brigandine.straps", "quilt.yoke", "quilt.hem" }, Jack = { "jack", "quilt.body" },
             Mail = { "mail.coat", "lMail.sleeve", "rMail.sleeve", "quilt.body" };
 
         /// <summary>His coat's cloth, his quilted coat's, leather, his hose.</summary>
         private static readonly string[] FootRoles = { "cloth", "top", "leather", "kit" };
+        // (two kettle hats, the older one dark from the forge; a hood under it or a plain arming cap)
+        private static readonly string[][] OnTheHead = { new[] { "helmet.kettle", "helmet.kettle", "helmet.kettleLow" } }, HoodOrCap = { new[] { "helmet.hood", "helmet.hood", "helmet.coif" } };
         private static readonly string[][] AtTheBelt = { new[] { "purse", "knife", "purse+knife", "" }, new[] { "belt", "belt", "hipBelt" } };
 
         private static readonly string[] MingRoles = { "cloth", "top", "cloth2", "cloth*0.45" }, LacedRoles = { "cloth", "top", "cloth2", "lace" }, QingRoles = { "cloth", "top", "leather", "cloth2" };
@@ -79,7 +81,7 @@ namespace Hacs.Viewer
             // ---- the Europeans
             { "FootBrigandine", Foot(Kettle, Gear, Brigandine, Quilted, Legs) },
             { "FootBrigandineSallet", Foot(Sallet, Gear, Brigandine, Quilted, Legs) },
-            { "FootBreastplate", LetOut(1.08, Foot(Sallet, new[] { "belt.low", "breast", "back", "fauld", "breast.straps", "quilt.laces", "quilt.skirt", "quilt.body" }, Quilted, Legs)) },   // (plate gives less than a coat: wider, a stout man's arms hung inside it)
+            { "FootBreastplate", LetOut(1.08, Foot(SalletAndCap, new[] { "belt.low", "breast", "back", "fauld", "breast.straps", "quilt.laces", "quilt.skirt", "quilt.body" }, Quilted, Legs)) },   // (plate gives less than a coat: wider, a stout man's arms hung inside it)
             { "FootMail", Foot(Kettle, Gear, Mail, Quilted, Legs) },
             { "Foot1200", Foot(new[] { "helmet.nasal", "helmet.mail" }, new[] { "belt.over", "surcoat" }, Mail, Quilted, Legs) },
             { "Jack", Foot(Kettle, Gear, Jack, new[] { "jack.laces" }, Quilted, Legs) },
@@ -100,7 +102,11 @@ namespace Hacs.Viewer
         private static KitRecipe Foot(params string[][] parts)
         {
             string[] all = parts.SelectMany(p => p).ToArray();
-            return new KitRecipe { File = Euro, Roles = FootRoles, Parts = all, One = all.Contains("purse") ? AtTheBelt : null, Weathered = 0.16f };
+            var one = new List<string[]>();
+            if (all.Contains("purse")) one.AddRange(AtTheBelt);
+            if (all.Contains("helmet.kettleLow")) one.AddRange(OnTheHead);
+            if (all.Contains("helmet.coif") && all.Contains("helmet.hood")) one.AddRange(HoodOrCap);
+            return new KitRecipe { File = Euro, Roles = FootRoles, Parts = all, One = one.Count > 0 ? one.ToArray() : null, Weathered = 0.16f };
         }
 
         /// <summary>The parts of his recipe a man of this name goes without; null for none.</summary>
