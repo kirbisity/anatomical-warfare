@@ -74,7 +74,12 @@ namespace Hacs.Player
                     yield return Step(phone.Name + ": what happened, open", Then(() => Hud.LogOpen = true, Fingers(phone, true)), phone.Name + "-3-log");
                     Hud.LogOpen = false;
                     if (!lesson) yield return Step(phone.Name + ": the wheel", Then(() => Expect(Hud.WheelStart(), "the wheel would not open"), Wheel(phone)), phone.Name + "-4-wheel");
-                    if (!lesson) yield return Step(phone.Name + ": an order given by a finger", OrderByFinger(), null);
+                    if (!lesson)
+                    {
+                        yield return Step(phone.Name + ": Charge tapped", OrderTapped("charge"), null);
+                        yield return Step(phone.Name + ": Hold slid to from Orders", OrderSlid("hold"), null);
+                        yield return Step(phone.Name + ": every order under a finger, called off", OrdersCalledOff(), null);
+                    }
                     Hud.WheelCancel();
                     yield return Step(phone.Name + ": the pause", Then(() => Hud.PauseOpen = true, Fingers(phone, false, "pause")), phone.Name + "-5-pause");
                     Hud.PauseOpen = false;
@@ -218,47 +223,74 @@ namespace Hacs.Player
             Expect(wrong.Count == 0, wrong.Count + " wrong: " + string.Join("; ", wrong));
         }
 
-        // Not swallowed this time: a finger on Orders opens the wheel; put down on each order's own face it aims at that one, and called off it gives none; tapped on one it gives it; and
-        // slid from Orders to one and lifted there it gives it too. The simulation says what stands.
-        private IEnumerator OrderByFinger()
+        // Not swallowed from here on: the finger is a player's, and the simulation says what stands. Each its own step, so that one red hides no other.
+        private static string Standing() => CSharpSim.Data.Battle.Standing + ", order " + CSharpSim.Data.Battle.OrderSerial.ToString("0", CultureInfo.InvariantCulture) + ", wheel " + (Hud.WheelOpen ? "open" : "closed");
+
+        private static VisualElement Seen(string name) =>
+            UnityEngine.Object.FindObjectsByType<UIDocument>(FindObjectsSortMode.None).Select(d => d.rootVisualElement?.Q(name)).FirstOrDefault(f => f != null && Shown(f));
+
+        private static VisualElement SectorOf(string order) => Seen("wheel-field")?.Query<VisualElement>(className: "sector").ToList().FirstOrDefault(s => s.Q<HudIcon>()?.Icon == order);
+
+        private IEnumerator WheelByFinger()
         {
             Hud.WheelCancel();
             yield return new WaitForSecondsRealtime(0.4f);
-            VisualElement Of(string name) => UnityEngine.Object.FindObjectsByType<UIDocument>(FindObjectsSortMode.None).Select(d => d.rootVisualElement?.Q(name)).FirstOrDefault(f => f != null && Shown(f));
-            List<VisualElement> Faces() => Of("wheel-field").Query<VisualElement>(className: "sector").ToList();
-            VisualElement drum = Of("hud-orders");
+            VisualElement drum = Seen("hud-orders");
             Expect(drum != null, "no Orders button");
-            Vector2 orders = Middle(drum);
-            yield return Lifted(orders);
-            yield return Until(() => Hud.WheelOpen, 3, "the wheel, by a finger on Orders");
+            yield return Lifted(Middle(drum));
+            yield return Until(() => Hud.WheelOpen && Seen("wheel-field") != null, 3, "the wheel, by a finger on Orders");
             yield return new WaitForSecondsRealtime(0.4f);
+        }
+
+        private IEnumerator OrderTapped(string order)
+        {
+            yield return WheelByFinger();
+            string was = Standing();
             double serial = CSharpSim.Data.Battle.OrderSerial;
-            var at = new Dictionary<string, Vector2>();
-            var wrong = new List<string>();
-            foreach (VisualElement face in Faces())
-            {
-                string icon = face.Q<HudIcon>()?.Icon;
-                if (icon == null) continue;
-                at[icon] = Middle(face);
-                if (face.resolvedStyle.opacity < 0.9f) continue;   // (not offered now)
-                yield return Slid(at[icon], at[icon], TouchPhase.Canceled);
-                if (Hud.WheelAt != icon) wrong.Add("a finger on " + icon + " aims at " + (Hud.WheelAt ?? "nothing") + (Hud.WheelOpen ? "" : ", the wheel closed"));
-                if (!Hud.WheelOpen) { Hud.WheelStart(); yield return new WaitForSecondsRealtime(0.3f); }
-            }
-            Expect(wrong.Count == 0, string.Join("; ", wrong));
-            yield return new WaitForSecondsRealtime(0.5f);
-            Expect(CSharpSim.Data.Battle.OrderSerial == serial, "a finger called off gave an order: " + CSharpSim.Data.Battle.Standing);
-            string was = CSharpSim.Data.Battle.Standing;
-            yield return Lifted(at["charge"]);
-            yield return Until(() => CSharpSim.Data.Battle.OrderSerial > serial && CSharpSim.Data.Battle.Standing == "charge", 4, "the order charge, tapped (it was " + was + ")");
+            yield return Lifted(Middle(SectorOf(order)));
+            string now = Standing();
+            yield return Until(() => CSharpSim.Data.Battle.OrderSerial > serial && CSharpSim.Data.Battle.Standing == order, 4, order + ", tapped (before: " + was + "; just after: " + now + ")");
             Expect(!Hud.WheelOpen, "the wheel is still open");
-            yield return new WaitForSecondsRealtime(0.6f);
-            serial = CSharpSim.Data.Battle.OrderSerial;
-            yield return Slid(orders, at["hold"], TouchPhase.Ended);
-            yield return Until(() => CSharpSim.Data.Battle.OrderSerial > serial && CSharpSim.Data.Battle.Standing == "hold", 4, "the order hold, slid to from Orders and let go (the wheel " + (Hud.WheelOpen ? "open" : "closed") + ")");
-            Expect(!Hud.WheelOpen, "the wheel is still open after the slide");
+            Note("before: " + was + "; then: " + Standing());
+        }
+
+        private IEnumerator OrderSlid(string order)
+        {
+            yield return WheelByFinger();
+            Vector2 to = Middle(SectorOf(order));
+            Hud.WheelCancel();
             yield return new WaitForSecondsRealtime(0.4f);
-            Note(at.Count + " faces, each aimed at by a finger on it; " + was + ", charge tapped, hold slid to");
+            string was = Standing();
+            double serial = CSharpSim.Data.Battle.OrderSerial;
+            yield return Slid(Middle(Seen("hud-orders")), to, TouchPhase.Ended);
+            string now = Standing();
+            yield return Until(() => CSharpSim.Data.Battle.OrderSerial > serial && CSharpSim.Data.Battle.Standing == order, 4, order + ", slid to (before: " + was + "; just after: " + now + ")");
+            Expect(!Hud.WheelOpen, "the wheel is still open");
+            Note("before: " + was + "; then: " + Standing());
+        }
+
+        private IEnumerator OrdersCalledOff()
+        {
+            yield return WheelByFinger();
+            string stands = CSharpSim.Data.Battle.Standing;
+            double serial = CSharpSim.Data.Battle.OrderSerial;
+            var wrong = new List<string>();
+            var at = new List<(string Order, Vector2 At)>();
+            foreach (VisualElement face in Seen("wheel-field").Query<VisualElement>(className: "sector").ToList())
+                if (face.Q<HudIcon>()?.Icon is string icon && face.resolvedStyle.opacity >= 0.9f) at.Add((icon, Middle(face)));   // (only what is offered now)
+            Expect(at.Count > 0, "the wheel offers no order");
+            foreach ((string order, Vector2 place) in at)
+            {
+                yield return Slid(place, place, TouchPhase.Canceled);
+                string aimed = Hud.WheelAt;
+                yield return new WaitForSecondsRealtime(0.3f);
+                Note(order + " called off: aimed at " + (aimed ?? "nothing") + "; " + Standing());
+                if (aimed != order) wrong.Add("a finger on " + order + " aims at " + (aimed ?? "nothing"));
+                if (CSharpSim.Data.Battle.OrderSerial != serial || CSharpSim.Data.Battle.Standing != stands) { wrong.Add(order + " called off was given: " + Standing()); serial = CSharpSim.Data.Battle.OrderSerial; stands = CSharpSim.Data.Battle.Standing; }
+                if (!Hud.WheelOpen) { wrong.Add("the wheel closed after " + order); yield return WheelByFinger(); }
+            }
+            Hud.WheelCancel();
+            Expect(wrong.Count == 0, wrong.Count + " wrong: " + string.Join("; ", wrong));
         }
 
         // A finger down at one place, moved to another, and lifted or called off there.
