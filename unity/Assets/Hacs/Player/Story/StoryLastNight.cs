@@ -65,8 +65,12 @@ namespace Hacs.Player
                 StoryEye eye = Eye();
                 if (eye == null) return null;
                 if (cut) eye.Reset();
+                Hacs.Sim.Engine.Fighter me = CSharpSim.Data.Stage is StoryGame story && story.Run?.Stage?.World?.Fighters.Count > 0 ? story.Run.Stage.World.Fighters[0] : null;
+                eye.Body(me?.X, me?.Radius);
                 return Turned(eye.Stand(Turned(him), Turned(wanted), dt));
             }
+
+            public bool Within(double[] eye) => Eye() != null && _eye.Within(Turned(eye));
 
             public double[] Held(double[] him, double[] eye) => Eye() == null ? eye : Turned(_eye.Held(Turned(him), Turned(eye)));
         }

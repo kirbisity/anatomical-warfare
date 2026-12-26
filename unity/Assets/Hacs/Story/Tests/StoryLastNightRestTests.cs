@@ -14,6 +14,9 @@ namespace Hacs.Story.Tests
 {
     public class StoryLastNightRestTests
     {
+        // The counts of how often a careful man comes through take many minutes a case: whole only when asked for (the environment's HACS_COUNT = 1); in the suite one or two nights of each, to see that they are walked at all.
+        private static bool Counting => Environment.GetEnvironmentVariable("HACS_COUNT") == "1";
+
         private sealed class Point { public double[] At; public bool Low, Close; public string Plan; public double Floor; }
 
         // (The play's slow way from the bed to the drain's mouth, where the three ways part: the first five minutes flow into the rest.)
@@ -275,8 +278,8 @@ namespace Hacs.Story.Tests
         {
             int through = 0, of = 0, dull = 0, most = 0, second = 0;
             var lines = new List<string>();
-            foreach (uint seed in new[] { 1u, 2u, 3u })
-                foreach (double from in new[] { 13.0, 30, 47, 110, 140 })
+            foreach (uint seed in Counting ? new[] { 1u, 2u, 3u } : new[] { 1u })
+                foreach (double from in Counting ? new[] { 13.0, 30, 47, 110, 140 } : new[] { 30.0 })
                 {
                     var one = Careful(name, seed, from, ears);
                     of++;
@@ -294,7 +297,7 @@ namespace Hacs.Story.Tests
                     lines.Add("night " + seed + " from " + from.ToString("0") + " s: " + one.Tale);
                 }
             TestContext.Out.WriteLine("share: " + name + (ears ? "" : " DEAF TO STEPS") + ": " + through + " of " + of + " at the first try, " + (through + second) + " by the second, most men within 40 m " + most + "\n  " + string.Join("\n  ", lines));
-            if (!ears) return;
+            if (!ears || !Counting) return;
             Assert.That(most, Is.LessThanOrEqualTo(18), "never more than eighteen men within forty metres");
             Assert.That(through / (double)of, Is.GreaterThanOrEqualTo(0.5), "a careful man comes through more often than not");
         }
@@ -308,17 +311,17 @@ namespace Hacs.Story.Tests
             int through = 0, of = 0;
             var lines = new List<string>();
             var never = new List<double>();
-            foreach (double from in new[] { 5.0, 13, 30, 47, 60, 75, 95, 110, 140 })
+            foreach (double from in Counting ? new[] { 5.0, 13, 30, 47, 60, 75, 95, 110, 140 } : new[] { 30.0, 110 })
             {
                 int here = 0;
-                foreach (uint seed in new[] { 1u, 2u, 3u, 4u, 5u, 6u, 7u })
+                foreach (uint seed in Counting ? new[] { 1u, 2u, 3u, 4u, 5u, 6u, 7u } : new[] { 1u, 5u })
                 {
                     var one = Careful("wall", seed, from, ears, null, 41);
                     of++;
                     if (one.Through) { through++; here++; }
                     lines.Add("night " + seed + " from " + from.ToString("0") + " s: " + one.Tale);
                 }
-                TestContext.Out.WriteLine("share: from " + from + " s" + (ears ? "" : " DEAF") + ": " + here + " of 7");
+                TestContext.Out.WriteLine("share: from " + from + " s" + (ears ? "" : " DEAF") + ": " + here + " of " + (Counting ? 7 : 2));
                 if (here == 0) never.Add(from);
             }
             TestContext.Out.WriteLine("share: THE HOUSE, " + (ears ? "THE PATIENT MAN" : "DEAF TO STEPS") + ": " + through + " of " + of + "\n  " + string.Join("\n  ", lines));

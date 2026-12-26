@@ -620,6 +620,10 @@ namespace Hacs.Viewer
             }
             // (a robot dog's load is posed, for what the dog carries along its arm and gun, but nothing of him is drawn as a man)
             for (int i = 0; i < _men.Length; i++) if (_men[i] != null && _men[i].Machine == MachineKind.Dog) _culled[i] = true;
+            // (a story's camera inside the man played: he is posed, and nothing of him is drawn but his shadow)
+            _shadowOf = FollowCam.WithinHim ? _played : -1;
+            if (_shadowOf >= 0 && (_men[_shadowOf] == null || _culled[_shadowOf])) _shadowOf = -1;
+            if (_shadowOf >= 0) _culled[_shadowOf] = true;
             if (_bones != null) _bones.SetData(_boneRows);
             ClothFrame(source, frame, eye);
             PumpCrowdDress();
@@ -736,10 +740,27 @@ namespace Hacs.Viewer
             return true;
         }
 
+        // (the man played while a story's camera is inside him: his shadow alone; -1: nobody)
+        private int _shadowOf = -1;
+        private bool _shadowOnly;
+
         private void DrawSkin(Skin skin, Mesh mesh, bool far, bool shadow)
         {
             _count = 0;
             int[] men = skin.Men;
+            if (_shadowOf >= 0 && shadow && Array.IndexOf(men, _shadowOf) >= 0)
+            {
+                Man own = _men[_shadowOf];
+                if (own.Draw.Far == far && own.Draw.Shadow && own.Machine != MachineKind.Robot && !own.Tiny && own.Dressed == skin.Dress)
+                {
+                    _bases[0] = own.Block;
+                    _colours[0] = Vector4.one;
+                    _count = 1;
+                    _shadowOnly = true;
+                    Flush(skin, mesh, shadow);
+                    _shadowOnly = false;
+                }
+            }
             for (int k = 0; k < men.Length; k++)
             {
                 int i = men[k];
@@ -790,7 +811,7 @@ namespace Hacs.Viewer
                 _block.SetVectorArray(ColourId, _colours);
                 _block.SetVector(BadgeId, tiny ? Vector4.zero : skin.Badge);
                 ClothNone(_block);
-                ShadowCastingMode shadows = shadow ? ShadowCastingMode.On : ShadowCastingMode.Off;
+                ShadowCastingMode shadows = _shadowOnly ? ShadowCastingMode.ShadowsOnly : shadow ? ShadowCastingMode.On : ShadowCastingMode.Off;
                 if (skin.StandIn && !tiny)
                 {
                     // (mac/crowdlooks) a crowd template's painted stand-in, in the dress's far material (its colours the vertices'), no swing
