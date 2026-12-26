@@ -32,6 +32,8 @@ namespace Hacs.Story.Tests
                 me.Move = 0;
                 me.GoTo = new[] { me.X[P.Pelvis * 3] + Math.Cos(facing) * 3, 0, me.X[P.Pelvis * 3 + 2] - Math.Sin(facing) * 3 };
                 think(w, dt);
+                // (until somebody has found the player: from then on they run and stand after him, and their rounds are over)
+                if (stage.Minds.Log.Exists(l => l.Contains(">alert"))) { for (int i = 1; i < n; i++) at[i] = null; return; }
                 for (int i = 1; i < n; i++)
                 {
                     Fighter f = w.Fighters[i];

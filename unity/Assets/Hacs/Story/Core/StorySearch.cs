@@ -148,7 +148,7 @@ namespace Hacs.Story
                 for (int k = 0; k < house.Out.Count; k++) Stops.Add(new StoryStop { At = house.Out[k], House = house.Id, Do = k == house.Out.Count - 1 ? "talk" : "pass", Seconds = k == house.Out.Count - 1 ? 2 : 0 });
             }
             _setOut = wake != null ? now : now + pair.After;
-            if (wake != null && pair.Wakes.TryGetValue(wake, out int from) && from < Places.Count) At = Places[from];
+            if (wake != null && pair.Wakes.TryGetValue(wake, out int from)) At = from < Places.Count ? Places[from] : Stops.Count;     // (past its last place: it is over by then)
             _legFrom = _setOut;
         }
 

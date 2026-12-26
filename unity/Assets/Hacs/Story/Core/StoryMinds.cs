@@ -145,6 +145,13 @@ namespace Hacs.Story
         public double Listens = 1.7;
         /// <summary>The player's breath is heard, and he can hold it (minds.breath; StoryBreath).</summary>
         public bool Breath;
+        /// <summary>
+        /// Who comes upon him all at once, within two steps, on a round or an errand and with nobody told of him, is as startled as he is (minds.startle, s; 0: not): he cries out, stands so long, and only
+        /// then acts. The start itself is over in a fifth of a second; to know what it is and to have his hand at his weapon takes a man about a second (an estimate).
+        /// </summary>
+        public double Startle;
+        /// <summary>Within how far of him that is (m): two steps.</summary>
+        public const double StartleWithin = 2;
         /// <summary>He screams as he runs from who has seen him (minds.screams; StoryScream).</summary>
         public bool Screams;
 
@@ -169,6 +176,7 @@ namespace Hacs.Story
                     case "lamp_walls": c.LampWalls = row.Value.Bool(); break;
                     case "listens": c.Listens = row.Value.Number(); break;
                     case "breath": c.Breath = row.Value.Bool(); break;
+                    case "startle": c.Startle = row.Value.Number(); break;
                     case "screams": c.Screams = row.Value.Bool(); break;
                     case "talk": c.Talk = row.Value.Number(); break;
                     case "cough": c.Cough = row.Value.Number(); break;
@@ -234,6 +242,11 @@ namespace Hacs.Story
         /// <summary>Since when he has been beside the point of his round he walks to (s); NaN: he is not.</summary>
         internal double Beside = double.NaN;
         internal double Called = double.NegativeInfinity;
+        /// <summary>The light his eyes are set for now (0 to 1; NaN: not looked at yet), and when that was reckoned.</summary>
+        public double Eyes = double.NaN;
+        internal double EyesAt;
+        /// <summary>He has come upon the player and stands startled until then (s; NaN: not).</summary>
+        public double Startled = double.NaN;
         /// <summary>Where he last saw or was told of the player, [x, z]; null for never.</summary>
         public double[] Last;
         public double SeenAt = double.NegativeInfinity;
@@ -345,6 +358,9 @@ namespace Hacs.Story
                 }
             }
         }
+
+        // His course is what he does; who has gone all of one that does not begin again, and has a round or prints of his own, takes that up.
+        private static bool Errand(StoryMind mind) => mind.Search != null && !(mind.Search.Done && (mind.Tracker != null || mind.Patrol != null && mind.Patrol.Count > 1));
 
         /// <summary>A searcher has him, by hand or by spear: he is given to the fight as one who has seen him.</summary>
         internal void Found(World world, StoryMind mind, string how)
@@ -515,6 +531,24 @@ namespace Hacs.Story
         /// <summary>Whether the coat is passing him off now: worn, at a walk, unlit, steel put up.</summary>
         public static bool CoatWorks(StorySigns signs) => signs.Coat && !signs.Running && !signs.Lit && signs.SteelUp;
 
+        /// <summary>How soon eyes are blinded by a light, and how soon they come back in the dark (s, to within a third): at once, and most of it in half a minute (estimates; the full way back takes far longer).</summary>
+        public const double Blinds = 0.3, Clears = 12;
+
+        // The light his eyes are set for: what lies two steps before him where he looks. He comes out of torchlight and sees next to nothing in a dark room; whoever stands there and goes on looking sees more
+        // from second to second. Only near the player: nobody asks elsewhere.
+        private void See(World world, StoryLevel level, StoryMind mind, Fighter fighter, Fighter me)
+        {
+            if (Apart(me, fighter) > 30) { mind.Eyes = double.NaN; return; }
+            double before = LitAt(world, level, X(fighter) + Math.Cos(fighter.Yaw) * 1.5, Z(fighter) - Math.Sin(fighter.Yaw) * 1.5, Feet(fighter) + 0.5, 0.8);
+            double dt = Math.Max(0, world.Time - mind.EyesAt);
+            mind.EyesAt = world.Time;
+            if (double.IsNaN(mind.Eyes)) mind.Eyes = before;
+            else mind.Eyes += (before - mind.Eyes) * (1 - Math.Exp(-dt / (before > mind.Eyes ? Blinds : Clears)));
+        }
+
+        // What he stands in, for the glare: the light his eyes are set for, or, for a place that does not say how a man is seen in the dark, the light on him.
+        private double Own(World world, StoryLevel level, StoryMind mind, Fighter fighter) => Config.Stance != null && !double.IsNaN(mind.Eyes) ? mind.Eyes : LitOn(world, level, fighter);
+
         /// <summary>How far this man makes the player out now (m): by the light on the player, a carried light from further; the slit's short way.</summary>
         public double SightRange(StoryMind mind, Fighter fighter, double lit, StorySigns signs, double own = 0)
         {
@@ -522,10 +556,12 @@ namespace Hacs.Story
             if (signs.Lit) return range * Config.LightFar;
             double share = Math.Max(0, Math.Min(1, (lit - Config.Dark) / (1 - Config.Dark)));
             // (glare: he stands in more light than the man he looks for)
-            if (own > lit) share *= Math.Max(0, 1 - Config.Glare * (own - lit));
+            double eyes = own > lit ? Math.Max(0, 1 - Config.Glare * (own - lit)) : 1;
+            share *= eyes;
             if (Config.Stance != null)
             {
-                double dark = Config.Stance[signs.Low ? 3 : signs.Running ? 0 : signs.Speed < Config.Still ? 2 : 1];
+                // (and what he makes out where there is no light at all, the same: whoever comes out of torchlight and puts his head into a dark room sees less of it than one who has stood in the dark)
+                double dark = Math.Max(Config.Near, Config.Stance[signs.Low ? 3 : signs.Running ? 0 : signs.Speed < Config.Still ? 2 : 1] * eyes);
                 return Math.Min(range, dark) + Math.Max(0, range - dark) * share;
             }
             return Config.Near + Math.Max(0, range - Config.Near) * share;
@@ -630,7 +666,7 @@ namespace Hacs.Story
                 double dx = x - X(fighter), dz = z - Z(fighter), apart = Math.Sqrt(dx * dx + dz * dz);
                 if (apart > Config.Near)
                 {
-                    if (apart > SightRange(mind, fighter, lit, signs, LitOn(world, level, fighter))) continue;
+                    if (apart > SightRange(mind, fighter, lit, signs, Own(world, level, mind, fighter))) continue;
                     double cone = mind.State == "alert" ? (Config.LosesBySight && apart > 3 ? Math.Max(Config.SearchCone, Config.Cone) : 360) : Slit(fighter, mind) ? Config.HelmetCone : mind.State == "search" ? Config.SearchCone : Config.Cone;
                     if (cone < 360 && (Math.Cos(fighter.Yaw) * dx - Math.Sin(fighter.Yaw) * dz) / apart < Math.Cos(cone * Math.PI / 360)) continue;
                 }
@@ -699,7 +735,7 @@ namespace Hacs.Story
             if (mind.Kind != "thing" && CoatWorks(signs) && mind.State != "alert" && !(apart <= Config.CoatClose && lit >= Config.CoatLit)) return false;
             if (apart > Config.Near)
             {
-                if (apart > SightRange(mind, fighter, lit, signs, Config.Glare > 0 ? LitOn(world, level, fighter) : 0)) return false;
+                if (apart > SightRange(mind, fighter, lit, signs, Config.Glare > 0 ? Own(world, level, mind, fighter) : 0)) return false;
                 double cone = mind.State == "alert" ? (Config.LosesBySight && apart > 3 ? Math.Max(Config.SearchCone, Config.Cone) : 360) : Slit(fighter, mind) ? Config.HelmetCone : mind.State == "search" ? Config.SearchCone : Config.Cone;
                 if (cone < 360)
                 {
@@ -887,7 +923,10 @@ namespace Hacs.Story
                 Fighter man = world.Fighters[mind.Fighter];
                 double apart = Apart(me, man);
                 double lit = LitOn(world, level, man);
-                if (apart <= PlayerDark + (Config.Range * 1.5 - PlayerDark) * Math.Min(1, lit / 0.5) && Line(world, me, man)) seen.Add(mind.Fighter);
+                // (both have the same eyes: a man on the move is made out in the dark from as far as the watch makes out the player)
+                double vx = man.RootVelocity[0], vz = man.RootVelocity[1], pace = Math.Sqrt(vx * vx + vz * vz);
+                double dark = Config.Stance == null ? PlayerDark : Config.Stance[pace < Config.Still ? 2 : pace >= Config.RunSpeed ? 0 : 1];
+                if (apart <= dark + (Config.Range * 1.5 - dark) * Math.Min(1, lit / 0.5) && Line(world, me, man)) seen.Add(mind.Fighter);
             }
             return seen;
         }
@@ -903,7 +942,7 @@ namespace Hacs.Story
             double noise = Noise(world, signs) * (mind.State == "sleep" ? Config.SleepHears : 1);
             // (his breath, where he moves less loudly than he breathes; a man who stands and listens hears both from further)
             if (Breath != null) noise = Math.Max(noise, Breath.Reach * Hush(me));
-            if (mind.State == "patrol" && (mind.Search?.Listening ?? mind.Tracker?.Listening(world.Time) ?? false)) noise *= Config.Listens;
+            if (mind.State == "patrol" && (Errand(mind) ? mind.Search.Listening : mind.Tracker?.Listening(world.Time) ?? false)) noise *= Config.Listens;
             if (noise <= 0) return false;
             double apart = Apart(me, fighter);
             if (apart > noise) return false;
@@ -980,6 +1019,7 @@ namespace Hacs.Story
                     Stand(fighter, fighter.Yaw);
                     continue;
                 }
+                if (Config.Stance != null && Config.Glare > 0) See(world, level, mind, fighter, me);
                 bool seen = meUp && Sees(world, level, place, facts, mind);
                 if (seen)
                 {
@@ -1012,6 +1052,20 @@ namespace Hacs.Story
                     else { Stand(fighter, fighter.Yaw); Hands.StartPickup(world, fighter, own); }
                     continue;
                 }
+                if (!double.IsNaN(mind.Startled))
+                {
+                    if (world.Time < mind.Startled && !hit && mind.State != "alert") { Stand(fighter, Math.Atan2(-(mind.Last[1] - Z(fighter)), mind.Last[0] - X(fighter))); continue; }
+                    mind.Startled = double.NaN;
+                    if (mind.State != "alert" && meUp) { Alarm(world, mind, fighter, hit ? "struck" : "came upon him"); continue; }
+                }
+                else if (Config.Startle > 0 && seen && !hit && (mind.State == "patrol" || mind.State == "post") && Apart(me, fighter) <= StoryMindsConfig.StartleWithin)
+                {
+                    mind.Startled = world.Time + Config.Startle;
+                    Tell(world, mind, "startled");
+                    Sounds.Make(world, "shout", fighter, Config.Earshot);
+                    Stand(fighter, Math.Atan2(-(mind.Last[1] - Z(fighter)), mind.Last[0] - X(fighter)));
+                    continue;
+                }
                 if (mind.State == "alert" || mind.State == "search") mind.Trail.Keep(fighter);
                 switch (mind.State)
                 {
@@ -1041,7 +1095,7 @@ namespace Hacs.Story
                         }
                         else if (mind.State == "return" && mind.Trail.Back(world, fighter, Config.HomePace)) { }
                         else if (mind.State == "return" && (mind.Search != null || mind.Tracker != null)) Set(world, mind, fighter, "patrol", "back to the search");
-                        else if (mind.State == "patrol" && mind.Search != null) mind.Search.Move(world, this, mind, fighter);
+                        else if (mind.State == "patrol" && Errand(mind)) mind.Search.Move(world, this, mind, fighter);
                         else if (mind.State == "return")
                         {
                             if (Flat(fighter, new[] { mind.Post[0], mind.Post[2] }) > 0.7) Go(fighter, new[] { mind.Post[0], mind.Post[2] }, Config.HomePace, false);
