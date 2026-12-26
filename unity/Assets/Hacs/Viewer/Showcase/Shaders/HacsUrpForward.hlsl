@@ -132,6 +132,7 @@ half3 HacsRisen(float3 n, HacsSkinStep a, float dx, float dy)
 TEXTURE2D(_SkinSlopes);   // (both read by the pipeline's own sampler: the armour is near the sixteen a phone allows)
 TEXTURE2D(_SkinForm);
 float4 _SkinBuild[5];
+float4 _HacsSkinShine;   // x the sun's satin, y the sky's mirror, z the glint, w how dark the hollows (SkinMaps.Shine)
 void HacsSkinRelief(float2 map, float4 lies, inout HacsSkinStep a, inout HacsSurf s, out float own)
 {
     // which part, and how far along it, by the map's own layout (skindetail.js): the skin's paint is its own but for the neck's top and the wrists, which meet a face and hands
@@ -146,6 +147,8 @@ void HacsSkinRelief(float2 map, float4 lies, inout HacsSkinStep a, inout HacsSur
     }
     else if (at.y > 384.0) own = 1.0 - smoothstep(0.1, 0.5, (at.y - 384.0) / 128.0);
     float2 shows = _SkinBuild[region].xy;
+    s.broadWS = s.glossWS = s.normalWS;
+    s.satin = half(0.6 * own);
     float pixel = max(length(a.worldX), length(a.worldY));
     float fade = saturate((0.016 - pixel) / 0.010);
     if (fade <= 0) return;
@@ -157,11 +160,14 @@ void HacsSkinRelief(float2 map, float4 lies, inout HacsSkinStep a, inout HacsSur
     float3 slope = rise.x * lies.xyz + rise.y * lies.w * cross(n, lies.xyz);
     slope -= n * dot(n, slope);
     s.normalWS = half3(normalize(n - slope / sqrt(1.0 + dot(slope, slope) / 0.5625)));
+    s.glossWS = half3(normalize(n - 1.6 * slope / sqrt(1.0 + dot(slope, slope) / 0.5625)));
     float stands = clamp(dot(form.xy * 2.0 - 1.004, shows) * fade, -1.0, 1.0);
     float hollow = saturate(-stands), proud = saturate(stands);
     s.occlusion *= half(1.0 - 0.55 * hollow);
     s.albedo *= half3(lerp(float3(1, 1, 1), float3(0.74, 0.62, 0.58), hollow * 0.6));
     s.smoothness = half(s.smoothness + 0.10 * proud - 0.14 * hollow);
+    s.satin = half(own * saturate(0.6 + 0.55 * proud) * (1.0 - 0.9 * hollow));
+    s.hollow = half(hollow);
     a.joint = form.z * own;
 }
 #endif
@@ -693,6 +699,32 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
     #endif
         half y = dot(color.rgb, half3(0.2126, 0.7152, 0.0722)), room = roll.y - roll.x;
         if (y > roll.x) color.rgb *= (roll.x + room * (1.0h - exp(-(y - roll.x) / room))) / y;
+    #ifdef HACS_ARMOUR
+        // (skin) What the roll above took from a sunlit body besides the glare was his anatomy: every muscle's lit and shaded side pressed into one tone. Given back by how much was pressed:
+        // the sun on the skin as it lies over the light on the same place without its muscles and bones
+        if (s.broadWS.x != 0 || s.broadWS.y != 0)
+        {
+            float turned = (0.35 + saturate(nl)) / (0.35 + saturate(dot(s.broadWS, sun.direction)));
+            color.rgb *= half(clamp(lerp(1.0, turned, saturate((y - roll.x) / max(room, 1e-3h)) * lit), 0.55, 1.35));
+        }
+    #endif
+    }
+#endif
+#ifdef HACS_ARMOUR
+    if (s.satin > 0 && dot(_HacsSkinShine, 1) > 0)
+    {
+        // (skin) As photographs of bare men have it: between the muscles the skin is deep and red, light come through flesh, with no shine; over each muscle and bone lies a broad satin
+        // band of the sun with a small sharper one in it where he is oily, and in the shade the sky's dim mirror, strongest where the body turns away. After the roll, which would flatten it.
+        color.rgb *= half3(lerp(float3(1, 1, 1), float3(0.62, 0.44, 0.38), saturate(s.hollow * _HacsSkinShine.w)));
+        float nv = saturate(dot(s.glossWS, d.viewDirectionWS)), nlg = saturate(dot(s.glossWS, sun.direction));
+        float3 hs = normalize(sun.direction + d.viewDirectionWS);
+        float nhs = saturate(dot(s.glossWS, hs)), fs = 0.028 + 0.972 * pow(1.0 - saturate(dot(hs, d.viewDirectionWS)), 5.0);
+        float3 shine = sun.color * lit * nlg * fs * (_HacsSkinShine.x * 1.19 * pow(nhs, 22.0) + _HacsSkinShine.z * 5.9 * pow(nhs, 140.0) * (0.25 + 0.75 * s.wet));
+        shine += HacsHeld(GlossyEnvironmentReflection(half3(reflect(-d.viewDirectionWS, s.glossWS)), d.positionWS, 0.45h, 1.0h, d.normalizedScreenSpaceUV)) * _HacsSkinShine.y * (0.03 + 0.45 * pow(1.0 - nv, 4.0)) * s.occlusion;
+        shine *= s.satin;
+        // (never past a light of its own: a wet back in a low sun shines, it is not a lamp)
+        float most = max(shine.r, max(shine.g, shine.b));
+        color.rgb += half3(shine / (1.0 + most * 1.2));
     }
 #endif
 

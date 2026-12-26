@@ -20,6 +20,21 @@ namespace Hacs.Viewer
             return at >= 0 && at + 1 < args.Length && float.TryParse(args[at + 1], NumberStyles.Float, CultureInfo.InvariantCulture, out float n) ? n : 1.3f;
         }
 
+        /// <summary>A bare body's shine: x the sun's broad satin band over a muscle, y the sky's dim mirror, z the small sharp glint, w how deep and red the hollows are (-hacsSkinShine x,y,z,w; 0,0,0,0: as before).</summary>
+        public static Vector4 Shine = ShineAsked();
+        private static readonly int ShineId = Shader.PropertyToID("_HacsSkinShine");
+
+        private static Vector4 ShineAsked()
+        {
+            var shine = new Vector4(3f, 1f, 0.7f, 0.75f);
+            string[] args = global::Hacs.Prefs.EditorArgs.Get() ?? Array.Empty<string>();
+            int at = Array.IndexOf(args, "-hacsSkinShine");
+            if (at < 0 || at + 1 >= args.Length) return shine;
+            string[] parts = args[at + 1].Split(',');
+            for (int i = 0; i < 4 && i < parts.Length; i++) if (float.TryParse(parts[i], NumberStyles.Float, CultureInfo.InvariantCulture, out float n)) shine[i] = n;
+            return shine;
+        }
+
         /// <summary>The main thread; the maps wait on their worker, begun with the first paint of a body of that sex.</summary>
         public static void Set(Material material, SkinBuild build, bool female)
         {
@@ -39,6 +54,7 @@ namespace Hacs.Viewer
             material.SetTexture(SlopesId, Slopes[sex]);
             material.SetTexture(FormId, Form[sex]);
             material.SetVectorArray(BuildId, rows);
+            Shader.SetGlobalVector(ShineId, Shine);
         }
 
         private static Texture2D Map(TextureFormat format, string name, Action<Texture2D> fill)
