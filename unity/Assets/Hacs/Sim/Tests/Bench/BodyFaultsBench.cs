@@ -70,6 +70,7 @@ namespace Hacs.Sim.Tests.Bench
         private static Tally Fought(string scene, int seed, double most, int every)
         {
             World world = BodyDumpBench.Started(scene, seed, out ControlPlay play, out SimHost sim);
+            if (Environment.GetEnvironmentVariable("HACS_HEADPIECE") == "0") world.GiveHeadPieces(Hacs.Content.HelmetHeights.Load().Of, false);
             var tally = new Tally();
             int count = world.Fighters.Count, steps = 0, read = 0;
             // (each man's hands and elbows from his pelvis, the two steps before: how unevenly they move)
@@ -186,8 +187,7 @@ namespace Hacs.Sim.Tests.Bench
         public void BodiesAreMeasured()
         {
             string[] scenes = (Environment.GetEnvironmentVariable("HACS_SCENES") ?? "agincourt").Split(',');
-            // (HACS_HEADPIECE=0: the worlds made without the helmets' room, Body/HeadPiece.cs, for the count of what it changes)
-            Hacs.Content.WorldContent.HeadPieceRoom = Environment.GetEnvironmentVariable("HACS_HEADPIECE") != "0";
+            // (HACS_HEADPIECE=0: the worlds without the helmets' room from their start, Body/HeadPiece.cs, for the count of what it changes)
             int seeds = Env("HACS_SEEDS", 4), every = Env("HACS_EVERY", 10);
             double most = Env("HACS_SECONDS", 120);
             _ = BigBattleBench.HostData.Value;

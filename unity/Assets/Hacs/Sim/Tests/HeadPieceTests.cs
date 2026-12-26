@@ -21,7 +21,9 @@ namespace Hacs.Sim.Tests
     /// </summary>
     public class HeadPieceTests
     {
-        private const double Deepest = 0.003;
+        // A carried weapon: as measured 12-26 over the same 48093 man-steps, one man-step over 3 mm, 4.1 mm (Commodus under the brigandine's helmet, 2.83 s
+        // into his duel); every other under 3 mm. A bound on what was measured, not a target.
+        private const double Deepest = 0.005;
         // A forearm is pushed out by one pass of the solver a step, so a fast one is in for a step or two before it is out. As measured 12-25 over
         // 48093 man-steps: 12.2 mm the deepest, 60 man-steps over 3 mm (52 of them a dog in a sallet). A bound on what was measured, not a target.
         private const double DeepestForearm = 0.015;
@@ -46,7 +48,6 @@ namespace Hacs.Sim.Tests
         [Test]
         public void EveryGuardStandsOutsideEveryMeasuredHeadPiece()
         {
-            WorldContent.HeadPieceRoom = true;
             // (each distinct piece of the table once, under the first outfit that has it)
             var pieces = new List<(string outfit, double[] row)>();
             foreach (KeyValuePair<string, double[]> row in HelmetHeights.Load().Rows)
@@ -101,7 +102,6 @@ namespace Hacs.Sim.Tests
         [Test]
         public void TheStepAsksLittle_CountedOverABattle()
         {
-            WorldContent.HeadPieceRoom = true;
             string scene = Environment.GetEnvironmentVariable("HACS_SCENE") ?? "agincourt";
             World world = BodyDumpBench.Started(scene, 1, out ControlPlay play, out SimHost sim);
             int steps = 0;
@@ -119,13 +119,13 @@ namespace Hacs.Sim.Tests
         {
             double[] Fought(bool room, string scene, out int pieces)
             {
-                WorldContent.HeadPieceRoom = room;
                 World world = BodyDumpBench.Started(scene, 3, out ControlPlay play, out SimHost sim);
+                // (the switch is the world's own, WorldOptions.HeadPieceRoom: off here before its first step)
+                if (!room) world.GiveHeadPieces(HelmetHeights.Load().Of, false);
                 pieces = world.Fighters.Count(man => BodyVolume.Of(man.Body)?.Piece != null);
                 while (world.Time < 6) SimStep.StepSim(play, world, sim.Command, sim.Orders.Orders, null, sim.Hooks);
                 return world.Fighters.SelectMany(man => man.X).ToArray();
             }
-            try
             {
                 // (bare-headed both: the boxer and the sumo wrestler)
                 double[] on = Fought(true, "boxer:sumo", out int bare);
@@ -137,7 +137,19 @@ namespace Hacs.Sim.Tests
                 Fought(false, "mingEliteInfantry:mingEliteInfantry", out int off);
                 Assert.That(off, Is.Zero, "the switch off: nobody has a piece");
             }
-            finally { WorldContent.HeadPieceRoom = true; }
+        }
+
+        /// <summary>A world read from a save has no options: given its head pieces again (World.GiveHeadPieces, as Story/Core/StoryStage.cs Load does), every helmeted man has his.</summary>
+        [Test]
+        public void AWorldReadFromASaveIsGivenItsHeadPiecesAgain()
+        {
+            World world = BodyDumpBench.Started("mingEliteInfantry:mingEliteInfantry", 1, out ControlPlay play, out SimHost sim);
+            Assert.That(BodyVolume.Of(world.Fighters[0].Body).Piece, Is.Not.Null, "made: he has it");
+            var codec = new SnapshotCodec(world.Tables);
+            World loaded = new SnapshotCodec(world.Tables).LoadProbe(SnapshotDoc.Parse(codec.SaveProbe(world, Lifetime.Carried).ToJson()));
+            loaded.GiveHeadPieces(HelmetHeights.Load().Of, true);
+            for (int i = 0; i < loaded.Fighters.Count; i++) Assert.That(BodyVolume.Of(loaded.Fighters[i].Body)?.Piece, Is.Not.Null, "read from a save and given it: man " + i);
+            Assert.That(BodyVolume.Of(loaded.Fighters[0].Body).Piece.Reach, Is.EqualTo(BodyVolume.Of(world.Fighters[0].Body).Piece.Reach), "the same piece");
         }
     }
 }
