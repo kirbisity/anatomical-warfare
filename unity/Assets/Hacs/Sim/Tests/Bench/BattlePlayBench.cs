@@ -39,6 +39,7 @@ namespace Hacs.Sim.Tests.Bench
             string[] arm = world.Fighters.Select(ArmOf).ToArray(), side = world.Fighters.Select(m => m.Corner).ToArray();
             var gone = new bool[n];
             var wrestled = new HashSet<int>();
+            var down = new bool[n];
             var struckBy = new double?[n];
             var struckWith = new string[n];
             var busyAt = Enumerable.Repeat(-1e9, n).ToArray();
@@ -76,11 +77,19 @@ namespace Hacs.Sim.Tests.Bench
                     else if (by >= 0 && (e.Kind == "landed" || e.Kind == "blocked" || e.Kind == "parry" || e.Kind == "clash")) busyAt[by] = now;
                     // (Who lets his weapon fall to wrestle, and has none in his hands at the end, or when he goes out.)
                     if (e.Kind == "grips" && e.Fighter.HasValue && wrestled.Add((int)e.Fighter.Value)) Add(side[(int)e.Fighter.Value] + " " + arm[(int)e.Fighter.Value] + " went to grips");
+                    if (e.Kind == "takedown" || e.Kind == "throw") Add("throws and takedowns");
                     if (e.Kind == "fled" && e.Fighter.HasValue) Add(side[(int)e.Fighter.Value] + " fled");
                     if (e.Kind == "yield" && e.Fighter.HasValue) Add(side[(int)e.Fighter.Value] + " yielded");
                     if (e.Kind == "panic" && e.Fighter.HasValue) Add(side[(int)e.Fighter.Value] + " broke");
                     if (e.Kind == "charge") Add("charges");
                     if (e.Kind == "finalCharge") Add((e.Corner ?? "") + " last charge");
+                }
+                // (How often a man goes to the ground: a duel's figure above all.)
+                for (int i = 0; i < n; i++)
+                {
+                    bool lies = world.Fighters[i].State == "down";
+                    if (lies && !down[i]) Add(side[i] + " went down");
+                    down[i] = lies;
                 }
                 for (int i = 0; i < n; i++)
                     if (!gone[i] && Gone(world.Fighters[i]))
