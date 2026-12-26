@@ -278,6 +278,17 @@ float3 HairAlbedo(float3 hair, float3 grey, float greyShare, float strand, float
     return c * shade;
 }
 
+// (12-26, The Last Night) Soot in the hair of whoever is in a burnt place (Showcase/Fx/FireSoot.cs sets _HacsHairSoot, 0 everywhere else: nothing): his cloth, skin and
+// face wore it and his hair none, and a man of 49, a quarter of whose hairs are grey, read from behind as white-haired under that night's exposure. What is lighter
+// than soot is dulled toward it, strand by strand unevenly, so near him single grey hairs still show and from three metres the mass is dark; black hair stays as it is.
+float _HacsHairSoot;
+float HairSootShare(float strand, float blur) { return saturate(_HacsHairSoot * lerp(lerp(0.55, 1.0, frac(strand * 13.7)), 0.95, blur)); }
+float3 HairSoot(float3 albedo, float strand, float blur)
+{
+    float3 soot = float3(0.022, 0.020, 0.019) + albedo * 0.12;
+    return lerp(albedo, min(albedo, soot), HairSootShare(strand, blur));
+}
+
 // (lane hair 3) Wet hair: darker (water fills the gaps between the strands) and glossier.
 float3 HairWet(float3 albedo) { return albedo * lerp(1.0, 0.45, hhWet); }
 // (pass 4: wet, the highlights narrow (HairShade) rather than brighten: on dark hair the light is mostly highlight, and a brighter one read lighter, not wet)
