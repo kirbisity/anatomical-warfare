@@ -1111,6 +1111,10 @@ namespace Hacs.Viewer.Showcase
         /// <summary>(to tune live) Knobs over a place's night: its floor's moon (PlaceDress.NightFloorMoon), its sky's fill (PlaceDress.NightFill), and the land's
         /// aerial light at a night whose finish is a day's (<see cref="NightAerial"/>: the far hills stood as a light-blue band at Sarhu and Canton).</summary>
         public static float NightFloorKnob = 1f, NightFillKnob = 1f, NightAerial = 1f;
+        /// <summary>(12-25, The Last Night: a blown white disc behind the cloud in its burnt night's west) By night the share of the light's glare in the sky and of
+        /// the clouds' lining toward it that is taken away (HacsSkyEnv.shader uHacsSkyGlareOff): 0, every place's, all of it kept; 1, none. A place's own night
+        /// sets it and puts 0 back when it goes. The moon's disc and the stars are not touched by it (the moon's own values are), nor is any day.</summary>
+        public static float NightGlareOff = 0f;
         private bool NightNow => Shown != null && (Places.PlaceLookApplier.Resolve(Shown)?.Data?.Night ?? false);
         private float NightFill => NightNow ? Places.PlaceDress.For(Shown).NightFill * NightFillKnob : 1f;
         private float FinishFill => OpenAir && Places.PlaceLookApplier.WeatherLook(Shown) is Places.PlaceWeatherLook f ? f.FillGain * NightFill * (Places.PlaceLookApplier.Resolve(Shown)?.Data?.WeatherName == "mist" ? f.MistFill : 1f) : 1f;
@@ -1660,6 +1664,7 @@ namespace Hacs.Viewer.Showcase
             // that meter, blew Carrhae's sand to white. Its own stop down)
             float bare = _stage == null && !OpenAir && string.IsNullOrEmpty(Shown) ? BareExposure : 0f;
             _switchAdjust.postExposure.Override(_exposureBase + _meter + _key + bare + (_stage == null ? 0f : Places.PlaceDress.For(_stage.Key).Indoor ? HallExposure : StageExposure));
+            Shader.SetGlobalFloat("uHacsSkyGlareOff", Mathf.Clamp01(NightGlareOff));
             float made = _switchAdjust.postExposure.value;   // (what the lamps and the skin are held to: the picture as it is made)
             Shader.SetGlobalVector("_HacsSkinRoll", new Vector4(SkinKnee, SkinMost, 0f, 0f) * (SkinAsBefore ? 0f : Mathf.Pow(2f, -made)));
             _stage?.Dressing?.HoldLamps(made, _lyingSnow);
