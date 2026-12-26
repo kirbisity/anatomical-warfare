@@ -151,6 +151,24 @@ namespace Hacs.Viewer.Tests
             Assert.That(worst, Is.LessThan(Bulge), where);
         }
 
+        /// <summary>A piece modelled close on a leg, as a pleated skirt is, is lifted clear of it before the leg has turned at all, and where it turns away and out.</summary>
+        [Test]
+        public void APieceModelledCloseOnTheLegIsClearOfItAtRest()
+        {
+            BoneFrame[] bind = Bind();
+            foreach (bool front in new[] { true, false })
+            {
+                KitBone[] bones = Panel(bind, 1, front, 2);
+                foreach (KitBone bone in bones) bone.Joint.X -= (front ? 1 : -1) * 0.04;
+                var kit = new KitBones(bind, bones);
+                foreach ((int thigh, int outward, int bend) in new[] { (0, 0, 0), (0, 20, 0), (10, 10, 20), (-15, 0, 10), (90, 30, 90), (60, 30, 60) })
+                {
+                    Affine[] posed = Posed(kit, new Man { LThigh = thigh, LOut = outward, LShin = bend }.Frames());
+                    for (int k = 0; k < 2; k++) Assert.That(Through(kit, k, posed), Is.LessThan(Bulge), (front ? "front " : "back ") + k + ", thigh " + thigh + " out " + outward + " bend " + bend);
+                }
+            }
+        }
+
         [Test]
         public void AStandingManIsAsHeWasModelled()
         {
@@ -289,13 +307,13 @@ namespace Hacs.Viewer.Tests
         }
 
         [Test]
-        public void TheSpringSwingsOnSettlesAndNeverGoesIntoTheLeg()
+        public void TheSpringSwingsOnSettlesAndIsNoMoreThanAMomentBehindTheLeg()
         {
             BoneFrame[] bind = Bind();
             var kit = new KitBones(bind, Panel(bind, 1, true, 2));
             var swing = new KitSwing(kit.Hinges, true);
             const double dt = 1.0 / 60;
-            double most = 0;
+            double most = 0, behind = 0;
             // (a run of 5 m/s, stopped in a quarter of a second, then standing)
             double at = 0;
             for (int frame = 0; frame < 260; frame++)
@@ -306,11 +324,147 @@ namespace Hacs.Viewer.Tests
                 var stateless = new KitSwing(kit.Hinges, false);
                 Posed(kit, frames, stateless);
                 Affine[] posed = Posed(kit, frames, swing, dt);
-                Assert.That(Through(kit, 0, posed), Is.LessThan(Bulge), "frame " + frame);
+                // (struck, it gathers speed: a moment behind a leg that starts at once, and never so at rest)
+                if (frame < 90) behind = Math.Max(behind, Through(kit, 0, posed));
+                else Assert.That(Through(kit, 0, posed), Is.LessThan(Bulge), "frame " + frame);
                 if (frame > 62 && frame < 90) most = Math.Max(most, swing.Angle[0]);
                 if (frame > 200) Assert.That(swing.Angle[0], Is.EqualTo(stateless.Angle[0]).Within(0.02), "settled, frame " + frame);
             }
             Assert.That(most, Is.GreaterThan(0.1), "it swings on when he stops");
+            Assert.That(behind, Is.LessThan(0.03), "behind the leg");
+        }
+
+        /// <summary>The Bayara's own skirt (every kit's of the family), its panels and the lines of its curtain.</summary>
+        private static KitBones Bayara(BoneFrame[] bind)
+        {
+            string root = TestContext.CurrentContext.TestDirectory;
+            while (!System.IO.Directory.Exists(System.IO.Path.Combine(root, "Assets"))) root = System.IO.Path.GetDirectoryName(root);
+            return new KitBones(bind, KitFile.Read(System.IO.File.ReadAllBytes(System.IO.Path.Combine(root, "Assets/Hacs/Viewer/Resources/Armour/Kits/BrigandineFamily.near.kit.bytes"))).Only("Bayara", KitRecipes.All["Bayara"].Parts).Bones);
+        }
+
+        /// <summary>A man at <paramref name="t"/> s who stands a second and then runs at <paramref name="speed"/> m/s; <paramref name="legs"/>: his legs go, else he is carried along as he stands.</summary>
+        private static BoneFrame[] Runner(double t, double speed, bool legs)
+        {
+            double run = Math.Max(0, t - 1), up = Math.Min(1, run / 0.4), x = speed * (run < 0.4 ? run * run / 0.8 : run - 0.2), a = legs ? up : 0, p = run * 2 * Math.PI * 1.45;
+            return new Man
+            {
+                At = new D3(x, 0, 0), Lean = 8 * a, LThigh = a * (18 + 38 * Math.Sin(p)), RThigh = a * (18 - 38 * Math.Sin(p)), LShin = a * (50 + 40 * Math.Cos(p)), RShin = a * (50 - 40 * Math.Cos(p)),
+                Height = 0.92 + 0.03 * a * Math.Cos(2 * p),
+            }.Frames();
+        }
+
+        /// <summary>The seconds from one drawn frame to the next: even, or as an uneven machine draws them.</summary>
+        private static double Drawn(int rate, System.Random rnd) => rate > 0 ? 1.0 / rate : 1 / (30 + 15 * rnd.NextDouble());
+
+        /// <summary>12-26, the owner: a running Bayara "glitches". The heel threw the panels over at up to 2300 degrees a second; a flap may lift, it may not snap, nor go past where the leg is.</summary>
+        [Test]
+        public void ARunLiftsThePanelsAndNeverSnapsThem([Values(30, 60, 120, 0)] int rate)
+        {
+            BoneFrame[] bind = Bind();
+            KitBones kit = Bayara(bind);
+            var swing = new KitSwing(kit.Hinges, true);
+            var into = new Affine[kit.Count];
+            var rnd = new System.Random(3);
+            var before = new double[kit.Hinges];
+            double legWas = 0, legMost = 0, fastest = 0;
+            for (double t = 0, dt = 0; t < 5; t += dt)
+            {
+                BoneFrame[] frames = Runner(t, 5.5, true);
+                KitBones.RigInto(KitWearer.Fit(bind, bind, null, 1), frames, into);
+                kit.Pose(frames, null, 1, new KitAir { GroundY = 0 }, swing, dt, false, into);
+                double leg = Math.Atan2(-frames[Rig.LShin].Y.X, -frames[Rig.LShin].Y.Y);
+                if (dt > 0 && t > 1) legMost = Math.Max(legMost, Math.Abs(Math.IEEERemainder(leg - legWas, 2 * Math.PI)) / dt);
+                legWas = leg;
+                for (int k = 0, h = 0; k < kit.Bones.Length; k++)
+                {
+                    KitBone bone = kit.Bones[k];
+                    if (!bone.Hinge) continue;
+                    if (dt > 0 && t > 1 && bone.Name.StartsWith("skirt", StringComparison.Ordinal))
+                    {
+                        fastest = Math.Max(fastest, Math.Abs(swing.Angle[h * 2] - before[h]) / dt);
+                        Assert.That(swing.Angle[h * 2] / Rad, Is.LessThan(100), bone.Name + " past level at " + t);
+                        // (from plumb it leans no more than the most raised part of a leg, and the ease a leg has)
+                        double raised = 0;
+                        foreach (int limb in new[] { Rig.LThigh, Rig.RThigh, Rig.LShin, Rig.RShin }) raised = Math.Max(raised, Math.Acos(Math.Max(-1, Math.Min(1, -frames[limb].Y.Y))));
+                        double leans = Math.Acos(Math.Max(-1, Math.Min(1, -D3.Normalize(into[Rig.BoneCount + k].Vector(bone.Rest)).Y)));
+                        Assert.That(leans / Rad, Is.LessThan(raised / Rad + 35), bone.Name + " past the leg at " + t);
+                    }
+                    before[h] = swing.Angle[h * 2];
+                    h++;
+                }
+                dt = Drawn(rate, rnd);
+            }
+            Assert.That(fastest / Rad, Is.LessThan(Math.Max(legMost / Rad, 900) * 1.05), "no panel faster than it swings of itself, or than the leg (" + legMost / Rad + " degrees a second)");
+        }
+
+        /// <summary>The same run is the same picture however often it is drawn.</summary>
+        [Test]
+        public void ARunLooksTheSameAtEveryFrameRate()
+        {
+            BoneFrame[] bind = Bind();
+            KitBones kit = Bayara(bind);
+            double[] Mean(int rate)
+            {
+                var swing = new KitSwing(kit.Hinges, true);
+                var into = new Affine[kit.Count];
+                var rnd = new System.Random(3);
+                var sum = new double[kit.Hinges];
+                double all = 0;
+                for (double t = 0, dt = 0; t < 7; t += dt)
+                {
+                    BoneFrame[] frames = Runner(t, 5.5, true);
+                    KitBones.RigInto(KitWearer.Fit(bind, bind, null, 1), frames, into);
+                    kit.Pose(frames, null, 1, new KitAir { GroundY = 0 }, swing, dt, false, into);
+                    if (t > 2) all += dt;
+                    for (int h = 0; t > 2 && h < kit.Hinges; h++) sum[h] += swing.Angle[h * 2] * dt;
+                    dt = Drawn(rate, rnd);
+                }
+                for (int h = 0; h < sum.Length; h++) sum[h] /= all;
+                return sum;
+            }
+            double[] fine = Mean(120);
+            foreach (int rate in new[] { 60, 30, 0 })
+            {
+                double[] now = Mean(rate);
+                for (int h = 0; h < now.Length; h++) Assert.That(now[h] / Rad, Is.EqualTo(fine[h] / Rad).Within(6), "hinge " + h + " at " + rate);
+            }
+        }
+
+        /// <summary>A man carried along evenly as he stands, drawn between the fight's frames: by the drawn clock nothing shakes on him.</summary>
+        [Test]
+        public void WhatHangsOnAManCarriedEvenlyIsStill([Values(1.4, 5.5)] double speed, [Values(37, 45, 60, 0)] int rate)
+        {
+            BoneFrame[] bind = Bind();
+            KitBones kit = Bayara(bind);
+            var swing = new KitSwing(kit.Hinges, true);
+            var into = new Affine[kit.Count];
+            var rnd = new System.Random(3);
+            var before = new double[kit.Hinges * 2];
+            double last = double.NaN;
+            for (double t = 0; t < 8; t += Drawn(rate, rnd))
+            {
+                BoneFrame[] frames = Runner(t, speed, false);
+                double dt = DrawnClock.Since(ref last, DrawnClock.At((int)Math.Floor(t * 60 + 1e-9), 1 / 60.0, t));
+                KitBones.RigInto(KitWearer.Fit(bind, bind, null, 1), frames, into);
+                kit.Pose(frames, null, 1, new KitAir { GroundY = 0 }, swing, dt, false, into);
+                for (int h = 0; h < before.Length; h++)
+                {
+                    if (t > 6) Assert.That(Math.Abs(swing.Angle[h] - before[h]) / Rad, Is.LessThan(0.05), "line " + h + " at " + t);
+                    before[h] = swing.Angle[h];
+                }
+            }
+        }
+
+        [Test]
+        public void TheDrawnClockGoesByTheMomentToldForItsOwnFrame()
+        {
+            Assert.That(DrawnClock.At(30, 1 / 60.0, 30.4 / 60), Is.EqualTo(30.4 / 60));
+            Assert.That(DrawnClock.At(30, 1 / 60.0, double.NaN), Is.EqualTo(0.5));
+            Assert.That(DrawnClock.At(30, 1 / 60.0, 12), Is.EqualTo(0.5), "told for another frame");
+            double last = double.NaN;
+            Assert.That(DrawnClock.Since(ref last, 2), Is.EqualTo(0));
+            Assert.That(DrawnClock.Since(ref last, 2.25), Is.EqualTo(0.25));
+            Assert.That(DrawnClock.Since(ref last, 1), Is.EqualTo(0), "a seek back");
         }
 
         [Test]

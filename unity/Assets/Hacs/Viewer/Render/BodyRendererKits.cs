@@ -32,7 +32,8 @@ namespace Hacs.Viewer
             public Vector4[] Tints;
             /// <summary>His own block's first bone, and the one he is drawn from now (a near slot's, for a crowd man near).</summary>
             public int Own, At;
-            public int Level = KitLevels.Crowd, Frame = -1;
+            public int Level = KitLevels.Crowd;
+            public double PosedAt = double.NaN;
             /// <summary>His kit's place among the fight's, and the parts of it he goes without at each level (bits).</summary>
             public int SetAt;
             public int[] Less;
@@ -282,12 +283,12 @@ namespace Hacs.Viewer
                 for (int bone = 0; bone < Rig.BoneCount; bone++) _boneMaps[bone] = Affine.Of(_matrices, bone * Skinning.Floats);
                 man.SkirtSwing ??= new KitSwing(SkirtBones.Count, !man.Crowd);
                 air.Wind = new D3(ClothWind.WayX * wind * ClothPush, 0, Hacs.Sim.SimSpace.Plan(ClothWind.WayZ) * wind * ClothPush);
-                skirt.Pose(man.Frames, air, man.SkirtSwing, Since(ref man.SkirtFrame, frame.Frame), _boneMaps);
+                skirt.Pose(man.Frames, air, man.SkirtSwing, DrawnClock.Since(ref man.SkirtAt, DrawnAt(frame)), _boneMaps);
                 for (int bone = Rig.BoneCount; bone < SwayBones; bone++) WriteRows(_boneMaps[bone], man.Block + bone);
             }
             if (kit == null) return;
             long began = KitTimed ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;
-            double dt = Since(ref kit.Frame, frame.Frame);
+            double dt = DrawnClock.Since(ref kit.PosedAt, DrawnAt(frame));
             PoseKit(man, frame, source, i, air, dt, kit.Level, kit.At, kit.Share);
             if (kit.Fade >= 0) PoseKit(man, frame, source, i, air, dt, kit.Leaving, _fadeAt[kit.Fade], -kit.Share);
             if (KitTimed) _kitTicks += System.Diagnostics.Stopwatch.GetTimestamp() - began;
@@ -327,13 +328,8 @@ namespace Hacs.Viewer
             _boneRows[to + 4] = share;
         }
 
-        /// <summary>The seconds of the fight since a man's pieces were last moved on (none the first time).</summary>
-        private double Since(ref int last, int frame)
-        {
-            double dt = last < 0 ? 0 : Math.Max(0, frame - last) * _frameSeconds;
-            last = frame;
-            return dt;
-        }
+        /// <summary>The moment of the fight the men of this frame are drawn at (<see cref="DrawnClock"/>).</summary>
+        private double DrawnAt(FrameBuffer frame) => DrawnClock.At(frame.Frame, _frameSeconds, FightSeconds);
 
         /// <summary>A bone's map into the buffer's three rows, in Unity's axes (as <see cref="Pose"/>'s: S M S, S the z mirror).</summary>
         private void WriteRows(in Affine m, int bone)
@@ -487,11 +483,11 @@ namespace Hacs.Viewer
         private static void LayAgain(Man man)
         {
             man.SkirtSwing?.Reset();
-            man.SkirtFrame = -1;
+            man.SkirtAt = double.NaN;
             if (man.Kit == null) return;
             man.Kit.Near.Reset();
             man.Kit.Crowd?.Reset();
-            man.Kit.Frame = -1;
+            man.Kit.PosedAt = double.NaN;
         }
     }
 }

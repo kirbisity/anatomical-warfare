@@ -46,7 +46,7 @@ namespace Hacs.Viewer
             /// <summary>His lofted skin (a man drawn in full: the fits of his wrists and ankles read it) and his cloth's springs (slice G4-W3; null for a crowd man).</summary>
             public LoftMesh Full;
             public ClothSwing Sway;
-            public int SwayFrame = -1;
+            public double SwayAt = double.NaN;
             /// <summary>His lofted armour, drawn in place of his bare skin (slice G4-W1; null: the bare skin), or why not (<see cref="ArmourNote"/>).</summary>
             public ArmourSkin Armour;
             public string ArmourNote;
@@ -55,7 +55,8 @@ namespace Hacs.Viewer
             /// <summary>His cloth's swing and hem per bone as the armour's shader reads them (Unity axes: z as drawn).</summary>
             public readonly Vector4[] SwingRows = new Vector4[SwayBones], HemRows = new Vector4[SwayBones];
             /// <summary>The first bone of his block of the buffer (<see cref="PlanBones"/>), his skirts' swing, and his modelled kit (null: none).</summary>
-            public int Block, SkirtFrame = -1;
+            public int Block;
+            public double SkirtAt = double.NaN;
             public KitSwing SkirtSwing;
             public Worn Kit;
             /// <summary>
@@ -727,7 +728,7 @@ namespace Hacs.Viewer
                 _posed.CopyFighter(frame, i);
                 Pose(man, frame, i);
                 PoseMore(man, frame, source, i);
-                Sway(man, frame.Frame);
+                Sway(man, DrawnAt(frame));
                 PosedMen++;
             }
             // (a robot dog's load is posed, for what the dog carries along its arm and gun, but nothing of him is drawn as a man)
@@ -770,14 +771,13 @@ namespace Hacs.Viewer
             man.HasPrevious = true;
         }
 
-        /// <summary>The man's cloth springs moved on to <paramref name="frameNumber"/> (clothsway.js ClothSwing.update, at the frames' own length: none while the frame is the same).</summary>
-        private void Sway(Man man, int frameNumber)
+        /// <summary>The man's cloth springs moved on to <paramref name="now"/> (s of the fight; clothsway.js ClothSwing.update: none while the moment is the same).</summary>
+        private void Sway(Man man, double now)
         {
             if (man.Sway == null) return;
-            double dt = man.SwayFrame < 0 ? 0 : Math.Max(0, frameNumber - man.SwayFrame) * _frameSeconds;
+            double dt = DrawnClock.Since(ref man.SwayAt, now);
             man.Sway.SoftWanted = _softSwing ? 1 : 0;
             man.Sway.Update(man.Frames, dt);
-            man.SwayFrame = frameNumber;
             if (man.Armour == null) return;
             float[] swing = man.Sway.Swing, hem = man.Sway.Hem;
             for (int bone = 0; bone < Rig.BoneCount; bone++)
@@ -827,7 +827,7 @@ namespace Hacs.Viewer
                 if (_men[i] == null) continue;
                 _men[i].HasPrevious = false;
                 _men[i].Stale = true;
-                _men[i].SwayFrame = -1;
+                _men[i].SwayAt = double.NaN;
                 LayAgain(_men[i]);
             }
             for (int k = Math.Max(0, frame - WarmFrames); k < frame; k++)
@@ -837,7 +837,7 @@ namespace Hacs.Viewer
                     if (_men[i] != null)
                     {
                         Bones(_men[i], _warm, i);
-                        Sway(_men[i], k);
+                        Sway(_men[i], k * _frameSeconds);
                     }
             }
         }

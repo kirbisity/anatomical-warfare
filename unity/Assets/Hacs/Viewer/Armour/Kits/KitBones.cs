@@ -7,8 +7,8 @@ namespace Hacs.Viewer
     /// <summary>
     /// A kit's own bones and the arithmetic that poses them, once each time a man is posed, from his rig's posed frames. A mix takes its share of the
     /// turn across its joint, rigid, so nothing it carries shrinks as a blended matrix does. A hinge falls by its weight and is stopped by the limbs: a limb is a
-    /// one-sided limit on its angle, in closed form, so a hung piece is outside the limb whatever the pose, and the spring of a man seen near only ever adds
-    /// outward of that.
+    /// one-sided limit on its angle, in closed form, so a hung piece is outside the limb whatever the pose; the spring of a man seen near adds
+    /// outward of that, and a limb that strikes a piece is a moment before it (<see cref="Struck"/>).
     /// <list type="number">
     /// <item><b>Fall.</b> theta is the angle about the hinge's line, zero at rest, growing away from the body (<c>axis × rest</c>). It goes by how far the pull has
     /// turned from where it was in the bind pose (so a flared hem keeps its flare), the pull being down, less the hinge's own acceleration (sprung only, at most
@@ -18,7 +18,9 @@ namespace Hacs.Viewer
     /// <item><b>Ground.</b> A tip under the ground is turned to the nearer angle at which it touches it.</item>
     /// <item><b>Stops</b>, last, so always outward of the rest. Across the hinge's line a sphere of radius R lies at (rho, phi) from
     /// it: the least angle that clears it is <c>phi + asin(R / rho)</c> along the piece, or where its foot alone touches, the angle at which it does. A capsule is
-    /// cleared by its two ends, by where it passes the piece's edges, and by its side where the foot comes on it (<see cref="TipOn"/>). Over the last
+    /// cleared by its two ends, by where it passes the piece's edges, and by its side where the foot comes on it (<see cref="TipOn"/>). A limb the piece hangs along holds
+    /// it out no further than the most turned of them has turned since the bind pose (and <see cref="Ease"/>): cloth on a leg lies as the leg lies. (Each segment by its own angle alone was thrown over by a
+    /// runner's heel, the next one added its own to that, and let go at once where the knee came over its hinge.) Over the last
     /// <see cref="LetGo"/> of its radius past the tip or the edge the sphere's push fades out. None pushes past <c>pushed</c>.</item>
     /// </list>
     /// </summary>
@@ -28,6 +30,9 @@ namespace Hacs.Viewer
         public const double Gravity = 9.81, Rod = 1.5, Damping = 0.35, Step = 1.0 / 120;
         /// <summary>The most a hinge's own acceleration counts (g); a jump (m) or a gap in time (s) past which the springs start again.</summary>
         public const double MostPull = 2, Jump = 0.7, Gap = 0.25;
+        /// <summary>Over how long (s) a hinge's speed is taken, so that its acceleration is the same however often he is drawn; and how long a piece a limb strikes takes to come up to
+        /// its full speed (<see cref="SwingMost"/>).</summary>
+        public const double Smooth = 1.0 / 30, Gather = 0.025;
         /// <summary>How upright the hips stand (the pelvis bone's rise) where his pieces hang freely, and where they no longer do.</summary>
         public const double HangsAt = 0.6, LiesAt = 0.25;
         /// <summary>How far over the ground a tip is held (m).</summary>
@@ -37,6 +42,10 @@ namespace Hacs.Viewer
         /// <summary>How far round (rad) a limb can lift a piece: what lies further round is behind its hinge, on the body's side (the thigh, to the panel below the knee), and past
         /// <see cref="BehindFrom"/> its push fades out.</summary>
         public const double Behind = 155 * Math.PI / 180, BehindFrom = 135 * Math.PI / 180;
+
+        /// <summary>How far (rad) from a piece's own way a limb may lie in the bind pose and be one it hangs along; how far past the limb's own turn such a limb can hold it out: its flesh and
+        /// cloth swell from the joint to the calf, and a piece may be modelled close on it.</summary>
+        public const double AlongMost = 50 * Math.PI / 180, Ease = 0.45;
 
         private struct Sphere
         {
@@ -54,11 +63,15 @@ namespace Hacs.Viewer
         // each hinge's capsules (its two ends, indices into _spheres), the last sphere of them, and whether his horse stops it
         private readonly Sphere[] _spheres, _posed;
         private readonly int[][] _own;
+        // how each of its capsules lies about its line in the bind pose (rad), a limb it hangs along (not a number: one across it, a shoulder under a neck curtain)
+        private readonly double[][] _lies;
         private readonly int[] _last;
         private readonly bool[] _mounted;
         // a skirt's panels: on which of his thighs each lies when he is down (1 the left, 2 the right, 3 both), and all that hang from one
         private readonly int[] _over;
         private readonly bool[] _skirt;
+        // from each hinge to the foot of all that hangs below it: they swing as one
+        private readonly double[] _hangs;
         // a free hinge's first line across its rest, and how far it leans (by both its lines) in the bind pose
         private readonly D3[] _across;
         private readonly double[] _leans;
@@ -70,10 +83,12 @@ namespace Hacs.Viewer
             Bind = bind;
             Bones = bones;
             _own = new int[bones.Length][];
+            _lies = new double[bones.Length][];
             _last = new int[bones.Length];
             _mounted = new bool[bones.Length];
             _over = new int[bones.Length];
             _skirt = new bool[bones.Length];
+            _hangs = new double[bones.Length];
             _across = new D3[bones.Length];
             _leans = new double[bones.Length * 2];
             var spheres = new List<Sphere>();
@@ -120,7 +135,18 @@ namespace Hacs.Viewer
                     }
                 }
                 _own[k] = own.ToArray();
+                _lies[k] = new double[own.Count / 2];
+                for (int i = 0; i < _lies[k].Length; i++)
+                    if (!LiesAlong(spheres[own[i * 2]].At, spheres[own[i * 2 + 1]].At, bone.Rest, D3.Cross(bone.Axis, bone.Rest), out _lies[k][i], out double beside) || beside < 0.5 || Math.Abs(_lies[k][i]) > AlongMost)
+                        _lies[k][i] = double.NaN;
                 _skirt[k] = _over[k] != 0 || bone.Parent >= Rig.BoneCount && _skirt[bone.Parent - Rig.BoneCount];
+            }
+            for (int k = bones.Length - 1; k >= 0; k--)
+            {
+                _hangs[k] += bones[k].Length;
+                int on = bones[k].Parent - Rig.BoneCount;
+                // (a lift and a turn about one line of a panel are one length of it)
+                if (bones[k].Hinge && !bones[k].Free && on >= 0) _hangs[on] = Math.Max(_hangs[on], Math.Max(0, _hangs[k] + D3.Length(D3.Sub(bones[k].Joint, bones[on].Joint)) - bones[on].Length));
             }
             _spheres = spheres.ToArray();
             _posed = new Sphere[_spheres.Length];
@@ -210,12 +236,16 @@ namespace Hacs.Viewer
         {
             var pull = new D3(air.Wind.X, air.Wind.Y - 1, air.Wind.Z);
             if (!swing.Sprung || !(dt > 0 || still)) return pull;
-            D3 moved = D3.Sub(joint, swing.At[h]), pace = D3.Zero;
+            D3 moved = D3.Sub(joint, swing.At[h]), pace = new D3(double.NaN, 0, 0);
             still |= !(D3.Length(moved) <= Jump);
             if (!still)
             {
+                // (his first step after a start has a speed and no acceleration yet)
+                D3 was = swing.Pace[h];
                 pace = D3.Scale(moved, 1 / dt);
-                D3 push = D3.Scale(D3.Sub(pace, swing.Pace[h]), 1 / (dt * Gravity));
+                if (double.IsNaN(was.X)) was = pace;
+                pace = D3.Add(was, D3.Scale(D3.Sub(pace, was), 1 - Math.Exp(-dt / Smooth)));
+                D3 push = D3.Scale(D3.Sub(pace, was), 1 / (dt * Gravity));
                 double most = D3.Length(push);
                 pull = D3.Sub(pull, most > MostPull ? D3.Scale(push, MostPull / most) : push);
             }
@@ -247,14 +277,20 @@ namespace Hacs.Viewer
                 {
                     theta = swing.Angle[h * 2];
                     speed = swing.Speed[h * 2];
-                    Spring(ref theta, ref speed, fall, length, dt);
+                    Spring(ref theta, ref speed, fall, length * _hangs[k] / bone.Length, dt);
                     // (one lifted by a limb falls back freely from where it was left)
                     if (theta > bone.Limit && speed > 0) speed = 0;
                     if (theta < -bone.Limit) { theta = -bone.Limit; if (speed < 0) speed = 0; }
                 }
                 double held = theta;
                 if (bone.Ground && !double.IsNegativeInfinity(air.GroundY)) held = OverGround(held, at, rest, outward, length, air.GroundY + GroundGap);
-                held = Stopped(k, held, at, axis, rest, outward, length, half, air);
+                held = Stopped(k, held, at, axis, rest, outward, length, half, air, out int by, out double limb);
+                if (swing.Sprung) held = still || held <= theta ? Rested(swing, h, held) : Struck(swing, h, theta, held, length * _hangs[k] / bone.Length, by >= 0 && by == swing.By[h] ? Math.Abs(Math.IEEERemainder(limb - swing.Limb[h], 2 * Math.PI)) / dt : 0, dt);
+                if (swing.Sprung)
+                {
+                    swing.By[h] = by;
+                    swing.Limb[h] = limb;
+                }
                 if ((held > theta && speed < 0) || (held < theta && speed > 0)) speed = 0;
                 swing.Angle[h * 2] = held;
                 swing.Slid[h] = slid;
@@ -266,6 +302,29 @@ namespace Hacs.Viewer
             Affine moved = parent;
             moved.T = D3.Add(moved.T, shift);
             return Affine.Multiply(Affine.Turn(D3.Add(joint, shift), axis, swing.Angle[h * 2] * free), moved);
+        }
+
+        private static double Rested(KitSwing swing, int h, double held)
+        {
+            swing.Pushed[h] = 0;
+            return held;
+        }
+
+        /// <summary>The fastest (rad/s) a piece moves of itself: swung down from level by its own weight. Struck by a limb it goes up no faster than that, or than the limb itself turns.</summary>
+        internal static double SwingMost(double length) => Math.Sqrt(2 * Rod * Gravity / Math.Max(0.03, length));
+
+        /// <summary>A piece struck by a limb, on its way from where it was to where it is clear (<paramref name="clear"/>): it gathers speed and never passes that place.</summary>
+        private static double Struck(KitSwing swing, int h, double theta, double clear, double length, double turns, double dt)
+        {
+            double most = Math.Max(SwingMost(length), turns), speed = swing.Pushed[h], x = Math.Max(theta, swing.Angle[h * 2]), from = x;
+            if (!(dt > 0)) return Math.Min(x, clear);
+            if (x >= clear) return Rested(swing, h, clear);
+            // (its speed grows evenly to the most: the way it makes in the time)
+            double grows = most / Gather, full = Math.Min(dt, Math.Max(0, (most - speed) / grows));
+            x += speed * full + grows * full * full / 2 + most * (dt - full);
+            if (x > clear) x = clear;
+            swing.Pushed[h] = Math.Min(Math.Min(most, speed + grows * full), (x - from) / dt * 2);
+            return x;
         }
 
         /// <summary>
@@ -379,26 +438,53 @@ namespace Hacs.Viewer
             return Beside(Math.Abs(D3.Dot(to, axis)) - half, s.R) * (y + Math.Sqrt(s.R * s.R - x * x));
         }
 
-        private double Stopped(int k, double free, in D3 joint, in D3 axis, in D3 rest, in D3 outward, double length, double half, in KitAir air)
+        private double Stopped(int k, double free, in D3 joint, in D3 axis, in D3 rest, in D3 outward, double length, double half, in KitAir air, out int by, out double limb)
         {
-            double most = free, c = Math.Cos(free), s = Math.Sin(free);
+            by = -1;
+            limb = 0;
+            double most = free, c = Math.Cos(free), s = Math.Sin(free), far = double.NegativeInfinity;
             int[] own = _own[k];
+            // (as far as the most turned of the limbs it hangs along: the shin's upper end goes with the thigh)
             for (int i = 0; i < own.Length; i += 2)
-                Stop(_posed[own[i]], _posed[own[i + 1]], free, joint, axis, rest, outward, length, half, ref most, ref c, ref s);
+            {
+                if (double.IsNaN(_lies[k][i / 2])) continue;
+                LiesAlong(_posed[own[i]].At, _posed[own[i + 1]].At, rest, outward, out double lies, out double beside);
+                double turned = Math.IEEERemainder(lies - _lies[k][i / 2], 2 * Math.PI);
+                // (one turned away may still press on its edge; one that points along the hinge's line has no turn about it)
+                double at = (Math.Max(0, turned) + Ease) * Math.Max(0, Math.Min(1, beside * 2));
+                if (at <= far) continue;
+                far = at;
+                by = i;
+                limb = turned;
+            }
+            for (int i = 0; i < own.Length; i += 2)
+                Stop(_posed[own[i]], _posed[own[i + 1]], free, joint, axis, rest, outward, length, half, double.IsNaN(_lies[k][i / 2]) ? double.PositiveInfinity : far, ref most, ref c, ref s);
             for (int m = 0; _mounted[k] && m < air.MountCount; m++)
-                Stop(EndOf(air.Mounts[m], 0), EndOf(air.Mounts[m], 1), free, joint, axis, rest, outward, length, half, ref most, ref c, ref s);
+                Stop(EndOf(air.Mounts[m], 0), EndOf(air.Mounts[m], 1), free, joint, axis, rest, outward, length, half, double.PositiveInfinity, ref most, ref c, ref s);
             return Math.Min(Math.Max(free, Bones[k].Pushed), most);
         }
 
-        /// <summary>One capsule's stop, over the most so far (<paramref name="c"/> and <paramref name="s"/> its cosine and sine).</summary>
-        private static void Stop(in Sphere a, in Sphere b, double free, in D3 joint, in D3 axis, in D3 rest, in D3 outward, double length, double half, ref double most, ref double c, ref double s)
+        /// <summary>The angle about a hinge's line at which a limb lies, from the piece's rest outward, and the share of its length across that line.</summary>
+        private static bool LiesAlong(in D3 a, in D3 b, in D3 rest, in D3 outward, out double angle, out double beside)
+        {
+            D3 way = D3.Sub(b, a);
+            double x = D3.Dot(way, rest), y = D3.Dot(way, outward), length = D3.Length(way);
+            angle = x * x + y * y > 1e-18 ? Math.Atan2(y, x) : 0;
+            beside = length > 1e-9 ? Math.Sqrt(x * x + y * y) / length : 0;
+            return length > 1e-9;
+        }
+
+        /// <summary>One capsule's stop, no further than <paramref name="far"/>, over the most so far (<paramref name="c"/> and <paramref name="s"/> its cosine and sine).</summary>
+        private static void Stop(in Sphere a, in Sphere b, double free, in D3 joint, in D3 axis, in D3 rest, in D3 outward, double length, double half, double far, ref double most, ref double c, ref double s)
         {
             // (a capsule whose ends are clear of the piece's flat on the body's side is clear of it whole, and is passed over: nearly all of them)
             if (Clear(a, joint, rest, outward, c, s) && Clear(b, joint, rest, outward, c, s)) return;
-            double stop = Math.Max(TipOn(a, b, free, joint, axis, rest, outward, length, half), Math.Max(StopAt(a, free, joint, axis, rest, outward, length, half), StopAt(b, free, joint, axis, rest, outward, length, half)));
+            bool along = !double.IsPositiveInfinity(far);
+            double stop = Math.Max(TipOn(a, b, free, joint, axis, rest, outward, length, half), Math.Max(StopAt(a, free, joint, axis, rest, outward, length, half, along), StopAt(b, free, joint, axis, rest, outward, length, half, along)));
             double from = D3.Dot(D3.Sub(a.At, joint), axis), to = D3.Dot(D3.Sub(b.At, joint), axis);
             for (int edge = -1; edge <= 1; edge += 2)
-                if ((from - edge * half) * (to - edge * half) < 0) stop = Math.Max(stop, StopAt(Between(a, b, (edge * half - from) / (to - from)), free, joint, axis, rest, outward, length, half));
+                if ((from - edge * half) * (to - edge * half) < 0) stop = Math.Max(stop, StopAt(Between(a, b, (edge * half - from) / (to - from)), free, joint, axis, rest, outward, length, half, along));
+            stop = Math.Min(stop, far);
             if (stop <= most) return;
             most = stop;
             c = Math.Cos(most);
@@ -437,15 +523,16 @@ namespace Hacs.Viewer
             return most;
         }
 
-        private static double StopAt(in Sphere s, double free, in D3 joint, in D3 axis, in D3 rest, in D3 outward, double length, double half)
+        private static double StopAt(in Sphere s, double free, in D3 joint, in D3 axis, in D3 rest, in D3 outward, double length, double half, bool along)
         {
             D3 to = D3.Sub(s.At, joint);
             double share = Beside(Math.Abs(D3.Dot(to, axis)) - half, s.R);
             if (share <= 0) return free;
             double x = D3.Dot(to, rest), y = D3.Dot(to, outward), square = x * x + y * y, rho = Math.Sqrt(square);
             share *= Math.Min(1, (length + s.R - rho) / (LetGo * s.R));
-            // (one that still has the hinge in it, from outside the piece, no turn clears)
-            if (share <= 0 || rho < 1e-6 || (rho < s.R && y > 0)) return free;
+            if (share <= 0 || rho < 1e-6) return free;
+            // (one that still has the hinge in it, from outside the piece, no turn clears: a limb it hangs along takes it as far as it may)
+            if (rho < s.R && y > 0) return along ? free + share * (Math.PI - free) : free;
             double lean = square <= length * length + s.R * s.R
                 ? Math.Asin(Math.Min(1, s.R / rho))
                 : Math.Acos(Math.Max(-1, Math.Min(1, (square + length * length - s.R * s.R) / (2 * rho * length))));
