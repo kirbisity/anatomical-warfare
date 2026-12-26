@@ -29,7 +29,7 @@ namespace Hacs.Player
         private int _finger = 1;
         private VisualElement _felt;
         private bool _feeling;
-        private readonly HashSet<VisualElement> _listening = new HashSet<VisualElement>();
+        private readonly HashSet<VisualElement> _listening = new HashSet<VisualElement>(), _quiet = new HashSet<VisualElement>();
 
         private struct Glass { public string Name; public int Wide, High; public TouchLayout.Insets Safe; }
 
@@ -74,6 +74,7 @@ namespace Hacs.Player
                     yield return Step(phone.Name + ": what happened, open", Then(() => Hud.LogOpen = true, Fingers(phone, true)), phone.Name + "-3-log");
                     Hud.LogOpen = false;
                     if (!lesson) yield return Step(phone.Name + ": the wheel", Then(() => Expect(Hud.WheelStart(), "the wheel would not open"), Wheel(phone)), phone.Name + "-4-wheel");
+                    if (!lesson) yield return Step(phone.Name + ": an order given by a finger", OrderByFinger(), null);
                     Hud.WheelCancel();
                     yield return Step(phone.Name + ": the pause", Then(() => Hud.PauseOpen = true, Fingers(phone, false, "pause")), phone.Name + "-5-pause");
                     Hud.PauseOpen = false;
@@ -130,6 +131,13 @@ namespace Hacs.Player
                     if (_felt == null) _felt = e.target as VisualElement;
                     e.StopImmediatePropagation();
                 }, TrickleDown.TrickleDown);
+                // (nor is its coming off anything: a finger lifted on the wheel gave the order under it)
+                if (_quiet.Add(root))
+                {
+                    root.RegisterCallback<PointerUpEvent>(e => { if (_feeling) e.StopImmediatePropagation(); }, TrickleDown.TrickleDown);
+                    root.RegisterCallback<PointerMoveEvent>(e => { if (_feeling) e.StopImmediatePropagation(); }, TrickleDown.TrickleDown);
+                    root.RegisterCallback<PointerCancelEvent>(e => { if (_feeling) e.StopImmediatePropagation(); }, TrickleDown.TrickleDown);
+                }
                 float scale = Screen.width / root.panel.visualTree.layout.width;
                 foreach (VisualElement e in root.Query<VisualElement>().ToList())
                 {
@@ -196,6 +204,7 @@ namespace Hacs.Player
             foreach (VisualElement sector in field.Query<VisualElement>(className: "sector").ToList())
             {
                 sectors++;
+                if (!Hud.WheelOpen) { wrong.Add("the wheel closed by itself before sector " + sectors); Hud.WheelStart(); yield return new WaitForSecondsRealtime(0.3f); }
                 Rect r = sector.worldBound;
                 yield return Press(r.center * scale);
                 if (_felt == null || !field.Contains(_felt) && _felt != field) wrong.Add("a sector at " + r.center * scale + " is " + Say(_felt) + "'s");
@@ -207,6 +216,39 @@ namespace Hacs.Player
             Note(sectors + " sectors");
             if (field.Query<Button>().ToList().Any(b => Shown(b) && !Faint(b))) yield return Fingers(phone, false, "wheel-field");
             Expect(wrong.Count == 0, wrong.Count + " wrong: " + string.Join("; ", wrong));
+        }
+
+        // Not swallowed this time: a finger on Orders opens the wheel, one on Hold gives it, and the simulation says what stands.
+        private IEnumerator OrderByFinger()
+        {
+            Hud.WheelCancel();
+            yield return new WaitForSecondsRealtime(0.4f);
+            VisualElement Of(string name) => UnityEngine.Object.FindObjectsByType<UIDocument>(FindObjectsSortMode.None).Select(d => d.rootVisualElement?.Q(name)).FirstOrDefault(f => f != null && Shown(f));
+            VisualElement drum = Of("hud-orders");
+            Expect(drum != null, "no Orders button");
+            yield return Lifted(Middle(drum));
+            yield return Until(() => Hud.WheelOpen, 3, "the wheel, by a finger on Orders");
+            yield return new WaitForSecondsRealtime(0.4f);
+            string now = CSharpSim.Data.Battle.Standing, ask = now == "hold" ? "advance" : "hold";
+            VisualElement sector = Of("wheel-field").Query<VisualElement>(className: "sector").ToList().FirstOrDefault(s => s.Q<HudIcon>()?.Icon == ask);
+            Expect(sector != null, "no sector for " + ask);
+            yield return Lifted(Middle(sector));
+            yield return Until(() => CSharpSim.Data.Battle != null && CSharpSim.Data.Battle.Standing == ask, 4, "the order " + ask + " standing (it was " + now + ")");
+            Expect(!Hud.WheelOpen, "the wheel is still open");
+            Note(now + ", then " + ask);
+        }
+
+        private static Vector2 Middle(VisualElement e) => e.worldBound.center * (Screen.width / e.panel.visualTree.layout.width);
+
+        private IEnumerator Lifted(Vector2 at)
+        {
+            var on = new Vector2(at.x, Screen.height - at.y);
+            int id = _finger++;
+            InputSystem.QueueStateEvent(_glass, new TouchState { touchId = id, phase = TouchPhase.Began, position = on, pressure = 1 });
+            yield return new WaitForSecondsRealtime(0.12f);
+            InputSystem.QueueStateEvent(_glass, new TouchState { touchId = id, phase = TouchPhase.Ended, position = on });
+            yield return null;
+            yield return null;
         }
 
         private static bool OnLog(List<UIDocument> panels, Vector2 p) => panels.Any(d => d.rootVisualElement.Q(className: "log-panel") is VisualElement log && Shown(log) && log.worldBound.Contains(p));

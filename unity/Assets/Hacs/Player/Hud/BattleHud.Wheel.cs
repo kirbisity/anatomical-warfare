@@ -34,6 +34,7 @@ namespace Hacs.Player
         private int _sector = -1;
         private string _shape = "line";
         private bool _sticky, _placed, _dragging;
+        private int _fieldBy = -1;
         private Vector2 _placeAt, _placeWay;
         private OrderPreview _preview;
         private double _finalSince = double.NaN;
@@ -83,8 +84,10 @@ namespace Hacs.Player
             HoldToGive(_wheelFinal);
             HoldToGive(_final);
             _field.RegisterCallback<PointerMoveEvent>(e => FieldMove(e.localPosition));
-            _field.RegisterCallback<PointerDownEvent>(e => { if (e.button == 1 || e.button == 2) return; if (ReferenceEquals(e.target, _field)) FieldDown(e.localPosition); });
-            _field.RegisterCallback<PointerUpEvent>(e => { if (e.button != 1 && e.button != 2) FieldUp(e.localPosition); });
+            // (an order is given by a finger that was put down here and is lifted here: one that was called off, by a call or the screen's edge, gives none)
+            _field.RegisterCallback<PointerDownEvent>(e => { if (e.button == 1 || e.button == 2) return; _fieldBy = e.pointerId; if (ReferenceEquals(e.target, _field)) FieldDown(e.localPosition); });
+            _field.RegisterCallback<PointerUpEvent>(e => { if (e.button == 1 || e.button == 2 || _fieldBy != e.pointerId) return; _fieldBy = -1; FieldUp(e.localPosition); });
+            _field.RegisterCallback<PointerCancelEvent>(e => { if (_fieldBy == e.pointerId) { _fieldBy = -1; _placed = _dragging = false; } });
             HudKit.Show(_field, false);
             _drum = HudKit.Press(_root, "hud-orders", null, () => { if (WheelOpen) WheelCancel(); else { _sticky = true; WheelStart(); } }, "drum");
             var drum = new HudIcon("charge");
@@ -107,6 +110,7 @@ namespace Hacs.Player
         {
             if (_read == null || !_read.CanCommand || _read.FinalMade || PauseOpen) return false;
             WheelOpen = true;
+            _fieldBy = -1;
             _sector = -1;
             _placed = _dragging = false;
             ShapesOpen = false;
