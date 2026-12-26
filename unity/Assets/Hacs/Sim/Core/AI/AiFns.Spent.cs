@@ -9,7 +9,7 @@ namespace Hacs.Sim.AI
     public static partial class AiFns
     {
         /// <summary>
-        /// Whether he leaves his place in the ranks and joins the fight: his arrows or his powder are gone and nobody brings him more (Ranged.SpendMissile), no order holds him, and there is an enemy on
+        /// Whether he leaves his place in the ranks and joins the fight: he can shoot no more (his arrows or his powder gone and nobody to bring more, Ranged.SpendMissile, or his bow let fall), no order holds him, and there is an enemy on
         /// foot no further from his place than a man is run down (AI.pursuit `within`) whom his own are fighting already or who is blown, and round whom his own are the stronger. None such: back to
         /// his place. Bare-handed, only at one whom his own hold already. A man given ground to hold, who never had anything to shoot, stays (HoldRank). Looked at every AI.retarget `every` s.
         /// </summary>
@@ -28,12 +28,12 @@ namespace Hacs.Sim.AI
             return fighter.Joins;
         }
 
-        /// <summary>He carried something to shoot, it is all gone, and he has nothing in his hands that shoots.</summary>
+        /// <summary>He came to shoot and can no more: his arrows or his powder are gone, or he let bow or gun fall when the enemy was upon him, and has nothing in his hands that shoots.</summary>
         private static bool SpentAll(Fighter fighter)
         {
-            bool gone = fighter.Arrows <= 0 || fighter.Rounds <= 0;
+            bool came = fighter.CommandArm == "shot" || fighter.Arrows != null || fighter.Rounds != null;
             Weapon weapon = fighter.Weapon;
-            return gone && !(weapon != null && weapon.Held && weapon.Spec.Ranged == true && weapon.Spent != true);
+            return came && !(weapon != null && weapon.Held && weapon.Spec.Ranged == true && weapon.Spent != true);
         }
 
         /// <summary>The nearest enemy he may go in at, or null; of the three nearest his place.</summary>
