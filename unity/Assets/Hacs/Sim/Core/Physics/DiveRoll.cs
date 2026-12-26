@@ -634,10 +634,34 @@ namespace Hacs.Sim.Physics
             double capture = ahead * JsMath.Sqrt(Js.Max(0.2, RollCentreHeight(fighter)) / RollG);
             double reach = spec.Catch * legLength * (striker?.Punch != null && !striker.Punch.Landed ? spec.Under : 1);
             if (capture < reach) return false;
+            // He sees the ground he would roll over: not into a ditch or off a bank (the fall stays for the man knocked or carried there).
+            if (FloorFallsAway(world, fighter)) return false;
             JumpModel model = Jump.JumpOf(world.Tables.Config, fighter, Motors.LimbShares(world, fighter).Leg, fighter.MotorScale);
             // (Anyone but the man played stops at empty: he cannot pay for it.)
             if (!JsTruth.Of(fighter.Player) && fighter.Stamina < spec.CostJumps * model.Cost) return false;
             return model.Can;
+        }
+
+        /// <summary>
+        /// Whether the floor along the roll he would make lies more than a step's height (WORLD.terrain.stepUp) under or over the one he stands on
+        /// (his own: no line of the web's). Looked at first every half metre out to 6 m, which on flat ground finds nothing and asks no
+        /// more; only where it does is the roll's own length worked out (diveRollOutlook) and the floor read along that, and his height on.
+        /// </summary>
+        private static bool FloorFallsAway(World world, Fighter fighter)
+        {
+            Config config = world.Tables.Config;
+            Arena arena = fighter.Arena ?? world.Arena;
+            double lift = fighter.Lift ?? 0;
+            double step = config.World.Terrain.StepUp;
+            RollForward(fighter, out _, out double speed, out double[] dir);
+            double[] centre = RollCentreOf(fighter);
+            bool Lower(double along) => System.Math.Abs(GroundContact.FloorUnder(config, arena, centre[2] + dir[1] * along, centre[0] + dir[0] * along, lift, world.Memo) - lift) > step;
+            bool any = false;
+            for (double along = 0.5; along <= 6 && !any; along += 0.5) any = Lower(along);
+            if (!any) return false;
+            double reach = DiveRollOutlook(world, fighter, speed).Distance + fighter.Body.HeightM.Value;
+            for (double along = 0.25; along <= reach; along += 0.25) if (Lower(along)) return true;
+            return false;
         }
 
         /// <summary>
@@ -774,6 +798,7 @@ namespace Hacs.Sim.Physics
             double[] centre = RollCentreOf(fighter);
             double gap = JsMath.Hypot(centre[0] - model.Centre[0], centre[2] - model.Centre[2]);
             if (model.Phase != "gather" && gap > spec.BreakGap * fighter.Body.HeightM.Value) return RollLost(world, fighter, "stopped in his roll");
+            if (OverHisFloor(model, fighter)) return RollLost(world, fighter, "rolls off his floor");
             // A blow or a body met changes his way on, as a whole body of his mass: along it, his roll's speed; across it past
             // `knockBreak` m/s, or brought to a stop, and the roll is lost.
             double kg = model.Capacity.Kg;
@@ -816,6 +841,28 @@ namespace Hacs.Sim.Physics
             if (outcome == "rise" && model.Slam > spec.Slam.HarmFrom * model.Capacity.Bone) RollHurtShoulder(world, fighter, model);
             if (model.Elapsed > spec.Most) return RollLost(world, fighter, "tangled in his roll");
             return null;
+        }
+
+        /// <summary>
+        /// The roll's floor is the one under him now, not the one he dived from (his own: no line of the web's). In the air he falls on to it,
+        /// however far below; gathering, he runs on it. On it already (over his hands, rolling, coming round), with it gone from under him by
+        /// more than half his centre's height over it (or risen as much before him), he has rolled off an edge (or into a bank): true, and the roll is lost to a fall. (Cerignola, 12-25: a
+        /// man dived on the bank's lip and rolled across the ditch through the air at the bank's height, his feet 2.3 m over its floor.)
+        /// </summary>
+        public static bool OverHisFloor(DiveRollModel model, Fighter fighter)
+        {
+            double under = fighter.Lift ?? 0;
+            double drop = model.Lift - under;
+            if (drop == 0) return false;
+            bool onIt = model.Phase != "gather" && model.Phase != "air";
+            double rode = model.Centre[1] - model.Lift;
+            model.Lift = under;
+            // (Up as down: a bank met in the air or in the roll stops it; nobody is carried up a face by his roll.)
+            if (model.Phase == "air") return under > model.Centre[1];
+            if (onIt && System.Math.Abs(drop) > 0.5 * rode) return true;
+            model.Centre[1] -= drop;
+            if (model.Stand != null) model.Stand = model.Stand.Value - drop;
+            return false;
         }
 
         /// <summary>diveroll.js:671 rollHurtShoulder: the shoulder took what the arms did not: the trunk bruised past what his bones take.</summary>
