@@ -3,6 +3,7 @@
 // (what the sim walks on), not by what is drawn; in the simulation's axes. Pure: no engine, and a test walks the story's ways with it.
 using System;
 using System.Collections.Generic;
+using Hacs.Sim;
 using Hacs.Sim.Engine;
 
 namespace Hacs.Story
@@ -32,11 +33,77 @@ namespace Hacs.Story
             foreach (StoryBox s in place.Soft) _soft.Add(new SectionTerrain { Kind = "wall", Id = "soft", At = s.At, Size = s.Size, Bottom = s.Y?[0], Top = s.Y?[1] ?? 0 });
         }
 
+        // ---- Out of his own body and clothes
+
+        /// <summary>
+        /// How far his clothes stand off his body (m, an estimate from lastnight-2's stills: creeping, the coat and its skirts hang and spread a forearm's length round him, and an eye at a hand's breadth
+        /// from his back looked out from inside them).
+        /// </summary>
+        public const double Cloth = 0.35;
+        private readonly int[] Limbs =
+        {
+            P.Pelvis, P.Neck, P.Neck, P.Head, P.LShoulder, P.RShoulder, P.LHip, P.RHip, P.LShoulder, P.LElbow, P.LElbow, P.LHand, P.RShoulder, P.RElbow, P.RElbow, P.RHand,
+            P.LHip, P.LKnee, P.LKnee, P.LFoot, P.RHip, P.RKnee, P.RKnee, P.RFoot,
+        };
+        private double[] _points, _thick;
+
+        /// <summary>His body now: its points (x, y, z each) and how thick each is; null: not known, and the eye minds only the walls.</summary>
+        public void Body(double[] points, double[] thick) { _points = points; _thick = thick; }
+
+        /// <summary>How far the eye is from his body in its clothes (m); below 0: inside them.</summary>
+        public double Gap(double[] eye)
+        {
+            if (_points == null) return double.PositiveInfinity;
+            double least = double.PositiveInfinity;
+            for (int i = 0; i + 1 < Limbs.Length; i += 2)
+            {
+                int a = Limbs[i] * 3, b = Limbs[i + 1] * 3;
+                double ux = _points[b] - _points[a], uy = _points[b + 1] - _points[a + 1], uz = _points[b + 2] - _points[a + 2], length = ux * ux + uy * uy + uz * uz;
+                double px = eye[0] - _points[a], py = eye[1] - _points[a + 1], pz = eye[2] - _points[a + 2];
+                double along = length < 1e-9 ? 0 : Math.Max(0, Math.Min(1, (px * ux + py * uy + pz * uz) / length));
+                double dx = px - ux * along, dy = py - uy * along, dz = pz - uz * along;
+                double thick = _thick == null ? 0.1 : Math.Max(_thick[Limbs[i]], _thick[Limbs[i + 1]]);
+                least = Math.Min(least, Math.Sqrt(dx * dx + dy * dy + dz * dz) - thick - Cloth);
+            }
+            return least;
+        }
+
+        /// <summary>He is not to be drawn: the eye is inside him. Once it is, till it is a little way out again, so that he does not flicker.</summary>
+        public bool Within(double[] eye) => _within = Gap(eye) < (_within ? 0.05 : 0);
+        private bool _within;
+
+        // Another place for the eye, out of him by a hand's breadth and by nothing solid from him: round him on every side and from low by his flank to well over his shoulder. The farther out the better,
+        // to 0.8 m; behind him before beside him, beside him before before him; and rather where it is now. Null: none is free.
+        private double[] Around(double[] him, double bx, double bz)
+        {
+            double[] best = null;
+            double most = double.NegativeInfinity;
+            for (int h = 0; h < Heights.Length; h++)
+                for (int k = 0; k < 16; k++)
+                    for (int r = 0; r < Reaches.Length; r++)
+                    {
+                        double turn = k * Math.PI / 8, cos = Math.Cos(turn), sin = Math.Sin(turn);
+                        double[] to = { (bx * cos + bz * sin) * Reaches[r], Heights[h], (bz * cos - bx * sin) * Reaches[r] };
+                        double free = Free(him, to);
+                        to = Times(to, free);
+                        double gap = Gap(new[] { him[0] + to[0], him[1] + to[1], him[2] + to[2] });
+                        if (gap < Clear) continue;
+                        double worth = Math.Min(gap, 0.8) - 0.35 * (1 - cos) / 2;
+                        if (_offset != null) worth -= 0.15 * Math.Min(1, Math.Sqrt((to[0] - _offset[0]) * (to[0] - _offset[0]) + (to[1] - _offset[1]) * (to[1] - _offset[1]) + (to[2] - _offset[2]) * (to[2] - _offset[2])));
+                        if (worth <= most) continue;
+                        most = worth;
+                        best = to;
+                    }
+            return best;
+        }
+
+        private readonly double[] Heights = { 0.35, 0.6, 0.9, 0.1 }, Reaches = { 0.5, 0.8, 1.2, 1.6 };
+
         /// <summary>Begin anew: the next eye stands at once where it should.</summary>
         public void Reset() { _offset = null; _way = 0; }
 
         // The places tried, each as (back, right, up) of him in metres, in the order they are liked: beside either shoulder, over his head, nearer and lower.
-        private static readonly double[][] Beside =
+        private readonly double[][] Beside =
         {
             new[] { 0.35, 0.45, 0.25 }, new[] { 0.35, -0.45, 0.25 }, new[] { 0.3, 0, 0.6 }, new[] { 0.1, 0, 0.6 }, new[] { 0, 0.45, 0.1 }, new[] { 0, -0.45, 0.1 }, new[] { 0, 0, 0.35 }, new[] { 0.3, 0, 0.05 },
         };
@@ -69,6 +136,13 @@ namespace Hacs.Story
                     if (worth <= best) continue;
                     best = worth; way = i + 1; goal = Times(to, free / whole);
                 }
+            }
+            // (it is out of the walls there, but in him or his clothes: anywhere round him that is out of both; where there is none it stays, and he is not drawn: Within)
+            if (Gap(new[] { him[0] + goal[0], him[1] + goal[1], him[2] + goal[2] }) < Clear)
+            {
+                double flat = Math.Max(1e-6, Math.Sqrt(line[0] * line[0] + line[2] * line[2]));
+                double[] other = Around(him, line[0] / flat, line[2] / flat);
+                if (other != null) goal = other;
             }
             _way = way;
             if (_offset == null) _offset = goal;

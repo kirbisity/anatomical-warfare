@@ -78,6 +78,7 @@ namespace Hacs.Viewer
             Player = player;
             Keys.Clear();
             Follow.Reset();
+            FollowCam.WithinHim = false;
             Placed = false;
         }
 
@@ -90,6 +91,7 @@ namespace Hacs.Viewer
             Keys.Forget();
             Keys.Play(player >= 0 ? player : (int?)null, wake);
             Follow.Reset();
+            FollowCam.WithinHim = false;
             Placed = false;
         }
 
@@ -154,6 +156,7 @@ namespace Hacs.Viewer
             double[] eye = FollowCam.OrbitCamera(Orbit.Target, Orbit.Yaw, Orbit.Pitch, Orbit.Distance);
             FollowCam.Stand stand = FollowCam.Now;
             if (stand.Room != null) { InRoom(stand, eye, cut, dt); return; }
+            FollowCam.WithinHim = false;
             // then clear of the scenery (camerarig.js update): pulled in along its line, round a corner or up and over, from the man's chest; the player's own turn only shortens
             CameraArm.Result arm = Arm.Solve(new CameraArm.Input { Target = Orbit.Target, Subject = Orbit.Subject, Yaw = Orbit.Yaw, Pitch = Orbit.Pitch, Distance = Orbit.Distance }, World, dt, Follow.WasManual || FollowCam.Now.OnlyNearer);
             eye = arm.Position;
@@ -190,6 +193,7 @@ namespace Hacs.Viewer
                     if (share < 1) eye = stand.Room.Held(Orbit.Subject, eye);
                 }
             }
+            FollowCam.WithinHim = stand.Room.Within(eye);
             Stood(eye, new[] { eye[0] + way[0] * 2, eye[1] + way[1] * 2, eye[2] + way[2] * 2 });
         }
 

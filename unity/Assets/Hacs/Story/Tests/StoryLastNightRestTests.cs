@@ -14,6 +14,9 @@ namespace Hacs.Story.Tests
 {
     public class StoryLastNightRestTests
     {
+        // The counts of how often a careful man comes through take many minutes a case: whole only when asked for (the environment's HACS_COUNT = 1); in the suite one or two nights of each, to see that they are walked at all.
+        private static bool Counting => Environment.GetEnvironmentVariable("HACS_COUNT") == "1";
+
         private sealed class Point { public double[] At; public bool Low, Close; public string Plan; public double Floor; }
 
         // (The play's slow way from the bed to the drain's mouth, where the three ways part: the first five minutes flow into the rest.)
@@ -289,31 +292,35 @@ namespace Hacs.Story.Tests
         [Test]
         public void ACarefulManComesThroughAStretchAboutFourTimesInFive([Values("bed to cellar", "cellar to pavilion, houses", "cellar to pavilion, lanes", "cellar to pavilion, roof", "pavilion to far bank", "bed to far bank by the wall")] string name, [Values(true, false)] bool ears)
         {
-            int through = 0, of = 0, dull = 0, most = 0, second = 0, hunts = 0, away = 0;
+            int through = 0, of = 0, dull = 0, most = 0, second = 0, third = 0, hunts = 0, away = 0;
             var lines = new List<string>();
             // (47 s after the beginning, with the pair at the gate, nobody comes out of the house: that is the first five minutes' own test, not this one)
-            foreach (uint seed in new[] { 1u, 2u, 3u })
-                foreach (double from in name.StartsWith("bed") ? new[] { 13.0, 30, 110, 140 } : new[] { 5.0, 30, 60, 90 })
+            foreach (uint seed in Counting ? new[] { 1u, 2u, 3u } : new[] { 1u })
+                foreach (double from in !Counting ? new[] { 30.0 } : name.StartsWith("bed") ? new[] { 13.0, 30, 110, 140 } : new[] { 5.0, 30, 60, 90 })
                 {
                     var one = Careful(name, seed, from, ears);
                     of++;
                     hunts += one.Seen; away += one.Away;
                     if (one.Through) through++;
-                    // (and once more, by one who has learned: he creeps the last twenty metres before the spot where he died)
+                    // (and up to twice more, as the game has it: the next night after a death, its courses others, and he creeps the last twenty metres before the spot where he died)
                     else
-                    {
-                        var again = Careful(name, seed, from, ears, one.Died);
-                        if (again.Through) second++;
-                        hunts += again.Seen; away += again.Away;
-                        most = Math.Max(most, again.Most);
-                        one.Tale += "\n     AGAIN: " + again.Tale;
-                    }
+                        for (int more = 1; more <= 2; more++)
+                        {
+                            var again = Careful(name, seed + (uint)more, from, ears, one.Died);
+                            hunts += again.Seen; away += again.Away;
+                            most = Math.Max(most, again.Most);
+                            one.Tale += "\n     AGAIN: " + again.Tale;
+                            one.Died = again.Died;
+                            if (!again.Through) continue;
+                            if (more == 1) second++; else third++;
+                            break;
+                        }
                     if (!one.Quiet) dull++;
                     most = Math.Max(most, one.Most);
                     lines.Add("night " + seed + " from " + from.ToString("0") + " s: " + one.Tale);
                 }
-            TestContext.Out.WriteLine("share: " + name + (ears ? "" : " DEAF TO STEPS") + ": " + through + " of " + of + " at the first try, " + (through + second) + " by the second; seen " + hunts + " times and got away " + away + "; most men within 40 m " + most + "\n  " + string.Join("\n  ", lines));
-            if (!ears) return;
+            TestContext.Out.WriteLine("share: " + name + (ears ? "" : " DEAF TO STEPS") + ": " + through + " of " + of + " at the first try, " + (through + second) + " by the second, " + (through + second + third) + " by the third; seen " + hunts + " times and got away " + away + "; most men within 40 m " + most + "\n  " + string.Join("\n  ", lines));
+            if (!ears || !Counting) return;
             Assert.That(most, Is.LessThanOrEqualTo(18), "never more than eighteen men within forty metres");
             Assert.That(through / (double)of, Is.GreaterThanOrEqualTo(0.5), "a careful man comes through more often than not");
         }
@@ -327,17 +334,17 @@ namespace Hacs.Story.Tests
             int through = 0, of = 0;
             var lines = new List<string>();
             var never = new List<double>();
-            foreach (double from in new[] { 5.0, 13, 30, 47, 60, 75, 95, 110, 140 })
+            foreach (double from in Counting ? new[] { 5.0, 13, 30, 47, 60, 75, 95, 110, 140 } : new[] { 30.0, 110 })
             {
                 int here = 0;
-                foreach (uint seed in new[] { 1u, 2u, 3u, 4u, 5u, 6u, 7u })
+                foreach (uint seed in Counting ? new[] { 1u, 2u, 3u, 4u, 5u, 6u, 7u } : new[] { 1u, 5u })
                 {
                     var one = Careful("bed to far bank by the wall", seed, from, ears, null, 41);
                     of++;
                     if (one.Through) { through++; here++; }
                     lines.Add("night " + seed + " from " + from.ToString("0") + " s: " + one.Tale);
                 }
-                TestContext.Out.WriteLine("share: from " + from + " s" + (ears ? "" : " DEAF") + ": " + here + " of 7");
+                TestContext.Out.WriteLine("share: from " + from + " s" + (ears ? "" : " DEAF") + ": " + here + " of " + (Counting ? 7 : 2));
                 if (here == 0) never.Add(from);
             }
             TestContext.Out.WriteLine("share: THE HOUSE, " + (ears ? "THE PATIENT MAN" : "DEAF TO STEPS") + ": " + through + " of " + of + "\n  " + string.Join("\n  ", lines));
@@ -410,7 +417,7 @@ namespace Hacs.Story.Tests
             foreach (int way in new[] { -1, 1 })
             {
                 var path = new List<Point>();
-                var at = new Point { At = new[] { me.X[P.Pelvis * 3], me.X[P.Pelvis * 3 + 2] }, Floor = me.X[P.Pelvis * 3 + 1] - 0.85 };
+                var at = new Point { At = new[] { me.X[P.Pelvis * 3], me.X[P.Pelvis * 3 + 2] }, Floor = me.Lift ?? 0 };
                 double gone = 0;
                 for (int i = way < 0 ? next - 1 : next; ; i += way)
                 {
@@ -418,7 +425,7 @@ namespace Hacs.Story.Tests
                     {
                         double r = k < 0 ? 0 : 0.8 * (1 + k / 12), turn = k * Math.PI / 6, x = at.At[0] + Math.Cos(turn) * r, z = at.At[1] + Math.Sin(turn) * r;
                         double floor = Terrain.FloorAt(w.Arena.Terrain, x, z, at.Floor + 0.5);
-                        if (double.IsNaN(floor) || double.IsInfinity(floor) || Math.Abs(floor - at.Floor) > 0.4 || gone + r > 6) continue;
+                        if (double.IsNaN(floor) || double.IsInfinity(floor) || Math.Abs(floor - at.Floor) > 0.25 || gone + r > 6) continue;
                         // (room for his shoulders on the straight way there)
                         if (k >= 0 && (Terrain.RayBlocked(w.Arena.Terrain, at.At, new[] { x, z }, at.Floor + 0.6, floor + 0.6)
                             || new[] { 0, Math.PI / 2, Math.PI, Math.PI * 1.5 }.Any(a => Terrain.RayBlocked(w.Arena.Terrain, new[] { x, z }, new[] { x + Math.Cos(a) * 0.4, z + Math.Sin(a) * 0.4 }, floor + 0.6, floor + 0.6)))) continue;
@@ -834,7 +841,7 @@ namespace Hacs.Story.Tests
                         double voice = 0;
                         foreach (StorySound o in sounds) if (o.Kind == "talk") voice = Math.Max(voice, 25 + 20 * Math.Log10(Math.Max(1e-3, o.Reach / Math.Max(1, Math.Sqrt(Math.Pow(o.X - X(me), 2) + Math.Pow(o.Z - Z(me), 2))))));
                         bool steps = ear.Stops && w.Time - ear.At < 2;
-                        if ((voice > 35 || steps) && Walls(w, new[] { X(me), Z(me) }, me.X[P.Pelvis * 3 + 1] - 0.85) < 5)
+                        if ((voice > 35 || steps) && Walls(w, new[] { X(me), Z(me) }, me.Lift ?? 0) < 5)
                         {
                             nookAt = w.Time;
                             List<Point> nook = Nook(w, me, points, walker.Next, (x, z, y) => stage.Minds.LitAt(w, level, x, z, y) <= 0.3);

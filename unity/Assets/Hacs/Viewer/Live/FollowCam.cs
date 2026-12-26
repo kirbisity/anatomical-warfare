@@ -54,7 +54,12 @@ namespace Hacs.Viewer
             double[] Stand(double[] him, double[] wanted, bool cut, double dt);
             /// <summary>The last free point on the way from him to <paramref name="eye"/>.</summary>
             double[] Held(double[] him, double[] eye);
+            /// <summary>The eye is inside his own body or clothes (no place round him was free): he himself is not drawn, only his shadow.</summary>
+            bool Within(double[] eye);
         }
+
+        /// <summary>The eye of a story's following camera is inside the man played (<see cref="IRoomEye.Within"/>): the renderer leaves him out but for his shadow. Never in a battle.</summary>
+        public static bool WithinHim;
 
         /// <summary>A battle's: the page's own.</summary>
         public static readonly Stand Battle = new Stand();
