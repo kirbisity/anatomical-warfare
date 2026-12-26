@@ -430,7 +430,7 @@ namespace Hacs.Player
             _right = right;
             _leftName = SideName(flip ? r.TheirNames : r.MineNames, _leftRed);
             _rightName = SideName(flip ? r.MineNames : r.TheirNames, !_leftRed);
-            _desk.Read(r.Time, _lang, _leftName, _left, _rightName, _right);
+            _desk.Read(r.Time, _lang, _leftName, _left, _rightName, _right, r.Over);
             if (!r.Over || _course.Samples.Count == 0) _course.Read(r.Time, _left, _right);
             if (!changed) return;
             _sidesDrawn = true;
