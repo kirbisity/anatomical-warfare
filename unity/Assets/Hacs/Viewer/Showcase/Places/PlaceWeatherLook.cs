@@ -475,8 +475,8 @@ namespace Hacs.Viewer.Showcase.Places
             PlaceWeatherLook look = StormBreak.Copy();
             look.Name = "storm";
             look.Break = 0.9995f; look.BreakLight = 0.5f; look.DeckRims = 0.25f; look.DeckShade = 0.16f; look.Beams = 0f; look.BeamCount = 0; look.Shafts = 0f; look.ScreenShafts = 0f;
-            look.Exposure = StormBreak.Exposure - 1.5f; look.SunGain = 0.6f; look.FillGain = 1.25f; look.Red = 0.96f; look.Blue = 1.04f; look.Saturation = -38f; look.Contrast = 30f;
-            look.GroundRed = 1f; look.GroundBlue = 1f; look.BladeGrey = 0.4f; look.HighlightsWarm = 0f; look.Flowers = 0.4f;
+            look.Exposure = StormBreak.Exposure - 1.5f; look.SunGain = 0.6f; look.FillGain = 2.2f; look.Red = 0.96f; look.Blue = 1.04f; look.Saturation = -38f; look.Contrast = 30f;
+            look.GroundRed = 1f; look.GroundBlue = 1f; look.BladeGrey = 0.25f; look.HighlightsWarm = 0f; look.Flowers = 0.4f;   // (seen live 12-25 evening: the fill 2.2 and the blades' grey 0.25: the near grass reads, a little green left, the men's faces not yet pale; at 3 they are)
             // (12-25, the coordinator after the second look: the near grass a hole in the picture, two thirds of a stop up with a little green left (the fill up,
             // the grey down); the hills lost in the veil is the rainstorm's visibility, WeatherPresets). UNSEEN)
             look.Haze = 3f; look.Aerial = 1.6f; look.CloudDrift = 4f;
@@ -494,7 +494,7 @@ namespace Hacs.Viewer.Showcase.Places
             look.Name = "storm night";
             look.NightZenith = 0x020306; look.NightHorizon = 0x05080d; look.NightSky = 0.5f; look.Saturation = -45f; look.Temperature = 0f; look.Tint = 0f;
             look.SunGain = 0.15f; look.FillGain = 0.12f; look.Exposure = -0.8f; look.RimR = 0.02f; look.RimG = 0.022f; look.RimB = 0.026f;
-            look.DeckCover = 1f; look.DeckShade = 0.05f; look.BreakLight = 0.3f; look.DeckRims = 0f; look.DeckScale = 0.15f; look.DeckWarp = 0.3f; look.DeckRelief = 3f; look.DeckHaze = 0.08f;   // (seen 12-25: the sky an even grey-violet, lighter than the land; shade and haze halved and more, UNSEEN)
+            look.DeckCover = 3f; look.DeckShade = 0.01f; look.BreakLight = 0.3f; look.DeckRims = 0f; look.DeckScale = 0.15f; look.DeckWarp = 0.3f; look.DeckRelief = 3f; look.DeckHaze = 0.015f;   // (seen live 12-25 evening: the light of the night's sky was the open sky in the deck's gaps and the haze over it, which NightSky and the dome's colours did not reach: the deck closed (3) and its haze a fifth, the sky a dark blue-grey a little over the black land; a pale band stays along the horizon)   // (seen 12-25: the sky an even grey-violet, lighter than the land; shade and haze halved and more, UNSEEN)
              look.DeckGap = 0.6f;
             look.DeckSoft = 2f; look.DeckVolume = 1f; look.Break = 0.9995f;
             return look;

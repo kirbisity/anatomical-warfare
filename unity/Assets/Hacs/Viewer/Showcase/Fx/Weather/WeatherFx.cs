@@ -219,6 +219,8 @@ namespace Hacs.Viewer.Showcase.Fx
 
         /// <summary>A rain streak's light by night, a share of the day's (1: as by day, every battle's; a story's black night sets its own and puts it back).</summary>
         public static float RainNight = 1f;
+        /// <summary>(seen live 12-25 evening) A storm's rain by night at most this share of the day's white: at 1 the streaks stood as white bars over a black land.</summary>
+        public static float StormRainNight = 0.4f;
 
         private static void Deepen(Layer layer, WeatherPlan plan, float share, float size, float sizeMost, float alpha)
         {
@@ -284,10 +286,10 @@ namespace Hacs.Viewer.Showcase.Fx
             {
                 var (_, size, life) = WeatherRules.Body(FallKind.Rain);
                 var rm = _rain.main;
-                float fine = swell < 0f ? 1f : StormFine, lit = _plan.Night && RainNight < 1f ? RainNight : 1f, faint = swell < 0f ? 1f : StormRainLight;
+                float fine = swell < 0f ? 1f : StormFine, lit = _plan.Night ? Mathf.Min(RainNight, swell < 0f ? 1f : StormRainNight) : 1f, faint = swell < 0f ? 1f : StormRainLight;
                 rm.maxParticles = Mathf.Max(1, Mathf.RoundToInt(_plan.Count * fine));
                 rm.startSize = new ParticleSystem.MinMaxCurve(size * 0.7f / (swell < 0f ? 1f : 2f), size * 1.3f / (swell < 0f ? 1f : 2f));
-                rm.startColor = _plan.Night && RainNight < 1f ? new Color(lit * 0.9f, lit * 0.95f, lit * 1.1f, faint) : new Color(1f, 1f, 1f, faint);
+                rm.startColor = _plan.Night && lit < 1f ? new Color(lit * 0.9f, lit * 0.95f, lit * 1.1f, faint) : new Color(1f, 1f, 1f, faint);
                 now *= fine;
                 _ = life;
             }
