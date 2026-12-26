@@ -50,6 +50,8 @@ namespace Hacs.Viewer
             /// <summary>The level he is fading out of (-1 none), whose pieces stand in a fade's block meanwhile, and how much of his new level is drawn.</summary>
             public int Leaving = -1, Fade = -1;
             public float Share = 1;
+            /// <summary>His kit was fading as this frame began: he is posed this frame whatever his beat, so the share drawn is the share counted.</summary>
+            public bool Due;
         }
 
         /// <summary>How many men's kits may be fading at once between the near level and the crowd's; one more changes at once.</summary>
@@ -277,11 +279,17 @@ namespace Hacs.Viewer
             _kitLevels.Settle();
         }
 
+        /// <summary>A man whose kit fades is posed every frame of the fade (the old way, on his beat alone: <c>-hacsKnob Hacs.Viewer.BodyRenderer.FadePosed=false</c>).</summary>
+        public static bool FadePosed = true;
+
         /// <summary>The level a wearer is drawn at now; a man who changes it is posed at once.</summary>
         private void KitLevel(Man man, int i, double px)
         {
             Worn kit = man.Kit;
             int slot = man.Crowd ? _kitLevels.SlotOf(i) : -1, level = !man.Crowd ? ClothHas(i) ? KitLevels.Near : KitLevels.LeadLevelOf(px, kit.Level) : slot >= 0 ? KitLevels.Near : KitLevels.LevelOf(px, kit.Level), at = slot >= 0 ? _slotAt[slot] : kit.Own;
+            // (12-25, dots standing on men at a battle's end: a fade's share reaches the shader only in the man's bones, written when he is posed, and a crowd man is
+            // posed on his beat alone, a fallen one seldom: he kept a half share after his fade was over. While his kit fades, and the frame it ends, he is posed)
+            kit.Due = FadePosed && kit.Fade >= 0;
             if (_cut || man.Stale || kit.Fade >= 0 && level == KitLevels.Far) EndFade(kit);
             else if (level != kit.Level && level != KitLevels.Far && kit.Level != KitLevels.Far) BeginFade(kit, i);
             if (kit.Fade >= 0 && (kit.Share = Math.Max(0.01f, CloseMen.Faded(kit.Share, true, false, _fadeSeconds))) >= 1) EndFade(kit);

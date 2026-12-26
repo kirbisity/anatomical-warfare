@@ -501,6 +501,8 @@ namespace Hacs.Viewer.Showcase.Places
         /// </summary>
         public static readonly Dictionary<string, double[]> Ruts = new Dictionary<string, double[]> { ["agincourt"] = new double[] { -4.6, -3.2, 5.9, 7.3 } };
         public static double RutDeep = 0.07, RutHalf = 0.24;
+        /// <summary>Trampled stretches of a ploughed card: the map's size there (1: none; 0.4: clods two and a half times as broad) and the grid they lie on (m). FIRST VALUES, not seen.</summary>
+        public static double PloughPatch = 0.4, PatchCell = 15;
 
         /// <summary>
         /// (the meadow's variants) Fresh plough after rain: heavy clay in lands along the soft ground's long side, a water furrow between each pair, the level swinging a few
@@ -578,6 +580,23 @@ namespace Hacs.Viewer.Showcase.Places
                     // it is stirred at a pace's size, so the ridges there waver and break. Tried and dropped: a second scan for the trodden ground (its seam
                     // followed the grid's quads in steps, and it read as dry sand) and the map drawn out across the ridges there (a wood's grain))
                     double pu = alongX ? x : z, pv = alongX ? z : x;
+                    // (12-25, the third way against the even clods of the card's view: trampled stretches, where the map is drawn larger about a middle, the same
+                    // each way (no grain), by PloughPatch, so the clods there are fewer and broad, with a ring of fine stirred mud round them; one map, no seam)
+                    if (PloughPatch < 1)
+                    {
+                        double qu = Math.Floor(pu / PatchCell), qv = Math.Floor(pv / PatchCell);
+                        for (int a = -1; a <= 1; a++)
+                            for (int b = -1; b <= 1; b++)
+                            {
+                                double cu = (qu + a + 0.5 + 0.35 * PlaceRelief.Noise(qu + a + 0.5, qv + b + 0.37, 95)) * PatchCell, cv = (qv + b + 0.5 + 0.35 * PlaceRelief.Noise(qu + a + 0.5, qv + b + 0.37, 96)) * PatchCell;
+                                double cx = alongX ? cu : cv, cz = alongX ? cv : cu;
+                                Over(cx, cz, out double trod);
+                                if (trod < 0.3 && PlaceRelief.Noise(qu + a + 0.5, qv + b + 0.37, 97) < 0.15) continue;
+                                double reach = PatchCell * (0.3 + 0.12 * PlaceRelief.Noise(qu + a + 0.5, qv + b + 0.37, 98)), r = Math.Sqrt((pu - cu) * (pu - cu) + (pv - cv) * (pv - cv));
+                                double w = 1 - PlaceLandscape.Smooth((r - 0.45 * reach) / (0.55 * reach));
+                                pu = cu + (pu - cu) * (1 + (PloughPatch - 1) * w); pv = cv + (pv - cv) * (1 + (PloughPatch - 1) * w);
+                            }
+                    }
                     double mu = pu + churn * 0.5 * PlaceRelief.Noise(pu / 1.7, pv / 1.3, 84);
                     double mv = pv + 0.45 * PlaceRelief.Noise(pu / 13, pv / 5, 71) + 0.7 * PlaceRelief.Noise(pu / 45, pv / 30, 80) + 0.07 * PlaceRelief.Noise(pu / 3.7, pv / 1.9, 82)
                         + churn * (0.28 * PlaceRelief.Noise(pu / 2.1, pv / 1.4, 83) + 0.12 * PlaceRelief.Noise(pu / 0.9, pv / 0.7, 86));
