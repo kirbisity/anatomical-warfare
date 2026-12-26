@@ -3650,6 +3650,8 @@ namespace Hacs.Viewer.Showcase
         /// many times the height over the look point). Seen 12-26 at the ends of Cerignola and Qi Jiguang's street: from a fall's stand the field's view looked
         /// straight down on helmets, or stood so near that the men were cut by the frame and the turn left bare paving.</summary>
         public static float RiseFieldBack = 9f, RiseFieldUp = 5.5f, RiseFieldFlat = 1.3f;
+        /// <summary>The day decided: how far (m) past the men's middle the camera looks, so that the horizon stands in the picture.</summary>
+        public static float RiseFieldBeyond = 10f;
         /// <summary>Between walls (a street: some way round the field's middle shut within <see cref="RiseShut"/> m at the camera's height) the camera stands along the
         /// longest open view and swings this many degrees to either side of it, instead of turning all round over bare paving.</summary>
         public static float RiseSwing = 18f, RiseShut = 14f;
@@ -3832,6 +3834,9 @@ namespace Hacs.Viewer.Showcase
                 while (step > 0 && step < most && !RiseClear(Stand(step), at) && Way(Stand(step), Stand(step + 1))) step++;
                 _riseStep = step;
                 Vector3 wantEye = step == 0 ? eye : Stand(step), wantAim = step == 0 ? aim : at;
+                // (the field's view looks past the men to the land behind them: the horizon and the banners in the picture's upper part, the men below its middle.
+                // Seen 12-26 in the second filming: aimed at the men themselves from 5.5 m up it still looked down some 30 degrees, grass to the frame's top)
+                if (field && step > 0) { wantAim = at - back * RiseFieldBeyond; wantAim.y = GroundAt(wantAim) + 1.5f; }
                 if (!_riseHave) { _riseEye = wantEye; _riseAim = wantAim; _riseHave = true; }
                 else
                 {
