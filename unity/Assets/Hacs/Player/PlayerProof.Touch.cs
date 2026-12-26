@@ -218,24 +218,65 @@ namespace Hacs.Player
             Expect(wrong.Count == 0, wrong.Count + " wrong: " + string.Join("; ", wrong));
         }
 
-        // Not swallowed this time: a finger on Orders opens the wheel, one on Hold gives it, and the simulation says what stands.
+        // Not swallowed this time: a finger on Orders opens the wheel; put down on each order's own face it aims at that one, and called off it gives none; tapped on one it gives it; and
+        // slid from Orders to one and lifted there it gives it too. The simulation says what stands.
         private IEnumerator OrderByFinger()
         {
             Hud.WheelCancel();
             yield return new WaitForSecondsRealtime(0.4f);
             VisualElement Of(string name) => UnityEngine.Object.FindObjectsByType<UIDocument>(FindObjectsSortMode.None).Select(d => d.rootVisualElement?.Q(name)).FirstOrDefault(f => f != null && Shown(f));
+            List<VisualElement> Faces() => Of("wheel-field").Query<VisualElement>(className: "sector").ToList();
             VisualElement drum = Of("hud-orders");
             Expect(drum != null, "no Orders button");
-            yield return Lifted(Middle(drum));
+            Vector2 orders = Middle(drum);
+            yield return Lifted(orders);
             yield return Until(() => Hud.WheelOpen, 3, "the wheel, by a finger on Orders");
             yield return new WaitForSecondsRealtime(0.4f);
-            string now = CSharpSim.Data.Battle.Standing, ask = now == "hold" ? "advance" : "hold";
-            VisualElement sector = Of("wheel-field").Query<VisualElement>(className: "sector").ToList().FirstOrDefault(s => s.Q<HudIcon>()?.Icon == ask);
-            Expect(sector != null, "no sector for " + ask);
-            yield return Lifted(Middle(sector));
-            yield return Until(() => CSharpSim.Data.Battle != null && CSharpSim.Data.Battle.Standing == ask, 4, "the order " + ask + " standing (it was " + now + ")");
+            double serial = CSharpSim.Data.Battle.OrderSerial;
+            var at = new Dictionary<string, Vector2>();
+            var wrong = new List<string>();
+            foreach (VisualElement face in Faces())
+            {
+                string icon = face.Q<HudIcon>()?.Icon;
+                if (icon == null) continue;
+                at[icon] = Middle(face);
+                if (face.resolvedStyle.opacity < 0.9f) continue;   // (not offered now)
+                yield return Slid(at[icon], at[icon], TouchPhase.Canceled);
+                if (Hud.WheelAt != icon) wrong.Add("a finger on " + icon + " aims at " + (Hud.WheelAt ?? "nothing") + (Hud.WheelOpen ? "" : ", the wheel closed"));
+                if (!Hud.WheelOpen) { Hud.WheelStart(); yield return new WaitForSecondsRealtime(0.3f); }
+            }
+            Expect(wrong.Count == 0, string.Join("; ", wrong));
+            yield return new WaitForSecondsRealtime(0.5f);
+            Expect(CSharpSim.Data.Battle.OrderSerial == serial, "a finger called off gave an order: " + CSharpSim.Data.Battle.Standing);
+            string was = CSharpSim.Data.Battle.Standing;
+            yield return Lifted(at["charge"]);
+            yield return Until(() => CSharpSim.Data.Battle.OrderSerial > serial && CSharpSim.Data.Battle.Standing == "charge", 4, "the order charge, tapped (it was " + was + ")");
             Expect(!Hud.WheelOpen, "the wheel is still open");
-            Note(now + ", then " + ask);
+            yield return new WaitForSecondsRealtime(0.6f);
+            serial = CSharpSim.Data.Battle.OrderSerial;
+            yield return Slid(orders, at["hold"], TouchPhase.Ended);
+            yield return Until(() => CSharpSim.Data.Battle.OrderSerial > serial && CSharpSim.Data.Battle.Standing == "hold", 4, "the order hold, slid to from Orders and let go (the wheel " + (Hud.WheelOpen ? "open" : "closed") + ")");
+            Expect(!Hud.WheelOpen, "the wheel is still open after the slide");
+            yield return new WaitForSecondsRealtime(0.4f);
+            Note(at.Count + " faces, each aimed at by a finger on it; " + was + ", charge tapped, hold slid to");
+        }
+
+        // A finger down at one place, moved to another, and lifted or called off there.
+        private IEnumerator Slid(Vector2 from, Vector2 to, TouchPhase end)
+        {
+            Vector2 On(Vector2 p) => new Vector2(p.x, Screen.height - p.y);
+            int id = _finger++;
+            InputSystem.QueueStateEvent(_glass, new TouchState { touchId = id, phase = TouchPhase.Began, position = On(from), pressure = 1 });
+            yield return new WaitForSecondsRealtime(0.1f);
+            if (from != to)
+                for (int i = 1; i <= 10; i++)
+                {
+                    InputSystem.QueueStateEvent(_glass, new TouchState { touchId = id, phase = TouchPhase.Moved, position = On(Vector2.Lerp(from, to, i / 10f)), pressure = 1 });
+                    yield return new WaitForSecondsRealtime(0.03f);
+                }
+            InputSystem.QueueStateEvent(_glass, new TouchState { touchId = id, phase = end, position = On(to) });
+            yield return null;
+            yield return null;
         }
 
         private static Vector2 Middle(VisualElement e) => e.worldBound.center * (Screen.width / e.panel.visualTree.layout.width);
