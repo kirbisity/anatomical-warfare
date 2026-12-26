@@ -204,8 +204,8 @@ namespace Hacs.Sim.Tests
             int all = 0, other = 0;
             foreach (BattleCount side in new[] { r.Mine, r.Theirs })
             {
-                TestContext.WriteLine("lost " + side.Lost + ", dead " + side.Dead + ": shot " + side.ToShot + ", guns " + side.ToGuns + ", horse " + side.ToHorse + ", hand " + side.ToHand + ", other " + side.ToOther);
-                all += side.ToShot + side.ToGuns + side.ToHorse + side.ToHand + side.ToOther;
+                TestContext.WriteLine("lost " + side.Lost + ", dead " + side.Dead + ": shot " + side.ToShot + ", guns " + side.ToGuns + ", horse " + side.ToHorse + ", hand " + side.ToHand + ", smothered " + side.ToSmothered + ", other " + side.ToOther);
+                all += side.ToShot + side.ToGuns + side.ToHorse + side.ToHand + side.ToSmothered + side.ToOther;
                 other += side.ToOther;
             }
             Assert.That(all, Is.EqualTo(r.Mine.Dead + r.Theirs.Dead), "each of the dead once");
