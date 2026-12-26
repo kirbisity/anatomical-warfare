@@ -55,6 +55,7 @@ namespace Hacs.Player
             path == "film" ? WalkFilm() : path == "quiet" ? WalkQuiet() : path == "pick" ? WalkPick() : path.StartsWith("portrait-", StringComparison.Ordinal) ? WalkPortrait(path.Substring(9)) : path == "uipad" ? WalkPad() : path == "uiduel" ? WalkUiDuel() : path == "uifall" ? WalkUiFall() : path == "uicost" ? WalkUiCost()
             : path.StartsWith("uiorders-", StringComparison.Ordinal) ? WalkUiOrders(path.Substring(9))
             : path.StartsWith("uihands-", StringComparison.Ordinal) ? WalkUiHands(path.Substring(8))
+            : path.StartsWith("uitouch-", StringComparison.Ordinal) ? WalkUiTouch(path.Substring(8))
             : path.StartsWith("uiphone-", StringComparison.Ordinal) ? WalkUiPhone(path.Substring(8))
             : path.StartsWith("ui-", StringComparison.Ordinal) ? WalkUi(path.Substring(3))
             : path.StartsWith("men-", StringComparison.Ordinal) ? WalkMen(path.Substring(4))

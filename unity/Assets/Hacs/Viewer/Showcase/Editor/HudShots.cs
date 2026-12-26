@@ -162,7 +162,7 @@ namespace Hacs.Viewer.Showcase.Editor
             Color32[] under = image.GetPixels32();
             var docs = new List<UIDocument>();
             foreach (var kv in Layers) if (kv.Key != null && kv.Key.isActiveAndEnabled) docs.Add(kv.Key);
-            docs.Sort((a, b) => a.sortingOrder.CompareTo(b.sortingOrder));
+            docs.Sort((a, b) => a.panelSettings.sortingOrder.CompareTo(b.panelSettings.sortingOrder));
             var fit = new System.Text.StringBuilder();
             foreach (UIDocument doc in docs)
             {

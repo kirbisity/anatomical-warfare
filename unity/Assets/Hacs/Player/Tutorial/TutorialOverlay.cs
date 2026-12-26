@@ -39,7 +39,8 @@ namespace Hacs.Player.Tutorial
         // (_didOne: a step was really done; a lesson only skipped through is not called training complete)
         private bool _kept, _didOne;
         private Lang _lang;
-        private bool _touch;
+        private bool _touch, _phone;
+        private Vector2 _fitted;
 
         /// <summary>The overlay of the run under way, null with none.</summary>
         public static TutorialOverlay Running { get; private set; }
@@ -64,12 +65,18 @@ namespace Hacs.Player.Tutorial
             Running = this;
             PadDevice.Changed += PadChanged;
             _lang = LangChoice.Initial(PlayerPrefs.GetString(LangChoice.StorageKey, ""), Application.systemLanguage.ToString());
-            _touch = Application.isMobilePlatform;
-            _settings = ScriptableObject.CreateInstance<PanelSettings>();
-            _settings.scaleMode = PanelScaleMode.ScaleWithScreenSize;
-            _settings.referenceResolution = new Vector2Int(1280, 720);
-            _settings.screenMatchMode = PanelScreenMatchMode.MatchWidthOrHeight;
-            _settings.match = 0.5f;
+            _touch = LiveTouch.Wanted;
+            // (on a phone at the size of the fight's other screens: a desk's card shrunk onto it had buttons of half a finger, one of them under the island)
+            _phone = HudPanelScale.Phone;
+            if (_phone) _settings = HudPanelScale.Load(gameObject);
+            else
+            {
+                _settings = ScriptableObject.CreateInstance<PanelSettings>();
+                _settings.scaleMode = PanelScaleMode.ScaleWithScreenSize;
+                _settings.referenceResolution = new Vector2Int(1280, 720);
+                _settings.screenMatchMode = PanelScreenMatchMode.MatchWidthOrHeight;
+                _settings.match = 0.5f;
+            }
             _settings.sortingOrder = 50;
             CjkFonts.Install(_settings);
             _document = gameObject.AddComponent<UIDocument>();
@@ -109,13 +116,30 @@ namespace Hacs.Player.Tutorial
             _card.style.display = view == null || view.Finished ? DisplayStyle.None : DisplayStyle.Flex;
             _skipAll.style.display = view == null || view.Finished || PadDevice.Using ? DisplayStyle.None : DisplayStyle.Flex;
             _finish.style.display = view != null && view.Finished ? DisplayStyle.Flex : DisplayStyle.None;
-            if (view != null && !view.Finished) KeepAboveBars();
+            if (view != null && !view.Finished) { if (_phone) Stand(); else KeepAboveBars(); }
             // (the language may be changed in the pause)
             Lang lang = Hacs.Viewer.Showcase.LiveTouch.Language();
             if (lang != _lang) { _lang = lang; _shown = null; }
             if (view == null || ReferenceEquals(view, _shown)) return;
             _shown = view; // (a view is a new object with each change; the serial restarts with a new part's guide, so it is not compared)
             Show(view);
+        }
+
+        // On a phone the card stands under the bar and the arms' cards, on its side between the thumbs' controls, inside the safe area.
+        private void Stand()
+        {
+            Rect whole = _document.rootVisualElement.layout;
+            var size = new Vector2(whole.width, whole.height);
+            if (!(size.x > 0) || size == _fitted) return;
+            _fitted = size;
+            TouchLayout.Insets safe = LiveTouch.SafeOverride ?? TouchLayout.FromSafeArea(Screen.safeArea, new Vector2(Screen.width, Screen.height), size);
+            bool side = size.y <= 480f;
+            float wide = side ? 320f : Mathf.Min(520f, size.x - safe.Left - safe.Right - 24f);
+            _card.style.bottom = StyleKeyword.Auto;
+            _card.style.marginLeft = 0;
+            _card.style.width = wide;
+            _card.style.left = (safe.Left + size.x - safe.Right - wide) / 2f;
+            _card.style.top = safe.Top + (side ? 60f : 136f);
         }
 
         private const float CardBottom = 24f, CardWidth = 640f;
@@ -201,6 +225,21 @@ namespace Hacs.Player.Tutorial
             _skipAll.style.top = 16;
             _skipAll.style.right = 16;
             root.Add(_skipAll);
+            if (_phone)
+            {
+                // (the way out beside Skip, at the card's top: the corner is the battle screen's, and lower down are the thumbs' controls)
+                _skipAll.style.position = Position.Relative;
+                _skipAll.style.top = _skipAll.style.right = 0;
+                _skipAll.style.marginLeft = 8;
+                row.Add(_skipAll);
+                row.style.justifyContent = Justify.FlexStart;
+                row.style.marginTop = 0;
+                row.style.marginBottom = 8;
+                _card.Insert(0, row);
+                foreach (Button each in new[] { _skip, _skipAll, _dismiss }) each.style.minHeight = 44;
+                _title.style.fontSize = 18;
+                _body.style.fontSize = 14;
+            }
 
             // The done card: over the middle, the one way on.
             _finish = new VisualElement { name = "tutorial-finish", pickingMode = PickingMode.Position };
@@ -213,6 +252,7 @@ namespace Hacs.Player.Tutorial
             var plate = new VisualElement { name = "finish-plate" };
             Plate(plate, gold);
             plate.style.width = 520;
+            plate.style.maxWidth = Length.Percent(94);
             plate.style.alignItems = Align.Center;
             plate.Add(Text(new Label { name = "finish-title" }, 28, gold, true));
             var line = Text(new Label { name = "finish-line" }, 16, ink, false);
@@ -233,6 +273,7 @@ namespace Hacs.Player.Tutorial
             {
                 button.style.marginLeft = button.style.marginRight = 6;
                 button.style.marginBottom = 6;
+                if (_phone) button.style.minHeight = 44;
                 buttons.Add(button);
             }
             plate.Add(buttons);
