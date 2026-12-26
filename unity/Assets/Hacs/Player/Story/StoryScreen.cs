@@ -92,7 +92,9 @@ namespace Hacs.Player
             if (view.Save != null && view.Saves != _saves)
             {
                 _saves = view.Saves;
-                if (view.Ended == null) StoryHost.Keep(Story, view.Save);
+                // (a night begun anew writes nothing as it begins: its first save is only its beginning, and the night kept before it is lost
+                // "when you rest at the first fire", as the Story screen says, or when he leaves this one through the pause; not by pressing Begin anew)
+                if (view.Ended == null && (StoryHost.Continued || view.Saves > 1)) StoryHost.Keep(Story, view.Save);
             }
 
             // the night as it stands, for the file when the player leaves: asked as the pause opens, kept when it comes (null: somebody is after him, the last fire's stays)
