@@ -556,7 +556,11 @@ namespace Hacs.Sim.Physics
                 weapon.JsSet("draw");
             }
             // (Marching at ease he holds a long weapon in the one hand, upright by that shoulder, and the other swings with his step.)
-            bool marching = fighter.RunPose > 0.5 && punch == null && !blocking && (Marching(t, fighter, weapon) || fighter.Slopes > 0.5) || resting && fighter.Rest > 0.5;
+            // (Settling to his ease he lets go with the other hand FIRST and then brings the weapon to his side; waking, the other hand takes hold again when it is half way back. Before,
+            // both hands stayed on it through the first half of the way: the weapon went to the main hand's side and upright with the other hand still asked along it, for a heavy spear
+            // half a metre behind the main hand and so behind his own back, and the lancers set down facing an enemy 40 m off tipped over backwards in the first second.)
+            bool eased = resting && (fighter.Rest > 0.5 || fighter.Settling);
+            bool marching = fighter.RunPose > 0.5 && punch == null && !blocking && (Marching(t, fighter, weapon) || fighter.Slopes > 0.5) || eased;
             if (weapon.Spec.LeadAhead == true && !marching)
             {
                 target = new HandDir(fighter.Vec.Sub(target.Hand, fighter.Vec.Scale(target.Dir, N(weapon.Spec.Spacing) * t.Weapons.LeadGrip.RearShare * PoleGrip.OffHandSide(weapon))), target.Dir);
@@ -588,7 +592,7 @@ namespace Hacs.Sim.Physics
             }
             bool free = oneHanded && off == null && fighter.Shield == null && fighter.Net?.Held != true;
             bool alone = free && weapon.Spec.Ranged != true;
-            if (alone && !(resting && fighter.Rest > 0.5)) HeldOut(world, fighter, weapon, intent, style, stroke, blocker == weapon);
+            if (alone && !eased) HeldOut(world, fighter, weapon, intent, style, stroke, blocker == weapon);
             // (A bow or a gun in one hand and nothing levelled: the other hand is as free as a swordsman's.)
             else if (free && !Aiming(fighter, punch)) RestOffHand(world, fighter, weapon, intent);
             double[] counter = punch?.Spec.CounterArm;
