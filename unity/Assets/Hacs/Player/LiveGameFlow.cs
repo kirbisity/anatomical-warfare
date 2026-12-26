@@ -171,6 +171,7 @@ namespace Hacs.Player
         /// <summary>Seconds a load may stand at one stage without going on before it counts as failed. (What is thrown out of the loading itself is the watch's Failure at once; any other
         /// error is the log's alone.)</summary>
         public const float StillFor = 180f;
+        private int _pieces;
 
         /// <summary>How far the loading is: 0 the scene, 1 the fight made, 2 its men dressed and its ground laid, 3 the first picture.</summary>
         private int StageNow() => _watch == null ? 0 : _watch.Putting ? 2 : _watch.Shown == null ? 1 : _watch.Shown.Status == null ? 2 : 3;
@@ -179,10 +180,11 @@ namespace Hacs.Player
         private string Stuck()
         {
             int stage = StageNow();
-            if (stage != _stage) { _stage = stage; _still = 0; }
+            // (the stepped load is one stage and may be a long one on a slow machine: each piece of it done is progress)
+            if (stage != _stage || LoadSteps.Pieces != _pieces) { _stage = stage; _pieces = LoadSteps.Pieces; _still = 0; }
             // (one long frame is work, not standing still: it counts as a second at most)
             _still += Mathf.Min(1f, Time.unscaledDeltaTime);
-            return _still > StillFor ? "no progress for " + StillFor + " s at stage " + stage + " of the loading" : null;
+            return _still > StillFor ? "no progress for " + StillFor + " s at stage " + stage + " of the loading" + (stage == 2 ? ", after its piece " + LoadSteps.Pieces : "") : null;
         }
 
         private static bool LeaveAsked(bool loading)

@@ -88,6 +88,21 @@ namespace Hacs.Kits.Tests
         }
 
         [Test]
+        public void EachPieceDoneIsCountedAndAFailedLoadSaysWhereItWas()
+        {
+            int before = LoadSteps.Pieces;
+            var steps = new LoadSteps(All(new List<string>()));
+            Assert.That(steps.Where(), Does.Contain("none"));
+            int was = before, frames = 0;
+            while (!steps.Run(0)) { frames++; Assert.That(LoadSteps.Pieces, Is.GreaterThanOrEqualTo(was)); was = LoadSteps.Pieces; }
+            Assert.That(LoadSteps.Pieces - before, Is.EqualTo(steps.Done).And.EqualTo(8));
+            IEnumerator Bad() { yield return "the well"; throw new InvalidOperationException("no"); }
+            var bad = new LoadSteps(Bad());
+            Assert.Throws<InvalidOperationException>(() => bad.Finish());
+            Assert.That(bad.Where(), Does.Contain("1 steps").And.Contain("the well"));
+        }
+
+        [Test]
         public void WhatIsThrownComesOutOfTheFrameThatHadIt()
         {
             IEnumerator Bad() { yield return "well"; throw new InvalidOperationException("no"); }

@@ -131,6 +131,7 @@ namespace Hacs.Viewer
                 catch (Exception e)
                 {
                     // (thrown out of the loading itself: this fight will not stand, whoever waits for it is told)
+                    if (_putting != null) UnityEngine.Debug.LogError("[load] failed " + _putting.Where());
                     _putting?.Abandon();
                     _putting = null;
                     SeeAgain();

@@ -262,6 +262,7 @@ namespace Hacs.Viewer
             t = LoadLap.Add("bodies: crowd lofted and far bodies made (worker threads)", t);
             all += Since(began);
             yield return "bodies: crowd lofted";
+            LoadSteps.Mark(0.12f);
             t = began = LoadLap.Now;
             for (int i = 0; i < n; i++)
             {
@@ -376,6 +377,7 @@ namespace Hacs.Viewer
             LoadLap.Add("bodies: shared far bodies", t);
             all += Since(began);
             yield return "bodies: shared far bodies";
+            LoadSteps.Mark(0.2f);
             t = LoadLap.Now;
             yield return DressSteps(source);
             LoadLap.Add("bodies: crowd dress groups", t);

@@ -23,6 +23,9 @@ namespace Hacs.Viewer
         /// <summary>How much of the load under way is done, 0 to 1, by the weights of its marks (<see cref="Mark"/>); 1 with none under way.</summary>
         public static float Share { get; private set; } = 1f;
 
+        /// <summary>The pieces done of whatever load since the game began: it grows while one goes on (who watches for a load that stands still reads it).</summary>
+        public static int Pieces { get; private set; }
+
         private readonly Stack<IEnumerator> _at = new Stack<IEnumerator>();
         private Task _wait;
 
@@ -116,6 +119,7 @@ namespace Hacs.Viewer
                     return;
                 }
                 Done++;
+                Pieces++;
                 Last = top.Current as string;
             }
             finally
@@ -125,6 +129,9 @@ namespace Hacs.Viewer
                 if (ms > Longest) { Longest = ms; LongestName = Last; }
             }
         }
+
+        /// <summary>Where it is, for the log of one that failed.</summary>
+        public string Where() => "after " + Done + " steps, the last one done: " + (Last ?? "none");
 
         public string Summary() => Done + " steps, the longest " + Longest.ToString("0", CultureInfo.InvariantCulture) + " ms (" + LongestName + ")";
     }

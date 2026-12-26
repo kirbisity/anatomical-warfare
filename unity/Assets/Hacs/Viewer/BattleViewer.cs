@@ -278,16 +278,16 @@ namespace Hacs.Viewer
             _arena.Build(source.Arena);
             yield return "the place's own shapes";
             if (_helmets != null) yield return _helmets.OpenSteps(source);
-            LoadSteps.Mark(0.05f);
+            LoadSteps.Mark(0.06f);
             yield return _bodies.BuildSteps(source);
-            LoadSteps.Mark(0.35f);
+            LoadSteps.Mark(0.38f);
             _heads?.Build(source, _bodies);
             // (watched, the crowd's heads are shaped beside the rest of the load; in one go they are made at the first draw that shows them, as ever)
             bool watched = LoadSteps.BudgetMs > 0;
             if (watched) _heads?.BeginCrowd();
             yield return "heads";
             yield return _figures.HandsFeet.BuildSteps(source, _bodies);
-            LoadSteps.Mark(0.38f);
+            LoadSteps.Mark(0.47f);
             _machines.Build(source, _bodies);
             yield return "machines";
             _horses.Build(source);
@@ -306,7 +306,7 @@ namespace Hacs.Viewer
             // (a place of the pilot fights is lit as the page lights it, PlaceView; any other as G1 had it)
             yield return "names";
             yield return _arena.LightSteps(viewCamera);
-            LoadSteps.Mark(0.47f);
+            LoadSteps.Mark(0.6f);
             if (!_arena.Lit)
             {
                 viewCamera.backgroundColor = source.Arena.Sky;
@@ -322,6 +322,7 @@ namespace Hacs.Viewer
             _statusLabel = "<color=#cccccc>" + _status + "</color>";
             yield return "the viewer's light";
             if (Dressing != null) yield return Dressing(this);
+            LoadSteps.Mark(0.94f);
             if (watched && _heads != null) yield return _heads.CrowdSteps();
             _putting = false;
             Opened?.Invoke(this);
