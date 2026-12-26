@@ -439,6 +439,8 @@ namespace Hacs.Player
     {
         private BattleChronicle _course;
         private bool _leftRed = true;
+        private int _rows;
+        private const int RowHigh = 18;
 
         public CourseChart()
         {
@@ -452,6 +454,7 @@ namespace Hacs.Player
         {
             _course = course;
             _leftRed = leftRed;
+            _rows = 0;
             Clear();
             MarkDirtyRepaint();
             if (course == null || course.Samples.Count < 2) return;
@@ -462,11 +465,12 @@ namespace Hacs.Player
             {
                 if (m.Kind == "half") continue;
                 float at = Share(m.Time);
-                row = (row + 1) % 3;   // (each on a row of its own: one written to the left of its mark ran into one written to the right)
+                row = (row + 1) % 3;
+                _rows = Mathf.Max(_rows, row + 1);   // (each on a row of its own: one written to the left of its mark ran into one written to the right)
                 Label l = HudKit.Text(this, "gold", words(m));
                 l.style.position = Position.Absolute;
                 l.style.fontSize = 12;
-                l.style.top = row * 15;
+                l.style.top = row * RowHigh;
                 if (at > 0.6f) { l.style.right = Length.Percent((1 - at) * 100); l.style.marginRight = 6; }
                 else { l.style.left = Length.Percent(at * 100); l.style.marginLeft = 6; }
             }
@@ -480,7 +484,8 @@ namespace Hacs.Player
             if (_course == null || _course.Samples.Count < 2 || r.width <= 0 || r.height <= 0) return;
             Painter2D p = mgc.painter2D;
             int most = Math.Max(1, Math.Max(_course.Left.Start, _course.Right.Start));
-            float top = r.y + 18f, tall = r.height - 20f;
+            // (the curves begin under the last row of words: the second row lay on them)
+            float head = 4f + _rows * RowHigh, top = r.y + head, tall = r.height - head - 2f;
             Vector2 At(BattleChronicle.Sample s, bool left) => new Vector2(r.x + Share(s.Time) * r.width, top + tall * (1f - (left ? s.Left : s.Right) / (float)most));
             HudKit.Fill(p, new Rect(r.x, top + tall, r.width, 1f), new Color(0.92f, 0.9f, 0.83f, 0.25f));
             p.strokeColor = new Color(HudKit.Gold.r, HudKit.Gold.g, HudKit.Gold.b, 0.7f);
