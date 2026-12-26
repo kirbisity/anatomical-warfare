@@ -54,6 +54,9 @@ namespace Hacs.Viewer.Showcase.Places
         public static float Square = 8f, Near = 3.5f, Mid = 16f, GrassReach = 40f, ShrubReach = 90f;
         public static int MidOneIn = 14, FarOneIn = 28;
         public static float MidWiden = 3.2f, FarWiden = 4.3f;
+        /// <summary>(12-25) Bracken and heather beside a grown sward: their mid and far versions (one leaf in so many, each kept one widened by so much). NOT SEEN.</summary>
+        public static int ShrubMidOneIn = 4, ShrubFarOneIn = 9;
+        public static float ShrubMidWiden = 1.6f, ShrubFarWiden = 2.2f;
 
         public int Plants { get; private set; }
         /// <summary>The most triangles drawn round any one spot a camera may stand at (every square's middle tried), all directions at once.</summary>
@@ -65,7 +68,9 @@ namespace Hacs.Viewer.Showcase.Places
         private readonly List<UnityEngine.Object> _owned = new List<UnityEngine.Object>();
         private GraphicsBuffer _buffer;
 
-        public ScotsMoor(IReadOnlyList<ScotsPlant> plants, Func<double, double> north)
+        /// <param name="grass">(12-25) false: the moor grass is left out (a sward grown on the moor's Terrain stands in its place) and bracken and heather
+        /// keep more of themselves far off (<see cref="ShrubMidOneIn"/>): thinned to a few blades each widened fourfold, they drew as bent twigs.</param>
+        public ScotsMoor(IReadOnlyList<ScotsPlant> plants, Func<double, double> north, bool grass = true)
         {
             Shader shader = Shader.Find("Hacs/Showcase/Forest");
             if (plants == null || plants.Count == 0 || shader == null || ShowcaseForest.Load == null) return;
@@ -86,6 +91,7 @@ namespace Hacs.Viewer.Showcase.Places
             var lists = new SortedDictionary<(int square, int group), List<Matrix4x4>>();
             foreach (ScotsPlant s in plants)
             {
+                if (!grass && s.Kind <= 0) continue;
                 PlacePlants.Model[] set = sets[Mathf.Clamp(s.Kind, 0, 2)];
                 if (set.Length == 0) continue;
                 int pick = (int)(Math.Abs(s.X * 7.13 + s.Z * 3.71) * 10.0) % set.Length;
@@ -107,8 +113,8 @@ namespace Hacs.Viewer.Showcase.Places
                 Mesh[] meshes =
                 {
                     ShowcaseForest.Thin(model.Mesh, dense ? 2 : 4, dense ? 1.4f : 1.9f),
-                    ShowcaseForest.Thin(model.Mesh, MidOneIn, MidWiden),
-                    ShowcaseForest.Thin(model.Mesh, FarOneIn, FarWiden),
+                    grass || group / 32 == 0 ? ShowcaseForest.Thin(model.Mesh, MidOneIn, MidWiden) : ShowcaseForest.Thin(model.Mesh, ShrubMidOneIn, ShrubMidWiden),
+                    grass || group / 32 == 0 ? ShowcaseForest.Thin(model.Mesh, FarOneIn, FarWiden) : ShowcaseForest.Thin(model.Mesh, ShrubFarOneIn, ShrubFarWiden),
                 };
                 List<Matrix4x4> at = pair.Value;
                 var bounds = new Bounds(at[0].GetColumn(3), Vector3.zero);

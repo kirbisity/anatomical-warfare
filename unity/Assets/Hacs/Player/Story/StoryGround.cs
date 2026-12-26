@@ -25,11 +25,17 @@ namespace Hacs.Player
 
         private PlaceKit _kit;
         private readonly List<ScotsMoor> _moors = new List<ScotsMoor>();
+        private readonly List<ScotsMoorTerrain> _moorGrounds = new List<ScotsMoorTerrain>();
         private readonly Dictionary<string, PlaceKit.Piece> _doors = new Dictionary<string, PlaceKit.Piece>();
         private readonly List<Light> _flames = new List<Light>();
         // (where a fire burns: the torches' own flame is stood there, the director's FireFx, once it has one)
         private readonly List<Vector3> _fires = new List<Vector3>();
         private readonly List<float> _fireSizes = new List<float>();
+        // (12-25) the smoke over each (0: none): a chimney's thin column, leaning with the wind, where a house's hearths burn
+        private readonly List<float> _fireColumns = new List<float>();
+        /// <summary>A chimney's smoke against a burning house's column, and its colour under the night (the particles are unlit). First values, NOT SEEN.</summary>
+        public static float ChimneySmoke = 0.12f;
+        public static Color ChimneySmokeColour = new Color(0.13f, 0.135f, 0.15f);
         // the lanterns the watch carries: a light each, moved to where the story has them
         private readonly List<Light> _lanterns = new List<Light>();
         private Hacs.Viewer.Showcase.ShowcaseDirector _director;
@@ -40,6 +46,9 @@ namespace Hacs.Player
         private int _stoodAt = -1;
 
         /// <summary>The simulation's point in the picture.</summary>
+        /// <summary>(12-25) A moor's ground as Unity's Terrain with the sward on it (off: the kit's skin of turf and stood tufts, as before).</summary>
+        public static bool MoorTerrain = true;
+
         public static Vector3 At(double x, double y, double z) => new Vector3((float)x, (float)y, (float)Hacs.Sim.SimSpace.Z(z));
 
         private static double[] V(double x, double z) => new[] { x, Hacs.Sim.SimSpace.Z(z) };
@@ -75,6 +84,7 @@ namespace Hacs.Player
             // (the first file's solids as plain rock and rubble; each further part of the place in its own masonry, by its stones: ScotsPlace)
             var files = new List<string> { "place.json" };
             files.AddRange(StoryPlace.Parts());
+            var moorGrounds = new List<ScotsMoorGround>();
             foreach (string part in files)
             {
                 if (!content.Has("stories/" + Story + "/" + part)) continue;
@@ -94,10 +104,37 @@ namespace Hacs.Player
                 }
                 if (!StoryHost.Setting(Story).Solids) continue;
                 var mesh = new TownMesh();
-                ScotsPlace.Build(mesh, content.Parse("stories/" + Story + "/" + part), Hacs.Sim.SimSpace.Z, new ScotsStyle(), Deep, id => id.StartsWith("leaguer-") || id.StartsWith("roof-mass"));
+                DataNode partFile = content.Parse("stories/" + Story + "/" + part);
+                // (12-25: a part's moors as Terrain, their ways worn into it and the sward grown on it (ScotsMoorTerrain): the kit's skin of turf and
+                // its ribbons of earth are left out of the mesh, and of the stood plants only bracken and heather are kept)
+                var style = new ScotsStyle();
+                List<ScotsMoorGround> grounds = MoorTerrain ? ScotsMoorGround.Of(partFile) : new List<ScotsMoorGround>();
+                if (grounds.Count > 0)
+                {
+                    style.Skip = new HashSet<string>();
+                    foreach (ScotsMoorGround ground in grounds) { style.Skip.UnionWith(ground.Draws()); moorGrounds.Add(ground); }
+                }
+                // (the smoke over the chimneys of the roofed houses: in a whole minute on the moor nothing moved but the rain)
+                if (partFile.Has("dress"))
+                    foreach (DataNode piece in partFile["dress"].Items)
+                    {
+                        if (piece["kind"].Text() != "roof" || !piece.Has("chimneys")) continue;
+                        foreach (DataNode c in piece["chimneys"].Items)
+                        {
+                            _fires.Add(At(c[0].Number(), c[2].Number() + 0.1, c[1].Number()));
+                            _fireSizes.Add(0f);
+                            _fireColumns.Add(ChimneySmoke);
+                        }
+                    }
+                ScotsPlace.Build(mesh, partFile, Hacs.Sim.SimSpace.Z, style, Deep, id => id.StartsWith("leaguer-") || id.StartsWith("roof-mass"));
                 _kit.Lay("story " + part, mesh);
                 // (a part's moors: the game's own grass, bracken and heather stood where its file says)
-                var moor = new ScotsMoor(ScotsPlace.Plants(content.Parse("stories/" + Story + "/" + part)), Hacs.Sim.SimSpace.Z);
+                List<ScotsPlant> plants = ScotsPlace.Plants(partFile);
+                // (bracken and heather on a moor drawn as Terrain stand on its ground, not on the kit's heave)
+                for (int i = 0; i < plants.Count; i++)
+                    foreach (ScotsMoorGround ground in grounds)
+                        if (ground.Holds(plants[i].X, plants[i].Z)) { ScotsPlant p = plants[i]; p.Y = ground.High(p.X, p.Z) - 0.02; plants[i] = p; }
+                var moor = new ScotsMoor(plants, Hacs.Sim.SimSpace.Z, grounds.Count == 0);
                 if (moor.Plants > 0) _moors.Add(moor); else moor.Dispose();
             }
             DataNode file = content.Parse("stories/" + Story + "/place.json");
@@ -124,6 +161,8 @@ namespace Hacs.Player
             }
             if (_iron != null) _kit.Lay("story ironwork", _iron);
             _kit.Build(transform);
+            foreach (ScotsMoorGround ground in moorGrounds)
+                if (ScotsMoorTerrain.Stand(ground, Hacs.Sim.SimSpace.Z, transform, StoryHost.Setting(Story).Place, PlaceHours.Hour == "night") is ScotsMoorTerrain stood) _moorGrounds.Add(stood);
             // (the night's low cloud: a plain unlit layer over the place)
             if (PlaceHours.Hour == "night") ScotsSky.Stand(transform);
             Debug.Log("[story] " + Story + ": ground drawn, " + _place.Ground.Count + " solids, " + _kit.Triangles + " triangles, " + _place.Lights.Count + " lights");
@@ -236,6 +275,7 @@ namespace Hacs.Player
                 ScotsKit.Brazier(_iron, Hacs.Sim.SimSpace.Z, new ScotsStyle(), bx, floor, bz, true);
                 _fires.Add(At(bx, floor + 0.78, bz));
                 _fireSizes.Add(0.9f);
+                _fireColumns.Add(0f);
                 var basket = new GameObject("story light " + index + " brazier") { hideFlags = HideFlags.DontSave };
                 basket.transform.SetParent(transform, false);
                 basket.transform.localPosition = At(bx, floor + 1.15, bz);
@@ -258,6 +298,7 @@ namespace Hacs.Player
                 ScotsKit.Cresset(_iron, Hacs.Sim.SimSpace.Z, new ScotsStyle(), cx + 0.42, floor + 1.9, cz, Math.PI, true);
                 _fires.Add(At(cx, floor + 2.05, cz));
                 _fireSizes.Add(0.3f);
+                _fireColumns.Add(0f);
                 var cup = new GameObject("story light " + index + " cresset") { hideFlags = HideFlags.DontSave };
                 cup.transform.SetParent(transform, false);
                 cup.transform.localPosition = At(cx - 0.3, floor + 2.1, cz);
@@ -302,6 +343,7 @@ namespace Hacs.Player
                 _kit.Lay("story fire " + index, hearth);
                 _fires.Add(At(x, floor + 0.1, z));
                 _fireSizes.Add(1.6f);
+                _fireColumns.Add(0f);
             }
             else
             {
@@ -381,7 +423,7 @@ namespace Hacs.Player
                 {
                     int banks = 0;
                     foreach (DataNode air in _airs) banks += GiwaNight.Air(stood, air, (x, y, z) => { double[] g = StorySpace.Ground(x, z); return At(g[0], y, g[1]); });
-                    for (int i = 0; i < _fires.Count; i++) stood.AddPlace(_fires[i], _fireSizes[i], 0f, new Color(0.08f, 0.08f, 0.08f));
+                    for (int i = 0; i < _fires.Count; i++) stood.AddPlace(_fires[i], _fireSizes[i], _fireColumns[i], _fireColumns[i] > 0f ? ChimneySmokeColour : new Color(0.08f, 0.08f, 0.08f));
                     _stoodOn = stood; _stoodAt = stood.Cleared;
                     Debug.Log("[story] the air stood: " + banks + " banks and threads of smoke, " + _fires.Count + " fires (the place's cleared " + stood.Cleared + " times)");
                 }
@@ -450,6 +492,8 @@ namespace Hacs.Player
             _kit?.Dispose();
             foreach (ScotsMoor moor in _moors) moor.Dispose();
             _moors.Clear();
+            foreach (ScotsMoorTerrain ground in _moorGrounds) ground.Dispose();
+            _moorGrounds.Clear();
         }
     }
 }

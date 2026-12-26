@@ -75,6 +75,7 @@
     <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\ScotsKit.cs" Link="Places\ScotsKit.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\ScotsKit.House.cs" Link="Places\ScotsKit.House.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\ScotsPlace.cs" Link="Places\ScotsPlace.cs" />
+    <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\ScotsMoorGround.cs" Link="Places\ScotsMoorGround.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\Tests\Pure\**\*.cs" Link="Tests\%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 
