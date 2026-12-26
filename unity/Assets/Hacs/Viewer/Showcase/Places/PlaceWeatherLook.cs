@@ -586,6 +586,13 @@ namespace Hacs.Viewer.Showcase.Places
                 : place != null && Picks.TryGetValue(place, out string pick) && Named.TryGetValue(pick, out PlaceWeatherLook picked) ? picked
                 : ownWeather ? Own : null;
             if (look == null) return look;
+            // (12-25, Dunnottar: under the storm a place's own night is not read, but the cold edge it gives its men against a black land must stay, or they sink
+            // into the ground: the place's rim alone carried into the storm's night, where it has one)
+            if (look == StormNight && place != null && Nights.TryGetValue(place, out PlaceWeatherLook rimmed) && (rimmed.RimR > 0f || rimmed.RimG > 0f || rimmed.RimB > 0f || rimmed.RimSteel > 0f))
+            {
+                look = StormNight.Copy();
+                look.RimR = rimmed.RimR; look.RimG = rimmed.RimG; look.RimB = rimmed.RimB; look.RimSteel = rimmed.RimSteel;
+            }
             if (KitOn && (look == Own || look == Steppe || look == SteppeEdge)) look = WithKitGround(look, look == Own);
             if (weatherName != null && WeatherTunes.TryGetValue(weatherName, out Tune weather)) look = Tuned(look, weather);
             // (pass 3: the strands' tune is their fair day's (pale sand under a white sun, the frame down): under the sea's storm it left the village near black)
