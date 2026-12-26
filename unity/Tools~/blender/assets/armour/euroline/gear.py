@@ -94,9 +94,9 @@ def shoe(kit, side, t):
     """A turned shoe to the ankle, pointed a little, brown, tied over the instep. The foot bone's frame: x up, y to the toe, z across."""
     k, near = kit.k, kit.near
     M = kit.body.bind[B[t + 'Foot']]
-    cols = kit.pick(16, 6, 4)
+    cols = kit.pick(16, 5, 4)
     long, heel, sole = .272, -.064, -kit.body.lengths['ankle'] / k
-    u = np.array(kit.pick([0, .006, .025, .06, .12, .19, .26, .33, .40, .48, .57, .66, .75, .83, .90, .95, .985, 1.0], [0, .12, .33, .55, .80, 1.0], [0, .3, .6, 1.0]))
+    u = np.array(kit.pick([0, .006, .025, .06, .12, .19, .26, .33, .40, .48, .57, .66, .75, .83, .90, .95, .985, 1.0], [0, .15, .42, .74, 1.0], [0, .3, .6, 1.0]))
     half = keyed([(0, .004), (.006, .014), (.025, .025), (.07, .032), (.2, .036), (.42, .037), (.66, .049), (.80, .046), (.92, .030), (.98, .012), (1, .002)], u, True)
     top = keyed([(0, .078), (.05, .096), (.12, .108), (.26, .112), (.36, .100), (.48, .080), (.62, .062), (.78, .047), (.92, .032), (1, .016)], u, True)
     if not near:                      # (a blunt toe and heel: drawn to a point they were daggers)
@@ -140,8 +140,44 @@ def shoe(kit, side, t):
     return parts
 
 
+
+def ankle_boot(kit, side, t):
+    """A boot of dark hide to a hand above the ankle, laced before; its foot the shoe's."""
+    from shapes import Limb
+    k, near = kit.k, kit.near
+    foot = Mesh.join(shoe(kit, side, t))
+    zone = foot.zone.astype(str)
+    foot.zone = np.where(zone == 'wood', 'boot', zone).astype(object)
+    if not near:
+        return [foot]
+    foot = foot.keep(zone != 'patch')                       # (the shoe's own ties)
+    L = Limb(kit.body, t + 'Shin', under=('skin',))
+    cols, long = 20, kit.body.lengths['shank'] / k
+    az = np.arange(cols + 1) * 2 * np.pi / cols
+    G, W = [], []
+    ys = long + np.array([-.128, -.124, -.105, -.085, -.065, -.045, -.022, .0])
+    for y in ys:
+        c = np.full(cols + 1, y * k)
+        r = L.radius(c, az, wide=.014)
+        r = r * .6 + r.mean() * .4 + (.0185 + .0030 * np.sin((y - long) * 150 + 1.5 * np.sin(az + side)) * smooth(-.13, -.06, y - long) + (.0018 if y < long - .125 else 0)) * k
+        G.append(L.world(c, az, r))
+        down = float(smooth(-.050, .010, y - long)) * .6
+        W.append(weights(cols + 1, {t + 'Shin': 1 - down, t + 'Foot': down}, kit.bones))
+    G = np.array(G)
+    n = unit(G - G[:, :-1].mean(1, keepdims=True))
+    parts = [foot, face_out(sheet(G, len(ys), cols + 1, np.concatenate(W), 'boot'), n.reshape(-1, 3)), tube(G[0][:-1], .0030, W[0][:-1], 'boot', 5, True, up=n[0][:-1])]
+    for i in range(1, 7):             # the lace, across from hole to hole
+        a = np.linspace(-.42, .42, 5) * (1 if i % 2 else -1)
+        at = lambda row, b: np.stack([np.interp(b, np.concatenate([az[cols // 2:-1] - 2 * np.pi, az[:cols // 2]]), np.concatenate([G[row][cols // 2:-1, j], G[row][:cols // 2, j]])) for j in range(3)], 1)
+        u = np.linspace(0, 1, 5)[:, None]
+        q = at(i, a) * (1 - u) + at(min(i + 1, 7), a) * u if i < 7 else at(i, a)
+        parts.append(tube(q + unit(q - G[i][:-1].mean(0)) * .0022, .0016, np.repeat(W[i][:1], 5, 0), 'patch', 4))
+    return parts
+
+
 def build(kit):
     out = {'hipBelt': belt(kit, .984, COAT + .0015), 'belt': belt(kit, 1.035, COAT - .001), 'belt.low': belt(kit, .966, .0060), 'belt.over': belt(kit, 1.030, COAT + .0085), 'purse': purse(kit, 1.035, COAT), 'knife': knife(kit, 1.035, COAT)}
     for side, t in ((1, 'l'), (-1, 'r')):
         out[t + 'Shoe'] = shoe(kit, side, t)
+        out[t + 'AnkleBoot'] = ankle_boot(kit, side, t)
     return {n: Mesh.join(p) for n, p in out.items() if p}

@@ -111,7 +111,7 @@ def edge(az):
 
 def sallet(kit, zone='steel'):
     near = kit.near
-    rows, cols = kit.pick((36, 44), (9, 14), (4, 8))
+    rows, cols = kit.pick((36, 44), (7, 10), (4, 8))
     az = np.arange(cols) * 2 * np.pi / cols
     t = np.linspace(0, 1, rows)[:, None]
     Y = edge(az)[None] + (TOP - edge(az)[None]) * t

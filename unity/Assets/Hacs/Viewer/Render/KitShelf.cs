@@ -219,6 +219,9 @@ namespace Hacs.Viewer
         /// <summary>What his kit's tint is multiplied by for the wear of his cloth (<see cref="KitRecipes.Wear"/>).</summary>
         public static float WearOf(string kit, DressInputs dress, int tint) => KitRecipes.All.TryGetValue(kit, out KitRecipe recipe) ? KitRecipes.Wear(recipe, NameOfMan(dress), tint) : 1f;
 
+        /// <summary>How much of the field is on a man's legs (<see cref="KitRecipes.Mud"/>).</summary>
+        public static float MudOf(string kit, DressInputs dress, bool muddy) => KitRecipes.All.TryGetValue(kit, out KitRecipe recipe) ? KitRecipes.Mud(recipe, NameOfMan(dress), muddy) : 0f;
+
         /// <summary>The parts of his kit a man of this dress goes without (a crest his helmet has not), null for none.</summary>
         public static string[] LessOf(DressInputs dress)
         {
