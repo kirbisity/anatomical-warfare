@@ -112,7 +112,7 @@ namespace Hacs.Sim.Tests.Bench
         public void PlayedInTheDitch()
         {
             string F(double v) => v.ToString("0.00", CultureInfo.InvariantCulture);
-            foreach (bool heavy in new[] { true, false })
+            foreach (string kit in new[] { "knight", "heaviest", "lightest" })
                 foreach (string way in new[] { "straight", "angle", "back" })
                     foreach (bool running in new[] { false, true })
                     {
@@ -121,18 +121,20 @@ namespace Hacs.Sim.Tests.Bench
                         for (int i = 0; i < world.Fighters.Count; i++)
                         {
                             Fighter f = world.Fighters[i];
-                            if (f.Corner != "red" || f.Mount != null) continue;
+                            if (f.Corner != "red" || (f.Mount != null) != (kit == "knight")) continue;
                             double kg = f.Body.GearKg ?? 0;
-                            if (who < 0 || (heavy ? kg > (world.Fighters[who].Body.GearKg ?? 0) : kg < (world.Fighters[who].Body.GearKg ?? 0))) who = i;
+                            if (who < 0 || (kit != "lightest" ? kg > (world.Fighters[who].Body.GearKg ?? 0) : kg < (world.Fighters[who].Body.GearKg ?? 0))) who = i;
                         }
                         Fighter he = world.Fighters[who];
                         for (int i = 0; i < world.Fighters.Count; i++) if (i != who) world.Fighters[i].Dormant = true;
+                        // (The knight: the rider in the heaviest harness, off his horse as one whose horse fell at the ditch.)
+                        if (kit == "knight") Mounted.Unhorse(world, he, "his horse fell at the ditch", false);
                         Fighters.PlaceFighter(he, 3.0, 0);
                         sim.Command.Player = who;
                         sim.Command.Autopilot = false;
                         sim.Command.Stick = new SimStick { Ahead = new double[] { 1, 0 }, Right = new double[] { 0, 1 }, Throttle = 1 };
                         // (Two seconds to come down into the ditch and stand.)
-                        while (world.Time < 2) SimStep.StepSim(play, world, sim.Command, sim.Orders.Orders, null, sim.Hooks);
+                        while (world.Time < (kit == "knight" ? 12 : 2) && (world.Time < 2 || he.State != FighterStates.Up)) SimStep.StepSim(play, world, sim.Command, sim.Orders.Orders, null, sim.Hooks);
                         double from = world.Time, startX = he.X[P.Pelvis * 3];
                         double[] ahead = way == "straight" ? new double[] { 1, 0 } : way == "angle" ? new double[] { Math.Sqrt(0.5), Math.Sqrt(0.5) } : new double[] { -1, 0 };
                         sim.Command.Stick = new SimStick { Ahead = ahead, Right = new double[] { -ahead[1], ahead[0] }, Throttle = 1, Running = running };
@@ -152,8 +154,8 @@ namespace Hacs.Sim.Tests.Bench
                             if (isOut && he.State == FighterStates.Up && double.IsNaN(outAt)) outAt = world.Time - from;
                             if (step++ % 60 == 0) rows.Add("     t " + F(world.Time - from) + " x " + F(x) + " z " + F(he.X[P.Pelvis * 3 + 2]) + " hips " + F(y) + " lift " + F(he.Lift ?? 0) + " " + he.State + (he.Crawling == true ? " crawling" : "") + (he.Rise != null ? " rise:" + he.Rise.Stage : "") + (he.DiveRoll != null ? " roll" : "") + (he.Jump != null ? " jump" : ""));
                         }
-                        TestContext.Out.WriteLine("## " + (heavy ? "heaviest" : "lightest") + " red on foot (man " + who + ", gear " + F(he.Body.GearKg ?? 0) + " kg) " + way + (running ? " running" : " walking") + ": "
-                            + (double.IsNaN(outAt) ? "NOT OUT in 20 s" : "out after " + F(outAt) + " s") + "; started x " + F(startX) + ", farthest x " + F(far) + ", highest hips " + F(high) + ", falls " + falls + ", ends " + he.State + " at x " + F(he.X[P.Pelvis * 3]) + (he.Player == true ? "" : " (NOT PLAYED)"));
+                        TestContext.Out.WriteLine("## " + kit + " (red man " + who + ", gear " + F(he.Body.GearKg ?? 0) + " kg) " + way + (running ? " running" : " walking") + ": "
+                            + (double.IsNaN(outAt) ? "NOT OUT in 20 s" : "out after " + F(outAt) + " s") + "; started x " + F(startX) + ", farthest x " + F(far) + ", highest hips " + F(high) + ", falls " + falls + ", stood at " + F(from) + " s, ends " + he.State + " at x " + F(he.X[P.Pelvis * 3]) + (he.Player == true ? "" : " (NOT PLAYED)"));
                         foreach (string row in rows) TestContext.Out.WriteLine(row);
                     }
         }
