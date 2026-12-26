@@ -29,7 +29,9 @@ namespace Hacs.Sim.Tests.Bench
             foreach (string preset in asked.Split(','))
                 foreach (bool flatOut in Environment.GetEnvironmentVariable("HACS_FLATOUT") == "1" ? new[] { false, true } : new[] { false })
                 {
-                    BodyInputs own = BodyInputsClone.Of(T.Body.Presets[preset]);
+                    string[] parts = preset.Split(':');
+                    BodyInputs own = BodyInputsClone.Of(T.Body.Presets[parts[0]]);
+                    foreach (string part in parts.Skip(1)) { if (part.StartsWith("style=")) own.Style = part.Substring(6); else if (part.StartsWith("kcal=")) own.Calories = double.Parse(part.Substring(5)); }
                     var solids = new[] { new SolidSpec { Kind = "slab", At = new[] { 0.0, 0 }, Size = new[] { 800.0, 40 }, Top = 0, Bottom = -2, Style = "grass" } };
                     World world = Engine.Sim.CreateWorld(T, new List<WorldEntry> { new WorldEntry { Inputs = own, Corner = "red" }, new WorldEntry { Inputs = BodyInputsClone.Of(T.Body.Presets["mingSpear"]), Corner = "blue" } },
                         WorldContent.Load(T).Given(new WorldOptions { Seed = 1, KitLevel = _ => 0, Arena = new Arena { HalfX = 400, HalfZ = 20, Terrain = Terrain.CreateTerrain(T.Config, solids) } }));
