@@ -48,7 +48,7 @@ namespace Hacs.Player
         private LiveTouch _touch;
         private LiveWatch _boundTo;
         private LiveJsFrames _bout;
-        private BattleReading _read;
+        private BattleReading _read, _atEnd;
         private readonly NewsDesk _desk = new NewsDesk();
         private readonly BattleChronicle _course = new BattleChronicle();
         private NewsItem _newsShown;
@@ -290,14 +290,17 @@ namespace Hacs.Player
             BattleReading r = watch.Sim is CSharpSim ? CSharpSim.Data.Battle : null;
             bool fresh = !ReferenceEquals(r, _read);
             _read = r;
-            if (r != null && r.Battle) DrawBattle(watch, r, fresh); else DrawDuel(watch, bout);
+            // (the day decided, the figures, the clock and the card stay at that moment: a man who dies of his wounds after it was not in the sentence and stood in the table)
+            if (r == null || !r.Battle || !r.Over) _atEnd = null; else _atEnd ??= r;
+            BattleReading told = _atEnd ?? r;
+            if (r != null && r.Battle) DrawBattle(watch, told, fresh); else DrawDuel(watch, bout);
             DrawNews(watch);
             DrawCamera(watch, bout, over);
             DrawCommand(watch, bout, r, over);
             DrawMarks(watch, bout, r, over);
             if (_concludePlayed != watch.Played) PadCaps();
             HudKit.Show(_conclude, (bout.Hud.VerdictPending && bout.Status.Winner == 0 || EveryButton) && !over && !PauseOpen);
-            DrawPanels(watch, bout, r, over);
+            DrawPanels(watch, bout, told, over);
             bool idle = Time.unscaledTime - _activeAt > IdleAfter && !Touch && !PauseOpen;
             _corner.style.opacity = _camera.style.opacity = idle ? 0.4f : 1f;
             // (the end says it all: the bar would go on counting beside it)
@@ -318,6 +321,7 @@ namespace Hacs.Player
         private void NewBout(LiveJsFrames bout)
         {
             _bout = bout;
+            _atEnd = null;
             _desk.Clear();
             _course.Clear();
             _logRows.Clear();
