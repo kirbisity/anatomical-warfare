@@ -59,8 +59,11 @@ namespace Hacs.Player
             }
             foreach (List<float> f in frames) f.Sort();
             string At(List<float> f, int hundredth) => f[f.Count * hundredth / 100].ToString("F2", CultureInfo.InvariantCulture);
-            Line("the stopped frame, " + viewer.Source.FighterCount + " men, " + knob + ": true p50 " + At(frames[0], 50) + " p95 " + At(frames[0], 95) + " ms (" + frames[0].Count + " frames); false p50 "
-                + At(frames[1], 50) + " p95 " + At(frames[1], 95) + " ms (" + frames[1].Count + " frames)");
+            string said = "the stopped frame, " + viewer.Source.FighterCount + " men, " + knob + ": true p50 " + At(frames[0], 50) + " p95 " + At(frames[0], 95) + " ms (" + frames[0].Count + " frames); false p50 "
+                + At(frames[1], 50) + " p95 " + At(frames[1], 95) + " ms (" + frames[1].Count + " frames)";
+            Line(said);
+            // (and in the walk's own note, walk.md, where the path's row is read)
+            Note(said);
         }
     }
 }
