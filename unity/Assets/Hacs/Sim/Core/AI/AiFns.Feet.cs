@@ -95,6 +95,8 @@ namespace Hacs.Sim.AI
             bool onSlot = opponent.State == "up" && FormationFns.FromSlot(fighter, formation, opponent) < reach + drill.Engage;
             bool squad = formation.Drill.Squad == true && opponent.State == "up" && FormationFns.FromSlot(fighter, formation, opponent) < reach + drill.SquadEngage;
             if (onHim || squad || (fighter.InFront == true && onSlot) || HeldByMyBrush(d, world, fighter) == opponent) return false;
+            // (Unity's own: a shooter with nothing left to shoot joins the fight beside him.)
+            if (JoinsTheFight(d, world, fighter, formation)) return false;
             FormationFns.WalkToSlot(d, fighter, formation, opponent);
             return true;
         }

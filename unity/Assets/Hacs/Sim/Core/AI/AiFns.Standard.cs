@@ -117,6 +117,12 @@ namespace Hacs.Sim.AI
                 return;
             }
             if (fighter.State != "up" || fighter.Clinch != null || fighter.Pin != null || fighter.Pickup != null || fighter.Panicked == true || fighter.Crawling == true) return;
+            // (A shooter with nothing left to shoot who has joined the fight: loose, as long as there is one to join.)
+            if (JoinsTheFight(d, world, fighter, formation))
+            {
+                KeepElbowRoom(d, world, fighter);
+                return;
+            }
             // Out past his leash: back to his place, still facing them and free to strike and guard as he goes.
             Fighter opponent = fighter.Focus == null ? null : JsObj.At(world.Fighters, fighter.Focus.Value);
             double leash = opponent != null && HeldByMyBrush(d, world, fighter) == opponent ? d.Formation.Drill.Leash + d.Ai.Ai.Squad.Held : d.Formation.Drill.Leash;
