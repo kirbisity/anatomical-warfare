@@ -282,6 +282,16 @@ namespace Hacs.Story.Tests
             Assert.That(Sees(4.5, false, 0), Is.True, "still at 4.5 m");
             Assert.That(Sees(4.5, true, 0.4), Is.False, "crawling at 4.5 m");
             Assert.That(Sees(1.8, true, 0.4), Is.True, "crawling at 1.8 m");
+            // (out of torchlight he makes out next to nothing in the dark; and more from second to second while he looks: the level's own glare)
+            double glare = stage.Minds.Config.Glare;
+            stage.Minds.Config.Glare = 0.5;
+            mind.Eyes = 0.9;
+            Assert.That(Sees(1.8, true, 0.4), Is.False, "crawling at 1.8 m, before one who comes out of torchlight");
+            Assert.That(Sees(1.15, true, 0.4), Is.True, "but not at arm's length");
+            mind.Eyes = 0.9 * Math.Exp(-30 / StoryMinds.Clears);
+            Assert.That(Sees(1.8, true, 0.4), Is.True, "after half a minute of looking he finds him");
+            stage.Minds.Config.Glare = glare;
+            mind.Eyes = double.NaN;
             // (through 4 m of smoke in which one sees 3)
             Fighters.PlaceOnFloor(black, 3, -20, 0, Math.PI);
             Fighters.PlaceOnFloor(me, -3, -20, 0, 0);

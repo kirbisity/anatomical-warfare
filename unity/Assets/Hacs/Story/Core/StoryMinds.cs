@@ -226,6 +226,9 @@ namespace Hacs.Story
         public int Leg;
         /// <summary>Since when he has been beside the point of his round he walks to (s); NaN: he is not.</summary>
         internal double Beside = double.NaN;
+        /// <summary>The light his eyes are set for now (0 to 1; NaN: not looked at yet), and when that was reckoned.</summary>
+        public double Eyes = double.NaN;
+        internal double EyesAt;
         /// <summary>Where he last saw or was told of the player, [x, z]; null for never.</summary>
         public double[] Last;
         public double SeenAt = double.NegativeInfinity;
@@ -506,6 +509,24 @@ namespace Hacs.Story
         /// <summary>Whether the coat is passing him off now: worn, at a walk, unlit, steel put up.</summary>
         public static bool CoatWorks(StorySigns signs) => signs.Coat && !signs.Running && !signs.Lit && signs.SteelUp;
 
+        /// <summary>How soon eyes are blinded by a light, and how soon they come back in the dark (s, to within a third): at once, and most of it in half a minute (estimates; the full way back takes far longer).</summary>
+        public const double Blinds = 0.3, Clears = 12;
+
+        // The light his eyes are set for: what lies two steps before him where he looks. He comes out of torchlight and sees next to nothing in a dark room; whoever stands there and goes on looking sees more
+        // from second to second. Only near the player: nobody asks elsewhere.
+        private void See(World world, StoryLevel level, StoryMind mind, Fighter fighter, Fighter me)
+        {
+            if (Apart(me, fighter) > 30) { mind.Eyes = double.NaN; return; }
+            double before = LitAt(world, level, X(fighter) + Math.Cos(fighter.Yaw) * 1.5, Z(fighter) - Math.Sin(fighter.Yaw) * 1.5, Feet(fighter) + 0.5, 0.8);
+            double dt = Math.Max(0, world.Time - mind.EyesAt);
+            mind.EyesAt = world.Time;
+            if (double.IsNaN(mind.Eyes)) mind.Eyes = before;
+            else mind.Eyes += (before - mind.Eyes) * (1 - Math.Exp(-dt / (before > mind.Eyes ? Blinds : Clears)));
+        }
+
+        // What he stands in, for the glare: the light his eyes are set for, or, for a place that does not say how a man is seen in the dark, the light on him.
+        private double Own(World world, StoryLevel level, StoryMind mind, Fighter fighter) => Config.Stance != null && !double.IsNaN(mind.Eyes) ? mind.Eyes : LitOn(world, level, fighter);
+
         /// <summary>How far this man makes the player out now (m): by the light on the player, a carried light from further; the slit's short way.</summary>
         public double SightRange(StoryMind mind, Fighter fighter, double lit, StorySigns signs, double own = 0)
         {
@@ -623,7 +644,7 @@ namespace Hacs.Story
                 double dx = x - X(fighter), dz = z - Z(fighter), apart = Math.Sqrt(dx * dx + dz * dz);
                 if (apart > Config.Near)
                 {
-                    if (apart > SightRange(mind, fighter, lit, signs, LitOn(world, level, fighter))) continue;
+                    if (apart > SightRange(mind, fighter, lit, signs, Own(world, level, mind, fighter))) continue;
                     double cone = mind.State == "alert" ? 360 : Slit(fighter, mind) ? Config.HelmetCone : mind.State == "search" ? Config.SearchCone : Config.Cone;
                     if (cone < 360 && (Math.Cos(fighter.Yaw) * dx - Math.Sin(fighter.Yaw) * dz) / apart < Math.Cos(cone * Math.PI / 360)) continue;
                 }
@@ -692,7 +713,7 @@ namespace Hacs.Story
             if (mind.Kind != "thing" && CoatWorks(signs) && mind.State != "alert" && !(apart <= Config.CoatClose && lit >= Config.CoatLit)) return false;
             if (apart > Config.Near)
             {
-                if (apart > SightRange(mind, fighter, lit, signs, Config.Glare > 0 ? LitOn(world, level, fighter) : 0)) return false;
+                if (apart > SightRange(mind, fighter, lit, signs, Config.Glare > 0 ? Own(world, level, mind, fighter) : 0)) return false;
                 double cone = mind.State == "alert" ? 360 : Slit(fighter, mind) ? Config.HelmetCone : mind.State == "search" ? Config.SearchCone : Config.Cone;
                 if (cone < 360)
                 {
@@ -973,6 +994,7 @@ namespace Hacs.Story
                     Stand(fighter, fighter.Yaw);
                     continue;
                 }
+                if (Config.Stance != null && Config.Glare > 0) See(world, level, mind, fighter, me);
                 bool seen = meUp && Sees(world, level, place, facts, mind);
                 if (seen)
                 {

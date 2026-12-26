@@ -144,6 +144,10 @@ namespace Hacs.Story.Tests
             skipped.RemoveAll(s => stage.Minds.Log.Exists(l => l.Contains(">alert")) && s.StartsWith("a:"));     // (the pair that has found the player in his bed, as it does after the first five minutes)
             Assert.That(skipped, Is.Empty, "no stop is given up");
             Assert.That(held, Is.Empty);
+            // (and they have their eyes: the pair that comes back into the house with its torch after the first five minutes finds him who still lies there)
+            string found = stage.Minds.Log.FirstOrDefault(l => l.Contains(">alert"));
+            TestContext.Out.WriteLine("found: night " + seed + ": " + (found ?? "nobody finds him in ten minutes"));
+            Assert.That(found, Is.Not.Null);
         }
 
         // From the bed through the gap in the burnt partition to the coals, and back. The beam that has come down in it hangs 1.2 m over the floor: creeping he goes under it both ways; on his feet he
