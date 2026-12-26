@@ -216,7 +216,7 @@ namespace Hacs.Sim.AI
             if (back && (!TheyTurnAndWalk || command.FoeNear || command.Stopped != null && command.Stopped.ContainsKey(fighter.Id))) return false;
             if (back && heading != null) heading = new[] { -heading[0], -heading[1] };
             // (a rider's pace is his horse's)
-            if (fighter.Mount != null || (command.Kind != "advance" && !back) || command.Offset == null || heading == null || CommandApart(me, CommandAt(opponent)) <= EaseFrom) return false;
+            if (fighter.Mount != null || (command.Kind != "advance" && !back) || command.Offset == null || heading == null || (!back && CommandApart(me, CommandAt(opponent)) <= EaseFrom)) return false;
             double x = place[0] - me[0], z = place[1] - me[1];
             double along = x * heading[0] + z * heading[1], aside = x * -heading[1] + z * heading[0];
             if (along > 3 || along < -2.5 || System.Math.Abs(aside) > 3) return false;
