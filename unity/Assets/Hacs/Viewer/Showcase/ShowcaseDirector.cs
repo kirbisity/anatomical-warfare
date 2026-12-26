@@ -2297,7 +2297,7 @@ namespace Hacs.Viewer.Showcase
             {
                 bool falls = _weather != null && _weather.On;
                 _wet.Update(v.Drawn, (float)v.Playback.Time, v.ViewCamera, GroundAtFn, falls && _weather.Plan.Fall == global::Hacs.Viewer.Showcase.Fx.FallKind.Snow ? _weather.Plan.Share : 0f,
-                    Shader.GetGlobalVector(global::Hacs.Viewer.Env.EnvGlobals.Wet).x, _weather != null ? Mathf.Clamp01(_weather.Plan.AirSpeed / 12f) : 0f, _torches, v.Bodies, _splash, global::Hacs.Viewer.Showcase.Fx.ShowcaseQuality.Particles);
+                    Shader.GetGlobalVector(global::Hacs.Viewer.Env.EnvGlobals.Wet).x, _weather != null ? Mathf.Clamp01(_weather.Plan.AirSpeed / 12f) : 0f, _torches, v.Bodies, _splash, global::Hacs.Viewer.Showcase.Fx.ShowcaseQuality.Particles, Live != null && Holding ? HoldEye : (Vector3?)null);
             }
             global::Hacs.Viewer.Showcase.Fx.FxCost.Lap("water");
             if (_hits != null) { _hits.Particles = global::Hacs.Viewer.Showcase.Fx.ShowcaseQuality.Particles; _hits.Update(v.Source, v.Playback.Time); }
