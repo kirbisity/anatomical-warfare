@@ -386,6 +386,8 @@ namespace Hacs.Sim.Tests.Bench
         private static bool JsTruthy(Fighter me) => !me.LowStrike.IsNullish;
 
         /// <summary>A guard held against the computer: every blow of his at me, landed or stopped. `late` s after his blow begins (negative: held all the time).</summary>
+        private const double Person = 9, PersonDelay = 0.22, PersonHold = 0.25, PersonRest = 0.2;
+
         private static SortedDictionary<string, int> Guarded(string scene, int seed, double late, double seconds)
         {
             World world = Played(scene, seed, false, out ControlPlay play, out SimHost sim, out ControlOrders orders);
@@ -397,12 +399,23 @@ namespace Hacs.Sim.Tests.Bench
             string outcome = null;
             // (A shove at him, the computer's way at a guard held, is told apart: it is no blow to stop.)
             bool shove = false, feint = false;
+            double pressAt = double.NaN, downAt = 0, letGo = double.NegativeInfinity, seenThrown = thrown;
+            Punch pressFor = null;
             void Close() { if (!double.IsNaN(began)) Count(met, feint ? "shove or feint: a feint" : (shove ? "shove or feint: a shove, " : "") + (outcome ?? "met nothing")); began = double.NaN; outcome = null; }
             Go(world, play, sim, seconds, () =>
             {
                 if (me.State != FighterStates.Up || him.State != FighterStates.Up) { if (late >= 0) orders.Guard = false; return; }
                 if (him.Stats.Thrown > thrown) { Close(); thrown = him.Stats.Thrown; began = world.Time; shove = him.Punch?.Spec.Push == true; feint = him.AiFeint != null; }
-                if (late >= 0) orders.Guard = him.Punch != null && !double.IsNaN(began) && world.Time - began >= late - 1e-9;
+                if (late >= Person)
+                {
+                    // A person's hand: he presses PersonDelay after he sees a stroke begin, whether it is still coming or not (he cannot know a
+                    // feint), keeps the button down PersonHold and as long as that stroke lasts, and presses anew no sooner than PersonRest after letting go.
+                    if (seenThrown < thrown && double.IsNaN(pressAt) && !orders.Guard) { seenThrown = thrown; pressAt = Math.Max(began + PersonDelay, letGo + PersonRest); pressFor = him.Punch; }
+                    else if (seenThrown < thrown && (orders.Guard || !double.IsNaN(pressAt))) seenThrown = thrown;
+                    if (!double.IsNaN(pressAt) && world.Time >= pressAt - 1e-9) { orders.Guard = true; downAt = world.Time; pressAt = double.NaN; }
+                    else if (orders.Guard && world.Time - downAt >= PersonHold - 1e-9 && (him.Punch == null || !ReferenceEquals(him.Punch, pressFor))) { orders.Guard = false; letGo = world.Time; }
+                }
+                else if (late >= 0) orders.Guard = him.Punch != null && !double.IsNaN(began) && world.Time - began >= late - 1e-9;
                 for (; events < world.Events.Count; events++)
                 {
                     SimEvent e = world.Events[events];
@@ -462,12 +475,12 @@ namespace Hacs.Sim.Tests.Bench
                 o.Append('\n');
             }
             // 3. The guard.
-            double[] lates = { -1, 0, 0.1, 0.2, 0.3 };
+            double[] lates = { -1, 0, 0.1, 0.2, 0.3, Person };
             var guardJobs = new List<(string scene, int seed, int late)>();
             foreach (string scene in scenes) for (int seed = 1; seed <= seeds; seed++) for (int k = 0; k < lates.Length; k++) guardJobs.Add((scene, seed, k));
             var guards = new SortedDictionary<string, int>[guardJobs.Count];
             Parallel.For(0, guardJobs.Count, new ParallelOptions { MaxDegreeOfParallelism = threads }, j => guards[j] = Guarded(guardJobs[j].scene, guardJobs[j].seed, lates[guardJobs[j].late], 25));
-            o.Append("\n## The guard: the computer's blows at red, who only guards (25 s a fight, or until one is off his feet): landed (and taken on an arm) of the blows that met anything\n\n| red:blue | held all the time | raised as his blow begins | 0.1 s after | 0.2 s after | 0.3 s after | what a held guard did |\n|---|---|---|---|---|---|---|\n");
+            o.Append("\n## The guard: the computer's blows at red, who only guards (25 s a fight, or until one is off his feet): landed (and taken on an arm) of the blows that met anything\n\n| red:blue | held all the time | raised as his blow begins | 0.1 s after | 0.2 s after | 0.3 s after | a person (0.22 s after he sees a stroke begin, feint or not; down 0.25 s at least; anew 0.2 s after letting go) | what a held guard did |\n|---|---|---|---|---|---|---|---|\n");
             foreach (string scene in scenes.Concat(new[] { "ALL" }))
             {
                 o.Append("| ").Append(scene).Append(" |");
@@ -479,7 +492,10 @@ namespace Hacs.Sim.Tests.Bench
                     if (k == 0) held = sum;
                     int landed = sum.Where(e => e.Key.StartsWith("landed", StringComparison.Ordinal)).Sum(e => e.Value), arm = sum.Where(e => e.Key.StartsWith("on an arm", StringComparison.Ordinal)).Sum(e => e.Value);
                     int touched = sum.Where(e => e.Key != "met nothing" && !e.Key.StartsWith("shove", StringComparison.Ordinal)).Sum(e => e.Value);
-                    o.Append(' ').Append(Pct(landed, touched)).Append(" + ").Append(Pct(arm, touched)).Append(" on an arm, of ").Append(touched).Append(" |");
+                    o.Append(' ').Append(Pct(landed, touched)).Append(" + ").Append(Pct(arm, touched)).Append(" on an arm, of ").Append(touched);
+                    int feints = sum.Where(e => e.Key.Contains("a feint")).Sum(e => e.Value), shoved = sum.Where(e => e.Key.Contains("a shove") || e.Key.StartsWith("shove:", StringComparison.Ordinal)).Sum(e => e.Value);
+                    if (feints + shoved > 0) o.Append("; feints ").Append(feints).Append(", shoves ").Append(shoved);
+                    o.Append(" |");
                 }
                 o.Append(' ').Append(Top(held, 12)).Append(" |\n");
             }
@@ -489,6 +505,53 @@ namespace Hacs.Sim.Tests.Bench
         }
 
         // ---- the strips ----------------------------------------------------------------------------------------------------------------------
+
+        /// <summary>The computer's shoves at a guard held, step by step: the shover's hands, the nearest of the other man to them, how he is moved.</summary>
+        [Test, Timeout(3600000)]
+        public void AShoveIsDumped()
+        {
+            string scene = Environment.GetEnvironmentVariable("HACS_SCENES") ?? "ronin:ronin";
+            int seed = Env("HACS_SEED", 1), shoves = Env("HACS_SHOVES", 4);
+            _ = BigBattleBench.HostData.Value;
+            World world = Played(scene, seed, false, out ControlPlay play, out SimHost sim, out ControlOrders orders);
+            sim.Command.Stick.Throttle = 0;
+            Fighter me = world.Fighters[0], him = world.Fighters[1];
+            orders.Guard = true;
+            var o = new StringBuilder();
+            int events = 0, seen = 0;
+            Punch shove = null;
+            double until = 0;
+            int particles = me.X.Length / 3;
+            while (world.Time < 40 && seen <= shoves && me.State == FighterStates.Up && him.State == FighterStates.Up)
+            {
+                SimStep.StepSim(play, world, sim.Command, orders, null, sim.Hooks);
+                if (him.Punch != null && him.Punch.Spec.Push == true && !ReferenceEquals(him.Punch, shove))
+                {
+                    shove = him.Punch;
+                    seen++;
+                    until = world.Time + 0.9;
+                    o.AppendLine("SHOVE " + seen + " t " + F(world.Time) + " move " + shove.TypeValue + " limb " + shove.Spec.Limb + " path " + shove.Spec.Path + " windup " + F(shove.Spec.Windup ?? 0, "0.000") + " extendUntil " + F(shove.Spec.ExtendUntil ?? 0, "0.000") + " apart " + F(Apart(me, him)));
+                }
+                string evs = "";
+                for (; events < world.Events.Count; events++) { SimEvent e = world.Events[events]; if (world.Time < until) evs += " " + e.Kind + "(" + e.Attacker + ">" + e.Fighter + ")"; }
+                if (world.Time >= until) continue;
+                double best = double.MaxValue; int bestHand = 0, bestPart = 0;
+                foreach (int hand in new[] { P.LHand, P.RHand })
+                    for (int k = 0; k < particles; k++)
+                    {
+                        double d = Math.Sqrt(Math.Pow(him.X[hand * 3] - me.X[k * 3], 2) + Math.Pow(him.X[hand * 3 + 1] - me.X[k * 3 + 1], 2) + Math.Pow(him.X[hand * 3 + 2] - me.X[k * 3 + 2], 2));
+                        if (d < best) { best = d; bestHand = hand; bestPart = k; }
+                    }
+                double handSpeed = Math.Sqrt(Math.Pow(him.V[bestHand * 3], 2) + Math.Pow(him.V[bestHand * 3 + 1], 2) + Math.Pow(him.V[bestHand * 3 + 2], 2));
+                double mySpeed = Math.Sqrt(Math.Pow(me.V[P.Pelvis * 3], 2) + Math.Pow(me.V[P.Pelvis * 3 + 2], 2));
+                o.AppendLine(F(world.Time) + " T " + (him.Punch != null ? F(him.Punch.T, "0.000") : "-") + (ReferenceEquals(him.Punch, shove) ? "" : " (not the shove)") + " apart " + F(Apart(me, him)) + " hand" + bestHand + " to my part " + bestPart + " " + F(best)
+                    + " hand m/s " + F(handSpeed) + " | me pelvis m/s " + F(mySpeed) + " move " + F(me.Move) + " guard " + (me.GuardHeld == true) + " defence " + (me.Defence?.Name ?? "-") + " | his move " + F(him.Move) + evs);
+            }
+            o.AppendLine("END t " + F(world.Time) + " shoves " + seen + " me " + me.State + " him " + him.State + " thrown " + him.Stats.Thrown + " walled " + (him.AiWalled != null) + " guardHeld " + (me.GuardHeld == true) + " apart " + F(Apart(me, him)));
+            string file = Environment.GetEnvironmentVariable("HACS_BENCH_OUT") ?? "shove-dump.txt";
+            File.WriteAllText(file, o.ToString());
+            TestContext.Progress.WriteLine(o.ToString());
+        }
 
         [Test, Timeout(3600000)]
         public void ADuelIsDumped()
