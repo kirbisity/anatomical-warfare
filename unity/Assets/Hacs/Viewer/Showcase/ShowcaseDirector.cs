@@ -3440,7 +3440,9 @@ namespace Hacs.Viewer.Showcase
                 {
                     bool over = Live.Shown != null && Live.Shown.Banner != null;
                     Vector3 eye = camera.transform.position, aim = Live.Pad.Target;
-                    Rise(frame, me, frame.Particle(me, P.Pelvis), FrameFlags.State(frame.Flags[me]) == FrameFlags.Out || over, Time.unscaledDeltaTime, ref eye, ref aim);
+                    // (the player leading the camera himself at the end keeps it)
+                    bool led = over && Live.Pad.Follow.WasManual;
+                    Rise(frame, me, frame.Particle(me, P.Pelvis), !led && (FrameFlags.State(frame.Flags[me]) == FrameFlags.Out || over), over && !led, Time.unscaledDeltaTime, ref eye, ref aim);
                     if (_rise > 0f && _riseStep > 0) { camera.transform.position = eye; camera.transform.LookAt(aim, Vector3.up); }
                 }
             }
@@ -3453,6 +3455,8 @@ namespace Hacs.Viewer.Showcase
 
         /// <summary>The rise (the follow cameras, watched and played): seconds it takes, the first stand back from and above where he lies (m), the most it climbs, and how tall a man on his feet counts (a rider's head).</summary>
         public static float RiseSeconds = 2.2f, RiseBack = 4.5f, RiseUp = 3.4f, RiseMost = 15f, RiseManTall = 2.5f;
+        /// <summary>The climb at the battle's end, which is made whatever stands in the line (the end card stands over this picture while it is read): seconds, slower than a fall's.</summary>
+        public static float RiseEndSeconds = 4.5f;
         /// <summary>Off: the follow cameras stay where the page's rule leaves them (where he lies).</summary>
         public static bool RiseOn = true;
         /// <summary>How far the camera has risen (0: the follow camera's own place; 1: the risen one), for a proof's log.</summary>
@@ -3493,10 +3497,10 @@ namespace Hacs.Viewer.Showcase
         /// otherwise it goes back and up, the least that leaves the line open (the place's solids, the ground, men and riders), looking between where he lies and the men
         /// still on their feet about him. Height first on the way up, so it leaves a ditch before it moves back; it comes down again when it follows a man on his feet.
         /// </summary>
-        private void Rise(FrameBuffer frame, int man, Vector3 lies, bool want, float dt, ref Vector3 eye, ref Vector3 aim)
+        private void Rise(FrameBuffer frame, int man, Vector3 lies, bool want, bool ended, float dt, ref Vector3 eye, ref Vector3 aim)
         {
             if (!RiseOn || frame == null) { _rise = 0f; _riseHave = false; return; }
-            _rise = Mathf.Clamp01(_rise + (want ? dt : -dt) / Mathf.Max(0.1f, RiseSeconds));
+            _rise = Mathf.Clamp01(_rise + (want ? dt : -dt) / Mathf.Max(0.1f, ended && _riseStep <= 1 ? RiseEndSeconds : RiseSeconds));
             if (_rise <= 0f) { _riseHave = false; _riseStep = 0; return; }
             if (want || !_riseHave)
             {
@@ -3532,7 +3536,8 @@ namespace Hacs.Viewer.Showcase
                 int most = 1 + Mathf.Max(0, Mathf.CeilToInt((RiseMost - RiseUp) / 1.4f));
                 // (never down again while it holds: a camera that sank whenever a man stepped out of the line would bob)
                 int step = _riseStep;
-                if (step == 0 && !RiseClear(eye, aim)) step = 1;
+                // (the battle over: always the climb, the field and those who hold it in the picture)
+                if (step == 0 && (ended || !RiseClear(eye, aim))) step = 1;
                 while (step > 0 && step < most && !RiseClear(Stand(step), at)) step++;
                 _riseStep = step;
                 Vector3 wantEye = step == 0 ? eye : Stand(step), wantAim = step == 0 ? aim : at;
@@ -3708,7 +3713,7 @@ namespace Hacs.Viewer.Showcase
             }
             // (12-25: the man followed out, or the battle over: the camera rises until nothing stands between it and the field)
             bool battleOver = bout.Banner != null;
-            Rise(frame, _chaseMan, me, state == FrameFlags.Out || battleOver, battleOver ? Time.unscaledDeltaTime : dt, ref chaseEye, ref chaseAim);
+            Rise(frame, _chaseMan, me, state == FrameFlags.Out || battleOver, battleOver, battleOver ? Time.unscaledDeltaTime : dt, ref chaseEye, ref chaseAim);
             camera.transform.position = chaseEye;
             camera.transform.LookAt(chaseAim, Vector3.up);
             camera.fieldOfView = LivePad.Fov;
