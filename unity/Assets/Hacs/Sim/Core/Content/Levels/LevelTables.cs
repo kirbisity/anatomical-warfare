@@ -91,7 +91,7 @@ namespace Hacs.Content
         {
             DataNode presets = Parsed()["LEVEL_PRESETS"];
             if (!presets.Has(key)) throw new ArgumentException("no level preset named " + key);
-            BodyInputs preset = BodyInputs.Read(presets[key], new TableLinks());
+            BodyInputs preset = Dressed(key, BodyInputs.Read(presets[key], new TableLinks()));
             return Bodies.NormaliseInputs(t, BodyInputsClone.Of(preset));
         }
 
@@ -103,7 +103,17 @@ namespace Hacs.Content
         {
             DataNode presets = Parsed()["LEVEL_PRESETS"];
             if (!presets.Has(key)) throw new ArgumentException("no level preset named " + key);
-            return BodyInputs.Read(presets[key], new TableLinks());
+            return Dressed(key, BodyInputs.Read(presets[key], new TableLinks()));
+        }
+
+        /// <summary>
+        /// (Unity's own) The story's Rodelero in the brigandine the story was made with, footman design 11, her own: design 4, which the source gives her, is a common soldier's, and since
+        /// the European foot was remade (12-25) heavier and quilted to the wrist.
+        /// </summary>
+        private static BodyInputs Dressed(string key, BodyInputs preset)
+        {
+            if (key == "forger") preset.Outfit = BodyOutfit.JsWith(preset.Outfit, ("design", 11.0));
+            return preset;
         }
 
         /// <summary>presets.js:256 LEVEL_PRESET_KEYS: the ids of the cast, in the module's order.</summary>
