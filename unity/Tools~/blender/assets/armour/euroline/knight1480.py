@@ -15,11 +15,11 @@ OUTFITS = {'knight1480': ['helmet.k80.bowl', 'helmet.k80.visor', 'helmet.k80.nap
 
 
 def build(kit):
-    # (a man all of bordered plates: his cords in longer turns, and only the thickest rolled edges four-sided, to keep within 40,000 triangles)
-    kit.rope_pitch, kit.fine_roll = .0160, .0030
+    # (a man all of bordered plates: his gilt borders plain round rolls, and only the thickest rolled edges four-sided, to keep within 40,000 triangles)
+    kit.even_rolls, kit.fine_roll = True, .0030
     whole = Mesh.join([m.build(kit) for m in ORDER])
     head = armet.build(kit)               # (another man's helmet: worn in place of the sallet and the bevor)
-    del kit.rope_pitch, kit.fine_roll
+    del kit.even_rolls, kit.fine_roll
     whole.zone = np.where(whole.zone.astype(str) == 'steel', 'steel_white', whole.zone.astype(str)).astype(object)
     for m in head.values():
         m.zone = np.where(m.zone.astype(str) == 'steel', 'steel_white', m.zone.astype(str)).astype(object)

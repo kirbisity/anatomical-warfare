@@ -140,12 +140,12 @@ namespace Hacs.Viewer.Tests
 
         /// <summary>
         /// The tosei gusoku accepted on 12-23 is in the family as it was shipped, part for part and point for point, but for what was mended for all who wear it (12-25): his shoulder boards, which
-        /// hung in the air, the straps of his do, his sandals, and (12-26) his half mask, which his lips and chin came through.
+        /// hung in the air, the straps of his do, and his sandals.
         /// </summary>
         [Test]
         public void TheAcceptedSamuraiIsAsHeWas([ValueSource(nameof(Levels))] string level)
         {
-            string[] mended = { "cuirass", "lShoulder", "rShoulder", "lBoot", "rBoot", "helmet.mask" };
+            string[] mended = { "cuirass", "lShoulder", "rShoulder", "lBoot", "rBoot" };
             KitFile was = Whole(level, "SamuraiTosei"), now = Whole(level, KitRecipes.Japan).Only("SamuraiTosei", KitRecipes.All["SamuraiTosei"].Parts);
             Assert.That(now.Parts, Is.EquivalentTo(was.Parts));
             double Sum(KitFile k, string part)

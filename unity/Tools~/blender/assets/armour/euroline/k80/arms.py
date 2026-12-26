@@ -55,7 +55,7 @@ def couter(kit, side, t):
         if not kit.near:
             reach = reach[::3]
         fl = lambda u, v: flutes(np.where(np.abs(u) < 116, u / 20.0, np.nan), .0056 * (s == R.sign), .9) * smooth(.25, .6, v) * (1 - smooth(.90, 1, v)) if kit.near else 0 * u
-        W = R.wing(s, reach, (.0065 if s == R.sign else .0020) * k, half, kit.pick(25 if s == R.sign else 13, 5, 0), kit.pick(4 if s == R.sign else 3, 2, 0), flare=(.010 if s == R.sign else .002) * k, cup=(.020 if s == R.sign else .008) * k, relief=fl, inner=s == R.sign, rims={'foot': ('rope', .0032)}, band={'foot': 1} if kit.near else None, start=.02)
+        W = R.wing(s, reach, (.0065 if s == R.sign else .0020) * k, half, kit.pick(25 if s == R.sign else 13, 5, 0), kit.pick([0, .36, .68, .93, 1] if s == R.sign else 3, 2, 0), flare=(.010 if s == R.sign else .002) * k, cup=(.020 if s == R.sign else .008) * k, relief=fl, inner=s == R.sign, rims={'foot': ('rope', .0032)}, band={'foot': 1} if kit.near else None, start=.02)
         parts += W.parts
         if kit.near and s == R.sign:
             # a gilt boss over the pivot, where wing and cop run together, and the lace over it
@@ -108,10 +108,10 @@ def lower(kit, side, t):
     P = tube_plate(kit, S, side, top, .206, -90, 270, .0034, B[t + 'Forearm'], kit.pick(7, 3, 2), kit.pick(np.concatenate([np.arange(-78.75, 205, 11.25), [225, 247]]), 6, 4), fan, wrap=True)
     parts = P.parts
     if kit.near:
-        from plates import border, rope
+        from plates import border, bordered
         p, n, W, _ = P.edge('top')
         q = lambda x: np.concatenate([x, x[:1]])
-        parts.append(border(rope(q(p) + q(n) * .0006, q(n), .0028, q(W))))
+        parts.append(border(bordered(kit, q(p) + q(n) * .0006, q(n), .0028, q(W))))
         # its hinges before and behind, and the two straps within
         P.rivets([(r + d, c + e) for r in (2.2, 4.6) for c in (7, 23) for d in (-.22, .22) for e in (-.3, .3)], .0021)
         a = np.linspace(-140, -40, 7)

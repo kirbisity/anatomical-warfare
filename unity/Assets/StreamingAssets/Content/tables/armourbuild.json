@@ -456,7 +456,7 @@
         },
         "hips": {
           "kg": 1.2,
-          "mm": 1.0,
+          "mm": 1,
           "metal": "lowSteel",
           "overlap": 1.1,
           "backing": "quilt",
@@ -802,7 +802,7 @@
       "places": {
         "trunk": {
           "kg": 3.1,
-          "mm": 2.0,
+          "mm": 2,
           "metal": "lowSteel",
           "cover": 0.46,
           "over": "mail",
@@ -834,13 +834,13 @@
       }
     },
     "k00.cuirass": {
-      "note": "breast and back as one: globose, one piece: Churburg, late 14th c., 2.6 kg (Williams, Basel PDF, RESEARCH.md E); medium-carbon, not hardened through; back: 0.112 m2 drawn, 1.5 mm at the middle; estimate",
+      "note": "breast and back as one: globose, one piece: Churburg, late 14th c., 2.6 kg (Williams, Basel PDF, RESEARCH.md E); medium-carbon, not hardened through; back: 0.112 m2 drawn, 1.5 mm at the middle; estimate. cover: 0.33 m2 drawn, of some 0.5 of the trunk; the belly under it is mail and hoops, the arm-holes mail",
       "places": {
         "trunk": {
           "kg": 3.9,
-          "mm": 2.0,
+          "mm": 2,
           "metal": "steel",
-          "cover": 0.93,
+          "cover": 0.66,
           "over": "mail",
           "backing": "quilt",
           "backingMm": 6
@@ -1724,7 +1724,7 @@
           "cover": 0.45
         },
         "hips": {
-          "kg": 1.0,
+          "kg": 1,
           "mm": 0.8,
           "metal": "poorIron",
           "overlap": 1.2,
@@ -2021,30 +2021,19 @@
     },
     "mingVest": {
       "note": "low: the garrison",
-      "parts": [
-        "coat.padded",
-        "sleeves.padded"
-      ]
+      "parts": ["coat.padded", "sleeves.padded"]
     },
     "mingBrigandine": {
       "note": "middle: the brigandine foot, the Green Standard",
-      "parts": [
-        "coat.plain",
-        "sleeves.plain"
-      ]
+      "parts": ["coat.plain", "sleeves.plain"]
     },
     "mingLongCoat": {
       "note": "middle: the musketeer",
-      "parts": [
-        "coat.long",
-        "guards.leather"
-      ]
+      "parts": ["coat.long", "guards.leather"]
     },
     "mingLamellar": {
       "note": "middle: iron lamellar to the knee, no sleeves",
-      "parts": [
-        "coat.lamellar"
-      ]
+      "parts": ["coat.lamellar"]
     },
     "mingScaleCoat": {
       "note": "estimate from the pieces the kit draws",
@@ -2108,12 +2097,7 @@
     },
     "mingEliteInfantry": {
       "note": "high: the elite foot",
-      "parts": [
-        "coat.dense",
-        "sleeves.dense",
-        "curtain",
-        "skirts"
-      ]
+      "parts": ["coat.dense", "sleeves.dense", "curtain", "skirts"]
     },
     "ironManScale": {
       "note": "estimate from the pieces the kit draws",
@@ -2204,13 +2188,7 @@
     },
     "mingElite": {
       "note": "top: the officer and the guard",
-      "parts": [
-        "coat.heavy",
-        "curtain",
-        "pads.steel",
-        "arms.iron",
-        "skirts"
-      ]
+      "parts": ["coat.heavy", "curtain", "pads.steel", "arms.iron", "skirts"]
     },
     "mingScale": {
       "note": "as mingElite",
@@ -2364,26 +2342,11 @@
     },
     "bannerCoat": {
       "note": "high: the Eight Banners, as the Ming elite foot",
-      "parts": [
-        "coat.dense",
-        "boards",
-        "curtain",
-        "collar",
-        "jacket.foot",
-        "skirts"
-      ]
+      "parts": ["coat.dense", "boards", "curtain", "collar", "jacket.foot", "skirts"]
     },
     "bayaraCoat": {
       "note": "top: the Bayara, as the Ming officer but in sleeves of brigandine",
-      "parts": [
-        "coat.dense",
-        "boards",
-        "arms.brigandine",
-        "curtain",
-        "collar",
-        "jacket.foot",
-        "skirts"
-      ]
+      "parts": ["coat.dense", "boards", "arms.brigandine", "curtain", "collar", "jacket.foot", "skirts"]
     },
     "ironPagoda": {
       "note": "estimate from the pieces the kit draws",
@@ -4139,89 +4102,46 @@
     },
     "footBrigandine": {
       "note": "the brigandine foot",
-      "parts": [
-        "quilt.coat",
-        "brigandine.coat"
-      ]
+      "parts": ["quilt.coat", "brigandine.coat"]
     },
     "footBreastplate": {
       "note": "breast and back over the quilted coat",
-      "parts": [
-        "quilt.coat",
-        "quilt.skirt",
-        "plate.breast",
-        "plate.fauld"
-      ]
+      "parts": ["quilt.coat", "quilt.skirt", "plate.breast", "plate.fauld"]
     },
     "footMail": {
       "note": "a mail coat over the quilted one",
-      "parts": [
-        "quilt.coat",
-        "mail.coat"
-      ]
+      "parts": ["quilt.coat", "mail.coat"]
     },
     "footMail1200": {
       "note": "the foot of about 1200: mail coat and coif under a surcoat",
-      "parts": [
-        "quilt.coat",
-        "mail.coat",
-        "mail.coif",
-        "surcoat"
-      ]
+      "parts": ["quilt.coat", "mail.coat", "mail.coif", "surcoat"]
     },
     "jack": {
       "note": "the levy's",
-      "parts": [
-        "jack.light"
-      ]
+      "parts": ["jack.light"]
     },
     "jackArcher": {
       "note": "the archer's: the same; its drawn kind says how thin it is against the 12 mm the kit's figures were given for",
-      "parts": [
-        "jack.light"
-      ]
+      "parts": ["jack.light"]
     },
     "jackCape": {
       "note": "a jack with a mail cape; on the trunk the table keeps the heavier piece's stuff, the linen",
-      "parts": [
-        "jack.light",
-        "mail.cape"
-      ]
+      "parts": ["jack.light", "mail.cape"]
     },
     "harness1480": {
       "note": "the noble knight of about 1480 in white harness, from sallet to sabatons",
       "layers": 2,
-      "parts": [
-        "k80.cuirass",
-        "k80.bevor",
-        "k80.lanceRest",
-        "k80.pauldrons",
-        "k80.arms",
-        "k80.hands",
-        "k80.fauld",
-        "k80.tassets",
-        "k80.legs",
-        "k80.sabatons",
-        "k80.mail",
-        "k80.doublet"
-      ]
+      "parts": ["k80.cuirass", "k80.bevor", "k80.lanceRest", "k80.pauldrons", "k80.arms", "k80.hands", "k80.fauld", "k80.tassets", "k80.legs", "k80.sabatons", "k80.mail", "k80.doublet"]
     },
     "harness1415": {
       "note": "the white harness of about 1415: the closed cuirass and its hoops over the older man's mail and limbs",
       "layers": 2,
-      "parts": [
-        "bascinet.harness",
-        "k00.cuirass",
-        "k00.fauld"
-      ]
+      "parts": ["bascinet.harness", "k00.cuirass", "k00.fauld"]
     },
     "covered1415": {
       "note": "about 1400: a breast of plates covered in cloth, open behind, over the same",
       "layers": 2,
-      "parts": [
-        "bascinet.harness",
-        "k00.covered"
-      ]
+      "parts": ["bascinet.harness", "k00.covered"]
     }
   },
   "under": {
