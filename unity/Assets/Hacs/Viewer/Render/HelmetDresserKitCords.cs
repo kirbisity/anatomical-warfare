@@ -10,7 +10,7 @@ namespace Hacs.Viewer
     public sealed partial class HelmetDresser
     {
         /// <summary>The kit's part it is tied to.</summary>
-        private const string KitHat = "helmet.jingasa";
+        private const string KitHat = "helmet.jingasa", KitBowl = "helmet.hoshi", KitMask = "helmet.mask";
         /// <summary>The head it is made for (m), a man's own over it as the scale.</summary>
         private const double KitRadius = 0.1025;
         /// <summary>Where it leaves the jingasa: by the padded ring, over the ears (Tools~ samurailine/jingasa.py).</summary>
@@ -23,9 +23,12 @@ namespace Hacs.Viewer
         /// <summary>Each man's cord's name, made once: his own, or his crowd template's.</summary>
         private string[] _kitCordKeys = System.Array.Empty<string>();
 
+        /// <summary>A hat, or a bowl worn without a mask: a mask's cord is its own.</summary>
+        private static bool Tied(BodyRenderer bodies, int i) => bodies.KitWears(i, KitHat) || bodies.KitWears(i, KitBowl) && !bodies.KitWears(i, KitMask);
+
         private void DrawKitCord(IFrameSource source, BodyRenderer bodies, HeadRenderer heads, int i)
         {
-            if (heads == null || !bodies.KitWears(i, KitHat) || bodies.Culled(i)) return;
+            if (heads == null || !Tied(bodies, i) || bodies.Culled(i)) return;
             bool crowd = bodies.CrowdMan(i);
             // (7 mm across: under a pixel where a crowd man is drawn on his far body)
             if (crowd && bodies.Far(i)) return;

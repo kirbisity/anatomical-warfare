@@ -6,7 +6,7 @@ import kote
 import sleeves
 import suneate
 import waraji
-from around import s_at, wrap
+from around import s_at, turned, wrap
 from core import B, Mesh, apply, keyed, nearest_on, smooth, unit, weights
 from drape import four
 from kusazuri import round_at
@@ -24,6 +24,7 @@ FULL = [(-.12, .000, .000), (.0, .004, .004), (.12, .005, .009), (.20, .006, .01
 COVERS = {'robe': [('chest', .5, 1.02, 34, 180, 'all'), ('chest', .5, 1.02, -180, -34, 'all'), ('lClavicle', .34, 1.1, *ROUND), ('rClavicle', .34, 1.1, *ROUND)], 'trousers.plain': [(t + b, x, y, *ROUND) for t in 'lr' for b, x, y in (('Thigh', -.4, 1.1), ('Shin', -.1, .3))] + [('pelvis', -1.2, .70, *ROUND)]}
 for t in 'lr':
     COVERS[t + 'Arm.plain'] = [(t + 'UpperArm', -.3, 1.05, *ROUND), (t + 'Forearm', -.05, .70, *ROUND)]
+    COVERS[t + 'Sleeve.cloth'] = COVERS[t + 'Arm.plain']
     COVERS[t + 'Gaiter'] = [(t + 'Shin', .2, 1.1, *ROUND)]
     COVERS[t + 'Sandal'] = [(t + 'Foot', -.5, 1.6, *ROUND), (t + 'Shin', .9, 1.1, *ROUND)]
 
@@ -33,11 +34,22 @@ def build(kit):
     out = {'robe': Mesh.join(collar(kit)), 'trousers.plain': Mesh.join([hakama.leg(kit, side, t, FULL, .034) for side, t in ((1, 'l'), (-1, 'r'))]), 'sash.plain': Mesh.join(sash(kit))}
     for side, t in ((1, 'l'), (-1, 'r')):
         out[t + 'Arm.plain'] = Mesh.join([sleeves.sleeve(kit, side, t, (UPPER, FORE))] + kote.one(kit, side, t, upper=(), fore=(12, 47, 82, 117, 152), sewn=False, wide=8.0, lace='sash', cup=False, lines=(UPPER, FORE))[1:])
+        # (and one of cloth alone: a great armour has iron on the bow arm only)
+        out[t + 'Sleeve.cloth'] = Mesh.join([sleeves.sleeve(kit, side, t, (UPPER, FORE))] + (wrist(kit, side, t) if kit.near else []))
         out[t + 'Gaiter'] = Mesh.join(suneate.one(kit, side, t, splints=(-36, 0, 36, 72), sewn=False, wide=7.5, heads='lacquer'))
         out[t + 'Sandal'] = Mesh.join(waraji.straw(kit, side, t) + ([waraji.foot(kit, side, t, True)] if kit.far else []))
         if not kit.far:
             out[t + 'Sock'], out[t + 'Bare'] = waraji.foot(kit, side, t, False), waraji.foot(kit, side, t, True)
     return out
+
+
+def wrist(kit, side, t):
+    """The cord a sleeve of cloth alone is tied with."""
+    F = kote.arm(kit, t, UPPER, FORE)[1]
+    p = F.point(np.full(16, .217 * kit.k), turned(r_(np.linspace(0, 360, 16)), side), .0045 * kit.k)
+    W = np.zeros((16, kit.bones))
+    W[:, B[t + 'Forearm']] = 1
+    return [border(rope(p, unit(F.outward(p)), .0036, W, 'sash', pitch=.013))]
 
 
 def edge(phi):

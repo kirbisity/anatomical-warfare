@@ -119,6 +119,8 @@ namespace Hacs.Viewer
             { "samuraiTosei/0@qiJiguang", "SamuraiSuji" }, { "samuraiTosei/1@qiJiguang", "SamuraiZunari" }, { "samuraiTosei/2@qiJiguang", "SamuraiSuji" }, { "samuraiTosei/3@qiJiguang", "SamuraiZunari" }, { "samuraiTosei/4@qiJiguang", "SamuraiSuji" },
             // (in every other battle, made by the player or by chance, as at Sekigahara and in Korea: russet under the pointed bowl, which has no crest)
             { "samuraiTosei/0", "SamuraiSuji" }, { "samuraiTosei/1", "SamuraiTosei-helmet.crest" }, { "samuraiTosei/2", "SamuraiTosei" }, { "samuraiTosei/3", "SamuraiZunari" }, { "samuraiTosei/4", "SamuraiAntlers" },
+            // (the great armour, for the cards known by it: each in his own colours)
+            { "samurai/1@oyoroi", "GreatArmour" }, { "samurai/3@naginata", "GreatArmour" }, { "samurai/2@archer", "GreatArmourSun" }, { "oyoroi/0@tametomo", "GreatArcher" },
             // (the raiders in a do-maru)
             { "wokouArmoured/0", "RaiderMaru" }, { "wokouArmoured/1", "RaiderMaruSode" }, { "wokouArmoured/2", "RaiderMaruHat" }, { "wokouArmoured/3", "RaiderMaruSode" },
             // (the ashigaru, the same way as the rest of the foot: KitRecipes.Japan; what hangs on him by the weapon he has, KitRecipes.Armed)
@@ -219,8 +221,9 @@ namespace Hacs.Viewer
         /// <summary>The kit a man of this dress wears, or null (none for his outfit, no file, one that cannot be read, or the switch off). The main thread's.</summary>
         public static KitSet Of(DressInputs dress)
         {
-            if (!On || dress == null || dress.Female) return null;
+            if (!On || dress == null) return null;
             string name = NameOf(dress);
+            if (dress.Female && (name == null || !KitRecipes.All.TryGetValue(name, out KitRecipe hers) || !hers.Women)) return null;
             if (name == null) return null;
             int less = name.IndexOf('-');
             if (less >= 0) name = name.Substring(0, less);
@@ -233,8 +236,9 @@ namespace Hacs.Viewer
 
         private static string NameOf(DressInputs dress)
         {
-            if (AsChosen.Contains(dress.Raw("rosterKey").AsString(""))) return StandIn(dress);
-            string kit = KitRecipes.Armed(Worn.Of(dress.Kind, (int)dress.Design, Carded.TryGetValue(dress, out int corner) ? corner : -1), dress.Inputs.Get("style").AsString());
+            string roster = dress.Raw("rosterKey").AsString("");
+            if (AsChosen.Contains(roster)) return StandIn(dress);
+            string kit = KitRecipes.Armed(Worn.Of(dress.Kind, (int)dress.Design, Carded.TryGetValue(dress, out int corner) ? corner : -1, roster), dress.Inputs.Get("style").AsString());
             // (BareHeaded: a samurai who fights without his helmet has neither it nor its mask)
             if (kit != null && dress.BareHead && KitRecipes.IsSamurai(kit.Split('-')[0])) kit += "-helmet";
             return kit ?? StandIn(dress);

@@ -27,7 +27,7 @@ from kitfile import ZONES, read
 
 NAME = 'SamuraiFamily'
 BODY = 'standard'
-MODULES = ['okegawa', 'lacedo', 'tassets', 'dress', 'jingasa', 'gear', 'helmets', 'signs', 'maru', 'harness']
+MODULES = ['okegawa', 'lacedo', 'tassets', 'dress', 'jingasa', 'gear', 'helmets', 'signs', 'maru', 'oyoroi', 'sohei', 'harness']
 REPLACES = samurai_set.REPLACES
 wardrobe.NAME, wardrobe.BODY, wardrobe.REPLACES = NAME, BODY, REPLACES
 SHIPPED = 'SamuraiTosei'
@@ -58,6 +58,10 @@ def build(body, level, folder, only=None):
             out[n] = wardrobe.arrays_of(m, n, *([100.0] if name == 'harness' else []))
         covers.update(module.COVERS)
     out.update({n: a for n, a in shipped(folder, kit).items() if n not in out})        # (but what harness.py makes anew)
+    # (the Brute's mask, black under a red helmet)
+    dark = {k: v.copy() for k, v in out['helmet.mask'].items()}
+    dark['zone'][dark['zone'] == ZONES.index('lacquer')] = ZONES.index('lacquer_black')
+    out['helmet.mask.black'] = dark
     covers['sleeves'] = samurai_set.COVERS          # (whichever do he has, his under-dress and the rest of his harness are the accepted ones)
     return out, kit, covers
 
@@ -67,6 +71,7 @@ PANELS = ['front', 'lFront', 'rFront', 'lSide', 'rSide', 'lBack', 'rBack']
 MUNITION = ['do.okegawa', 'do.straps', 'do.cords', 'robe', 'trousers.plain', 'sash.plain'] + ['tasset.' + p for p in PANELS] + pair('Arm.plain', 'Gaiter', 'Sandal')
 BAREFOOT, SOCKS = pair('Bare'), pair('Sock')
 HARNESS = [p for p in samurai_set.PARTS if not p.startswith('helmet.') and p != 'cuirass']
+GREAT = ['oyoroi.oFront', 'oyoroi.oSideL', 'oyoroi.oSideR', 'oyoroi.oBack'] + pair('GreatSode')
 MARU = ['do.maru', 'do.straps', 'do.cords', 'robe', 'sash.plain'] + ['maru.' + p for p in PANELS] + pair('Sleeve.short')
 OUTFITS = {
     'ashigaru.gun': ['helmet.jingasa', 'mon.ring', 'helmet.mon.ring', 'gear.box', 'gear.flask', 'gear.match'] + MUNITION + BAREFOOT,
@@ -75,6 +80,11 @@ OUTFITS = {
     'raider': MARU,
     'raider.sode': MARU + pair('Shoulder'),
     'raider.hat': ['helmet.jingasa'] + MARU,
+    'great': ['helmet.hoshi', 'helmet.wide', 'helmet.crest.tall', 'do.oyoroi', 'do.straps', 'do.cords'] + GREAT + ['robe', 'lArm.plain', 'rSleeve.cloth', 'trousers', 'sash'] + pair('Leg', 'Fur'),
+    'great.sun': ['helmet.hoshi', 'helmet.wide', 'helmet.crest.sun', 'do.oyoroi', 'do.straps', 'do.cords'] + GREAT + ['sleeves', 'trousers', 'sash'] + pair('ThighGuard', 'Arm', 'Hand', 'Leg', 'Boot'),
+    'great.mask': ['helmet.hoshi', 'helmet.wide', 'helmet.crest.tall', 'helmet.mask', 'do.oyoroi', 'do.straps', 'do.cords'] + GREAT + ['sleeves', 'trousers', 'sash'] + pair('ThighGuard', 'Arm', 'Hand', 'Leg', 'Boot'),
+    'brute': ['helmet.mask.black' if p == 'helmet.mask' else p for p in samurai_set.PARTS if p != 'helmet.crest'],
+    'monk': ['helmet.hood', 'do.maru', 'do.straps', 'do.cords', 'mantle', 'mantle.mBack', 'mantle.mSideL', 'mantle.mSideR', 'beads'] + pair('Sleeve.wide') + ['maru.' + p for p in PANELS] + ['sleeves', 'trousers'] + pair('ThighGuard', 'Arm', 'Hand', 'Leg', 'Boot'),
     'tosei': samurai_set.PARTS,
     'nuinobe': ['helmet.suji', 'helmet.neck', 'helmet.crest.crescent', 'helmet.mask', 'do.nuinobe', 'do.straps', 'do.cords'] + HARNESS,
     'maru': ['helmet.suji', 'helmet.nape', 'do.maru', 'do.straps', 'do.cords'] + HARNESS,

@@ -27,6 +27,8 @@ namespace Hacs.Viewer
         /// <summary>What of the man the kit leaves as the game has it, though its file brings its own ("bottom", "feet", "head"): a raider's loincloth, his bare legs and feet, the cloth on his head.
         /// His arms are bare below a short sleeve then.</summary>
         public string[] Leaves;
+        /// <summary>A woman may be fitted with it too: a harness closed all round, nothing of her own clothes seen under it.</summary>
+        public bool Women;
 
         public KitRecipe WithCloth() { Cloth = true; return this; }
     }
@@ -95,6 +97,14 @@ namespace Hacs.Viewer
         private static readonly string[] SamuraiRoles = { "lace", "top", "cloth2", "armor" };
         /// <summary>(as his own kit's lacing is lit, KitShelf.LiftOf)</summary>
         private static KitRecipe Samurai(params string[] his) => new KitRecipe { File = Japan, Roles = SamuraiRoles, Parts = his.Concat(Harness).ToArray(), Lift = 2.2f };
+
+        private static readonly string[] Great = { "do.oyoroi", "do.straps", "do.cords", "oyoroi.oFront", "oyoroi.oSideL", "oyoroi.oSideR", "oyoroi.oBack", "lGreatSode", "rGreatSode" };
+        /// <summary>Those whose cards are known by the great armour (o-yoroi): under it the accepted harness's sleeves, guards, trousers and sandals.</summary>
+        private static KitRecipe GreatArmour(params string[] helmet) => new KitRecipe
+        {
+            File = Japan, Roles = new[] { "lace", "top", "leather", "armor" }, Lift = 1.3f, Women = true,
+            Parts = helmet.Concat(Great).Concat(new[] { "lHand", "rHand", "lThighGuard", "rThighGuard", "lArm", "rArm", "lLeg", "rLeg", "sash", "sleeves", "trousers", "lBoot", "rBoot" }).ToArray(),
+        };
 
         /// <summary>A recipe on the accepted samurai's harness: its closed hands, and what is hidden of the man under it, are his.</summary>
         public static bool IsSamurai(string kit) => kit != null && All.TryGetValue(kit, out KitRecipe recipe) && recipe.File == Japan && Array.IndexOf(recipe.Parts, "sleeves") >= 0;
@@ -179,6 +189,11 @@ namespace Hacs.Viewer
             { "SamuraiTosei", Samurai("helmet.bowl", "helmet.crest", "helmet.plume", "helmet.nape", "helmet.mask", "cuirass").WithCloth() },
             { "SamuraiSuji", Samurai("helmet.suji", "helmet.neck", "helmet.crest.crescent", "helmet.mask", "do.nuinobe", "do.straps", "do.cords") },
             { "SamuraiZunari", Samurai("helmet.zunari", "helmet.neck", "helmet.crest.sun", "helmet.mask", "do.okegawa", "do.straps", "do.cords") },
+            // (the great armour: the mounted archer of the 12th century as he was, iron on his bow arm alone, in boots of fur; and the later cards' own, over a tosei's limbs)
+            { "GreatArcher", new KitRecipe { File = Japan, Roles = new[] { "lace", "top", "leather", "armor" }, Lift = 1.3f,
+                Parts = new[] { "helmet.hoshi", "helmet.wide", "helmet.crest.tall" }.Concat(Great).Concat(new[] { "robe", "lArm.plain", "rSleeve.cloth", "trousers", "sash", "lLeg", "rLeg", "lFur", "rFur" }).ToArray() } },
+            { "GreatArmour", GreatArmour("helmet.hoshi", "helmet.wide", "helmet.crest.tall", "helmet.mask") },
+            { "GreatArmourSun", GreatArmour("helmet.hoshi", "helmet.wide", "helmet.crest.sun") },
             // (the wokou in a do-maru, 1540 to 1567: close laced, its own skirt, a short sleeve; sode on some, one iron hat among them)
             { "RaiderMaru", Raider(false) },
             { "RaiderMaruSode", Raider(false, "lShoulder", "rShoulder") },
