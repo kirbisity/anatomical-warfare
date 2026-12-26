@@ -40,6 +40,9 @@ namespace Hacs.Menu.UI
             Root.RegisterCallback<GeometryChangedEvent>(e =>
             {
                 _head.Layout(e.newRect.width, e.newRect.height);
+                // (a phone on its side: the height is the cards')
+                bool low = Hacs.Menu.Breakpoints.VeryShort(e.newRect.width, e.newRect.height);
+                Root.Q<Label>("lede").style.display = _count.style.display = low ? DisplayStyle.None : DisplayStyle.Flex;
                 Root.Q("body").style.marginTop = ScreenLayout.Gap(e.newRect.width, e.newRect.height);
             });
             _strings.LangChanged += Bind;
@@ -101,7 +104,7 @@ namespace Hacs.Menu.UI
                 button.Add(card(entry, true));
                 button.clicked += () => Details(entry, card, label, testKey, testTitleKey);
                 return button;
-            }, true);
+            });
             pick.Entries.AddToClassList("roster-list");
             _count.text = T("roster.count", "n", picks.Count.ToString());
             _list.Add(_count);

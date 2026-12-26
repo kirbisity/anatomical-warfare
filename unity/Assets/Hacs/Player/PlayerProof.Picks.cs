@@ -105,7 +105,12 @@ namespace Hacs.Player
             yield return OpenLevels();
             yield return Wrap(PressNamed("custom", MenuRoot), () => MenuRoot.Q("custom-picker") != null, "the picker");
             yield return Wrap(PressText(Words.T("battle.placing"), MenuRoot), () => MenuRoot.Q<FloorView>() != null, "the placing map");
-            yield return null;
+            yield return new WaitForSecondsRealtime(0.5f);
+            Rect seen = MenuRoot.Q<ScrollView>("setup-panel").contentViewport.worldBound;
+            int rows = 0;
+            foreach (VisualElement card in MenuRoot.Q("pick-entries").Children()) if (card.worldBound.yMin >= seen.yMin - 1f && card.worldBound.yMax <= seen.yMax + 1f) rows++;
+            Note(rows + " unit rows seen whole");
+            Expect(rows >= 3, "only " + rows + " unit rows seen whole");
         }
 
         private static VisualElement SetupEditor => MenuRoot.Q("creator");

@@ -2,7 +2,22 @@
    LevelsScreen.uss's, ScreenHead's and WarScreen.uss's. Not in USS: the cards' grid (the list wraps its cards at a fixed width here), line-clamp (a compact card's
    description is cut to its first line in RostersScreen.cs), the radar (RadarElement) and the portrait's cell (PortraitSheets). */
 
+/* the page stands still: the groups and the cards each scroll (PickView) */
+.roster-screen {
+    padding: 16px;
+    align-items: center;
+}
+
+.roster-hold {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-height: 0;
+}
+
 .roster-body {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-height: 0;
     align-items: stretch;
     max-width: 1590px;                                  /* four cards to a row on a desk's screen (the page has 980) */
 }

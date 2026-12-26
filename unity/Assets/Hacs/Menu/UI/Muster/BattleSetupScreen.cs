@@ -44,9 +44,67 @@ namespace Hacs.Menu.UI
         private bool _stacked;
         private ScrollView _page;
 
+        // A phone on its side: the sides and the tools are fixed rows over the units, Fight stands in the head, and what is less used is behind More, so the units have the height.
+        private bool _low, _rested;
+        private VisualElement _rest, _tabs, _toolRow, _unitsWord, _bar;
+        private ScrollView _unitScroll;
+        private Button _more;
+
+        private void Low(bool on)
+        {
+            if (on == _low) return;
+            _low = on;
+            _rested = false;
+            VisualElement panel = _scroll.contentContainer, head = Root[0];
+            if (_bar == null)
+            {
+                _bar = SetupKit.Column();
+                _bar.style.flexShrink = 0;
+            }
+            if (on)
+            {
+                var row = new ScrollView(ScrollViewMode.Horizontal) { name = "setup-tools", horizontalScrollerVisibility = ScrollerVisibility.Hidden, verticalScrollerVisibility = ScrollerVisibility.Hidden };
+                row.Add(_toolRow);
+                _bar.Clear();
+                _bar.Add(_tabs);
+                _bar.Add(row);
+                _side.Insert(0, _bar);
+                head.Add(_fight);
+            }
+            else
+            {
+                panel.Insert(0, _tabs);
+                panel.Insert(panel.IndexOf(_rest), _toolRow);
+                _bar.RemoveFromHierarchy();
+                _foot.Insert(0, _fight);
+            }
+            Root.style.paddingTop = Root.style.paddingBottom = on ? 8 : 18;
+            head.style.marginBottom = on ? 6 : 10;
+            _tabs.style.flexWrap = _toolRow.style.flexWrap = on ? Wrap.NoWrap : Wrap.Wrap;
+            foreach (Button side in _sides) { side.style.fontSize = on ? 12 : 14; side.style.paddingLeft = side.style.paddingRight = on ? 8 : 12; }
+            foreach (VisualElement tool in _toolRow.Children()) tool.style.flexShrink = 0;
+            _fight.style.marginLeft = on ? new StyleLength(StyleKeyword.Auto) : new StyleLength(0f);
+            _fight.style.paddingTop = _fight.style.paddingBottom = on ? 6 : 12;
+            _fight.style.paddingLeft = _fight.style.paddingRight = on ? 36 : 12;
+            _lines.style.display = _unitsWord.style.display = _foot.style.display = on ? DisplayStyle.None : DisplayStyle.Flex;
+            _more.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
+            _unitScroll.style.maxHeight = on ? new StyleLength(StyleKeyword.None) : new StyleLength(420f);
+            ShowRest();
+            PickSide(_corner);
+        }
+
+        private void ShowRest()
+        {
+            _unitScroll.style.display = _low && _rested ? DisplayStyle.None : DisplayStyle.Flex;
+            _rest.style.display = _low && !_rested ? DisplayStyle.None : DisplayStyle.Flex;
+            _scroll.scrollOffset = Vector2.zero;
+            SetupKit.Mark(_more, _rested);
+        }
+
         private void Stack(VisualElement body, VisualElement panel, float width, float height)
         {
-            bool narrow = width > 0 && Hacs.Menu.Breakpoints.Narrow(width, height);
+            Low(Hacs.Menu.Breakpoints.VeryShort(Root.layout.width, Root.layout.height));
+            bool narrow = !_low && width > 0 && Hacs.Menu.Breakpoints.Narrow(width, height);
             if (narrow == _stacked) return;
             _stacked = narrow;
             body.style.flexDirection = narrow ? FlexDirection.Column : FlexDirection.Row;
@@ -103,7 +161,8 @@ namespace Hacs.Menu.UI
             _floor.GroundWords = GroundWords;
             _floor.Changed += Refresh;
             _floor.Said += Say;
-            _floor.PickedChanged += ShowPick;
+            _floor.PickedChanged += () => { ShowPick(); ShowEdit(); };
+            _floor.ChosenChanged += () => { ShowPick(); ShowEdit(); };
             _floor.Asks = () => _pick != null && _pick.style.display == DisplayStyle.Flex ? _pick : null;
             _floor.SideAsked += _ => PickSide(_corner == "red" ? "blue" : "red");
             _floor.UnitAsked += step =>
@@ -159,23 +218,37 @@ namespace Hacs.Menu.UI
             _sides[1] = SetupKit.Pill("", () => PickSide("blue"));
             tabs.Add(_sides[0]);
             tabs.Add(_sides[1]);
+            _tabs = tabs;
             panel.Add(tabs);
             // what the side picked costs, and the caps on its men (muster.costOf, capSide, capTotal)
             _lines = SetupKit.Text("", 13f, false, SetupKit.Muted);
             _lines.style.marginBottom = 6;
             panel.Add(_lines);
 
-            panel.Add(SetupKit.Text(W("units"), 14f, true, SetupKit.Gold));
+            _unitsWord = SetupKit.Text(W("units"), 14f, true, SetupKit.Gold);
+            panel.Add(_unitsWord);
             var scroll = new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             scroll.style.flexGrow = 1;
             scroll.style.flexShrink = 1;
             scroll.style.minHeight = 120;
             scroll.style.maxHeight = 420;
             scroll.style.marginBottom = 8;
+            _unitScroll = scroll;
             _units = scroll.contentContainer;
             panel.Add(scroll);
 
-            VisualElement tools = SetupKit.Row();
+            VisualElement tools = _toolRow = SetupKit.Row();
+            if (sheet.IsCustom)
+            {
+                // (first, and lit while a man is picked or some are chosen: what most come here for)
+                _editChosen = SetupKit.Pill("", EditSelected, 13f);
+                _editChosen.name = "edit-chosen";
+                tools.Add(_editChosen);
+            }
+            _more = SetupKit.Pill(W("more"), () => { _rested = !_rested; ShowRest(); }, 13f);
+            _more.name = "setup-more";
+            _more.style.display = DisplayStyle.None;
+            tools.Add(_more);
             _erase = SetupKit.Pill(W("erase"), ToggleErase, 13f).Pad(PadMarks.X);
             tools.Add(_erase);
             if (sheet.IsCustom)
@@ -186,15 +259,13 @@ namespace Hacs.Menu.UI
                 _choose = SetupKit.Pill(W("choose"), ToggleChoose, 13f);
                 _choose.name = "choose-men";
                 tools.Add(_choose);
-                _editChosen = SetupKit.Pill("", EditChosen, 13f);
-                _editChosen.name = "edit-chosen";
-                tools.Add(_editChosen);
-                _floor.ChosenChanged += ShowChosen;
-                ShowChosen();
             }
             tools.Add(SetupKit.Pill(W("clear"), () => { Sheet.Clear(_corner); Refresh(); }, 13f));
             tools.Add(SetupKit.Pill(W("reset"), () => { Sheet.Reset(_corner); Refresh(); }, 13f));
             panel.Add(tools);
+            _rest = SetupKit.Column();
+            panel.Add(_rest);
+            panel = _rest;
 
             panel.Add(SetupKit.Text(W("formation"), 14f, true, SetupKit.Gold));
             VisualElement formations = SetupKit.Row();
@@ -408,17 +479,31 @@ namespace Hacs.Menu.UI
             _floor.ChooseNone();
         }
 
-        private void ShowChosen()
+        // Edit: those chosen, else the man picked, else the unit picked in the list.
+        private void ShowEdit()
         {
+            if (_editChosen == null) return;
             int n = _floor.Chosen.Count;
-            _editChosen.text = W("editChosen") + (n > 0 ? "  " + n : "");
-            _editChosen.SetEnabled(n > 0);
+            bool some = n > 0 || _floor.Picked.HasValue;
+            _editChosen.text = n > 0 ? W("editChosen") + "  " + n : W(some ? "editHim" : "editTool");
+            _editChosen.SetEnabled(some || _floor.Unit != null);
+            SetupKit.Mark(_editChosen, some);
         }
 
-        private void EditChosen()
+        private void EditSelected()
         {
             IReadOnlyList<int> men = _floor.Chosen;
             if (men.Count > 0) Edit(_corner, Sheet.Men(_corner)[men[0]].Unit, men);
+            else if (_floor.Picked is (string corner, int at)) Edit(corner, Sheet.Men(corner)[at].Unit, new[] { at });
+            else if (_floor.Unit != null) Edit(_corner, _floor.Unit, null);
+        }
+
+        private static Button EditPill(string text, Action pressed, string name)
+        {
+            Button edit = SetupKit.Pill(text, pressed, 13f);
+            edit.name = name;
+            SetupKit.Mark(edit, true);
+            return edit;
         }
 
         /// <summary>Opens the editor on the men named of the side, or on a whole unit (<paramref name="men"/> null).</summary>
@@ -435,7 +520,7 @@ namespace Hacs.Menu.UI
             foreach (UnitOption option in Sheet.Units(corner)) if (option.Key == unit) name = _strings.Name(option.Name); // js-for-of
             int n = men?.Count ?? Sheet.CountOf(corner, unit);
             void Done(string word) { _floor.Deselect(); Refresh(); _tools?.Update(); Say(W(word)); }
-            _editor.OpenOn(man, (men != null && men.Count > 1 ? W("editChosen") : name) + "  ·  " + n + " " + W("men"),
+            _editor.OpenOn(man, men != null && men.Count > 1 ? n + " " + W("men") : n > 1 ? name + "  ·  " + n + " " + W("men") : name,
                 (was, now, said) => { if (Sheet.Rebuild(corner, unit, men, was, now, said)) Done("edited"); },
                 Sheet.IsRebuilt(corner, unit, men) ? () => { Sheet.AsMade(corner, unit, men); Done("restored"); } : (Action)null);
         }
@@ -499,6 +584,7 @@ namespace Hacs.Menu.UI
             Button pick = SetupKit.Pill("", () => PickUnit(key), 13f);
             pick.style.marginRight = 6;
             pick.style.marginBottom = 0;
+            pick.style.unityTextAlign = TextAnchor.MiddleLeft;
             pick.style.flexGrow = 1;
             pick.style.flexShrink = 1;
             pick.style.flexDirection = FlexDirection.Row;
@@ -507,13 +593,14 @@ namespace Hacs.Menu.UI
             pick.style.paddingBottom = 4;
             pick.style.paddingLeft = 6;
             var pic = new VisualElement { name = "unit-portrait" };
-            pic.style.width = CardPortrait;
-            pic.style.height = CardPortrait * 1.25f;
+            float wide = _low ? 30f : CardPortrait;
+            pic.style.width = wide;
+            pic.style.height = wide * 1.25f;
             pic.style.marginRight = 8;
             pic.style.flexShrink = 0;
             pic.style.backgroundColor = new Color(0.15f, 0.13f, 0.11f, 1f);
             pic.pickingMode = PickingMode.Ignore;
-            if (_portraits != null && unit.PortraitKey != null) _portraits.Show(pic, unit.PortraitKey, CardPortrait);
+            if (_portraits != null && unit.PortraitKey != null) _portraits.Show(pic, unit.PortraitKey, wide);
             pick.Add(pic);
             VisualElement text = SetupKit.Column();
             text.pickingMode = PickingMode.Ignore;
@@ -595,6 +682,7 @@ namespace Hacs.Menu.UI
             EndGeneral();
             EndChoose();
             MarkUnits();
+            ShowEdit();
             _tools?.Update();
         }
 
@@ -623,6 +711,7 @@ namespace Hacs.Menu.UI
             {
                 SideCost cost = Sheet.Cost(corners[i]);
                 _sides[i].text = W(corners[i]) + "  " + cost.Men + " " + W("men") + " · " + T("muster.oz", "n", Ounces(cost.Total));
+                if (_low) _sides[i].text = W(corners[i]) + " " + cost.Men + " · " + Ounces(cost.Total) + " " + _strings.T("muster.ozUnit");
                 _sides[i].tooltip = T("muster.costOf", "side", W(corners[i]), "n", Ounces(cost.Total)) + "\n" + _strings.T("muster.ppp");
                 SetupKit.Mark(_sides[i], corners[i] == _corner);
             }
@@ -634,7 +723,7 @@ namespace Hacs.Menu.UI
                 line += T("muster.inAll", "n", (Sheet.Count("red") + Sheet.Count("blue")).ToString(), "total", Math.Round(Sheet.TotalCap).ToString());
             _lines.text = line;
             CountUnits();
-            if (_editChosen != null) ShowChosen();
+            ShowEdit();
             _tools?.Refresh();
             _fight.style.opacity = Sheet.CanFight ? 1f : 0.5f;
             _floor.Redraw();
@@ -662,7 +751,18 @@ namespace Hacs.Menu.UI
         {
             _pick.Clear();
             var picked = _floor.Picked;
-            if (!picked.HasValue) { _pick.style.display = DisplayStyle.None; return; }
+            if (!picked.HasValue)
+            {
+                int n = _floor.Chosen.Count;
+                _pick.style.display = n > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+                if (n == 0) return;
+                _pick.Add(SetupKit.Text(n + " " + W("men"), 12f, true, SetupKit.Ink));
+                VisualElement several = SetupKit.Row();
+                several.Add(EditPill(W("edit"), EditSelected, "edit-several"));
+                several.Add(SetupKit.Pill(W("chooseNone"), _floor.ChooseNone, 12f));
+                _pick.Add(several);
+                return;
+            }
             string corner = picked.Value.Corner;
             int index = picked.Value.Index;
             IReadOnlyList<PlacedMan> men = Sheet.Men(corner);
@@ -675,6 +775,12 @@ namespace Hacs.Menu.UI
             _pick.style.display = DisplayStyle.Flex;
             _pick.Add(SetupKit.Text((played ? "* " : "") + (leads ? T("muster.isGeneral") + ": " : "") + unit + " (" + W(corner) + ")", 12f, true, SetupKit.Ink));
             VisualElement row = SetupKit.Row();
+            if (Sheet.IsCustom && MakeEditor != null)
+            {
+                string his = men[index].Unit;
+                row.Add(EditPill(W("editHim"), () => Edit(corner, his, new[] { index }), "edit-him"));
+                row.Add(SetupKit.Pill(W("editUnit"), () => Edit(corner, his, null), 12f));
+            }
             if (Sheet.IsCustom)
             {
                 if (!played)
@@ -688,14 +794,6 @@ namespace Hacs.Menu.UI
                     }, 12f));
                 else row.Add(SetupKit.Text(T("muster.playing"), 12f, true, SetupKit.Gold));
                 if (!leads) row.Add(SetupKit.Pill(T("muster.makeGeneral"), () => { Sheet.SetGeneral(corner, index); _floor.Deselect(); Refresh(); }, 12f));
-            }
-            if (Sheet.IsCustom && MakeEditor != null)
-            {
-                string his = men[index].Unit;
-                Button edit = SetupKit.Pill(W("editHim"), () => Edit(corner, his, new[] { index }), 12f);
-                edit.name = "edit-him";
-                row.Add(edit);
-                row.Add(SetupKit.Pill(W("editUnit"), () => Edit(corner, his, null), 12f));
             }
             row.Add(SetupKit.Pill(T("muster.remove"), () => { Sheet.RemoveAt(corner, index); _floor.Deselect(); Refresh(); }, 12f));
             _pick.Add(row);

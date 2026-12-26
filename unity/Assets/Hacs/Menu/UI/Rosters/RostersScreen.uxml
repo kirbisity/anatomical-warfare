@@ -4,10 +4,10 @@
     <ui:Style src="RostersScreen.uss" />
     <ui:Template name="ScreenHead" src="../ScreenHead.uxml" />
     <!-- src/rosterview.js openRoster(): the head, the count, the groups, then the cards of the one opened. Built by RostersScreen.cs. -->
-    <ui:ScrollView name="rosters" class="screen" horizontal-scroller-visibility="Hidden" vertical-scroller-visibility="Hidden">
+    <ui:VisualElement name="rosters" class="screen roster-screen">
         <ui:Instance template="ScreenHead" name="head-instance" style="width: 100%; max-width: 980px;" />
         <ui:VisualElement name="body" class="screen-body roster-body">
-            <ui:VisualElement name="list" />
+            <ui:VisualElement name="list" class="roster-hold" />
         </ui:VisualElement>
-    </ui:ScrollView>
+    </ui:VisualElement>
 </ui:UXML>

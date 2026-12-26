@@ -10,7 +10,7 @@ namespace Hacs.Menu.UI
     {
         public static readonly Color Gold = new Color(0.93f, 0.86f, 0.7f);
         public static readonly Color Dim = new Color(0.75f, 0.72f, 0.66f);
-        public static readonly Color On = new Color(0.93f, 0.86f, 0.7f, 0.25f);
+        public static readonly Color On = SetupKit.Gold, OnInk = SetupKit.OnGold;
         public static readonly Color Off = new Color(0, 0, 0, 0.2f);
 
         public static Button Flat(string name)
@@ -19,6 +19,7 @@ namespace Hacs.Menu.UI
             button.RemoveFromClassList(Button.ussClassName);
             button.style.backgroundColor = new Color(0, 0, 0, 0.35f);
             button.style.color = Gold;
+            button.style.unityTextAlign = TextAnchor.MiddleCenter;
             button.style.fontSize = 15;
             button.style.paddingTop = button.style.paddingBottom = 8;
             button.style.paddingLeft = button.style.paddingRight = 18;
@@ -38,6 +39,7 @@ namespace Hacs.Menu.UI
             chip.style.marginRight = 6;
             chip.style.marginBottom = 4;
             chip.style.backgroundColor = on ? On : Off;
+            chip.style.color = on ? OnInk : Gold;
             chip.clicked += pressed;
             return chip;
         }

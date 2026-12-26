@@ -15,7 +15,7 @@ namespace Hacs.Menu.UI
     {
         private static readonly Color Gold = new Color(0.93f, 0.86f, 0.7f);
         private static readonly Color Dim = new Color(0.75f, 0.72f, 0.66f);
-        private static readonly Color On = new Color(0.93f, 0.86f, 0.7f, 0.25f);
+        private static readonly Color On = CreatorWidgets.On;
         private static readonly Color Off = new Color(0, 0, 0, 0.2f);
 
         private readonly Strings _strings;
@@ -128,6 +128,7 @@ namespace Hacs.Menu.UI
             else _mount.text = T("menu.versus.onFoot");
             _mount.tooltip = !view.CanRide ? T("menu.versus.noRide") : T("menu.versus.rideTitle");
             _mount.style.backgroundColor = view.Mounted ? On : Off;
+            _mount.style.color = view.Mounted ? CreatorWidgets.OnInk : Gold;
 
             _armourTitle.text = T("menu.versus.armour");
             _armours.Clear();
@@ -188,7 +189,7 @@ namespace Hacs.Menu.UI
             Button button = Small(name, pressed);
             button.text = text;
             button.style.backgroundColor = chosen ? On : Off;
-            button.style.color = chosen ? Gold : Dim;
+            button.style.color = chosen ? CreatorWidgets.OnInk : Dim;
             return button;
         }
 
@@ -199,6 +200,7 @@ namespace Hacs.Menu.UI
             button.clicked += pressed;
             button.style.backgroundColor = Off;
             button.style.color = Gold;
+            button.style.unityTextAlign = TextAnchor.MiddleCenter;
             button.style.fontSize = 13;
             button.style.paddingTop = button.style.paddingBottom = 4;
             button.style.paddingLeft = button.style.paddingRight = 10;

@@ -110,6 +110,7 @@ namespace Hacs.Menu.UI
             bool one = _list.Groups.Count < 2;
             _rail.style.display = one ? DisplayStyle.None : DisplayStyle.Flex;
             _rail.style.width = side ? Length.Percent(38f) : Length.Percent(100f);
+            _rail.style.maxWidth = side ? 520 : new StyleLength(StyleKeyword.None);
             _rail.style.maxHeight = side ? new StyleLength(StyleKeyword.None) : Length.Percent(40f);
             _rail.style.flexShrink = 0;
             _rail.style.marginRight = side ? 14 : 0;
@@ -142,6 +143,7 @@ namespace Hacs.Menu.UI
         private static void Mark(Button button, bool on)
         {
             button.style.backgroundColor = on ? CreatorWidgets.On : CreatorWidgets.Off;
+            button.style.color = on ? CreatorWidgets.OnInk : CreatorWidgets.Gold;
             button.style.unityFontStyleAndWeight = on ? FontStyle.Bold : FontStyle.Normal;
             button.EnableInClassList(PadMarks.On, on);
         }
@@ -192,6 +194,8 @@ namespace Hacs.Menu.UI
             foreach (PickEntry entry in group.Parts[_part].Entries) Entries.Add(_card != null ? _card(entry) : Line(entry));
             Opened?.Invoke();
             VisualElement on = Entries.Q(className: PadMarks.First);
+            // (nothing chosen yet: a pad starts on the first entry; the shoulders, or a step to the side, are the groups)
+            if (on == null && _entries != null) Entries.Q<Button>()?.Pad(PadMarks.First);
             if (on != null && _entries != null) on.RegisterCallbackOnce<GeometryChangedEvent>(_ => { if (on.panel != null) _entries.ScrollTo(on); });
         }
 
@@ -211,12 +215,14 @@ namespace Hacs.Menu.UI
                 picture.style.height = 50;
                 picture.style.marginRight = 10;
                 picture.style.flexShrink = 0;
-                if (_portraits.Show(picture, entry.PortraitKey, 40f)) line.Add(picture);
+                // (one not pictured yet keeps its place, so the names stand in one line)
+                if (!_portraits.Show(picture, entry.PortraitKey, 40f)) picture.style.backgroundColor = new Color(0.102f, 0.122f, 0.173f);
+                line.Add(picture);
             }
             var words = new VisualElement { pickingMode = PickingMode.Ignore };
             words.style.flexShrink = 1;
             Label called = CreatorWidgets.Note(entry.Name(_strings));
-            called.style.color = CreatorWidgets.Gold;
+            called.style.color = on ? CreatorWidgets.OnInk : CreatorWidgets.Gold;
             called.style.fontSize = 14;
             called.pickingMode = PickingMode.Ignore;
             words.Add(called);
@@ -225,6 +231,7 @@ namespace Hacs.Menu.UI
             {
                 Label more = CreatorWidgets.Note(detail);
                 more.style.fontSize = 12;
+                if (on) more.style.color = CreatorWidgets.OnInk;
                 more.style.marginTop = 0;
                 more.pickingMode = PickingMode.Ignore;
                 words.Add(more);

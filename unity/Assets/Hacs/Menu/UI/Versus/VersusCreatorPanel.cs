@@ -22,6 +22,7 @@ namespace Hacs.Menu.UI
         private readonly FighterCreator _creator;
         private readonly Label _title, _count, _note, _cost, _copied;
         private readonly VisualElement _body, _dots;
+        private readonly ScrollView _dotRow;
         private readonly Button _back, _next;
         private readonly GeneratedPortrait _preview = new GeneratedPortrait();
         private int _step;
@@ -85,9 +86,12 @@ namespace Hacs.Menu.UI
             _note.style.minHeight = 18;
             _dots = new VisualElement { name = "creator-dots" }.Pad(PadMarks.Tabs);
             _dots.style.flexDirection = FlexDirection.Row;
-            _dots.style.flexWrap = Wrap.Wrap;
-            _dots.style.marginTop = 6;
-            _dots.style.marginBottom = 10;
+            // (one row, that scrolls where it is longer than the screen)
+            _dotRow = new ScrollView(ScrollViewMode.Horizontal) { name = "creator-dot-row", horizontalScrollerVisibility = ScrollerVisibility.Hidden, verticalScrollerVisibility = ScrollerVisibility.Hidden };
+            _dotRow.style.flexShrink = 0;
+            _dotRow.style.marginTop = 6;
+            _dotRow.style.marginBottom = 8;
+            _dotRow.Add(_dots);
             var scroll = new ScrollView(ScrollViewMode.Vertical) { name = "creator-body" };
             scroll.style.flexGrow = 1;
             scroll.style.flexShrink = 1;
@@ -110,13 +114,15 @@ namespace Hacs.Menu.UI
             Root.Add(bar);
             Root.Add(_copied);
             Root.Add(_title);
-            Root.Add(_dots);
+            Root.Add(_dotRow);
             // the fighter as the picker shows a made man (GeneratedPortrait: his people's colour, his name's initial), beside the step, drawn again as he changes
             var middle = new VisualElement { name = "creator-middle" };
             middle.style.flexDirection = FlexDirection.Row;
             middle.style.flexGrow = 1;
             middle.style.flexShrink = 1;
             middle.style.flexBasis = 0;
+            middle.style.minHeight = 0;
+            middle.style.overflow = Overflow.Hidden;
             _preview.name = "creator-preview";
             _preview.style.flexShrink = 0;
             _preview.style.marginLeft = 12;
@@ -152,7 +158,10 @@ namespace Hacs.Menu.UI
             middle.Add(_man);
             middle.RegisterCallback<GeometryChangedEvent>(e =>
             {
-                float width = e.newRect.width < 640f ? PreviewWidth : WideWidth;
+                // (his picture and his armour's name under it inside the height there is, clear of the buttons)
+                float width = Mathf.Round(Mathf.Clamp((e.newRect.height - 44f) / 1.27f, 64f, e.newRect.width < 640f ? PreviewWidth : WideWidth));
+                float edge = Root.layout.height <= 460f ? 10f : 24f;
+                Root.style.paddingTop = Root.style.paddingBottom = edge;
                 if (width == _manWidth) return;
                 _manWidth = width;
                 if (IsOpen) RefreshPreview();
@@ -418,10 +427,14 @@ namespace Hacs.Menu.UI
                 Button dot = Chip("creator-dot-" + _steps[i], _was != null ? StepTitle(_steps[i]) : (i + 1).ToString(CultureInfo.InvariantCulture), i == _step, () => GoTo(at));
                 dot.EnableInClassList(PadMarks.On, i == _step);
                 dot.Pad(PadMarks.Skip);   // (the shoulders go through the steps)
+                dot.style.flexShrink = 0;
+                dot.style.whiteSpace = WhiteSpace.NoWrap;
                 dot.tooltip = StepTitle(_steps[i]);
                 if (_was != null) dot.style.minHeight = 36;
                 _dots.Add(dot);
             }
+            Button tab = (Button)_dots[_step];
+            tab.RegisterCallbackOnce<GeometryChangedEvent>(_ => { if (tab.panel != null) _dotRow.ScrollTo(tab); });
             _back.text = _step == 0 ? Wiz("cancel") : _strings.T("common.back");
             _next.text = W("next");
             _next.style.display = _was == null && _step == _steps.Count - 1 ? DisplayStyle.None : DisplayStyle.Flex;

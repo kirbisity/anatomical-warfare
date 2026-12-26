@@ -1,6 +1,6 @@
 """The Ming and the Qing men's pictures in the portrait sheets, from the player's own drawing (12-23: the sheets were baked through the web page, whose Ming dress is the old one).
 
-python ming-cards.py STILLS [--sheet OUT.jpg] [--write] [--light 0.8] [--skip NAME,NAME] [--colour 0.9] [--blue 0.5] [--pick NAME=3,NAME=2]
+python ming-cards.py STILLS [--sheet OUT.jpg] [--write] [--light 0.8] [--skip NAME,NAME] [--colour 0.9] [--blue 0.5] [--pick NAME=3,NAME=2] [--only NAME,NAME]
 STILLS: the folder of a player run with -hacsWalk cards at 2560x1440 (card-NAME-plain.png). Without --write nothing in the project changes; --sheet draws old beside new.
 A rank of an army has only a small cell: it takes the picture of the roster man or set in the same dress (RANKS).
 """
@@ -12,7 +12,8 @@ HERE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'Assets', 
 stills = sys.argv[1]
 MEN = ['mingThreeEyed', 'mingGuandao', 'mingEliteGun', 'mingEliteInfantry', 'mingDangpa', 'mingEliteSpear', 'mingGun', 'mingBrigSpear', 'mingShield', 'mingSpear', 'mingDao', 'mingCrossbow',
        'bannerGuandao', 'bannerSpear', 'bannerArcher', 'bayara', 'greenStandard']
-SETS = ['mingGarrison/own', 'mingBrigandine/bell', 'mingBrigandine/tube', 'mingEliteInfantry/own', 'mingElite/brigandine', 'mingIronLamellar/own', 'bannerArmour/own', 'bayara/open']
+SETS = ['mingGarrison/own', 'mingBrigandine/bell', 'mingBrigandine/tube', 'mingEliteInfantry/own', 'mingElite/brigandine', 'mingIronLamellar/own', 'bannerArmour/own', 'bayara/open',
+        'knight/coveredBreast', 'knight/openBascinet', 'footman/mail1200', 'footman/jackPuffed', 'footman/jackMail', 'ashigaru/jingasa', 'ashigaru/headband']
 RANKS = {'rank:ming/elite': 'mingGuandao', 'rank:ming/brigandine': 'mingBrigSpear', 'rank:ming/garrison': 'mingSpear', 'rank:ming/eliteInfantry': 'mingEliteInfantry',
          'rank:ming/horse': 'set-mingIronLamellar-own', 'rank:qi/eliteInfantry': 'mingEliteInfantry', 'rank:qi/elite': 'mingGuandao', 'rank:ming1449/garrison': 'mingSpear',
          'rank:ming1449/brigandine': 'mingBrigSpear', 'rank:ming1449/elite': 'mingGuandao', 'rank:ming1449/horse': 'set-mingIronLamellar-own',
@@ -74,8 +75,9 @@ lacking = [k for k in (f"set:{kind}/{one['key']}" for kind, ones in listed.items
 if lacking: sys.exit('no large picture for the sets ' + ', '.join(lacking) + ': add them to SETS here and to the cards\' walk (PlayerProof.Men.cs MingCards), or to SAME')
 pairs = []
 skip = sys.argv[sys.argv.index('--skip') + 1].split(',') if '--skip' in sys.argv else []   # (men whose old picture stays)
+only = sys.argv[sys.argv.index('--only') + 1].split(',') if '--only' in sys.argv else []
 for key, name in jobs:
-    if name in skip: continue
+    if name in skip or only and name not in only: continue
     new = picture(name)
     for n, (sheet, i) in sheets.items():
         if key not in i['keys']: continue

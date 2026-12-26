@@ -285,6 +285,10 @@ namespace Hacs.Player
             yield return Tap(GamepadButton.South, 0.6f);
             Expect(groups.Query<Button>().ToList()[1].ClassListContains(PadMarks.On), "the second people's armour is not open");
             Note("open: " + groups.Query<Button>().ToList()[1].text);
+            yield return Steer(() => MenuRoot.Q("pick-entries").Q<Button>(), "an entry of the people opened");
+            yield return Tap(GamepadButton.South, 0.6f);
+            yield return On("info-pop");
+            yield return Tap(GamepadButton.East, 0.4f);
             yield return Outside("home");
         }
 

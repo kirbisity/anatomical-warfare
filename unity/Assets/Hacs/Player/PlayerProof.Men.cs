@@ -202,6 +202,9 @@ namespace Hacs.Player
             new[] { "set-mingElite-brigandine", "mingGuandao", "mingElite", "0" }, new[] { "set-mingIronLamellar-own", "mingGuandao", "mingIronLamellar", "0" },
             new[] { "bannerGuandao" }, new[] { "bannerSpear" }, new[] { "bannerArcher" }, new[] { "bayara" }, new[] { "greenStandard" }, new[] { "set-bannerArmour-own", "bannerSpear", "bannerArmour", "0" },
             new[] { "set-bayara-open", "bayara", "bayara", "2" }, new[] { "rank-bayaraFoot", "bayara", "bayara", "3" },
+            new[] { "set-knight-coveredBreast", "plate", "knight", "11" }, new[] { "set-knight-openBascinet", "plate", "knight", "15" }, new[] { "set-footman-mail1200", "footSpear", "footman", "6" },
+            new[] { "set-footman-jackPuffed", "footSpear", "footman", "9" }, new[] { "set-footman-jackMail", "footSpear", "footman", "10" }, new[] { "set-ashigaru-jingasa", "ashigaruSpear", "ashigaru", "0" },
+            new[] { "set-ashigaru-headband", "ashigaruSpear", "ashigaru", "5" }, new[] { "mingSpear" },   // (they are pictured in pairs)
         };
 
         private IEnumerator WalkCards()
