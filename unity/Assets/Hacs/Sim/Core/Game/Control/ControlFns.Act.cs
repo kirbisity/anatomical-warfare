@@ -146,6 +146,31 @@ namespace Hacs.Game.Control
             }
         }
 
+        /// <summary>
+        /// (Unity's own.) Getting up in a fight with weapons: his guard's button wards once he is on one knee; the evasions' and the step out, while his hands are on the floor, roll him away, the way
+        /// the stick asks, else from the nearest enemy.
+        /// </summary>
+        private static void LooksToHimselfRising(World world, Fighter fighter, ControlOrders orders)
+        {
+            if (!AiFns.RisingFair(world) || !AiFns.GettingUp(fighter)) return;
+            if (orders.Guard && Rising.OnHisKnee(fighter))
+            {
+                Fighter striker = null;
+                for (int i = 0; i < world.Fighters.Count && striker == null; i++) if (world.Fighters[i].Corner != fighter.Corner && world.Fighters[i].Punch?.Target == fighter.Id) striker = world.Fighters[i];
+                fighter.GuardHeld = true;
+                IntentFns.HoldGuard(world, fighter, striker);
+            }
+            bool asked = orders.StepOut == true || (orders.Evasions != null && orders.Evasions.Count > 0);
+            if (!asked) return;
+            orders.StepOut = false;
+            orders.Evasions = new List<double>();
+            ControlStickInput stick = orders.Stick ?? orders.KeyStick;
+            Fighter near = RiderReach.NearestOpponent(world, fighter);
+            double[] me = Pelvis(fighter), his = near != null ? Pelvis(near) : null;
+            double[] from = stick?.Dir != null && stick.Amount > 0.3 ? stick.Dir : his != null ? new[] { me[0] - his[0], me[2] - his[2] } : null;
+            if (from != null) Rising.RollAway(world, fighter, from);
+        }
+
         // ---- control.js:1267 horseAction ----------------------------------------------------------------------------------------------------
 
         /// <summary>The horse's button: 'dismount' when he can get down, 'mount' with a horse to get up on; else null.</summary>
@@ -545,6 +570,7 @@ namespace Hacs.Game.Control
             // A gun is kept up on the man locked on.
             StyleSpec style = Arms.StyleOf(t, fighter.Style);
             fighter.AimAt = orders.Lock != null && style?.Ranged != null && (fighter.Weapon?.Held ?? false) && fighter.Weapon.Spent != true ? orders.Lock : (double?)null;
+            if (fighter.State != "up") LooksToHimselfRising(world, fighter, orders);
             if (fighter.State != "up" || fighter.Pain != null)
             {
                 fighter.Move = 0;

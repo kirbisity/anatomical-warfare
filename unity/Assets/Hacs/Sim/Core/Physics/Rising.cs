@@ -211,6 +211,7 @@ namespace Hacs.Sim.Physics
                 Lead = lead, Braced = false, Tries = fighter.RiseTries ?? 0,
             };
             fighter.RiseFloor = fighter.Lift ?? 0;
+            fighter.RollsRound = fighter.RollsX = fighter.RollsZ = 0;
             // (rising.js:139-141 add `rise`, `motorScale` and `restAt` in this order where he lacks them; `restAt` holds null: E4b key log.)
             fighter.JsSet("rise");
             fighter.MotorScale = spec.StrengthFrom;
@@ -431,6 +432,40 @@ namespace Hacs.Sim.Physics
 
         private static double[] Over(double[] point, double fallen) => fallen == 0 ? point : new[] { point[0], point[1] + fallen, point[2] };
 
+        // ---- looking to himself while he gets up (Unity's own; AiFns.Rising.cs, ControlFns.Act.cs) ----
+
+        /// <summary>Whether he is up as far as one knee: his hands off the floor, free for his guard.</summary>
+        internal static bool OnHisKnee(Fighter fighter) => fighter.State == FighterStates.Rising && fighter.DiveRoll == null && (fighter.Rise?.Stage == "kneel" || fighter.Rise?.Stage == "stand");
+
+        /// <summary>He wards as he gets up: his arms go where his guard has them, over his hips as they are now, and press on no knee.</summary>
+        private static bool Wards(Fighter fighter) => fighter.Defence != null && OnHisKnee(fighter);
+
+        /// <summary>
+        /// Lying, or with his hands still on the floor, he drops flat and rolls once round over the floor, the way `from` ([x, z]) points as nearly as his body lies to it: as far as his trunk's own girth
+        /// carries him. It costs him the breath of an evasion, by the weight he has on him. False: he is past that, at it already, held, or has not the breath.
+        /// </summary>
+        internal static bool RollAway(World world, Fighter fighter, double[] from)
+        {
+            if (fighter.State != FighterStates.Rising || fighter.DiveRoll != null || fighter.Rise == null || OnHisKnee(fighter) || fighter.RollsRound != 0 || fighter.Netted != null || RootsFeetPlaceholders.PinnedBy(world, fighter).Count > 0) return false;
+            BodyModel body = fighter.Body;
+            double cost = world.Tables.Config.World.Overdraft.DefenceCost / body.Aerobic.Value * body.MassKg.Value / body.BodyMassKg.Value;
+            if (fighter.Stamina < cost) return false;
+            IntentFns.DrawStamina(world, fighter, cost);
+            double elapsed = fighter.Rise.Elapsed;
+            BeginRise(world, fighter);
+            fighter.Rise.Elapsed = elapsed;
+            double[] trunk = V3.Sub(Point(fighter.X, P.Neck), Point(fighter.X, P.Pelvis));
+            // (Rolling without slipping he goes to the side his turn takes his back: the axis crossed with up.)
+            double sideX = -trunk[2], sideZ = trunk[0], size = JsMath.Hypot(sideX, sideZ);
+            if (size < 1e-6) return false;
+            double way = sideX * from[0] + sideZ * from[1] < 0 ? -1 : 1;
+            fighter.RollsRound = way * 2 * System.Math.PI;
+            double far = 2 * System.Math.PI * body.Segments["trunk"].SkinRadius;
+            fighter.RollsX = way * sideX / size * far;
+            fighter.RollsZ = way * sideZ / size * far;
+            return true;
+        }
+
         /// <summary>rising.js:312 riseTarget: where his muscles drive a part while he gets up.</summary>
         public static PartTarget RiseTarget(Tables t, Fighter fighter, int index)
         {
@@ -453,6 +488,8 @@ namespace Hacs.Sim.Physics
             // Rolling: the tidy pose turned about the trunk, a share of the way.
             double roll = rise.Roll.Value;
             double[] centre = Over(V3.Lerp(rise.From[P.Pelvis], rise.From[P.Neck], 0.5), fallen);
+            // (Rolling away from a man over him, he goes over the floor as he turns.)
+            double gone = fighter.RollsRound != 0 ? Ease(u) : 0;
             double[] axis = V3.Normalize(V3.Sub(rise.From[P.Neck], rise.From[P.Pelvis]));
             double angle = roll * Ease(u);
             double[] offset = V3.Sub(from, centre);
@@ -460,7 +497,7 @@ namespace Hacs.Sim.Physics
             double rate = u < 1 ? (roll * EaseRate(u)) / seconds : 0;
             return new PartTarget
             {
-                Target = new[] { target[0], Js.Max(target[1], fighter.Radius[index] + (fighter.Lift ?? 0)), target[2] },
+                Target = new[] { target[0] + fighter.RollsX * gone, Js.Max(target[1], fighter.Radius[index] + (fighter.Lift ?? 0)), target[2] + fighter.RollsZ * gone },
                 Velocity = V3.Scale(V3.Cross(axis, Joints.TurnAbout(offset, axis, angle)), rate),
             };
         }
@@ -490,6 +527,12 @@ namespace Hacs.Sim.Physics
                     target[axis] = was + (target[axis] - was) * eased;
                     velocity[axis] = velocity[axis] * eased;
                 }
+                if (IsArm(index) && Wards(fighter)) WardTarget(t, fighter, index, scratch, target, velocity);
+                return;
+            }
+            if (IsArm(index) && Wards(fighter))
+            {
+                WardTarget(t, fighter, index, scratch, target, velocity);
                 return;
             }
             double seconds = rise.Seconds;
@@ -523,7 +566,26 @@ namespace Hacs.Sim.Physics
             velocity[0] = round[0];
             velocity[1] = round[1];
             velocity[2] = round[2];
+            if (fighter.RollsRound != 0)
+            {
+                double gone = Ease(u), by = u < 1 ? EaseRate(u) / seconds : 0;
+                target[0] += fighter.RollsX * gone;
+                target[2] += fighter.RollsZ * gone;
+                velocity[0] += fighter.RollsX * by;
+                velocity[2] += fighter.RollsZ * by;
+            }
             pool.Release(mark);
+        }
+
+        /// <summary>Where a warding man's arm is asked to be: as his guard has it on his feet, as much lower as his hips are under a standing man's.</summary>
+        private static void WardTarget(Tables t, Fighter fighter, int index, PhysicsState scratch, double[] target, double[] velocity)
+        {
+            Motors.StandingTargetInto(t, fighter, P.Pelvis, target, velocity, scratch);
+            double x = fighter.X[P.Pelvis * 3] - target[0], y = PelvisHeight(fighter) - target[1], z = fighter.X[P.Pelvis * 3 + 2] - target[2];
+            Motors.StandingTargetInto(t, fighter, index, target, velocity, scratch);
+            target[0] += x;
+            target[1] += y;
+            target[2] += z;
         }
 
         /// <summary>
@@ -578,7 +640,8 @@ namespace Hacs.Sim.Physics
             Tables t = world.Tables;
             Rise rise = fighter.Rise;
             CfgWorldRise spec = t.Config.World.Rise;
-            rise.T += dt;
+            // (His hands off his knee to ward, one who needs them there to get up comes no further meanwhile.)
+            if (!(rise.Braced && Wards(fighter))) rise.T += dt;
             rise.Elapsed += dt;
             // Hurt from the fall as he will be once up, the muscles coming back as he goes.
             double hurt = fighter.Hurt > 0 && JsTruth.Of(fighter.HurtFor) ? 1 - (1 - t.Config.World.Hurt.HurtStrength) * (fighter.Hurt.Value / fighter.HurtFor.Value) : 1;
@@ -621,6 +684,22 @@ namespace Hacs.Sim.Physics
             {
                 current = NewPose();
                 for (int index = 0; index < P.Count; index++) current[index] = RiseTarget(t, fighter, index).Target;
+            }
+            if (fighter.RollsRound != 0)
+            {
+                if (rise.Stage == "gather")
+                {
+                    Next(world, fighter, current, "roll", null, fighter.RollsRound);
+                    rise.Seconds /= fighter.Body.Gear.Foot;
+                    return null;
+                }
+                // Round once: he gets up from where he lies now.
+                fighter.RollsRound = fighter.RollsX = fighter.RollsZ = 0;
+                double elapsed = rise.Elapsed, tries = rise.Tries;
+                BeginRise(world, fighter);
+                fighter.Rise.Elapsed = elapsed;
+                fighter.Rise.Tries = tries;
+                return null;
             }
             if (rise.Stage == "gather")
             {
