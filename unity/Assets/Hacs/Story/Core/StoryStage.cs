@@ -163,6 +163,8 @@ namespace Hacs.Story
         public void Load(StorySave save, StoryFacts facts)
         {
             World = save.LoadWorld(new SnapshotCodec(Tables)) ?? throw new FormatException("the save holds no world");
+            // (a loaded world is bare of what its options gave it: the helmets' measured size again, as the unsaved stage has it)
+            World.GiveHeadPieces(HelmetHeights.Load().Of, true);
             StageHooks.BindHooks(World, this);
             // (the night's weather is the world's rule, as in a battle: in rain a match goes out and a pan is wet, by the simulation's own chances)
             if (World.Rules != null) World.Rules.Rain = Level.Settings.Rain;

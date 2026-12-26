@@ -10,11 +10,11 @@ namespace Hacs.Content
     {
         public const string File = "tables/helmetheights.json";
 
-        private readonly Dictionary<string, double[]> _rows = new Dictionary<string, double[]>(StringComparer.Ordinal);
+        private readonly OrderedMap<string, double[]> _rows = new OrderedMap<string, double[]>(StringComparer.Ordinal);
 
         private HelmetHeights(DataNode root)
         {
-            foreach (KeyValuePair<string, DataNode> row in root["rows"].Members)
+            foreach (KeyValuePair<string, DataNode> row in root["rows"].Members) // js-for-of
             {
                 // (the bowl, the crest; then its room as two eggs, five numbers each, where measured: Sim/Core/Body/HeadPiece.cs)
                 bool egg = row.Value.Has("egg"), bulge = egg && row.Value.Has("bulge");

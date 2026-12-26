@@ -10,6 +10,17 @@ namespace Hacs.Sim.Engine
         /// <summary>WorldOptions.HeadPieceRoom.</summary>
         internal bool HeadPieceRoom;
 
+        /// <summary>
+        /// A world that was not made with them (read from a save: SnapshotCodec.LoadProbe makes it bare of both) given what WorldOptions
+        /// gives a new one, and every man his head piece.
+        /// </summary>
+        public void GiveHeadPieces(Func<BodyInputs, double[]> high, bool room)
+        {
+            HelmetHigh = high;
+            HeadPieceRoom = room;
+            for (int i = 0; i < Fighters.Count; i++) WearHeadPiece(Fighters[i]);
+        }
+
         /// <summary>His body given the room of what he wears on his head (Body/HeadPiece.cs), as the content measures it; none bare-headed or with his helmet off.</summary>
         internal void WearHeadPiece(Fighter fighter)
         {
