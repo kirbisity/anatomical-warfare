@@ -152,10 +152,10 @@ def bare(kit, t):
     return kit.limb[key]
 
 
-def sleeve(kit, side, t, zone='sleeve', over=0.0, last=None, quilted=True, puff=0.0):
+def sleeve(kit, side, t, zone='sleeve', over=0.0, last=None, quilted=True, puff=0.0, first=None):
     """Set in under the coat's shoulder, full to the elbow, close at the wrist; rolls run round it, leaning a little, two fingers apart. `over`: so much wider
     (another's sleeve over it), only as far as `last` m from the shoulder's joint, and plain. `puff`: its head stuffed out so far (photographs 57, 59, 71),
-    drawn in by a seam a hand below the shoulder."""
+    drawn in by a seam a hand below the shoulder. `first`: only from so far down (what is seen of it under a mail sleeve: the rest would stand through the rings)."""
     k, U, F = kit.k, bare(kit, t), kit.of(t + 'Forearm')
     long = U.length / k
     cols = kit.pick(18, 8, 5)
@@ -165,6 +165,8 @@ def sleeve(kit, side, t, zone='sleeve', over=0.0, last=None, quilted=True, puff=
     y = kit.pick(np.concatenate([np.linspace(START, long - .055, 20), long + np.linspace(-.045, .045, 9), long + np.linspace(.055, .248, 22)]), np.array([START, .20, long, long + .10, long + .245]), np.array([START, long, long + .24]))
     if last:
         y = np.append(y[y < last - .008], last)
+    if first and not kit.far:
+        y = np.append(first, y[y > first + .008])
     G = []
     for v in y:
         e = v - long
@@ -177,7 +179,7 @@ def sleeve(kit, side, t, zone='sleeve', over=0.0, last=None, quilted=True, puff=
             r = keyed(keys, np.array([at]), True)[0] * k * (1 - .05 * np.cos(az) ** 2)
             if L is F or at > .125:   # (above, his own shoulder is not drawn, and its breadth would stand out as a ledge)
                 r = np.maximum(r, L.radius(c, az, wide=.012) + floor)
-            r = r + kit.pick(0, .003, .004) + over * (1 - .70 * cap * float(smooth(.22, .08, v)))
+            r = r + kit.pick(0, .003, .004) + over * (1 - .35 * cap * float(smooth(.22, .08, v)))
             if L is U:                # (close over the shoulder's point)
                 r = r - .0075 * k * smooth(.17, .07, at) * cap
                 if puff:
@@ -191,7 +193,10 @@ def sleeve(kit, side, t, zone='sleeve', over=0.0, last=None, quilted=True, puff=
         G.append(a if b is None else b if a is None else a * (1 - s) + b * s)
     G = np.array(G)
     n = unit(G - G.mean(1, keepdims=True))
-    G, n, W, y = headed(kit, t, G, n, weigh_arm(kit, t, y * k, cols), y * k, az, out, .0010 + .25 * over, 1.55 if puff else 1.0)
+    if first and not kit.far:
+        W, y = weigh_arm(kit, t, y * k, cols), y * k
+    else:
+        G, n, W, y = headed(kit, t, G, n, weigh_arm(kit, t, y * k, cols), y * k, az, out, .0010 + .25 * over, 1.55 if puff else 1.0)
     shut = lambda g: np.concatenate([g, g[:, :1]], 1)          # (its last column again at the first's place: the weave runs on across the seam)
     parts = [face_out(sheet(shut(G), len(y), cols + 1, shut(W.reshape(len(y), cols, -1)).reshape(len(y) * (cols + 1), -1), zone), shut(n).reshape(-1, 3))]
     if zone == 'mail':                # (its rings in straight files down the arm: a whole number of them round)
@@ -245,4 +250,5 @@ def build(kit):
     for side, t in ((1, 'l'), (-1, 'r')):
         out[t + 'Sleeve.quilt'] = sleeve(kit, side, t)
         out[t + 'Sleeve.puff'] = sleeve(kit, side, t, puff=.026)
+        out[t + 'Sleeve.under'] = sleeve(kit, side, t, first=.225)
     return {n: Mesh.join(p) for n, p in out.items() if p}

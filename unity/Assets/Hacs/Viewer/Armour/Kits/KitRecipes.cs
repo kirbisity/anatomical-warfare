@@ -48,7 +48,7 @@ namespace Hacs.Viewer
             DenseCoat = { "coat.dense", "lSleeve.dense", "rSleeve.dense" }, Belts = { "girdle", "strap" }, QingCut = { "collar", "coat.vest", "coat.border", "lBoard", "rBoard", "apron", "skirt.border" };
 
         private static readonly string[]
-            Legs = { "lHose", "rHose", "lShoe", "rShoe" }, LegsAndMore = { "lShoe", "rShoe", "lAnkleBoot", "rAnkleBoot", "lRoll", "rRoll", "lGarter", "rGarter", "lHose", "rHose" }, Quilted = { "quilt.collar", "lSleeve.quilt", "rSleeve.quilt" }, Kettle = { "helmet.kettle", "helmet.kettleLow", "helmet.hood", "helmet.coif" }, Sallet = { "helmet.sallet", "helmet.hood", "helmet.coif" }, SalletAndCap = { "helmet.sallet", "helmet.coif" }, KettleAndCape = { "helmet.kettle", "helmet.kettleLow", "helmet.coif" },
+            Legs = { "lHose", "rHose", "lShoe", "rShoe" }, LegsAndMore = { "lShoe", "rShoe", "lAnkleBoot", "rAnkleBoot", "lRoll", "rRoll", "lGarter", "rGarter", "lHose", "rHose" }, Quilted = { "quilt.collar", "lSleeve.quilt", "rSleeve.quilt" }, Under = { "quilt.collar", "lSleeve.under", "rSleeve.under" }, Kettle = { "helmet.kettle", "helmet.kettleLow", "helmet.hood", "helmet.coif" }, Sallet = { "helmet.sallet", "helmet.hood", "helmet.coif" }, SalletAndCap = { "helmet.sallet", "helmet.coif" }, KettleAndCape = { "helmet.kettle", "helmet.kettleLow", "helmet.coif" },
             Gear = { "purse", "knife", "belt", "hipBelt" }, Brigandine = { "brigandine", "brigandine.straps", "quilt.yoke", "quilt.hem" }, Jack = { "jack", "quilt.body" },
             Mail = { "mail.coat", "lMail.sleeve", "rMail.sleeve", "quilt.body" };
 
@@ -84,8 +84,8 @@ namespace Hacs.Viewer
             { "FootBrigandine", Foot(Kettle, Gear, LegsAndMore, Brigandine, Quilted) },
             { "FootBrigandineSallet", Foot(Sallet, Gear, LegsAndMore, Brigandine, Quilted) },
             { "FootBreastplate", LetOut(1.08, Foot(SalletAndCap, LegsAndMore, new[] { "belt.low", "breast", "back", "fauld", "breast.straps", "quilt.laces", "quilt.skirt", "quilt.body" }, Quilted)) },   // (plate gives less than a coat: wider, a stout man's arms hung inside it)
-            { "FootMail", Foot(Kettle, Gear, LegsAndMore, Mail, Quilted) },
-            { "Foot1200", Foot(new[] { "helmet.nasal", "helmet.mail" }, new[] { "belt.over", "surcoat" }, Mail, Quilted, Legs) },
+            { "FootMail", Foot(Kettle, Gear, LegsAndMore, Mail, Under) },
+            { "Foot1200", Foot(new[] { "helmet.nasal", "helmet.mail" }, new[] { "belt.over", "surcoat" }, Mail, Under, Legs) },
             { "Jack", Foot(Kettle, Gear, LegsAndMore, Jack, new[] { "jack.laces" }, Quilted) },
             { "JackSallet", Foot(Sallet, Gear, LegsAndMore, Jack, new[] { "brigandine.straps" }, Quilted) },
             { "JackBare", Foot(new[] { "helmet.linen" }, Gear, LegsAndMore, Jack, new[] { "jack.laces" }, Quilted) },
