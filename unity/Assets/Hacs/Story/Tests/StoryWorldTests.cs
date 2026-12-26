@@ -126,7 +126,10 @@ namespace Hacs.Story.Tests
             Put(stage, null, -1, -14, East);
             Assert.That(Sees(run, "g2"), Is.False, "six metres behind his back");
             Put(stage, null, 3, -14, East);
-            Assert.That(Sees(run, "g2"), Is.True, "within his near sense, whichever way he faces");
+            Assert.That(Sees(run, "g2"), Is.False, "close at his back, and still");
+            stage.Minds.Speed = 1.4;
+            Assert.That(Sees(run, "g2"), Is.True, "a step there he hears");
+            stage.Minds.Speed = 0;
             // A wall between: the lodge's men do not see into the court.
             Put(stage, null, 6, -14, East);
             Put(stage, "captain", 14, -14, West);
@@ -160,6 +163,29 @@ namespace Hacs.Story.Tests
             Assert.That(Hears(run, "g9"), Is.False, "the lodge's man, thirteen metres off behind the wall");
             Put(stage, null, 8, -15, East);
             Assert.That(Hears(run, "g9"), Is.True, "six metres off behind the wall");
+        }
+
+        [Test]
+        public void AWalkWithSteelPutUpIsHeldToTheSticksPaceAndIsAsEverWithoutOne()
+        {
+            StoryRun run = Yard(out StoryStage stage);
+            World world = stage.World;
+            Fighter me = world.Fighters[0];
+            SimStep.WalkMode(world, me, true);
+            var keys = new SimWalk { Keys = new List<string> { "w" }, Look = new[] { 1.0, 0 } };
+            SimStep.WalkAbout(world, me, keys);
+            double easy = me.WalkSpeed ?? double.NaN;
+            Assert.That(easy, Is.GreaterThan(0.8), "the keys alone: his own easy walk, as in any battle");
+            SimStep.WalkAbout(world, me, new SimWalk { Keys = new List<string> { "w" }, Look = new[] { 1.0, 0 }, Pace = 0.5 });
+            Assert.That(me.WalkSpeed, Is.EqualTo(0.5), "the quiet step: held down to the pace asked");
+            SimStep.WalkAbout(world, me, new SimWalk { Keys = new List<string> { "w" }, Look = new[] { 1.0, 0 }, Pace = 9 });
+            Assert.That(me.WalkSpeed, Is.EqualTo(easy), "a pace over his own walk does not hurry him");
+            SimStep.WalkAbout(world, me, new SimWalk { Keys = new List<string>(), Look = new[] { 1.0, 0 } });
+            Assert.That(me.Move, Is.EqualTo(0), "no key and no stick: he stands, as ever");
+            SimStep.WalkAbout(world, me, new SimWalk { Keys = new List<string>(), Look = new[] { 1.0, 0 }, Stick = new[] { 0.0, 1 }, Pace = 0.5 });
+            Assert.That(me.Move, Is.EqualTo(1), "a stick thrown walks him with no key held");
+            Assert.That(me.GoTo[2] - me.X[P.Pelvis * 3 + 2], Is.GreaterThan(2.9), "the way the stick points");
+            Assert.That(me.WalkSpeed, Is.EqualTo(0.5));
         }
 
         [Test]
@@ -251,7 +277,9 @@ namespace Hacs.Story.Tests
             Put(stage, null, 0.5, -5, East);
             stage.Step(run);
             World before = stage.World;
-            Assert.That(run.Context().ToString(), Is.EqualTo("!raise").Or.EqualTo("rest"));
+            // (the fire is offered where nobody is after him; with the yard's watch risen at once it is not, and the rest below is the rules' own move)
+            if (stage.Minds.AnyAlert()) Assert.That(run.Context()?.Kind, Is.Not.EqualTo(StoryMoveKind.Rest), "nobody sits down by a fire while a man is after him");
+            else Assert.That(run.Context().ToString(), Is.EqualTo("!raise").Or.EqualTo("rest"));
             run.Do(run.Moves().Find(m => m.Kind == StoryMoveKind.Rest));
             Assert.That(stage.World, Is.Not.SameAs(before), "the watch relieved: the world made anew");
             Fighter me = stage.World.Fighters[0];

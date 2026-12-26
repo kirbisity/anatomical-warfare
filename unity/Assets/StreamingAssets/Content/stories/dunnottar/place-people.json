@@ -1,0 +1,370 @@
+{
+ "version": 1,
+ "kind": "story-place",
+ "id": "dunnottar",
+ "slice": 6,
+ "areas": {},
+ "ground": [],
+ "men": [
+  {
+   "id": "captain",
+   "area": "moor",
+   "preset": "dunnottarGuard",
+   "post": [
+    -143.6,
+    48,
+    1.5
+   ],
+   "facing": 2.5916,
+   "kind": "camp",
+   "outfit": [
+    "scotsBuff",
+    2
+   ],
+   "name": "The captain",
+   "style": "armingSword"
+  },
+  {
+   "id": "trooper-1",
+   "area": "moor",
+   "preset": "dunnottarGuard",
+   "post": [
+    -153.7,
+    48,
+    1.7
+   ],
+   "facing": -0.75,
+   "kind": "camp",
+   "outfit": [
+    "scotsBuff",
+    0
+   ],
+   "name": "A trooper",
+   "style": "armingSword"
+  },
+  {
+   "id": "trooper-2",
+   "area": "moor",
+   "preset": "dunnottarGuard",
+   "post": [
+    -153.4,
+    48,
+    -1.9
+   ],
+   "facing": 0.9,
+   "kind": "camp",
+   "outfit": [
+    "scotsBuff",
+    1
+   ],
+   "name": "A trooper",
+   "style": "armingSword"
+  },
+  {
+   "id": "dulse-1",
+   "area": "strand",
+   "preset": "dunnottarServant",
+   "post": [
+    -7.5,
+    4.4,
+    -33.6
+   ],
+   "facing": 1.5708,
+   "kind": "servant",
+   "outfit": [
+    "scotsFolk",
+    7
+   ],
+   "name": "Isobel",
+   "hours": [
+    {
+     "bells": [
+      1,
+      3,
+      5,
+      7
+     ],
+     "area": "strand",
+     "post": [
+      -6.0,
+      0.15,
+      -59.4
+     ],
+     "facing": 2.4
+    }
+   ],
+   "lantern": [
+    6,
+    0.55
+   ]
+  },
+  {
+   "id": "dulse-2",
+   "area": "strand",
+   "preset": "dunnottarServant",
+   "post": [
+    -5.6,
+    4.4,
+    -33.9
+   ],
+   "facing": 1.9708,
+   "kind": "servant",
+   "outfit": [
+    "scotsFolk",
+    8
+   ],
+   "name": "Ailie",
+   "hours": [
+    {
+     "bells": [
+      1,
+      3,
+      5,
+      7
+     ],
+     "area": "strand",
+     "post": [
+      -3.4,
+      0.15,
+      -57.8
+     ],
+     "facing": -1.9
+    }
+   ]
+  },
+  {
+   "id": "drowned",
+   "area": "strand",
+   "preset": "dunnottarSoldier",
+   "post": [
+    -22.3,
+    4.4,
+    -34.2
+   ],
+   "facing": 0.7,
+   "kind": "servant",
+   "outfit": [
+    "scotsGarrison",
+    9
+   ],
+   "name": "A drowned soldier",
+   "lies": "dead"
+  },
+  {
+   "id": "hall-2",
+   "area": "keephall",
+   "preset": "dunnottarSoldier",
+   "post": [
+    90.15,
+    49,
+    -25.3
+   ],
+   "facing": 1.5708,
+   "outfit": [
+    "scotsPike",
+    0
+   ],
+   "name": "Neil Baxter",
+   "style": "halberd",
+   "sleeps": true
+  },
+  {
+   "id": "hall-3",
+   "area": "keephall",
+   "preset": "dunnottarSoldier",
+   "post": [
+    91.25,
+    49,
+    -25.3
+   ],
+   "facing": 1.5708,
+   "outfit": [
+    "scotsPike",
+    1
+   ],
+   "name": "Tosh Rennie",
+   "style": "halberd",
+   "sleeps": true
+  },
+  {
+   "id": "hall-4",
+   "area": "keephall",
+   "preset": "dunnottarSoldier",
+   "post": [
+    92.35,
+    49,
+    -25.35
+   ],
+   "facing": 1.5708,
+   "outfit": [
+    "scotsPike",
+    2
+   ],
+   "name": "Wattie Croll",
+   "style": "halberd",
+   "sleeps": true
+  },
+  {
+   "id": "hall-5",
+   "area": "keephall",
+   "preset": "dunnottarSoldier",
+   "post": [
+    90.75,
+    49,
+    -21.3
+   ],
+   "facing": 0.0,
+   "outfit": [
+    "scotsPike",
+    3
+   ],
+   "name": "Alec Stott",
+   "style": "halberd",
+   "sleeps": true
+  },
+  {
+   "id": "smith",
+   "area": "stables",
+   "preset": "dunnottarServant",
+   "post": [
+    110.3,
+    46.05,
+    -31.7
+   ],
+   "facing": -1.5708,
+   "kind": "servant",
+   "outfit": [
+    "scotsFolk",
+    5
+   ],
+   "name": "The smith",
+   "work": {
+    "set": "hammer",
+    "level": 88,
+    "every": [
+     14,
+     34
+    ],
+    "strokes": 5,
+    "beat": 1.05
+   }
+  },
+  {
+   "id": "groom",
+   "area": "stables",
+   "preset": "dunnottarServant",
+   "post": [
+    131.0,
+    46.05,
+    -30.4
+   ],
+   "facing": -1.5708,
+   "kind": "servant",
+   "outfit": [
+    "scotsFolk",
+    4
+   ],
+   "name": "The groom"
+  },
+  {
+   "id": "reader",
+   "area": "priest",
+   "preset": "dunnottarServant",
+   "post": [
+    172.5,
+    50,
+    -4.2
+   ],
+   "facing": 3.1416,
+   "kind": "servant",
+   "outfit": [
+    "scotsFolk",
+    6
+   ],
+   "name": "The reader",
+   "hours": [
+    {
+     "bells": [
+      0,
+      2,
+      4,
+      6
+     ],
+     "area": "chapel",
+     "post": [
+      182.4,
+      47,
+      -8.5
+     ],
+     "facing": 3.141592653589793
+    }
+   ]
+  }
+ ],
+ "dress": [
+  {
+   "kind": "straw",
+   "id": "hall-straw-1",
+   "at": [
+    90.15,
+    -25.3
+   ],
+   "size": [
+    0.9,
+    2.0
+   ],
+   "y": [
+    49,
+    49.05
+   ]
+  },
+  {
+   "kind": "straw",
+   "id": "hall-straw-2",
+   "at": [
+    91.25,
+    -25.3
+   ],
+   "size": [
+    0.9,
+    2.0
+   ],
+   "y": [
+    49,
+    49.05
+   ]
+  },
+  {
+   "kind": "straw",
+   "id": "hall-straw-3",
+   "at": [
+    92.35,
+    -25.35
+   ],
+   "size": [
+    0.9,
+    2.0
+   ],
+   "y": [
+    49,
+    49.05
+   ]
+  },
+  {
+   "kind": "straw",
+   "id": "hall-straw-4",
+   "at": [
+    90.75,
+    -21.3
+   ],
+   "size": [
+    2.0,
+    0.9
+   ],
+   "y": [
+    49,
+    49.05
+   ]
+  }
+ ]
+}

@@ -65,6 +65,41 @@ namespace Hacs.Viewer.Showcase.Places
         }
 
         public readonly Dictionary<string, Part> Parts = new Dictionary<string, Part>();
+
+        /// <summary>
+        /// A flag that hangs in the place, as cloth (the viewer's FlagField through HungFlags), not as part of the mesh: the top corner of its cloth at the staff, the level way its
+        /// top edge was built along, its width and height (m), how much its fly end narrows (0: none; a pennon near 1), whether it also hangs from a bar along its top
+        /// (a tall banner on its arm), the surfaces of its field and of its cross (or null), and what it is made of (silk, linen, wool, painted).
+        /// </summary>
+        public sealed class Hung
+        {
+            public P3 Top, Out;
+            public double W, H, Taper;
+            public bool Bar;
+            public string Field, Cross, Stuff;
+            /// <summary>What is painted on it, or null: convex pieces (x y pairs in the cloth's fractions, x from the staff to the fly, y from the top down) each of a surface's colour, a later one over an earlier.</summary>
+            public List<(double[] Ring, string Surface)> Pieces;
+            /// <summary>How many pieces deep each of <see cref="Pieces"/> lies (1: on the field; 2: on a piece of 1; ...), or null: each later piece over all earlier. With many pieces give this: a piece stands a hair proud for each layer, not for each piece.</summary>
+            public List<int> Layers;
+            /// <summary>
+            /// A torn fly edge, or null: how much of the cloth's length is gone at the fly (0: whole .. 1), at evenly spaced heights from the top corner to the bottom one
+            /// (two numbers and more; the edge runs straight between them). The field and its painting end at it; the cloth behind flies as if whole.
+            /// </summary>
+            public double[] Torn;
+            /// <summary>
+            /// A picture the whole cloth wears, or null: an image file under StreamingAssets/Content (as "flags/scots-standard.png"; PNG or JPG, about 1024 wide, its top
+            /// row the cloth's top edge, its left the staff's side; it is given mipmaps as it is read). Where it is there and the look can draw it, it is drawn in
+            /// place of <see cref="Field"/>, <see cref="Cross"/> and <see cref="Pieces"/> (two faces of some hundred triangles, whatever is painted); where not, those are
+            /// drawn as before: keep them as the fallback. The back shows it mirrored, as a cloth painted through. Torn as the rest.
+            /// </summary>
+            public string Picture;
+            /// <summary>A name to find it by while it flies (HungFlags.Slide: run it down its staff), or null.</summary>
+            public string Id;
+        }
+
+        public readonly List<Hung> Flags = new List<Hung>();
+        /// <summary>Off: the places' flags built into the mesh, stiff, as they were.</summary>
+        public static bool ClothFlags = true;
         public int Vertices { get { int n = 0; foreach (Part p in Parts.Values) n += p.Positions.Count; return n; } }
         public int Triangles { get { int n = 0; foreach (Part p in Parts.Values) n += p.Indices.Count / 3; return n; } }
 
@@ -72,6 +107,38 @@ namespace Hacs.Viewer.Showcase.Places
         {
             if (!Parts.TryGetValue(surface, out Part part)) Parts[surface] = part = new Part();
             return part;
+        }
+
+        /// <summary>
+        /// The mesh cut into pieces by squares of the ground <paramref name="cell"/> metres wide, each triangle in the square its middle stands in. A renderer lights an
+        /// object with only its few strongest lights: a quarter laid as one object took eight of its fifteen fires and the room one wakes in stayed black beside
+        /// its own coals (seen 12-25). Cut, each piece has the lights near it.
+        /// </summary>
+        public List<TownMesh> Cut(double cell)
+        {
+            var pieces = new Dictionary<long, TownMesh>();
+            var order = new List<TownMesh>();
+            foreach (KeyValuePair<string, Part> each in Parts)
+            {
+                Part from = each.Value;
+                var moved = new Dictionary<long, int>();
+                for (int i = 0; i + 2 < from.Indices.Count; i += 3)
+                {
+                    P3 a = from.Positions[from.Indices[i]], b = from.Positions[from.Indices[i + 1]], c = from.Positions[from.Indices[i + 2]];
+                    long cx = (long)Math.Floor((a.X + b.X + c.X) / 3 / cell), cz = (long)Math.Floor((a.Z + b.Z + c.Z) / 3 / cell), key = cx * 1000003L + cz;
+                    if (!pieces.TryGetValue(key, out TownMesh piece)) { pieces[key] = piece = new TownMesh(); order.Add(piece); }
+                    Part to = piece.Of(each.Key);
+                    for (int k = 0; k < 3; k++)
+                    {
+                        int index = from.Indices[i + k];
+                        long seen = key * 4000037L + index;
+                        if (!moved.TryGetValue(seen, out int at))
+                            moved[seen] = at = to.Add(from.Positions[index], from.Normals[index], from.U[index], from.V[index], from.Shade[index]);
+                        to.Indices.Add(at);
+                    }
+                }
+            }
+            return order;
         }
 
         // ---- shapes

@@ -24,7 +24,13 @@ He is steered along each leg two metres ahead of himself, and a man who makes no
 `walk DONE: in AREA, open ..., never hunted | hunted on the way, never seen | seen`, or `walk FAILED ...`.
 
 Through the Gate by the Lion's Den and the windlass, unseen (the corporal's lantern is waited out at the court and at the guardroom):
-`run,moor-fiddle,creep,fiddle-lionden,to:42:-10,unseen:120,to:42:-4,to:46:0,to:74:0,unseen:120,to:77:1.5,to:84:3.4,act,shot:windlass,shot:pends`
+`run,moor-fiddle,creep,fiddle-lionden,to:42:-10,unseen:120,to:42:-4,to:46:0,to:74:0,unseen:120,to:76.3:1.8,to:77.5:4,unseen:120,to:84:3.6,act,shot:windlass,wait:14,shot:after`
+(unseen to the windlass; passed 12-25 at 2a37d4cf0, before the rounds were tightened). Seen and hunted:
+`run,moor-fiddle,walk,fiddle-lionden,run,lionden-gate,to:36:0,wait:8,shot:hunted,wait:25,shot:woke`
+`creep` is the quiet step (the held key: half a walk's pace, heard a third as far; an `act` under it is done slowly).
+
+A second story: its data in `StreamingAssets/Content/stories/<id>/` and one row in `StoryHost.Settings` (Player/Story/StorySetting.cs); `-hacsStory <id>` opens it.
+`rounds.py` (offline): how often a careless man crossing a corporal's round is caught, and how long the crossing lies dark.
 Seen (he runs in): `run,moor-fiddle,fiddle-lionden,lionden-gate,to:60:0,wait:30,shot:hunted`
 
 ## Where a man can come to rest and not get out

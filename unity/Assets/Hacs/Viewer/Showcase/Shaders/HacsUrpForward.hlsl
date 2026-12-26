@@ -247,6 +247,8 @@ float4 _HacsBadge;   // (BodyRenderer: SignsKit.Sewn)
 #include "HacsBard.hlsl"
 #endif
 
+#include "HacsSoot.hlsl"
+
 // A light held to what a half can hold, whatever it was (max first: it takes the number where the other is none).
 #define HacsMost 60.0h
 half3 HacsHeld(half3 light) { return min(max(light, half3(0, 0, 0)), half3(HacsMost, HacsMost, HacsMost)); }
@@ -290,6 +292,7 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
     // (his side's badge, over the finish: its own cloth)
     if (_HacsBadge.x > 0.5 && !(_SkinInUv1 > 0.5 && i.uv1.x > 0.5)) s.normalTS.xy *= half(1.0 - HacsBadge(i.restOS * _HacsBadge.w, _HacsBadge.xyz, s.metallic < 0.4, s));
 #endif
+    HacsSoot(i, s);
     if (s.useTS > 0.5)
     {
         // the mesh's tangents (Unity's surface shaders: the binormal is the normal x the tangent, by the tangent's sign)
@@ -463,7 +466,9 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
         float3 reach = (float)max(s.wrap, 0.5h) * float3(1.0, 0.42, 0.25);
         float nlf = nl;
         float3 diffuse = pow(saturate((nlf + reach) / (1.0 + reach)), 1.0 + reach);
-        float3 shade = pow(max((float)lit, 1e-5), 1.0 / (1.0 + 2.0 * reach));
+        // (faces near: the widened penumbra only where there is a penumbra. A root of a light near nothing is many times it (0.04 gives 0.2 in red), so the grain of a
+        // soft shadow deep in a man's own shade, or under his hat, came up as red sand over his shaded side)
+        float3 shade = lit + (pow(max((float)lit, 1e-5), 1.0 / (1.0 + 2.0 * reach)) - lit) * smoothstep(0.0, 0.3, (float)lit);
         color.rgb += half3(s.albedo * 0.96 * sun.color * (diffuse * shade - saturate(nlf) * lit) * s.occlusion);
     }
     else if (s.wrap > 0)
@@ -483,6 +488,41 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
         half fresnel = 0.028 + 0.972 * pow(1.0 - saturate(dot(h, d.viewDirectionWS)), 5.0);
         color.rgb += sun.color * lit * (oily * (120.0 + 8.0) / 25.13 * pow(nh, 120.0) * saturate(nl) * fresnel);
     }
+    // (a point of light on an eye a few pixels wide hits or misses whole pixels as the head moves: the lobe goes as the ball's normal turns faster
+    // than a pixel can follow: whole to about 3 m, gone by about 6 m on a 1080-line screen, where the far head's painted catchlight has come in)
+    half eyeSteady = half(smoothstep(0.22, 0.09, length(fwidth(d.normalWS))));
+    if (s.eye > 0)
+    {
+        // (faces near 2) the cornea's catchlight: the main light's own small mirror image on the wet, round eye (the face's surface gives the ball's
+        // normal), in the light's colour, gone in a shadow: one, where the light is. (round 3: a point, not a patch: the sun is half a degree wide and a
+        // flame at arm's length a few; at 420 the lobe was a milky disc over iris and pupil, a cataract in soft light)
+        half3 hEye = normalize(sun.direction + d.viewDirectionWS);
+        // (a mirror image is as bright as its source, not as the light that source sheds: under a weak, veiled sun it is still a bright point)
+        half glint = 0.45h + 0.5h / max(dot(sun.color, half3(0.2126, 0.7152, 0.0722)), 0.25h);
+        color.rgb += sun.color * lit * s.eye * eyeSteady * (glint * pow(saturate(dot(d.normalWS, hEye)), 2600.0) * saturate(nl * 4.0));
+    }
+#if defined(_ADDITIONAL_LIGHTS)
+    if (s.skin > 0 && _HacsSss > 0)
+    {
+        // (faces near 2) Torches and fires on skin: the two first of the lights that reach him (URP sorts a man's lights by what they give him) scatter
+        // under the skin as the sun does, shine in its oil and stand in the eye. URP's own loop lit them Lambert's way above: this adds the difference.
+        uint torches = min(GetAdditionalLightsCount(), 2u);
+        for (uint torch = 0u; torch < torches; torch++)
+        {
+            Light fire = GetAdditionalLight(torch, i.positionWS, d.shadowMask);
+            float reachT = (float)fire.distanceAttenuation * (float)fire.shadowAttenuation;
+            float nlT = dot(d.normalWS, fire.direction);
+            float3 reachOf = (float)max(s.wrap, 0.5h) * float3(1.0, 0.42, 0.25);
+            float3 through = pow(saturate((nlT + reachOf) / (1.0 + reachOf)), 1.0 + reachOf);
+            color.rgb += half3(s.albedo * 0.96 * fire.color * reachT * (through - saturate(nlT)) * s.occlusion);
+            half3 hT = normalize(fire.direction + d.viewDirectionWS);
+            half nhT = saturate(dot(d.normalWS, hT));
+            half fresT = 0.028 + 0.972 * pow(1.0 - saturate(dot(hT, d.viewDirectionWS)), 5.0);
+            color.rgb += fire.color * reachT * (oily * (120.0 + 8.0) / 25.13 * pow(nhT, 120.0) * saturate(nlT) * fresT);
+            color.rgb += fire.color * min(1.0, reachT * 8.0) * s.eye * eyeSteady * ((0.45h + 0.5h / max(dot(fire.color, half3(0.2126, 0.7152, 0.0722)), 0.25h)) * pow(nhT, 1400.0) * saturate(nlT * 4.0));
+        }
+    }
+#endif
     if (s.thinTint.r > 0)
     {
         // (round 18: LightingHacsSkin's) the ear's rim lit through from behind, red, a little of it always; and under a weak key (a moon) a faint

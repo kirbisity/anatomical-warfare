@@ -106,6 +106,8 @@ namespace Hacs.Viewer
             // band
             public double[] At, ArcPair;
             public double Lift, Sweep;
+            /// <summary>How far (s) a turn of cloth lies askew: forward on the top of the foot and back under it, `Turn` its way round.</summary>
+            public double Lean, Turn;
             public bool Buckle;
             // laces
             public double From, To, Wide = 20;
@@ -174,6 +176,7 @@ namespace Hacs.Viewer
         private static Piece Rope(Colour colour, double r, string role, params Place[][] paths) => new Piece { Kind = "rope", Colour = colour, R = r, Role = role, Paths = paths };
         private static Piece Laces(double from, double to, int count, Colour colour, double wide = 20, bool bar = false, bool bow = false, bool eyelets = false) => new Piece { Kind = "laces", From = from, To = to, Count = count, Colour = colour, Wide = wide, Bar = bar, Bow = bow, HasEyelets = eyelets };
         private static Piece Band(Colour colour, double s0, double s1, double a0, double a1, double lift, string role = null, double sweep = 0, bool buckle = false) => new Piece { Kind = "band", Colour = colour, At = V(s0, s1), ArcPair = V(a0, a1), Lift = lift, Role = role, Sweep = sweep, Buckle = buckle };
+        private static Piece Wound(Colour colour, double s0, double s1, double lift, double lean, double turn) => new Piece { Kind = "band", Colour = colour, At = V(s0, s1), ArcPair = V(0, 360), Lift = lift, Role = "upper", Lean = lean, Turn = turn };
         private static Piece Lames(string role, double from, double to, int count, double[] arc, double lowLift, double highLift, string rivets = null, double inset = 12, double gap = 0, Colour? edge = null, bool ridge = false, bool wall = false)
             => new Piece { Kind = "lames", Role = role, From = from, To = to, Count = count, ArcPair = arc, LiftLow = lowLift, LiftHigh = highLift, Rivets = rivets, Inset = inset, Gap = gap, Edge = edge, Ridge = ridge, Wall = wall };
         private static KeyValuePair<string, double>[] Fin(params object[] v) { var o = new KeyValuePair<string, double>[v.Length / 2]; for (int i = 0; i < o.Length; i++) o[i] = new KeyValuePair<string, double>((string)v[i * 2], Convert.ToDouble(v[i * 2 + 1])); return o; }
@@ -215,7 +218,15 @@ namespace Hacs.Viewer
             k["footRags"] = new Kind
             {
                 Role = "skin", Toes = "five", Arch = 0.012, Bones = 0.6, Cut = "leg",
-                Pieces = { Band("upper", 0.3, 0.62, 0, 360, 0.003, "upper"), Band("upperDark", 0.55, 1.0, 0, 360, 0.0045, "upper"), Band("upper", 1.0, 1.55, 0, 360, 0.0035, "upper"), Band("upperDark", 1.5, 2.3, 0, 360, 0.005, "upper") },
+// (strips of coarse cloth wound on by hand: every turn askew its own way and over the last, the toes' ends out; under the foot soaked and dark; two ends that have come loose)
+                Pieces =
+                {
+                    Wound("upperDark", 0.05, 0.40, 0.0032, 0.03, 40), Wound("upper", 0.36, 0.66, 0.0050, 0.05, 200), Wound("upperDark", 0.58, 0.88, 0.0042, 0.06, 75), Wound("upper", 0.80, 1.14, 0.0062, 0.055, 250),
+                    Wound("upper", 1.06, 1.55, 0.0045, 0.05, 110), Wound("upperDark", 1.46, 1.84, 0.0062, 0.05, 300), Wound("upper", 1.74, 2.06, 0.0045, 0.05, 20), Wound("upperDark", 1.98, 2.3, 0.0058, 0.045, 160),
+                    Band(Colour.Of(0x2b2721), 0.08, 1.52, 116, 244, 0.0074, "upper"),
+                    Rope("upper", 0.0036, "upper", Path(V(1.95, 78, 0.006), V(1.62, 92, 0.012), V(1.3, 100, 0.019), V(1.08, 104, 0.022), V(0.92, 108, 0.017))),
+                    Rope("upperDark", 0.0030, "upper", Path(V(0.62, -40, 0.005), V(0.5, -66, 0.011), V(0.44, -92, 0.013))),
+                },
             };
             var jipsinTies = WarajiTies()[0];
             jipsinTies = new Piece { Kind = "rope", Colour = jipsinTies.Colour, R = jipsinTies.R, Role = jipsinTies.Role, Paths = new[] { jipsinTies.Paths[3], jipsinTies.Paths[4], jipsinTies.Paths[5] } };
@@ -1095,7 +1106,8 @@ namespace Hacs.Viewer
                         for (int j = 0; j < row.Length; j++)
                         {
                             double sweep = piece.Sweep;
-                            double sAt = s + sweep * ((double)j / steps) * (from < 0 ? -1 : 1) + (from < 0 ? sweep : 0);
+                            double skew = piece.Lean == 0 ? 0 : piece.Lean * JsMath.Sin((from + (to - from) * j / steps + piece.Turn) * Math.PI / 180);
+                            double sAt = s + skew + sweep * ((double)j / steps) * (from < 0 ? -1 : 1) + (from < 0 ? sweep : 0);
                             row[j] = new FP(Surface(sAt, from + (to - from) * j / steps, lift), tint);
                         }
                         return row;

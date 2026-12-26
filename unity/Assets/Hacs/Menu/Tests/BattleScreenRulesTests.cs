@@ -64,7 +64,7 @@ namespace Hacs.Menu.Tests
             plain.Read(0, Side(10, 10), Side(10, 10));
             plain.Read(50, Side(10, 2), Side(10, 9));
             Assert.That(plain.Why(Lang.En, "The Reds", "The Blues", 1, "collapsed"), Is.EqualTo("The Reds were spent: eight of ten men lost."), "neither broken nor a mere remnant");
-            Assert.That(plain.Why(Lang.En, "The Reds", "The Blues", 1, "time"), Is.EqualTo("The Reds lost eight of ten men."), "judged by the clock: only the count");
+            Assert.That(plain.Why(Lang.En, "The Reds", "The Blues", 1, "held"), Does.StartWith(HudWords.Of(Lang.En, "why.held")));
         }
 
         [Test]
@@ -127,6 +127,30 @@ namespace Hacs.Menu.Tests
             Assert.That(GeneralMarkRules.Strength(3f), Is.EqualTo(0f));
             Assert.That(GeneralMarkRules.Strength(7f), Is.InRange(0.1f, 0.8f));
             Assert.That(GeneralMarkRules.Strength(40f), Is.EqualTo(0.9f));
+        }
+
+        /// <summary>Agincourt on the clock: fifteen of thirty-five English stood, and the card had them cut down. The words follow the ending the simulation names, whatever the figures.</summary>
+        [Test]
+        public void AnEndingThatIsNoRout_SaysSo_AndNobodyIsCutDown()
+        {
+            var course = new BattleChronicle();
+            course.Read(0, Side(31, 31), Side(35, 35));
+            course.Read(100, Side(31, 10, dead: 10, fled: 3, broke: 20), Side(35, 20, dead: 10, fled: 4, broke: 20));
+            course.Read(480, Side(31, 7, dead: 16, fled: 3, broke: 20), Side(35, 15, dead: 14, fled: 4, broke: 20));
+            foreach (Lang lang in new[] { Lang.En, Lang.Zh })
+                foreach (string how in new[] { "time", "standstill" })
+                {
+                    // (nobody holds it, or the figures do not bear the winner out: only what happened)
+                    Assert.That(course.Why(lang, "a", "b", -1, how), Is.EqualTo(HudWords.Of(lang, "why." + how)));
+                    Assert.That(course.Why(lang, "a", "b", 0, how), Is.EqualTo(HudWords.Of(lang, "why." + how)));
+                }
+            Assert.That(course.Why(Lang.En, "The French", "The English", 1, "standstill"), Is.EqualTo("Neither side came on again. The English had more men still fighting, 15 to 7."));
+            Assert.That(course.Why(Lang.En, "The French", "The English", 0, "an ending not known here"), Does.StartWith("The English lost 20 of 35 men."), "only the count");
+            // cut down: beaten, next to nobody left standing, most of the lost dead, and the line not broken
+            var cut = new BattleChronicle();
+            cut.Read(0, Side(35, 35), Side(35, 35));
+            cut.Read(200, Side(35, 2, dead: 18, fled: 11, broke: 11), Side(35, 17));
+            Assert.That(cut.Why(Lang.En, "The French", "b", 1, "collapsed"), Does.StartWith("The French were cut down before their line broke."));
         }
 
         [Test]

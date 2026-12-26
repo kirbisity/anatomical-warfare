@@ -396,12 +396,12 @@ namespace Hacs.Sim.Tests.Bench
             if (late < 0) orders.Guard = true;
             string outcome = null;
             // (A shove at him, the computer's way at a guard held, is told apart: it is no blow to stop.)
-            bool shove = false;
-            void Close() { if (!double.IsNaN(began)) Count(met, (shove ? "shove: " : "") + (outcome ?? "met nothing")); began = double.NaN; outcome = null; }
+            bool shove = false, feint = false;
+            void Close() { if (!double.IsNaN(began)) Count(met, feint ? "shove or feint: a feint" : (shove ? "shove or feint: a shove, " : "") + (outcome ?? "met nothing")); began = double.NaN; outcome = null; }
             Go(world, play, sim, seconds, () =>
             {
                 if (me.State != FighterStates.Up || him.State != FighterStates.Up) { if (late >= 0) orders.Guard = false; return; }
-                if (him.Stats.Thrown > thrown) { Close(); thrown = him.Stats.Thrown; began = world.Time; shove = him.Punch?.Spec.Push == true; }
+                if (him.Stats.Thrown > thrown) { Close(); thrown = him.Stats.Thrown; began = world.Time; shove = him.Punch?.Spec.Push == true; feint = him.AiFeint != null; }
                 if (late >= 0) orders.Guard = him.Punch != null && !double.IsNaN(began) && world.Time - began >= late - 1e-9;
                 for (; events < world.Events.Count; events++)
                 {

@@ -21,6 +21,7 @@ namespace Hacs.Player
         /// <summary>Seconds the word on an order not done stays.</summary>
         public const float RefusedFor = 3f;
         private BodyFigure _body;
+        private float _meNeeded;
         private HealthFill _health;
         private VisualElement _stamina, _debt, _adrenaline, _nauseaBar, _nausea, _chillBar, _chill;
         private readonly Dictionary<string, Button> _order = new Dictionary<string, Button>();
@@ -160,7 +161,13 @@ namespace Hacs.Player
         {
             int man = watch.Pad.Player;
             bool played = watch.Played && man >= 0 && man < bout.Status.Men.Length && man < bout.FighterCount;
-            HudKit.Show(_me, played && !over && !PauseOpen && !Touch);
+            // (in a story his plate is away while he is whole and has his breath, and stays some seconds after he is so again)
+            if (played && InStory)
+            {
+                LiveMan me = bout.Status.Men[man];
+                if (me.Health < 0.995f || me.Stamina < 0.85f || Told?.Hunted == true || Tag(me) != null) _meNeeded = Time.unscaledTime + 4f;
+            }
+            HudKit.Show(_me, played && !over && !PauseOpen && !Touch && (!InStory || Time.unscaledTime < _meNeeded));
             if (played) DrawMe(bout, bout.Status.Men[man], man, r);
             // (begun again, the first frames may still read the battle before: its clock runs far ahead of the one shown)
             bool old = r != null && r.Time > bout.Status.Time + 2.0;

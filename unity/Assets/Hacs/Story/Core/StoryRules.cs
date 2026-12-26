@@ -7,7 +7,7 @@ using System.Collections.Generic;
 
 namespace Hacs.Story
 {
-    public enum StoryMoveKind { Walk, Take, Act, Rest, Wait }
+    public enum StoryMoveKind { Walk, Take, Act, Rest, Wait, Leave, Look }
 
     /// <summary>One thing the player can do now.</summary>
     public sealed class StoryMove
@@ -19,9 +19,9 @@ namespace Hacs.Story
         public StoryLink Link;
 
         /// <summary>The move's key in the words: "act.&lt;id&gt;" for a deed, "act.take", "act.open", "act.rest", "act.wait".</summary>
-        public string Word => Kind == StoryMoveKind.Act ? "act." + Id : Kind == StoryMoveKind.Take ? "act.take" : Kind == StoryMoveKind.Walk ? "act.open" : Kind == StoryMoveKind.Rest ? "act.rest" : "act.wait";
+        public string Word => Kind == StoryMoveKind.Act ? "act." + Id : Kind == StoryMoveKind.Take ? "act.take" : Kind == StoryMoveKind.Walk ? "act.open" : Kind == StoryMoveKind.Rest ? "act.rest" : Kind == StoryMoveKind.Leave ? "act.leave" : Kind == StoryMoveKind.Look ? "act.look" : "act.wait";
 
-        public override string ToString() => Kind == StoryMoveKind.Walk ? Id : Kind == StoryMoveKind.Act ? "!" + Id : Kind == StoryMoveKind.Take ? "take " + Id : Kind == StoryMoveKind.Rest ? "rest" : "wait";
+        public override string ToString() => Kind == StoryMoveKind.Walk ? Id : Kind == StoryMoveKind.Act ? "!" + Id : Kind == StoryMoveKind.Take ? "take " + Id : Kind == StoryMoveKind.Rest ? "rest" : Kind == StoryMoveKind.Leave ? "leave" : Kind == StoryMoveKind.Look ? "look " + Id : "wait";
     }
 
     /// <summary>Something the screen is to be told, in order: a line of the words, an ending, a death.</summary>
@@ -69,7 +69,7 @@ namespace Hacs.Story
             for (int i = 0; i < level.Actions.Count; i++)
             {
                 StoryAction action = level.Actions[i];
-                if (action.At == facts.Area && !facts.Flags.Contains(action.Sets) && action.Needs.Met(facts, tide)) moves.Add(new StoryMove { Kind = StoryMoveKind.Act, Id = action.Id });
+                if (!action.Aside && action.At == facts.Area && !facts.Flags.Contains(action.Sets) && action.Needs.Met(facts, tide)) moves.Add(new StoryMove { Kind = StoryMoveKind.Act, Id = action.Id });
             }
             if (level.Area(facts.Area).Fire) moves.Add(new StoryMove { Kind = StoryMoveKind.Rest, Id = facts.Area });
             IReadOnlyList<StoryLink> links = level.LinksAt(facts.Area);
@@ -99,21 +99,53 @@ namespace Hacs.Story
                 case StoryMoveKind.Take:
                     facts.Held.Add(move.Id);
                     told?.Add(new StoryTold { Type = "taken", Word = "item." + move.Id, Id = move.Id });
+                    if (level.Settings.ItemsSay) told?.Add(new StoryTold { Type = "look", Word = "item." + move.Id + ".why", Id = move.Id });
                     break;
                 case StoryMoveKind.Act:
-                    facts.Flags.Add(level.Actions.Find(a => a.Id == move.Id).Sets);
-                    told?.Add(new StoryTold { Type = "done", Word = "act." + move.Id, Id = move.Id });
+                    StoryAction deed = level.Actions.Find(a => a.Id == move.Id);
+                    Done(deed, facts);
+                    facts.Marks.Add("did." + move.Id);
+                    told?.Add(new StoryTold { Type = "done", Word = deed.Say ?? "act." + move.Id, Id = move.Id });
                     break;
                 case StoryMoveKind.Rest:
                     StoryClock.Rest(level, facts);
                     Relieve(level, facts);
                     facts.Fire = facts.Area;
                     told?.Add(new StoryTold { Type = "rested", Word = "say.rest", Id = facts.Area });
+                    if (level.Settings.BellSays) told?.Add(new StoryTold { Type = "say", Word = "bell." + StoryScore.Strokes(StoryClock.BellOfDay(level, facts)), Id = "bell" });
+                    if (level.Settings.TideSays) told?.Add(new StoryTold { Type = "say", Word = "tide." + StoryClock.Tide(level, facts), Id = "tide" });
+                    break;
+                case StoryMoveKind.Look:
+                    facts.Marks.Add("seen." + move.Id);
+                    told?.Add(new StoryTold { Type = "look", Word = "look." + move.Id, Id = move.Id });
                     break;
                 case StoryMoveKind.Walk:
                     Open(move.Link, facts.Area, facts);
                     Enter(level, facts, move.Id, told);
                     break;
+            }
+        }
+
+        private static void Done(StoryAction deed, StoryFacts facts)
+        {
+            facts.Flags.Add(deed.Sets);
+            if (deed.Unlocks != null) facts.Marks.Add("unlocked." + deed.Unlocks);
+            if (deed.Clears != null) facts.Flags.Remove(deed.Clears);
+        }
+
+        /// <summary>
+        /// A man of the place is dead, by whatever hand: the deeds that are his death are done. `mine`: by the player's own (marked "by_hand.&lt;id&gt;"). Also what a save older than
+        /// the death is put right with.
+        /// </summary>
+        public static void Fallen(StoryLevel level, StoryFacts facts, string id, bool mine, List<StoryTold> told = null)
+        {
+            if (mine) facts.Marks.Add("by_hand." + id);
+            for (int i = 0; i < level.Actions.Count; i++)
+            {
+                StoryAction deed = level.Actions[i];
+                if (deed.By != StoryAction.Death || deed.Of != id || facts.Flags.Contains(deed.Sets)) continue;
+                Done(deed, facts);
+                if (deed.Say != null) told?.Add(new StoryTold { Type = "say", Word = deed.Say, Id = deed.Id });
             }
         }
 
@@ -187,6 +219,15 @@ namespace Hacs.Story
         public static StoryMove Context(StoryLevel level, StoryFacts facts, Predicate<StoryMove> atHand = null)
         {
             List<StoryMove> moves = Moves(level, facts);
+            if (level.Settings.LeaveAsks && Ending(level, facts) != null) moves.Add(new StoryMove { Kind = StoryMoveKind.Leave, Id = facts.Area });
+            // (what there is to look at is a thing of the world: the graph knows none of it, and a thing looked at once is in the list and offered no more)
+            if (atHand != null)
+                for (int i = 0; i < level.Looks.Count; i++)
+                    if (level.Looks[i].Of == null && !facts.Marks.Contains("seen." + level.Looks[i].Id) && level.Looks[i].Needs.Met(facts, StoryClock.Tide(level, facts)))
+                        moves.Add(new StoryMove { Kind = StoryMoveKind.Look, Id = level.Looks[i].Id });
+            if (atHand != null)
+                foreach (StoryAction deed in level.Actions)
+                    if (deed.Aside && deed.At == facts.Area && !facts.Flags.Contains(deed.Sets) && deed.Needs.Met(facts, StoryClock.Tide(level, facts))) moves.Add(new StoryMove { Kind = StoryMoveKind.Act, Id = deed.Id });
             List<string> order = level.Settings.Context;
             for (int k = 0; k < order.Count; k++)
             {
@@ -198,15 +239,21 @@ namespace Hacs.Story
                     if (move.Kind == StoryMoveKind.Walk && !Shut(move.Link, facts)) continue;
                     // (Waiting is offered only where a tide holds a way here.)
                     if (move.Kind == StoryMoveKind.Wait && !TideHoldsAWay(level, facts)) continue;
-                    if (atHand != null && !atHand(move)) continue;
+                    if (atHand != null && (!atHand(move) || (move.Kind == StoryMoveKind.Walk && !Offered(move.Link, facts)))) continue;
                     return move;
                 }
             }
             return null;
         }
 
+        /// <summary>
+        /// Whether the hand is offered a way here, in a world: not a hidden one whose sign, on this side of it, he has not looked at; nor a gate that is the watch's to open, from outside.
+        /// </summary>
+        public static bool Offered(StoryLink link, StoryFacts facts) =>
+            link.LetInAt != facts.Area && (!link.Hidden || link.Sign == null || link.SignAt != facts.Area || facts.Marks.Contains("seen." + link.Sign));
+
         private static string KindWord(StoryMove move) =>
-            move.Kind == StoryMoveKind.Act ? "act" : move.Kind == StoryMoveKind.Take ? "take" : move.Kind == StoryMoveKind.Walk ? "open" : move.Kind == StoryMoveKind.Rest ? "rest" : "wait";
+            move.Kind == StoryMoveKind.Act ? "act" : move.Kind == StoryMoveKind.Take ? "take" : move.Kind == StoryMoveKind.Walk ? "open" : move.Kind == StoryMoveKind.Rest ? "rest" : move.Kind == StoryMoveKind.Leave ? "leave" : move.Kind == StoryMoveKind.Look ? "look" : "wait";
 
         /// <summary>Whether a door is one the hand has still to open: it opens from a side and has not been, or it has a key and has not been unlocked.</summary>
         public static bool Shut(StoryLink link, StoryFacts facts) =>

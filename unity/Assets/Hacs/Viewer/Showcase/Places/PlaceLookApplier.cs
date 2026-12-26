@@ -435,6 +435,9 @@ namespace Hacs.Viewer.Showcase.Places
             return PlaceHours.Lamped(PlaceWeatherLook.For(r.Key, r.Data.WeatherName, r.OwnWeather, r.Planned == PlaceFamilies.Dust, r.Data.Night, (PlaceHours.Hour ?? _hourKey) != null), r);
         }
 
+        /// <summary>The exposure key held at one value while set (EV), whatever the ground's light: a night seen by its fires (GiwaNight).</summary>
+        public static float? KeyFixed;
+
         /// <summary>
         /// The exposure (EV) a place's light asks over its family's root's (PlaceLookResolver.KeyEv: incident metering): <paramref name="levelLight"/> is the light on level
         /// ground the director meters there (ShowcaseDirector.LevelLight), the root's is the family's measured one (PlaceFamily.RootLight). 0 at the root itself, for a
@@ -443,6 +446,8 @@ namespace Hacs.Viewer.Showcase.Places
         public static float KeyFor(int look, string place, float levelLight)
         {
             if (_bypass) return 0f;
+            // (a place lit by its own fires: metered on the ground it would swim between a view of the coals and one of the snow. One value for it)
+            if (KeyFixed.HasValue) return KeyFixed.Value;
             ResolvedLook r = Resolve(place);
             if (look != r.RootLook || r.IsRoot) return 0f;
             // (12-20: and the haze's own light, as the page's meter takes it: Nanjing's dawn mist, a frame full of its cream airlight, at the root's exposure plus 0.3)

@@ -50,6 +50,10 @@ namespace Hacs.Viewer.Showcase.Places
             Surfaces["dun-bone"] = new Surface("painted_plaster_wall", new Color(0.8f, 0.76f, 0.64f), 1f, 0.8f, 0.4f);
             // embers: a banked fire's dull red, a fifth of a lamp's glow
             Surfaces["dun-ember"] = new Surface(null, new Color(1f, 0.16f, 0.03f), 1f, 1f, 0f) { Glow = 0.3f };
+            // the house's (12-25; first values, not judged in Unity): a court's cobbles, small and dark in the wet; iron worked bright by hands; what runs down a wall under a sill
+            Surfaces["dun-cobble"] = Stone("sandstone_blocks_05", 0.5f, 0.47f, 0.45f, 1.1f, 0.5f);
+            Surfaces["dun-worn"] = new Surface("Rock030", new Color(0.62f, 0.62f, 0.66f), 1f, 0.25f, 0.2f);
+            Surfaces["dun-stain"] = new Surface("Ground054", new Color(0.16f, 0.11f, 0.07f), 2f, 0.6f, 0.3f);
         }
     }
 }

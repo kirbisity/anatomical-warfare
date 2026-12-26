@@ -68,8 +68,8 @@
     "zh": "故事"
   },
   "menu.home.story.text": {
-    "en": "A Ming soldier's life, and the climb up storm-swept Dunnottar.",
-    "zh": "一个明朝兵的一生，和风暴中邓诺特城堡的攀杀。"
+    "en": "Dunnottar under siege in 1652, and the last night of Pyongyang in 1593.",
+    "zh": "一六五二年被围的邓诺特城堡，和一五九三年平壤的最后一夜。"
   },
   "menu.home.gate.kicker": {
     "en": "New · Score",
@@ -202,6 +202,58 @@
   "settings.motionblur.cinematic.text": {
     "en": "A film camera's shutter (1/48 s): longer streaks behind every fast move. Costs a little more of the graphics card.",
     "zh": "电影摄影机的快门（1/48 秒）：快速动作留下更长的拖影。显卡开销略高。"
+  },
+  "settings.brightness": {
+    "en": "Brightness",
+    "zh": "亮度"
+  },
+  "settings.brightness.text": {
+    "en": "The left mark should be plain to see, the middle one barely, the right one not at all.",
+    "zh": "左边的标记应清晰可见，中间的勉强可见，右边的完全看不见。"
+  },
+  "settings.flashes": {
+    "en": "Softer flashes",
+    "zh": "柔和闪光"
+  },
+  "settings.flashes.on": {
+    "en": "On",
+    "zh": "开"
+  },
+  "settings.flashes.off": {
+    "en": "Off",
+    "zh": "关"
+  },
+  "settings.flashes.text": {
+    "en": "Lightning at a third of its light, for eyes that mind a flash.",
+    "zh": "闪电只保留三分之一的亮度，适合对闪光敏感的玩家。"
+  },
+  "settings.brightness.1": {
+    "en": "1",
+    "zh": "1"
+  },
+  "settings.brightness.2": {
+    "en": "2",
+    "zh": "2"
+  },
+  "settings.brightness.3": {
+    "en": "3",
+    "zh": "3"
+  },
+  "settings.brightness.4": {
+    "en": "4",
+    "zh": "4"
+  },
+  "settings.brightness.5": {
+    "en": "5",
+    "zh": "5"
+  },
+  "settings.brightness.6": {
+    "en": "6",
+    "zh": "6"
+  },
+  "settings.brightness.7": {
+    "en": "7",
+    "zh": "7"
   },
   "settings.cloth": {
     "en": "Simulated cloth",
@@ -1863,6 +1915,10 @@
     "en": "You rest. The watch returns to its posts.",
     "zh": "你歇息片刻。哨兵各回其位。"
   },
+  "story.lost": {
+    "en": "The kept night could not be read. This one begins anew.",
+    "zh": "存下的那一夜读不出来了。这一夜从头开始。"
+  },
   "story.continued": {
     "en": "Continued from the last fire.",
     "zh": "从上一堆火继续。"
@@ -1874,6 +1930,14 @@
   "story.leave": {
     "en": "Leave",
     "zh": "离开"
+  },
+  "story.steel.drawn": {
+    "en": "Steel drawn",
+    "zh": "刀已出鞘"
+  },
+  "story.steel.up": {
+    "en": "Steel put up",
+    "zh": "刀已入鞘"
   },
   "story.hunted": {
     "en": "They are after you",

@@ -63,7 +63,7 @@ namespace Hacs.Menu
     {
         public static string Line(Lang lang, string side, SideNumbers n)
         {
-            var parts = new System.Collections.Generic.List<(int Count, string Key)> { (n.ToShot, "felled.shot"), (n.ToGuns, "felled.guns"), (n.ToHorse, "felled.horse"), (n.ToHand, "felled.hand") };
+            var parts = new System.Collections.Generic.List<(int Count, string Key)> { (n.ToShot, "felled.shot"), (n.ToGuns, "felled.guns"), (n.ToHorse, "felled.horse"), (n.ToHand, "felled.hand"), (n.ToSmothered, "felled.smothered") };
             parts.RemoveAll(p => p.Count <= 0);
             if (parts.Count == 0) return null;
             parts.Sort((a, b) => b.Count.CompareTo(a.Count));

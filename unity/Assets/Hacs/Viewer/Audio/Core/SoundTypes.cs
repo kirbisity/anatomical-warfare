@@ -185,6 +185,14 @@ namespace Hacs.Viewer.Audio
     }
 
     /// <summary>synth.js's level and gain, and the small helpers the families share.</summary>
+    /// <summary>A sound the game asks for by itself, outside the fight's log (a story's bell, a door): a recorded set or one take by its name, where (JS axes), and how loud a metre off.</summary>
+    public struct OwnSound
+    {
+        public string Set, Take;
+        public double X, Y, Z, Level, After, Rate, Lowpass;
+        public bool MapWide;
+    }
+
     public static class SoundMath
     {
         public const double ReferenceSpl = 100, Squeeze = 0.7, Ceiling = 1;

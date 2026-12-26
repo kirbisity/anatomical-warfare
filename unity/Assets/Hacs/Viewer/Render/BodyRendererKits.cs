@@ -168,7 +168,7 @@ namespace Hacs.Viewer
                 Badge = SignsKit.Sewn(info.Dress), DarkRed = KitRecipes.DarkRed(i),
                 Less = new[] { set.Levels[0].BitsOf(less), set.Levels[1].BitsOf(less), set.Levels[2].BitsOf(less) },
                 Set = set, Tints = his, Level = man.Crowd ? KitLevels.Crowd : KitLevels.Near,
-                Wearer = KitWearer.Fit(set.Bind, own, KitBodies.GirthOf(info.Body), info.Body.Lengths[BodyRecord.HeadRadius] / set.HeadRadius, set.Most),
+                Wearer = KitWearer.Fit(set.Bind, own, KitBodies.GirthOf(info.Body, set.Girths), info.Body.Lengths[BodyRecord.HeadRadius] / set.HeadRadius, set.Most),
                 Near = new KitSwing(set.Levels[KitLevels.Near].Bones.Hinges, true),
                 Crowd = new KitSwing(set.Levels[KitLevels.Crowd].Bones.Hinges, false),
             };

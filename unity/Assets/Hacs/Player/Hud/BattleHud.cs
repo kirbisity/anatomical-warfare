@@ -134,6 +134,7 @@ namespace Hacs.Player
             _root.style.display = DisplayStyle.None;
             LiveHud.OtherRoots.Add(_root);   // (a click on one of its buttons is the button's: no blow, no turn of the camera)
             _root.EnableInClassList("still", Reduced());
+            _hushed = false;
             _fitted = Vector2.zero;
             _logDrawn = 0;
             _newsShown = null;
@@ -292,6 +293,7 @@ namespace Hacs.Player
             if (_concludePlayed != watch.Played) PadCaps();
             HudKit.Show(_conclude, bout.Hud.VerdictPending && bout.Status.Winner == 0 && !over && !PauseOpen);
             DrawPanels(watch, bout, r, over);
+            Hush(Hushed);
             bool idle = Time.unscaledTime - _activeAt > IdleAfter && !Touch && !PauseOpen;
             _corner.style.opacity = _camera.style.opacity = idle ? 0.4f : 1f;
             // (the end says it all: the bar would go on counting beside it)
@@ -358,7 +360,7 @@ namespace Hacs.Player
         private SideNumbers Numbers(BattleCount c) => new SideNumbers
         {
             Start = c.Start, Fit = c.Fit, Hurt = c.Hurt, Dead = c.Dead, Fled = c.Fled, Broke = c.Broke, Taken = c.Taken, Rallied = c.Rallied,
-            ToShot = c.ToShot, ToGuns = c.ToGuns, ToHorse = c.ToHorse, ToHand = c.ToHand, ToOther = c.ToOther,
+            ToShot = c.ToShot, ToGuns = c.ToGuns, ToHorse = c.ToHorse, ToHand = c.ToHand, ToSmothered = c.ToSmothered, ToOther = c.ToOther,
             General = c.General == null ? null : ShortOf(c.General), GeneralFell = c.GeneralFell,
         };
 
@@ -506,7 +508,8 @@ namespace Hacs.Player
                 _newsWhat.EnableInClassList("gold", latest.Weight >= 3);
             }
             float stays = latest != null && latest.Weight >= 3 ? NewsFor * 1.7f : NewsFor;
-            _news.style.opacity = latest != null && !_logOpen && !PauseOpen && Time.unscaledTime - _newsAt < stays ? 1f : 0f;
+            // (a story has no battle's news: nobody is told that a man he cannot see staggers)
+            _news.style.opacity = latest != null && !InStory && !_logOpen && !PauseOpen && Time.unscaledTime - _newsAt < stays ? 1f : 0f;
             // (over the man's plate while one is played; on a phone clear of the thumbs, under the corner)
             bool above = watch.Played && !Touch;
             // (his plate grows by a line or two when something ails him)
@@ -653,7 +656,7 @@ namespace Hacs.Player
             if (KeySettingsRows.Waiting) return;   // (a cap in the controls takes the next key)
             bool any = keys.anyKey.wasPressedThisFrame;
             if (any && !watch.Played) _activeAt = Time.unscaledTime;
-            if (keys.escapeKey.wasPressedThisFrame) { if (!CloseCommand()) PauseOpen = !PauseOpen; }
+            if (keys.escapeKey.wasPressedThisFrame) { if (!StoryAskAwayIfUp() && !CloseCommand()) PauseOpen = !PauseOpen; }
             else if (keys.f1Key.wasPressedThisFrame) PauseOpen = !PauseOpen;   // (the controls stand in the pause)
             else if (keys.f2Key.wasPressedThisFrame) Photo = true;
             else if (keys.backquoteKey.wasPressedThisFrame) LogOpen = !LogOpen;

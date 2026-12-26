@@ -16,17 +16,28 @@ namespace Hacs.Player
     {
         public string Story;
 
-        /// <summary>Seconds a told line stays, the dark over a new bout lasts, and Begin again must be held.</summary>
-        public static float LineFor = 7f, DarkFor = 1.6f, AgainHold = 1.6f;
+        /// <summary>Seconds a told line stays, and the dark over a new bout lasts.</summary>
+        public static float LineFor = 7f, DarkFor = 1.6f;
 
         private StoryWords _words;
         private BattleHud _hud;
+        /// <summary>A press let go within this is a short one (s); held this long, the deed is done quietly.</summary>
+        public const float ShortPress = 0.25f, QuietHold = 1.8f;
+        private bool _pauseWas;
+        private int _leftAsked;
+        private float _handAt = -1f;
+        private bool _handDone;
         private int _saves, _bouts = -1, _deaths, _told = -1;
-        private float _darkAt = -100f, _noteUntil, _againHeld, _downAt = -1f, _startedAt;
+        private float _darkAt = -100f, _noteUntil, _downAt = -1f, _startedAt;
         private float _lookAt = -1f;
         private string _note;
         private readonly List<string> _lines = new List<string>();
-        private readonly List<float> _until = new List<float>();
+        private readonly List<float> _until = new List<float>(), _from = new List<float>();
+        /// <summary>The first lines of the night wait this long after the picture is there, and so long between them; the name of a place stands this long.</summary>
+        public static float StartAfter = 3f, StartBetween = 0.8f, AreaFor = 5f;
+        private float _startNext = -1f, _areaAt = -1f;
+        private string _areaShown;
+        private GUIStyle _sign;
         private bool _pad, _left;
         private GUIStyle _area, _small, _line, _prompt, _cap, _end;
         private Texture2D _black, _plate;
@@ -36,6 +47,8 @@ namespace Hacs.Player
         {
             _words = StoryWords.Load(DataFolder.Content(), Story);
             _startedAt = Time.unscaledTime;
+            // (what was asked in a night before this one is not asked of this one)
+            _leftAsked = StoryHost.Wire.LeftsAsked;
         }
 
         private static bool Chinese => LiveTouch.Language() == Lang.Zh;
@@ -45,7 +58,7 @@ namespace Hacs.Player
         private static readonly Dictionary<string, string> English = new Dictionary<string, string>
         {
             ["story.fell"] = "You fall.", ["story.wake"] = "You wake at the last fire.", ["story.rested"] = "You rest. The watch returns to its posts.",
-            ["story.continued"] = "Continued from the last fire.", ["story.again"] = "Hold to begin again", ["story.leave"] = "Leave",
+            ["story.continued"] = "Continued from the last fire.", ["story.leave"] = "Leave", ["story.lost"] = "The kept night could not be read. This one begins anew.",
             ["story.hunted"] = "They are after you", ["story.seen"] = "In the light", ["story.dark"] = "In the dark",
         };
 
@@ -53,6 +66,13 @@ namespace Hacs.Player
         {
             string word = LiveLaunch.Words?.T(key);
             return word != null && word != key ? word : English.TryGetValue(key, out string english) ? english : key;
+        }
+
+        /// <summary>The last line whose turn has come.</summary>
+        private string Latest(float now)
+        {
+            for (int i = _lines.Count - 1; i >= 0; i--) if (_from[i] <= now) return _lines[i];
+            return null;
         }
 
         private void Note(string text, float seconds)
@@ -75,33 +95,45 @@ namespace Hacs.Player
                 if (view.Ended == null) StoryHost.Keep(Story, view.Save);
             }
 
+            // the night as it stands, for the file when the player leaves: asked as the pause opens, kept when it comes (null: somebody is after him, the last fire's stays)
+            bool pauseNow = _hud != null && _hud.PauseOpen;
+            if (pauseNow && !_pauseWas && view.Ended == null) StoryHost.Wire.RequestLeft();
+            _pauseWas = pauseNow;
+            if (view.LeftAsked != _leftAsked)
+            {
+                _leftAsked = view.LeftAsked;
+                if (view.Left != null && view.Ended == null) StoryHost.Keep(Story, view.Left);
+            }
+
             // a new bout (a rest, a waking): the dark over the change, and why
             if (view.Bouts != _bouts)
             {
+                // (a story told in the dark says nothing over it: its cards have the beginning and the end of him, StoryCards)
+                bool hushed = StoryHost.Setting(Story).Dark;
                 if (_bouts >= 0)
                 {
-                    _darkAt = now;
+                    // (the same world shown anew, somebody dressed otherwise: a short dark and no word; a rest or a waking: the long dark and why)
+                    bool clothes = view.Why == "clothes";
+                    _darkAt = clothes ? now - DarkFor * 0.6f : now;
                     _lookAt = now + 0.4f;
-                    Note(Ui(view.Deaths > _deaths ? "story.wake" : "story.rested"), 5f);
+                    if (!clothes && !hushed) Note(Ui(view.Why == "wake" || view.Deaths > _deaths ? "story.wake" : "story.rested"), 5f);
                 }
-                else if (StoryHost.Continued) Note(Ui("story.continued"), 6f);
+                else if (view.Lost || StoryHost.LostNight) Note(Ui("story.lost"), 10f);
+                else if (StoryHost.Continued && (view.Remade || !hushed)) Note(view.Remade ? Say("say.older_night") : Ui("story.continued"), view.Remade ? 10f : 6f);
                 _bouts = view.Bouts;
                 _deaths = view.Deaths;
                 _downAt = -1f;
             }
-            // (the night's look put on anew under that dark: seen once, a waking with a blue sky and black ground; whatever a new world's first frames leave, this is last)
-            if (_lookAt > 0f && now >= _lookAt)
-            {
-                _lookAt = -1f;
-                var director = FindAnyObjectByType<Hacs.Viewer.Showcase.ShowcaseDirector>();
-                if (director != null) director.Restage();   // (seen: after a waking the open air was off (its rig gone with the bout that ended), the night drawn as a hall: blue sky, black ground. The place stood again, with its look)
-            }
+            // (the open air after a waking is the viewer's own to put on again: PlaceStage.LightAir, 4e9d4e147; this screen's Restage did the same and is gone)
+            if (_lookAt > 0f && now >= _lookAt) _lookAt = -1f;
             if (view.Down && _downAt < 0f) _downAt = now;
             if (!view.Down) _downAt = -1f;
 
             // what is told, once each (a run continued has told its old lines already)
+            // (nothing is said under the loading card: the first lines of the night begin once the picture is there, one after the other)
+            bool shown = GameSession.Current.Phase == GamePhase.Playing;
             if (_told < 0) _told = StoryHost.Continued ? view.ToldFrom + view.Told.Length - 1 : 0;
-            for (int i = 0; i < view.Told.Length; i++)
+            for (int i = 0; shown && i < view.Told.Length; i++)
             {
                 int number = view.ToldFrom + i;
                 if (number <= _told) continue;
@@ -110,18 +142,26 @@ namespace Hacs.Player
                 if (told.Type == "death" || told.Type == "rested" || told.Word == null) continue;
                 string text = Say(told.Word);
                 if (string.IsNullOrEmpty(text)) continue;
+                float from = told.Id == "start" ? Mathf.Max(now + StartAfter, _startNext) : now;
                 _lines.Add(text);
-                _until.Add(now + LineFor + 0.04f * text.Length);
+                _from.Add(from);
+                // (what he looks at or reads is longer than what is said, and stays so)
+                _until.Add(from + (told.Type == "look" ? LineFor * 1.6f : LineFor) + 0.04f * text.Length);
+                if (told.Id == "start") _startNext = _until[_until.Count - 1] + StartBetween;
             }
-            while (_lines.Count > 0 && (now > _until[0] || _lines.Count > 2)) { _lines.RemoveAt(0); _until.RemoveAt(0); }
+            while (_lines.Count > 0 && (now > _until[0] || _lines.Count > 4)) { _lines.RemoveAt(0); _until.RemoveAt(0); _from.RemoveAt(0); }
+            if (shown && view.Area != _areaShown) { _areaShown = view.Area; _areaAt = now; }
 
+            StoryHost.Wire.Quiet = BattleHud.QuietHeld;
             // the hand: Enter, or A on a pad
             Keyboard keys = Keyboard.current;
             Gamepad pad = Gamepad.current;
             if (pad != null && (pad.wasUpdatedThisFrame && (pad.leftStick.ReadValue().sqrMagnitude > 0.04f || pad.buttonSouth.isPressed || pad.rightStick.ReadValue().sqrMagnitude > 0.04f))) _pad = true;
             if (keys != null && keys.anyKey.wasPressedThisFrame) _pad = false;
             bool pressed = (keys != null && (keys.enterKey.wasPressedThisFrame || keys.numpadEnterKey.wasPressedThisFrame)) || (pad != null && pad.buttonSouth.wasPressedThisFrame);
+            bool handDown = (keys != null && (keys.enterKey.isPressed || keys.numpadEnterKey.isPressed)) || (pad != null && pad.buttonSouth.isPressed);
             bool paused = _hud != null && _hud.PauseOpen;
+            if (view.Ended != null && StoryHost.Setting(Story).Cards) return;
             if (view.Ended != null)
             {
                 // the ending: its name stays; the press leaves, and the night is over (no save to return to)
@@ -133,19 +173,18 @@ namespace Hacs.Player
                 }
                 return;
             }
-            if (pressed && !paused && view.Prompt != null && !view.Down) StoryHost.Wire.RequestAct();
-
-            // Begin again, with the pause open: Backspace held, or the pad's View button
-            bool again = paused && ((keys != null && keys.backspaceKey.isPressed) || (pad != null && pad.selectButton.isPressed));
-            _againHeld = again ? _againHeld + Time.unscaledDeltaTime : 0f;
-            if (_againHeld >= AgainHold && !_left && LiveGameFlow.Running != null)
+            // (a short press does the deed at once; held, it is done slowly and quietly, when the hold is full)
+            bool can = !paused && view.Prompt != null && !view.Down;
+            if (pressed && can) { _handAt = now; _handDone = false; }
+            if (_handAt >= 0f)
             {
-                _left = true;
-                StoryHost.Forget(Story);
-                StoryHost.Fresh = true;
-                _hud.PauseOpen = false;
-                LiveGameFlow.Running.Replace(StoryHost.Request(Story, true));
+                float held = now - _handAt;
+                if (!can) _handAt = -1f;
+                else if (handDown && held >= QuietHold) { if (!_handDone) StoryHost.Wire.RequestAct(true); _handDone = true; }
+                else if (!handDown) { if (!_handDone) StoryHost.Wire.RequestAct(); _handAt = -1f; }
+                StoryHost.Wire.Working = _handAt >= 0f && held > ShortPress ? Mathf.Clamp01(held / QuietHold) : 0f;
             }
+            else StoryHost.Wire.Working = 0f;
         }
 
         private void Styles(float scale)
@@ -153,16 +192,20 @@ namespace Hacs.Player
             int key = Mathf.RoundToInt(scale * 100) * 2 + (Chinese ? 1 : 0);
             if (_area != null && key == _styledFor) return;
             _styledFor = key;
-            Font font = Chinese ? Hacs.Menu.UI.CjkFonts.Imgui : null;
+            Font font = Chinese ? Hacs.Menu.UI.CjkFonts.Imgui : null, serif = Hacs.Menu.UI.StoryFonts.Serif(Chinese);
+            float larger = Hacs.Menu.UI.StoryFonts.Larger(Chinese);
+            // (the story's own voice in the menu title's serif, as the cards have it (StoryCards); what tells a key stays in the plain face)
+            GUIStyle Told(GUIStyle style) { style.font = serif; style.fontSize = Mathf.RoundToInt(style.fontSize * larger); return style; }
             GUIStyle Make(int size, TextAnchor anchor, Color colour, bool wrap = false) =>
                 new GUIStyle(GUI.skin.label) { font = font, fontSize = Mathf.RoundToInt(size * scale), alignment = anchor, wordWrap = wrap, normal = { textColor = colour } };
-            _area = Make(20, TextAnchor.UpperLeft, new Color(0.93f, 0.86f, 0.7f));
+            _area = Told(Make(20, TextAnchor.UpperLeft, new Color(0.93f, 0.86f, 0.7f)));
+            _sign = Told(Make(14, TextAnchor.UpperLeft, new Color(0.75f, 0.72f, 0.66f)));
             _small = Make(13, TextAnchor.UpperLeft, new Color(0.75f, 0.72f, 0.66f));
-            _line = Make(19, TextAnchor.LowerCenter, new Color(0.95f, 0.92f, 0.84f), true);
+            _line = Told(Make(19, TextAnchor.LowerCenter, new Color(0.95f, 0.92f, 0.84f), true));
             _prompt = Make(17, TextAnchor.MiddleLeft, new Color(0.95f, 0.92f, 0.84f));
             _cap = Make(15, TextAnchor.MiddleCenter, new Color(0.08f, 0.07f, 0.06f));
             _cap.fontStyle = FontStyle.Bold;
-            _end = Make(40, TextAnchor.MiddleCenter, new Color(0.93f, 0.86f, 0.7f));
+            _end = Told(Make(40, TextAnchor.MiddleCenter, new Color(0.93f, 0.86f, 0.7f)));
         }
 
         private static Texture2D Flat(Color colour)
@@ -196,42 +239,60 @@ namespace Hacs.Player
             // the dark: over a new bout, and coming down on a man who has fallen
             float dark = Mathf.Clamp01(1f - (now - _darkAt) / DarkFor);
             if (_downAt >= 0f) dark = Mathf.Max(dark, Mathf.Clamp01((now - _downAt) / 3f) * 0.85f);
+            if (StoryHost.Setting(Story).Cards && (view.Ended != null || view.Choose != null || view.Dark > 0.02 || view.Down)) return;
             if (view.Ended != null) dark = Mathf.Max(dark, 0.6f);
             if (dark > 0.001f) Shade(new Rect(0, 0, w, h), dark, _black);
 
             if (view.Ended != null)
             {
-                GUI.Label(new Rect(0, h * 0.36f, w, 60 * scale), Say("end." + view.Ended) ?? view.Ended, _end);
+                GUI.Label(new Rect(0, h * 0.23f, w, 74 * scale), Say("end." + view.Ended) ?? view.Ended, _end);
+                // (the ending's card: its lines read from what he did, "{n}" how often he fell)
+                if (view.Card != null)
+                {
+                    float cardWide = Mathf.Min(w * 0.7f, 860f * scale);
+                    TextAnchor was = _line.alignment;
+                    _line.alignment = TextAnchor.UpperCenter;
+                    float y = h * 0.24f + 84 * scale;
+                    for (int i = 0; i < view.Card.Length; i++)
+                    {
+                        string text = (Say(view.Card[i]) ?? view.Card[i]).Replace("{n}", view.Deaths.ToString());
+                        float high = _line.CalcHeight(new GUIContent(text), cardWide);
+                        GUI.Label(new Rect((w - cardWide) / 2f, y, cardWide, high), text, _line);
+                        y += high + 10 * scale;
+                    }
+                    _line.alignment = was;
+                }
                 if (!paused) Prompt(new[] { Ui("story.leave") }, w, h, scale);
                 return;
             }
 
             // where he is, and whether the light has him
-            if (!paused)
+            if (!paused && !StoryHost.Setting(Story).Dark)
             {
-                float left = 22 * scale, top = 64 * scale;
-                GUI.Label(new Rect(left, top, w * 0.5f, 30 * scale), Say("area." + view.Area) ?? view.Area, _area);
+                // (the name of a place as he comes into it, and gone again; whether the light has him stays, small, in a corner of its own)
+                float left = 22 * scale, top = 64 * scale, since = now - _areaAt;
+                float named = _areaAt < 0f ? 0f : Mathf.Clamp01(since / 0.8f) * Mathf.Clamp01((AreaFor - since) / 1.2f);
+                if (named > 0.01f)
+                {
+                    Color was = GUI.color;
+                    GUI.color = new Color(was.r, was.g, was.b, was.a * named);
+                    GUI.Label(new Rect(left, top, w * 0.5f, 36 * scale), Say("area." + view.Area) ?? view.Area, _area);
+                    GUI.color = was;
+                }
                 string state = view.Hunted ? Ui("story.hunted") : Ui(view.Lit >= 0.5 ? "story.seen" : "story.dark");
-                Color keep = _small.normal.textColor;
-                if (view.Hunted) _small.normal.textColor = new Color(0.9f, 0.42f, 0.3f);
-                GUI.Label(new Rect(left, top + 28 * scale, w * 0.5f, 22 * scale), state, _small);
-                _small.normal.textColor = keep;
+                Color keep = _sign.normal.textColor;
+                if (view.Hunted) _sign.normal.textColor = new Color(0.9f, 0.42f, 0.3f);
+                GUI.Label(new Rect(left, top + 38 * scale, w * 0.5f, 26 * scale), state, _sign);
+                _sign.normal.textColor = keep;
             }
 
             // what is told: two lines at most, over the lower third
             float lineWide = Mathf.Min(w * 0.74f, 900f * scale);
-            string said = _downAt >= 0f ? Ui("story.fell") : now < _noteUntil ? _note : _lines.Count > 0 ? _lines[_lines.Count - 1] : null;
-            if (said != null && !paused) GUI.Label(new Rect((w - lineWide) / 2f, h * 0.66f, lineWide, 64 * scale), said, _line);
+            string said = _downAt >= 0f ? Ui("story.fell") : now < _noteUntil ? _note : Latest(now);
+            if (said != null && !paused) GUI.Label(new Rect((w - lineWide) / 2f, h * 0.66f - 20 * scale, lineWide, 84 * scale), said, _line);
 
-            if (paused)
-            {
-                // (with the pause open: how to begin the night again)
-                _small.alignment = TextAnchor.LowerCenter;
-                GUI.Label(new Rect(0, h - 54 * scale, w, 24 * scale), (_pad ? "View" : "Backspace") + ": " + Ui("story.again"), _small);
-                if (_againHeld > 0f) Shade(new Rect(w * 0.4f, h - 26 * scale, w * 0.2f * Mathf.Clamp01(_againHeld / AgainHold), 4 * scale), 1f, _plate);
-                _small.alignment = TextAnchor.UpperLeft;
-                return;
-            }
+            // (the pause is the battle screen's: what he carries, what he has read, the ways out of the night: Hud/BattleHud.Story.cs)
+            if (paused) return;
             if (view.Prompt != null && !view.Down)
             {
                 var words = new string[view.Prompt.Length];
@@ -245,6 +306,18 @@ namespace Hacs.Player
         {
             string text = words.Length > 1 ? words[0] + (Chinese ? "：" : ": ") + string.Join(Chinese ? "" : " ", words, 1, words.Length - 1) : words[0];
             string cap = _pad ? "A" : "Enter";
+            if (StoryHost.Setting(Story).Dark)
+            {
+                // (told in the dark: one quiet line, no plate)
+                TextAnchor was = _line.alignment;
+                Color keep = GUI.color;
+                _line.alignment = TextAnchor.MiddleCenter;
+                GUI.color = new Color(1f, 1f, 1f, 0.7f);
+                GUI.Label(new Rect(0, h * 0.79f, w, 40f * scale), cap + "  \u00b7  " + text, _line);
+                GUI.color = keep;
+                _line.alignment = was;
+                return;
+            }
             float capWide = (_pad ? 30f : 62f) * scale, high = 30f * scale;
             float textWide = Mathf.Min(_prompt.CalcSize(new GUIContent(text)).x, w * 0.7f);
             float x = (w - capWide - 10f * scale - textWide) / 2f, y = h * 0.8f;

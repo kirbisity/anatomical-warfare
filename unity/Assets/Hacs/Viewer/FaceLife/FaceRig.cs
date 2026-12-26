@@ -122,6 +122,7 @@ namespace Hacs.Viewer
             JawOpen = FaceTables.RigOnSkinMouth * Mouth;
             BrowDown = FaceTables.RigOnSkinBrow * Math.Max(0, Brow);
             BrowUp = FaceTables.RigOnSkinBrow * Math.Max(0, -Brow);
+            Rest();
             Bruise = target.Damage * FaceTables.BruiseShare;
         }
 
@@ -137,7 +138,32 @@ namespace Hacs.Viewer
             JawOpen = FaceTables.RigOnSkinMouth * Mouth;
             BrowDown = FaceTables.RigOnSkinBrow * Math.Max(0, Brow);
             BrowUp = FaceTables.RigOnSkinBrow * Math.Max(0, -Brow);
+            Rest();
             Bruise = target.Damage * FaceTables.BruiseShare;
+        }
+
+        /// <summary>
+        /// (faces near 2) Life at rest, from what the frame already carries. The flush is his spent stamina (and his head's damage): a winded man's brows
+        /// draw down in strain (from about half his wind gone), and a spent one's face goes slack (from about a fifth left): the brows let go, the upper
+        /// lids hang and the jaw does not close between breaths, so his panting mouth (the frame's own) opens from a slack one. A man who is out has the
+        /// rig's lid and jaw alone, and a blink or a wince still shuts the lid further.
+        /// </summary>
+        public const double StrainFrom = 0.3, StrainFull = 0.55, SlackFrom = 0.52, SlackFull = 0.68, StrainBrow = 0.3, SlackLid = 0.22, SlackJaw = 0.1;
+
+        /// <summary>How strained (0..1) and how slack (0..1) a face is at this flush.</summary>
+        public static void RestOf(double flush, out double strain, out double slack)
+        {
+            slack = Math.Max(0, Math.Min(1, (flush - SlackFrom) / (SlackFull - SlackFrom)));
+            strain = Math.Max(0, Math.Min(1, (flush - StrainFrom) / (StrainFull - StrainFrom))) * (1 - 0.7 * slack);
+        }
+
+        private void Rest()
+        {
+            if (Out != 0) return;
+            RestOf(Flush, out double strain, out double slack);
+            BrowDown = Math.Min(1, BrowDown + StrainBrow * strain);
+            JawOpen = Math.Max(JawOpen, SlackJaw * slack);
+            Lid = Math.Max(Lid, SlackLid * slack);
         }
 
         private double OutLid => Out == 2 ? DeadLid : KnockedOutLid;

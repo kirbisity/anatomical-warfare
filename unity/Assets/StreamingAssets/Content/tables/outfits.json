@@ -13038,8 +13038,8 @@
               "color": "#57534c"
             },
             "feet": {
-              "kind": "jipsin",
-              "color": "#77736a"
+              "kind": "footRags",
+              "color": "#6f675a"
             }
           },
           {
@@ -13059,8 +13059,8 @@
               "stuff": "cotton"
             },
             "feet": {
-              "kind": "jipsin",
-              "color": "#77736a"
+              "kind": "footRags",
+              "color": "#6f675a"
             }
           }
         ]
@@ -13620,21 +13620,22 @@
           {
             "label": "Ewan Mill, the fisher",
             "top": {
-              "kind": "longsleeve",
-              "color": "#c6bca2"
+              "kind": "fisherJacket",
+              "color": "#3d3831",
+              "under": "#7f755f"
             },
             "bottom": {
-              "kind": "longShorts",
-              "color": "#8a6f4c"
+              "kind": "tights",
+              "color": "#4a4945"
             },
             "armor": {
               "kind": "scotsFisher",
               "color": "#6f7276",
-              "cloth": "#7c3f2a",
-              "cloth2": "#8a6f4c",
+              "cloth": "#3d3831",
+              "cloth2": "#322d27",
               "lace": "#3b2f25",
-              "leather": "#4a3322",
-              "gold": "#8f8468",
+              "leather": "#30241a",
+              "gold": "#4a4236",
               "charge": {
                 "color": "#5d5444"
               }
@@ -13710,7 +13711,7 @@
             "label": "Servant, sleeves in his shirt",
             "top": {
               "kind": "longsleeve",
-              "color": "#c0b79f"
+              "color": "#857b66"
             },
             "bottom": {
               "kind": "tights",
@@ -13925,6 +13926,33 @@
               "kind": "dressShoe",
               "color": "#2b211a"
             }
+          },
+          {
+            "label": "Ewan Mill, short jacket and breeches",
+            "top": {
+              "kind": "longsleeve",
+              "color": "#3f3a34"
+            },
+            "bottom": {
+              "kind": "trunks",
+              "color": "#857f70"
+            },
+            "armor": {
+              "kind": "scotsFisher",
+              "color": "#6f7276",
+              "cloth": "#3f3a34",
+              "cloth2": "#b9ae94",
+              "lace": "#3b2f25",
+              "leather": "#30241a",
+              "gold": "#4a4236",
+              "charge": {
+                "color": "#5d5444"
+              }
+            },
+            "feet": {
+              "kind": "bare"
+            },
+            "hair": "ponytail"
           }
         ]
       },

@@ -206,6 +206,7 @@ namespace Hacs.Sim.AI
         public static string ObeyOrder(AiData d, World world, Fighter fighter, Fighter opponent, StyleSpec style, double dt)
         {
             fighter.MarchesAtEase = false;
+            fighter.WayTo = null;
             OrderGiven command = OrderFor(d, world, fighter);
             if (command == null || opponent == null) return null;
             Order record = fighter.Order;
@@ -239,7 +240,15 @@ namespace Hacs.Sim.AI
             double[] place = PlaceFor(d, world, command, fighter);
             if (place == null) return null;
             double away = CommandApart(place, CommandAt(fighter));
-            if (WithinReach(d, fighter, opponent, EngageOf(command) ?? spec.Engage) && away < (LeashOf(command) ?? spec.Leash)) return "fight";
+            // (Unity's own: from his place, once he has come to it. A man still on the way stopped a leash short of it for an enemy he could not reach.)
+            bool come = HasCome(fighter, command, away, LeashOf(command) ?? spec.Leash, spec.Arrive);
+            if (come && WithinReach(d, fighter, opponent, EngageOf(command) ?? spec.Engage))
+            {
+                // (Unity's own: falling back, his feet go back with the line from the first step, not only once it has left him behind by a leash: it gained no ground.)
+                if (command.Kind == "fallback" && opponent.Mount == null && !AiFns.ShootsAt(world.Tables, fighter) && !BarsWay(world, fighter, opponent, place)) fighter.WayTo = place;
+                return "fight";
+            }
+            if (SetUponOnTheWay(d, world, fighter, opponent, place)) return "fight";
             if (MarchAtEase(d, world, command, fighter, place, opponent)) return "obeyed";
             GoToPlace(d, fighter, place, opponent);
             if (away < spec.TurnFrom) ShootFromPlace(d, world, fighter, opponent, style, ShootWithinOf(command) ?? double.PositiveInfinity);

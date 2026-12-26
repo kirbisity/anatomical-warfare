@@ -42,6 +42,9 @@ namespace Hacs.Viewer.Showcase.Places
             Surfaces["rustleaf"] = new Surface("Grass004", new Color(1.05f, 0.36f, 0.16f), 0.6f, 1f, 0.6f, true) { Shaded = true };
             Surfaces["log"] = new Surface("weathered_planks", new Color(0.62f, 0.5f, 0.38f), 1.2f, 1f, 1.2f) { Age = 0.5f, AgeTint = soot };
             Surfaces["charred"] = new Surface("weathered_planks", new Color(0.12f, 0.11f, 0.1f), 1.2f, 1f, 1.4f);
+            // (12-25, The Last Night: the banners left on the wall after the fire. Linen grey-black with soot and the red one's dye gone dark; no light comes through them)
+            Surfaces["sootcloth"] = new Surface("rough_linen", new Color(0.085f, 0.08f, 0.075f), 1.5f, 1f, 0.6f);
+            Surfaces["sootred"] = new Surface("rough_linen", new Color(0.15f, 0.035f, 0.03f), 1.5f, 1f, 0.6f);
             Surfaces["onggi"] = new Surface("Rock030", new Color(0.32f, 0.2f, 0.14f), 2f, 0.4f, 0.3f);
             // the canal town (12-22, the Nanxun photographs): lime plaster gone grey in streaks and dark at its feet, small dark tile, oiled timber near black, quay stone and its worn slabs,
             // the moss at the water line; its boats, their matting, its willows and broad trees
@@ -84,6 +87,15 @@ namespace Hacs.Viewer.Showcase.Places
             Surfaces["mire"] = new Surface("Ground054", new Color(0.3f, 0.25f, 0.19f), 2.2f, 0.45f, 1.2f) { Shaded = true };
             CoastSurfaces();
             ScotsSurfaces();
+            // (12-25, The Last Night: a town the night after it burnt. Coals in three phases that breathe out of step and a dull one that is going out (the glow is
+            // HDR: the bed is the brightest thing in a frame exposed for a moonless night, and blooms); ash; plaster the fire blackened; ice with soot on it)
+            Surfaces["ember-a"] = new Surface(null, new Color(1f, 0.26f, 0.045f), 1f, 1f, 0f) { Glow = 5f, Coal = 1 };
+            Surfaces["ember-b"] = new Surface(null, new Color(1f, 0.19f, 0.03f), 1f, 1f, 0f) { Glow = 3.6f, Coal = 2 };
+            Surfaces["ember-c"] = new Surface(null, new Color(1f, 0.12f, 0.018f), 1f, 1f, 0f) { Glow = 2.4f, Coal = 3 };
+            Surfaces["ember-dim"] = new Surface(null, new Color(1f, 0.07f, 0.01f), 1f, 1f, 0f) { Glow = 0.5f, Coal = 4 };
+            Surfaces["ash"] = new Surface("Ground054", new Color(0.2f, 0.195f, 0.19f), 2.5f, 1f, 0.5f);
+            Surfaces["sootwall"] = new Surface("painted_plaster_wall", new Color(0.11f, 0.1f, 0.09f), 3f, 1f, 0.9f) { Shaded = true };
+            Surfaces["blackice"] = new Surface(null, new Color(0.035f, 0.045f, 0.06f), 8f, 0.12f, 0f) { Water = true };
             Surfaces["bronze"] = new Surface("Rock030", new Color(0.33f, 0.29f, 0.2f), 1.5f, 0.45f, 0.6f);
         }
 
@@ -96,6 +108,7 @@ namespace Hacs.Viewer.Showcase.Places
         /// </summary>
         public void Lay(string name, TownMesh mesh, bool low = false, bool cast = true)
         {
+            Hung.AddRange(mesh.Flags);
             for (int pass = 0; pass < 2; pass++)
             {
                 bool any = false;
