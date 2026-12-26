@@ -19,6 +19,9 @@ namespace Hacs.Menu
         /// <summary>A general's fall is named beside a break that followed it within this long (s).</summary>
         public const double Follows = 90;
 
+        /// <summary>Under this share of its men still fighting a side is a remnant (battleend.js BATTLE_END.remnant); above it, beaten all the same, it was spent.</summary>
+        public const double Remnant = 0.15;
+
         private readonly List<Sample> _samples = new List<Sample>();
         private readonly List<Moment> _moments = new List<Moment>();
         private readonly bool[] _broke = new bool[2], _half = new bool[2], _general = new bool[2];
@@ -71,14 +74,16 @@ namespace Hacs.Menu
         /// </summary>
         public string Why(Lang lang, string left, string right, int winner, string how)
         {
-            if (winner < 0) return HudWords.Of(lang, how == "time" ? "why.time" : "why.draw");
+            // (An ending by the clock, a standstill or a breach held is no rout, whatever came before it: said as the simulation names it, BattleEnd.cs, and nobody is said to be beaten down.)
+            if (how == "time" || how == "standstill") return HudWords.Of(lang, "why." + how) + More(lang, left, right, winner);
+            if (winner < 0) return HudWords.Of(lang, "why.draw");
             int loser = 1 - winner;
             SideNumbers beaten = loser == 0 ? Left : Right;
             string name = loser == 0 ? left : right;
             double broke = At(loser, "broke"), fell = At(loser, "general");
             string said;
             if (how == "held") said = HudWords.Of(lang, "why.held");
-            else if (!double.IsNaN(broke))
+            else if (!double.IsNaN(broke) && (how == "collapsed" || how == "last"))
             {
                 double after = broke - fell;
                 if (!double.IsNaN(fell) && after >= 0 && after <= Follows)
@@ -86,13 +91,28 @@ namespace Hacs.Menu
                 else said = Say(lang, "why.broke", name);
                 said = said.Replace("{time}", HudNames.Clock(broke));
             }
+            // (an ending this card does not know: only the count)
+            else if (how != "collapsed" && how != "last") said = Say(lang, "why.plain", name).Replace("{lost}", HudNames.Count(beaten.Lost, lang)).Replace("{men}", HudNames.Count(beaten.Start, lang));
             else if (beaten.Fit == 0 && beaten.Dead == beaten.Start) said = Say(lang, "why.cutLast", name);
+            // (beaten with a good part of it still on its feet and its line unbroken: its strength was gone, battleend.js `spent`; "cut down" beside seventeen men standing said nothing)
+            else if (how == "collapsed" && beaten.Fit >= Remnant * beaten.Start)
+                said = Say(lang, beaten.Hurt > 0 ? "why.spentHurt" : "why.spent", name).Replace("{lost}", HudNames.Count(beaten.Lost, lang)).Replace("{men}", HudNames.Count(beaten.Start, lang))
+                    .Replace("{hurt}", HudNames.Count(beaten.Hurt, lang));
             else if (beaten.Dead * 2 >= beaten.Lost && beaten.Dead > 0) said = Say(lang, "why.cut", name);
             else said = Say(lang, "why.plain", name).Replace("{lost}", HudNames.Count(beaten.Lost, lang)).Replace("{men}", HudNames.Count(beaten.Start, lang));
             string rest = beaten.Fled > 0 && beaten.Dead > 0 ? "why.rest" : beaten.Dead > 0 ? "why.restDead" : beaten.Fled > 0 ? "why.restFled" : null;
             if (rest == null) return said;
             string tail = HudWords.Of(lang, rest).Replace("{dead}", HudNames.Count(beaten.Dead, lang)).Replace("{fled}", HudNames.Count(beaten.Fled, lang)).Replace("{men}", HudNames.Count(beaten.Start, lang));
             return said + (lang == Lang.Zh ? "" : " ") + HudNames.Capital(tail);
+        }
+
+        // (who holds the field then is the side with more men still in the fight: said with the two figures, and only where they bear it out)
+        private string More(Lang lang, string left, string right, int winner)
+        {
+            if (winner < 0) return "";
+            int stood = winner == 0 ? Left.Fit : Right.Fit, against = winner == 0 ? Right.Fit : Left.Fit;
+            if (stood <= against) return "";
+            return (lang == Lang.Zh ? "" : " ") + Say(lang, "why.more", winner == 0 ? left : right).Replace("{a}", stood.ToString()).Replace("{b}", against.ToString());
         }
 
         private static string Say(Lang lang, string key, string side) => HudNames.Capital(HudWords.Of(lang, key).Replace("{side}", side));

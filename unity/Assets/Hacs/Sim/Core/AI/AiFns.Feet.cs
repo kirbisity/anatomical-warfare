@@ -156,6 +156,9 @@ namespace Hacs.Sim.AI
             double[] left = v.Of(-forward[2], 0, forward[0]);
             double across = V3.Dot(offset, left);
             fighter.Strafe = Js.Max(-1, Js.Min(1, (fighter.Strafe ?? 0) + Js.Sign(across) * spec.Strafe * pull * Js.Min(1, Math.Abs(across) / distance + 0.2)));
+            // (Unity's own: on the way there. With the enemy near he goes in and leans to his leader only sideways: a leader out of breath, stuck or hanging back held the men of a whole front a few
+            // metres from the enemy, at a tenth of their pace, while others fought.)
+            if (apart <= CommandFns.EaseFrom) return;
             if (V3.Dot(offset, forward) < 0 && fighter.Move > 0) fighter.Move *= 1 - spec.HoldBack * pull;
         }
 
@@ -168,7 +171,8 @@ namespace Hacs.Sim.AI
         {
             var spec = d.Ai.Ai.General;
             Leader side = LeaderOf(world, fighter.Corner);
-            if (side?.LeaderValue != fighter || fighter.State != "up" || fighter.Panicked == true || fighter.Wing?.Held == true) return;
+            // (Unity: the general, where another man bears the flag beside him. Told by the flag alone, he was led by nothing: he went at the enemy before his men, or off by himself, and they are held to where he is.)
+            if (side == null || (side.General ?? side.LeaderValue) != fighter || fighter.State != "up" || fighter.Panicked == true || fighter.Wing?.Held == true) return;
             double ofSide = 0;
             for (int i = 0; i < world.Fighters.Count; i++) if (world.Fighters[i].Corner == fighter.Corner) ofSide += 1;
             if (ofSide < spec.MinSide) return;

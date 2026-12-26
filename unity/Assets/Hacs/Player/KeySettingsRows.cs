@@ -24,6 +24,7 @@ namespace Hacs.Player
         private static void Hook()
         {
             SettingsScreen.KeysSection = strings => Build(strings.Lang, true);
+            if (!Application.isMobilePlatform) SettingsScreen.AutoNow = Hacs.Viewer.Showcase.Fx.ShowcaseQuality.AutoNow;
             Apply();
         }
 
@@ -32,6 +33,7 @@ namespace Hacs.Player
         {
             LiveMouse.Strikes = PlayerPrefs.GetString(PrefKeys.MouseStrikes, "on") != "off";
             HudPanelScale.UserScale = Size() / 100f;
+            BattleHud.ReadMarks();
         }
 
         private static int Size() => int.TryParse(PlayerPrefs.GetString(PrefKeys.HudSize, "100"), out int kept) && kept >= 70 && kept <= 150 ? kept : 100;
@@ -294,6 +296,41 @@ namespace Hacs.Player
             yield return Choice(lang, "row-mouse", "keys.mouse", new[] { "on", "off" }, new[] { HudWords.Of(lang, "keys.mouse.on"), HudWords.Of(lang, "keys.mouse.off") },
                 PlayerPrefs.GetString(PrefKeys.MouseStrikes, "on"), v => { PlayerPrefs.SetString(PrefKeys.MouseStrikes, v); Apply(); });
             yield return Choice(lang, "row-hudsize", "keys.size", Sizes, Array.ConvertAll(Sizes, s => s + "%"), Size().ToString(), v => { PlayerPrefs.SetString(PrefKeys.HudSize, v); Apply(); });
+            string[] onOff = { "on", "off" }, said = { HudWords.Of(lang, "pad.on"), HudWords.Of(lang, "pad.off") };
+            yield return Choice(lang, "row-generals", "marks.generals", onOff, said, BattleHud.GeneralsMarked ? "on" : "off", v => { PlayerPrefs.SetString(PrefKeys.GeneralMarks, v); Apply(); });
+            yield return Choice(lang, "row-rings", "marks.rings", onOff, said, BattleHud.RingsShown ? "on" : "off", v => { PlayerPrefs.SetString(PrefKeys.SideRings, v); Apply(); });
+            yield return Blows(lang);
+        }
+
+        /// <summary>What the colours of the blows say (fightui/kit.js fightUiLegend): each kind's colour beside its name, as the mark on the man and the blow's name are edged.</summary>
+        private static VisualElement Blows(Lang lang)
+        {
+            var row = new VisualElement { name = "row-blows", pickingMode = PickingMode.Ignore };
+            row.style.marginBottom = 14;
+            var head = new Label(HudWords.Of(lang, "blows.colours").ToUpperInvariant());
+            head.AddToClassList("row-title");
+            row.Add(head);
+            var kinds = new VisualElement();
+            kinds.style.flexDirection = FlexDirection.Row;
+            kinds.style.flexWrap = Wrap.Wrap;
+            row.Add(kinds);
+            foreach (KeyValuePair<string, Color> each in BattleHud.BlowColour)
+            {
+                var kind = new VisualElement();
+                kind.style.flexDirection = FlexDirection.Row;
+                kind.style.alignItems = Align.Center;
+                kind.style.marginRight = 18;
+                kind.style.marginBottom = 4;
+                var patch = new VisualElement();
+                patch.style.width = patch.style.height = 12;
+                patch.style.marginRight = 7;
+                patch.style.backgroundColor = each.Value;
+                patch.style.borderTopLeftRadius = patch.style.borderTopRightRadius = patch.style.borderBottomLeftRadius = patch.style.borderBottomRightRadius = 6;
+                kind.Add(patch);
+                kind.Add(new Label(HudWords.Of(lang, "blows." + each.Key)));
+                kinds.Add(kind);
+            }
+            return row;
         }
 
         /// <summary>A row of one choice among a few, in the Settings' own classes.</summary>

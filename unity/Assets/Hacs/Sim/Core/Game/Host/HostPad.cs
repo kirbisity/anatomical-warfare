@@ -303,6 +303,29 @@ namespace Hacs.Game.Host
         /// <summary>main.js keydown 3166-3239 (its `typing` and `press.repeat` filters are Unity's: a key comes once, on its press).</summary>
         private void KeyDown(string key, double t)
         {
+            // (duel-feel) A blow asked for by a key that is still down counts as pressed until the key comes up (ControlRequest.Held).
+            int asked = _orders.Requests.Count;
+            KeyPressed(key, t);
+            if (_orders.Requests.Count > asked && _orders.Requests.Count > 0)
+            {
+                ControlRequest request = _orders.Requests[_orders.Requests.Count - 1];
+                request.Held = true;
+                request.HeldBy = key;
+            }
+        }
+
+        /// <summary>(duel-feel) The blows asked for by `key` (every key's, null) are no longer held: the key is up.</summary>
+        private void LetGo(string key)
+        {
+            for (int i = 0; i < _orders.Requests.Count; i++)
+            {
+                ControlRequest request = _orders.Requests[i];
+                if (request.Held && (key == null || request.HeldBy == key)) request.Held = false;
+            }
+        }
+
+        private void KeyPressed(string key, double t)
+        {
             Fighter fighter = Me();
             if (fighter == null) return;
             if (key == "v")
@@ -717,6 +740,7 @@ namespace Hacs.Game.Host
         /// <summary>main.js keyup 3250-3264.</summary>
         private void KeyUp(string key, double t)
         {
+            LetGo(key);
             _walkHeld.Remove(key);
             _fightKeys.Remove(key);
             if (key == "shift") _walkRunning = false;
@@ -743,6 +767,10 @@ namespace Hacs.Game.Host
         {
             _walkHeld.Clear();
             _fightKeys.Clear();
+            // (duel-feel) And what was asked for and not yet made is forgotten with them: a blow asked for (a key held counts as pressed, and the
+            // key is no longer his: the window lost the focus, the pad was pulled out) must not be made when he comes back, nor a guard owed.
+            _orders.Requests.Clear();
+            _orders.GuardOwed = null;
             _walkRunning = false;
             Fighter fighter = Me();
             if (fighter != null) Act("stop", fighter.Id);

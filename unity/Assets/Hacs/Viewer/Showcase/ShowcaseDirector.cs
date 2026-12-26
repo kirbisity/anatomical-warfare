@@ -88,6 +88,8 @@ namespace Hacs.Viewer.Showcase
         // (F2: the profile's tone curve and its exposure, saturation and contrast over the look's own)
         private Tonemapping _switchTone;
         private ColorAdjustments _switchAdjust;
+        /// <summary>The picture's exposure as last set (stops): what is drawn over the scene in the scene's light (the rings at the men's feet) takes it off again.</summary>
+        public static float ExposureNow { get; private set; }
         private ShowcaseVolumetric _volumetric;
         private ShowcaseShafts _shafts;
         private ShowcaseBeams _beams;
@@ -174,7 +176,7 @@ namespace Hacs.Viewer.Showcase
             if (at >= 0) QualitySettings.SetQualityLevel(at, true);
             // (lane 5: the player's quality step, read again for each showcase; Low draws with the iPhone's URP asset and caps)
             global::Hacs.Viewer.Showcase.Fx.ShowcaseQuality.Choice = global::Hacs.Viewer.Showcase.Fx.ShowcaseQuality.Choose();
-            if (global::Hacs.Viewer.Showcase.Fx.ShowcaseQuality.Choice.Quality == global::Hacs.Viewer.Showcase.Fx.LookQuality.Low) Places.PlaceLookApplier.Tier = Places.PlaceTier.Phone;
+            Places.PlaceLookApplier.TierForPicture(global::Hacs.Viewer.Showcase.Fx.ShowcaseQuality.Choice.Quality == global::Hacs.Viewer.Showcase.Fx.LookQuality.Low);
             // (L0: the tier's URP asset, the iPhone's when the tier is the phone's)
             if (pipeline != null) QualitySettings.renderPipeline = Places.PlaceLookApplier.PipelineFor(pipeline);
             // (lane 5, round 5: the recorded shaders and pipeline states made now, at the scene's build, not in the first frames that draw them)
@@ -935,6 +937,11 @@ namespace Hacs.Viewer.Showcase
                     RenderSettings.fogDensity = (float)Places.PlaceLookResolver.WebFog(haze.Data.Visibility) * Mathf.Sqrt(hazeShare);
                 }
             }
+            // (12-25, Sarhu's and Canton's clear nights: the far hills a light-blue band with a hard top, the first thing on the horizon. The fog's colour by night was
+            // still the page's horizon ring times the dome's gain, while the dome drawn is the finish's own night sky (NightZenith to NightHorizon times NightSky): land
+            // far enough to be all fog stood in a colour the sky over it never has, brighter by the place's exposure key. The night's fog is the night sky's own horizon)
+            if (NightFogOfSky && OpenAir && NightNow && weatherLook != null && weatherLook.NightFog == 0 && weatherLook.NightSky > 0f && weatherLook.NightHorizon != 0)
+                RenderSettings.fogColor = (Places.PlaceGround.Hex(weatherLook.NightHorizon).linear * (weatherLook.NightSky * NightFogGain)).gamma;
             // (next20: the weather's haze in its own colour (the dust's warm air, the plain's blue-grey distance, the blue hour's), and its dome's: the warmth off the frame)
             if (weatherLook != null && OpenAir)
             {
@@ -1110,7 +1117,14 @@ namespace Hacs.Viewer.Showcase
         // (live1: the weather's finish's share of the sky's fill in the open air: the storm's break, its sunlit land against a dark shade)
         /// <summary>(to tune live) Knobs over a place's night: its floor's moon (PlaceDress.NightFloorMoon), its sky's fill (PlaceDress.NightFill), and the land's
         /// aerial light at a night whose finish is a day's (<see cref="NightAerial"/>: the far hills stood as a light-blue band at Sarhu and Canton).</summary>
-        public static float NightFloorKnob = 1f, NightFillKnob = 1f, NightAerial = 1f;
+        public static float NightFloorKnob = 1f, NightFillKnob = 1f, NightAerial = 1f, NightFogGain = 1f;
+        /// <summary>A night's fog in its own sky's horizon colour (off: the page's ring, as before 12-25). NOT SEEN YET; the Edo mansion's night to be checked with it.</summary>
+        public static bool NightFogOfSky = true;
+        /// <summary>(12-25, the coordinator: the camera stood in the wood's edge at Agincourt's end, half the picture dark leaf; Pavia's hedge the same) Plants at
+        /// the lens fade out, soft and dithered (Forest.shader NearCut: trees, bushes, large leaves, at every place; their shadows stay): gone under LeafNear m
+        /// of the eye's depth, whole from LeafNearOver m beyond it, so from 2.5 m. The old way: -hacsKnob ShowcaseDirector.LeafNear=0,ShowcaseDirector.LeafNearOver=0.
+        /// Seen once at 1 to 1.5 m from inside Pavia's hedge (pale ghosts of the leaves in the fade's band, the lens not cleared); at these values UNSEEN.</summary>
+        public static float LeafNear = 1.5f, LeafNearOver = 1f;
         private bool NightNow => Shown != null && (Places.PlaceLookApplier.Resolve(Shown)?.Data?.Night ?? false);
         private float NightFill => NightNow ? Places.PlaceDress.For(Shown).NightFill * NightFillKnob : 1f;
         private float FinishFill => OpenAir && Places.PlaceLookApplier.WeatherLook(Shown) is Places.PlaceWeatherLook f ? f.FillGain * NightFill * (Places.PlaceLookApplier.Resolve(Shown)?.Data?.WeatherName == "mist" ? f.MistFill : 1f) : 1f;
@@ -1660,7 +1674,9 @@ namespace Hacs.Viewer.Showcase
             // that meter, blew Carrhae's sand to white. Its own stop down)
             float bare = _stage == null && !OpenAir && string.IsNullOrEmpty(Shown) ? BareExposure : 0f;
             _switchAdjust.postExposure.Override(_exposureBase + _meter + _key + bare + (_stage == null ? 0f : Places.PlaceDress.For(_stage.Key).Indoor ? HallExposure : StageExposure));
-            float made = _switchAdjust.postExposure.value;   // (what the lamps and the skin are held to: the picture as it is made)
+            float made = _switchAdjust.postExposure.value;   // (what the lamps, the leaves and the skin are held to: the picture as it is made)
+            Shader.SetGlobalVector("_HacsLeafNear", new Vector4(LeafNear, LeafNearOver, 0f, 0f));
+            ExposureNow = made;
             Shader.SetGlobalVector("_HacsSkinRoll", new Vector4(SkinKnee, SkinMost, 0f, 0f) * (SkinAsBefore ? 0f : Mathf.Pow(2f, -made)));
             _stage?.Dressing?.HoldLamps(made, _lyingSnow);
             // (and over all of it the player's own brightness, Settings: his screen, his room)
@@ -1889,6 +1905,7 @@ namespace Hacs.Viewer.Showcase
             Places.PlaceLookApplier.Grade(_look, Shown, ref exposure, ref contrast, ref saturation, ref filter);
             _exposureBase = exposure + Profile.Exposure;
             _switchAdjust.postExposure.Override(_exposureBase + _meter + _key);
+            ExposureNow = _switchAdjust.postExposure.value;
             // (12-21: and where the fill is balanced to the page's sky (SunOverSky) the page's colour: the kept look's contrast (30, in the log) and ACES spread each
             // channel's distance from the grey about twice as far as the page's own curve (post.js: a contrast of 1.28), so the page's grey steppe at Tumu drew ochre
             // (saturation 0.31 against the page's 0.17) and Canton's grass and Sanyuanli's a richer green than the page's (0.82 and 0.74 against 0.75 and 0.52))
@@ -2084,6 +2101,8 @@ namespace Hacs.Viewer.Showcase
             _dust?.Update(v);
             global::Hacs.Viewer.Showcase.Fx.FxCost.Lap("dust");
             _leaves?.Update(v, v.ViewCamera, GroundAtFn);
+            // (a fallen standard's cloth lies on the drawn ground)
+            global::Hacs.Viewer.FlagCloths.Ground = GroundAtFn;
             global::Hacs.Viewer.Showcase.Fx.FxCost.Lap("leaves");
             _forest?.Draw(v.Playback.Time, ForestLook);
             global::Hacs.Viewer.Showcase.Fx.FxCost.Lap("forest");

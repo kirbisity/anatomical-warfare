@@ -113,6 +113,7 @@ namespace Hacs.Sim.AI
                 return PickWeighted(marks, random) ?? zones[0];
             }
             ZoneWeights zoned = ZoneWeightsOf(d, world.Tables, fighter, opponent, spec, power);
+            OpenLine(world.Tables, fighter, opponent, zoned);
             double pick = random.Next() * SumOf(zoned.Weights);
             for (int index = 0; index < zoned.Weights.Length; index += 1)
             {
@@ -120,6 +121,40 @@ namespace Hacs.Sim.AI
                 if (pick < 0) return ZoneAt(zones, index);
             }
             return ZoneAt(zones, 0);
+        }
+
+        /// <summary>
+        /// (The port's own, duel-guard.) The open line: against a blade held up as a guard, a place is worth aiming at as it lies far from
+        /// that blade (the blade must travel there to stop the blow): each place's weight by its distance from the guarding blade over the
+        /// mean of them, to the power of his own reading of blades (WORLD.guardRead: a man who reads nothing of a guard aims as he was
+        /// drilled). So the legs under a guard held high, the head over one held low. Nothing against a shield, which is not a line.
+        /// </summary>
+        private static void OpenLine(Tables t, Fighter fighter, Fighter opponent, ZoneWeights zoned)
+        {
+            double[] weights = zoned.Weights;
+            if (opponent == null || opponent.GuardUp != true || opponent.Shield != null || weights.Length < 2) return;
+            Weapon blade = opponent.Weapon;
+            if (blade == null || !blade.Held || blade.Tip == null) return;
+            double read = WeaponIntentFns.GuardReading(t, fighter) ?? 0;
+            if (!(read > 0)) return;
+            double[] hand = PointNamed(t, opponent.X, blade.Main + "Hand");
+            double[] tip = blade.Tip;
+            double ax = tip[0] - hand[0], ay = tip[1] - hand[1], az = tip[2] - hand[2];
+            double along = ax * ax + ay * ay + az * az;
+            double[] x = opponent.X;
+            var gaps = new double[weights.Length];
+            double mean = 0;
+            for (int i = 0; i < gaps.Length; i++)
+            {
+                string zone = zoned.Zones[i];
+                int a = zone == "head" ? P.Head : zone == "legs" ? P.LKnee : P.Pelvis, b = zone == "head" ? P.Head : zone == "legs" ? P.RKnee : P.Neck;
+                double px = (x[a * 3] + x[b * 3]) / 2, py = (x[a * 3 + 1] + x[b * 3 + 1]) / 2, pz = (x[a * 3 + 2] + x[b * 3 + 2]) / 2;
+                double s = along > 1e-9 ? Js.Max(0, Js.Min(1, ((px - hand[0]) * ax + (py - hand[1]) * ay + (pz - hand[2]) * az) / along)) : 0;
+                gaps[i] = JsMath.Hypot(px - hand[0] - ax * s, py - hand[1] - ay * s, pz - hand[2] - az * s);
+                mean += gaps[i] / gaps.Length;
+            }
+            if (!(mean > 1e-6)) return;
+            for (int i = 0; i < gaps.Length; i++) weights[i] *= JsMath.Pow(gaps[i] / mean, read);
         }
 
         /// <summary>`spec.zones[index]`: a TypeError of the source's where the move has none; undefined (null) past them.</summary>

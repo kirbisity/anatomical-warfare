@@ -63,7 +63,7 @@ namespace Hacs.Game.Host
 
     /// <summary>
     /// One way into the game: `{ mode, key?, red?, blue?, place?, battle?, muster? }`. `key`: the battle card's key (battle), the unit benched (bench),
-    /// the tutorial's part ('yard', 'battle'). `red`, `blue`: roster keys (versus, sandbox). `place`: a place's key (versus, sandbox). `battle`: a
+    /// the tutorial's part ('basics', 'arms', 'battle', or 'yard' for both halves of the yard). `red`, `blue`: roster keys (versus, sandbox). `place`: a place's key (versus, sandbox). `battle`: a
     /// battle file's object (custom; none: the first visit's battle). `muster`: a battle card as the player set it up (battle only; main.js
     /// chooseLevel's `setup`, muster.js: `{ cast: { red, blue }, places?: { red, blue }, lead?: { corner, index } }`, read by GameMusters).
     /// </summary>

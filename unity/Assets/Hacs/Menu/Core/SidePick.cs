@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Hacs.Prefs;
 
 namespace Hacs.Menu
 {
@@ -80,7 +81,7 @@ namespace Hacs.Menu
                     request.Title = strings.T("menu.home.sandbox.title");
                     break;
                 case GameModeKeys.Tutorial:
-                    request.Title = strings.T(request.Key == "battle" ? "tutorial.battle" : "menu.levels.yard.title");
+                    request.Title = request.Key == NewcomerPath.Arms ? HudWords.Of(strings.Lang, "lesson.arms") : strings.T(request.Key == "battle" ? "tutorial.battle" : "menu.levels.yard.title");
                     break;
                 case GameModeKeys.Duel:
                     // (a flagship duel: its card's words, kicker, title and note, in the language in force)

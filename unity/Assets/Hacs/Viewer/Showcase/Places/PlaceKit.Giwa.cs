@@ -108,6 +108,7 @@ namespace Hacs.Viewer.Showcase.Places
         /// </summary>
         public void Lay(string name, TownMesh mesh, bool low = false, bool cast = true)
         {
+            Hung.AddRange(mesh.Flags);
             for (int pass = 0; pass < 2; pass++)
             {
                 bool any = false;

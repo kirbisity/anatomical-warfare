@@ -295,6 +295,18 @@ Shader "Hacs/Face"
             float bruiseK = saturate(_Bruise / 0.6);
             // Where the eye is open (the face's own map says), and the upper lid's shade along its top.
             float faceEyeOpen = 1.0 - tex2D(_Fine, uv).b;
+        #ifdef HACS_SHOWCASE
+            // (faces near) How near the face is, by the atlas rows one pixel covers (a head is about a quarter of a metre tall: 0.008 is some 3 m and 0.016 some
+            // 6 m on a 1080-line screen): whole within about 3.5 m, nothing past about 7 m, and less at a grazing edge. A crowd's painted head never comes here.
+            float faceNear = sstep(0.019, 0.0095, fwidth(uv.y));
+            if (faceNear > 0.0)
+            {
+                // the lid's edge read off a 768-wide map came out in steps: four taps half a texel round it
+                float2 half_ = float2(0.00065, 0.0013);
+                float softLid = 0.25 * (tex2Dlod(_Fine, float4(uv + half_, 0, 0)).b + tex2Dlod(_Fine, float4(uv - half_, 0, 0)).b + tex2Dlod(_Fine, float4(uv + float2(half_.x, -half_.y), 0, 0)).b + tex2Dlod(_Fine, float4(uv - float2(half_.x, -half_.y), 0, 0)).b);
+                faceEyeOpen = lerp(faceEyeOpen, 1.0 - softLid, faceNear);
+            }
+        #endif
             float2 eyeAt = (float2(du, uv.y) - float2(EyeU, 1.0 - EyeRow)) / EyeHalf;
             float eyeIn = sstep(0.0, 0.4, 1.0 - dot(eyeAt, eyeAt) / 1.7);
             float4 texel = tex2D(_MainTex, uv - _Gaze.xy * EyeHalf * eyeIn * sstep(0.3, 0.7, faceEyeOpen));
@@ -313,6 +325,26 @@ Shader "Hacs/Face"
             float texSat = (max(texel.r, max(texel.g, texel.b)) - min(texel.r, min(texel.g, texel.b))) / max(1e-3, max(texel.r, max(texel.g, texel.b)));
             float white = sstep(0.3, 0.7, faceEyeOpen) * sstep(0.5, 0.85, lum(texel.rgb) / max(1e-3, lum(cheekTone))) * (1.0 - sstep(0.18, 0.4, texSat));
             texel.rgb = lerp(texel.rgb, lum(texel.rgb) * float3(1.0, 0.99, 0.97), white * 0.6) * (1.0 + 0.18 * white);
+        #ifdef HACS_SHOWCASE
+            // (faces near 2) An eye in the shade of a brim or a helmet must still read as an eye: a white each side of the iris and an iris that is not a hole.
+            // A photograph's whites are often as dark as its lids (narrow eyes, lashes, its own shade) and were then not found by their brightness, so the whole
+            // opening went as dark as the iris. The white is also where the opening is, clear of where irises are (their middles measured over 52 eyes: 0.1 of
+            // the half width inward of the opening's, never further than 0.4 from there); it is brought up to the ball's own tone, a little under the cheek's,
+            // and the iris to a tenth of it. The lid, the brow and the brim still shade it: that is the light's work, below.
+            // (round 3: the white's place starts further out, and near, a texel well darker than what lies round it is the iris's dark rim or a lash and stays)
+            float3 round_ = texel.rgb;
+            if (faceNear > 0.0) round_ = lerp(texel.rgb, tex2Dlod(_MainTex, float4(uv, 0, 3)).rgb, faceNear);
+            float overRound = lum(texel.rgb) / max(1e-3, lum(round_));
+            float whiteAt = sstep(0.3, 0.7, faceEyeOpen) * sstep(0.45, 0.75, abs(eyeAt.x + 0.1)) * (1.0 - sstep(0.3, 0.55, texSat)) * sstep(0.35, 0.6, overRound);
+            float3 ballTone = lum(cheekTone) * float3(0.95, 0.93, 0.9);
+            texel.rgb = lerp(texel.rgb, max(texel.rgb, ballTone), whiteAt);
+            white = max(white, whiteAt);
+            // (round 3: no floor under the iris: it was above a tenth of the cheek already on the faces measured, and the floor lifted only the pupil, which is black)
+            // (one catchlight: the photograph's own, baked in the iris, is taken out near, where the light's own is drawn (HacsUrpForward, the cornea's lobe):
+            // a texel well brighter than its surroundings in the iris's place goes to them)
+            float baked = sstep(1.35, 1.9, overRound) * (1.0 - sstep(0.4, 0.6, abs(eyeAt.x + 0.1))) * sstep(0.5, 0.9, faceEyeOpen) * faceNear;
+            texel.rgb = lerp(texel.rgb, round_ * 0.85, baked);
+        #endif
             float caruncle = exp(-pow((du - (EyeU - 0.022)) / 0.008, 2.0) - pow((row - EyeRow - 0.002) / 0.008, 2.0));
             texel.rgb = lerp(texel.rgb, lum(texel.rgb) * float3(1.1, 0.95, 0.95), caruncle * 0.75);
             float4 area = tex2D(_Detail, uv);
@@ -328,6 +360,28 @@ Shader "Hacs/Face"
             float earShell = step(IN.color.a, 0.99);
             float lasting = saturate(area.g * 0.6 + earAt * 0.7 * fair);
             texel.rgb *= lerp(float3(1, 1, 1), float3(1.03, 0.94, 0.93), lasting);
+        #ifdef HACS_SHOWCASE
+            // (faces near) Skin is not one tone. Outside the photo's small patch the atlas is its neutral, so the skull, the ears' ground, the jaw and the neck's
+            // skirt were one flat colour, and the photo's own blood was the 6 % above. Blood near the surface at the nose, the cheeks' apples, the chin and the
+            // ears; a sallow forehead; the thin skin of the orbit darker and cooler; a man's shaven jaw cooler (the hair under the skin); and slow blotches over
+            // all of it. Melanin hides most of the blood: by how fair the skin is, never none.
+            float bloodShow = lerp(0.3, 1.0, fair);
+            float noseRed = exp(-pow(du / 0.034, 2.0) - pow((row - 0.6) / 0.042, 2.0));
+            float cheekRed = exp(-pow((du - 0.105) / 0.05, 2.0) - pow((row - 0.57) / 0.06, 2.0));
+            float chinRed = exp(-pow(du / 0.05, 2.0) - pow((row - 0.83) / 0.035, 2.0));
+            float blood = saturate(max(max(noseRed, cheekRed * 0.8), max(chinRed * 0.5, earAt * 0.8))) * (1.0 - eyeIn);
+            texel.rgb *= lerp(float3(1, 1, 1), float3(1.07, 0.9, 0.87), blood * 0.75 * bloodShow);
+            texel.rgb *= lerp(float3(1, 1, 1), float3(1.02, 1.0, 0.93), forehead * 0.6 * bloodShow);
+            float orbit = exp(-pow((du - EyeU) / 0.045, 2.0) - pow((row - EyeRow - 0.004) / 0.028, 2.0)) * (1.0 - eyeIn);
+            texel.rgb *= lerp(float3(1, 1, 1), float3(0.9, 0.86, 0.88), orbit * 0.5);
+            texel.rgb *= lerp(float3(1, 1, 1), float3(0.93, 0.95, 0.98), area.r * (1.0 - _Female) * 0.6 * bloodShow);
+            texel.rgb *= 1.0 + (faceNoise(uv * float2(26.0, 13.0) + _Seed) - 0.5) * float3(0.04, 0.075, 0.085);
+            // (faces near 2: the photograph's mean is the atlas's neutral only to a few per cent (cheek over neutral 1.00, sd 0.03 red to 0.07 blue over 58
+            // faces): outside the photograph's patch the skull, the jaw's sides and the skirt take the cheeks' own cast, so the head is one man's)
+            float photoAt = sstep(0.17, 0.1, du) * sstep(0.27, 0.34, row) * sstep(0.93, 0.85, row);
+            // (and back to the plain tone over the skirt's last rows, where it meets the body's neck, which has no such cast)
+            texel.rgb *= lerp(clamp(cheekTone / max(_Neutral, 1e-3), 0.8, 1.25), float3(1, 1, 1), max(photoAt, sstep(0.9, 0.98, row)));
+        #endif
             float hairDot = step(0.5, faceHash(floor(uv * float2(1100.0, 550.0)) + _Seed));
             texel.rgb *= lerp(float3(1, 1, 1), _HairTint.rgb, area.r * _Stubble * (0.3 + 0.55 * hairDot));
             float2 freckleCell = uv * float2(560.0, 280.0);
@@ -553,7 +607,12 @@ Shader "Hacs/Face"
             }
             float3 skinTone = _Color.rgb;
             // (lane 2: the eye's white not taken all the way to the skin's tone, which greys it on a dark face)
+        #ifdef HACS_SHOWCASE
+            // (round 3: toward its corners the white keeps the skin's own cast, as the lid beside it: in a shadowed corner a neutral white read grey-blue against the warm lid)
+            skinTone = lerp(skinTone, lum(skinTone) * float3(1, 1, 1) + 0.15 * (1.0 - lum(skinTone)), sstep(0.3, 0.7, faceEyeOpen) * 0.6 * (1.0 - 0.35 * sstep(0.35, 1.15, abs(eyeAt.x))));
+        #else
             skinTone = lerp(skinTone, lum(skinTone) * float3(1, 1, 1) + 0.15 * (1.0 - lum(skinTone)), sstep(0.3, 0.7, faceEyeOpen) * 0.6);
+        #endif
             // (the sculpted ear's vertex colours: its shade, and its redness (HeadGeometries; the shell, its vertex alpha under 1) only as much as the skin is fair)
             float3 vertexPaint = lerp(IN.color.rrr, IN.color.rgb, lerp(1.0, fair, earShell));
             float3 albedo = skinTone * texel.rgb * vertexPaint;
@@ -644,6 +703,12 @@ Shader "Hacs/Face"
             // up to 4x a made face of 75 had the map's four forehead bars carved as ridges; the page's 0.2, a little more for a crowd's old men)
             mapN.xy += (tex2D(_Wrinkle, uv).xy * 2.0 - 1.0) * _Wrinkles * 0.28 * ageBreak * min(_NormalStrength, 1.0);
             mapN = lerp(mapN, float3(0, 0, 1), max(max(faceEyeOpen, lidDown), mouthIn));
+        #ifdef HACS_SHOWCASE
+            // (faces near 2) The ball is round: its normal leans out from the opening's middle, to its corners and, by the cornea's tighter curve, up and down (a 12 mm ball in a 29 by
+            // 7 mm opening), so the light shades it as a ball and its one catchlight sits where the light is, and is not there when the light is not.
+            float eyeX = (uv.x - 0.5 - sign(uv.x - 0.5) * EyeU) / EyeHalf.x;
+            mapN = lerp(mapN, normalize(float3(clamp(eyeX, -0.75, 0.75) * 0.7, eyeAt.y * 0.55, 1.0)), faceEyeOpen * (1.0 - lidDown));
+        #endif
             mapN.x += (faceNoise(float2(uv.x * 900.0, (1.0 - uv.y) * 45.0 + _HairSeed)) - 0.5) * 1.2 * scalp;
             o.Normal = normalize(mapN);
             float roughness = saturate(tex2D(_Rough, uv).g * _RoughScale);
@@ -669,6 +734,24 @@ Shader "Hacs/Face"
             float underLid = sstep(-0.9, 0.7, eyeAt.y);
             o.Occlusion *= lerp(1.0, lerp(0.6, 0.3, underLid), o.Eye);
             o.Albedo *= lerp(float3(1, 1, 1), lerp(float3(0.92, 0.88, 0.83), float3(1, 1, 1), 1.0 - white) * lerp(1.0, 0.7, underLid), o.Eye);
+            // (faces near) The eye, near. The upper lid and its lashes shade the top of the ball (three taps up the lid's map, not the one thin line); the ball
+            // turns away to its corners, where the white is darker and pink with its vessels; and the lower lid's rim is wet: a pink margin a millimetre
+            // deep under the opening, glossy, which takes the sharp lobe's glint. (The iris and the pupil stay the photograph's own: their place differs from
+            // face to face by half an iris, measured over 52 eyes, so a drawn pupil would squint.)
+            if (faceNear > 0.0)
+            {
+                float lidAbove = (tex2Dlod(_Fine, float4(uv + float2(0.0, 0.0035), 0, 0)).b + tex2Dlod(_Fine, float4(uv + float2(0.0, 0.007), 0, 0)).b + tex2Dlod(_Fine, float4(uv + float2(0.0, 0.011), 0, 0)).b) / 3.0;
+                float corner = sstep(0.35, 1.15, abs(eyeAt.x));
+                float3 ball = lerp(float3(1, 1, 1), float3(0.8, 0.7, 0.68), corner * white) * (1.0 - 0.35 * lidAbove);
+                o.Albedo *= lerp(float3(1, 1, 1), ball, faceNear * o.Eye);
+                float openAbove = 1.0 - tex2Dlod(_Fine, float4(uv + float2(0.0, 0.0045), 0, 0)).b;
+                float wetRim = sstep(0.3, 0.7, openAbove) * (1.0 - sstep(0.3, 0.7, faceEyeOpen)) * step(eyeAt.y, 0.2) * step(abs(eyeAt.x), 1.3) * (1.0 - lidDown) * faceNear;
+                o.Albedo *= lerp(float3(1, 1, 1), float3(1.06, 0.88, 0.88), wetRim * 0.7);
+                roughness = lerp(roughness, 0.22, wetRim);
+                o.Oily = max(o.Oily, 0.9 * wetRim * _Luster);
+            }
+            // the oil's lobe broken by the pores, not one even film (outside the branch: it reads the pores' own mip)
+            o.Oily *= lerp(1.0, 0.55 + 0.9 * tex2D(_Pores, uv * float2(40.0, 20.0)).b, faceNear);
         #endif
             // The eyes' catchlight: the key light's bright spot on the wet cornea, above and beside the iris (it moves with the gaze, the lids cover it).
             // (lane 2: as strong as the key and the sky (none in the dark), smaller, and not the same in both eyes: the corneas curve away from each other)
@@ -682,6 +765,10 @@ Shader "Hacs/Face"
             float3 sky = uHacsLook > 0.5 ? HacsProbeIrradiance(float3(0, 1, 0)) / UNITY_PI : ShadeSH9(float4(0, 1, 0, 1));
             float keyLight = saturate(Key(_LightColor0.rgb));
             o.Emission = _Catchlight * glintAt * sstep(0.4, 0.8, faceEyeOpen) * float3(0.95, 0.97, 1.0) * (sky * 0.5 + _LightColor0.rgb * 0.5) * sstep(0.05, 0.6, keyLight + lum(sky) * 0.5);
+        #ifdef HACS_SHOWCASE
+            // (faces near 2: near, the catchlight is the light's own on the round cornea; the painted one is the far head's)
+            o.Emission *= 1.0 - faceNear;
+        #endif
             o.Smoothness = 1.0 - roughness;
             o.Thin = (1.0 - IN.color.a) * lerp(0.4, 1.0, fair);
             o.Alpha = 1;

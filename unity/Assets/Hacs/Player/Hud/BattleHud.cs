@@ -42,7 +42,7 @@ namespace Hacs.Player
         private readonly SideView[] _sides = new SideView[2];
         private StrengthTrack _track;
         private Label _clock, _byHand, _newsWhen, _newsWhat, _cameraWord, _cameraName;
-        private Button _wide, _take, _conclude;
+        private Button _wide, _take, _conclude, _speed;
         private Lang _lang;
         private LiveHud _live;
         private LiveTouch _touch;
@@ -110,6 +110,7 @@ namespace Hacs.Player
             PadDevice.Lost -= PadGone;
             PadDevice.Still();
             Photo = false;
+            DropMarks();
             if (_doc != null) { Destroy(_doc.panelSettings); Destroy(_doc); }
             HudKeepOut.Clear(this);
             if (_feel != null) { _feel.Heard -= Heard; _feel = null; }
@@ -141,6 +142,7 @@ namespace Hacs.Player
             _clockSecond = -1;
             _namesSaid[0] = _namesSaid[1] = null;
             _short.Clear();
+            _speedWord = null;
             _meDrawn = null;
             _armyDrawn = null;
 
@@ -155,6 +157,8 @@ namespace Hacs.Player
             HudKit.Press(_corner, "hud-log", null, () => LogOpen = !LogOpen, Touch ? "square wide" : "square", "log").tooltip = W("hud.log");
             HudKit.Press(_corner, "hud-pause", null, () => PauseOpen = true, Touch ? "square wide" : "square", "pause").tooltip = W("hud.pause");
             BuildFight();
+            BuildMarks();
+            PadCaps();
             BuildWheel();
             BuildPanels();
             // (the marks over the men are kept off the bar, the news, the plates and the end)
@@ -210,6 +214,7 @@ namespace Hacs.Player
             _cameraWord = HudKit.Text(_camera, "muted");
             _cameraName = HudKit.Text(_camera, "name");
             _wide = HudKit.Press(_camera, "hud-frame-all", W("hud.wide"), () => _live?.FrameAll?.Invoke());
+            _speed = HudKit.Press(_camera, "hud-speed", SpeedWord(1f), NextSpeed, null, null, Touch ? null : "X");
             _take = HudKit.Press(_camera, "hud-take", W("hud.takeCommand"), TakeCommand, "primary", null, Touch ? null : "Enter");
             HudKit.Show(_camera, false);
         }
@@ -260,7 +265,7 @@ namespace Hacs.Player
             LiveJsFrames bout = watch != null ? watch.Shown : null;
             GamePhase phase = GameSession.Current.Phase;
             bool live = bout != null && bout.Status != null && watch.Viewer != null && (phase == GamePhase.Playing || phase == GamePhase.Ended);
-            if (!live) { HudKit.Show(_root, false); return; }
+            if (!live) { HudKit.Show(_root, false); _rings?.Hide(); return; }
             if (LiveTouch.Language() != _lang)
             {
                 _lang = LiveTouch.Language();
@@ -269,10 +274,12 @@ namespace Hacs.Player
                 Build();
             }
             if (!ReferenceEquals(bout, _bout)) NewBout(bout);
+            Away(watch);
+            MeasureQuality(watch, bout);
             ReadKeys(watch);
             PadPanels(watch);
             HudKit.Show(_root, !_photo);
-            if (_photo) return;
+            if (_photo) { _rings?.Hide(); return; }
             Fit();
             bool over = Ended(watch);
             BattleReading r = watch.Sim is CSharpSim ? CSharpSim.Data.Battle : null;
@@ -282,6 +289,8 @@ namespace Hacs.Player
             DrawNews(watch);
             DrawCamera(watch, bout, over);
             DrawCommand(watch, bout, r, over);
+            DrawMarks(watch, bout, r, over);
+            if (_concludePlayed != watch.Played) PadCaps();
             HudKit.Show(_conclude, bout.Hud.VerdictPending && bout.Status.Winner == 0 && !over && !PauseOpen);
             DrawPanels(watch, bout, r, over);
             Hush(Hushed);
@@ -317,6 +326,7 @@ namespace Hacs.Player
             _meDrawn = null;
             _armyDrawn = null;
             ResultClosed = false;
+            _counted = _offersHarder = _offersLesson = false;
             NewBoutCommand();
         }
 
@@ -350,6 +360,7 @@ namespace Hacs.Player
         private SideNumbers Numbers(BattleCount c) => new SideNumbers
         {
             Start = c.Start, Fit = c.Fit, Hurt = c.Hurt, Dead = c.Dead, Fled = c.Fled, Broke = c.Broke, Taken = c.Taken, Rallied = c.Rallied,
+            ToShot = c.ToShot, ToGuns = c.ToGuns, ToHorse = c.ToHorse, ToHand = c.ToHand, ToSmothered = c.ToSmothered, ToOther = c.ToOther,
             General = c.General == null ? null : ShortOf(c.General), GeneralFell = c.GeneralFell,
         };
 
@@ -364,6 +375,9 @@ namespace Hacs.Player
             if (string.IsNullOrEmpty(english)) return "";
             return _short.TryGetValue(english, out string said) ? said : _short[english] = HudNames.Short(N(english));
         }
+
+        /// <summary>The two sides as the screen names them now (the walks read them).</summary>
+        public string SidesNamed => _leftName + " / " + _rightName;
 
         private string SideName(string[] names, bool red)
         {
@@ -382,7 +396,8 @@ namespace Hacs.Player
 
         private void DrawBattle(LiveWatch watch, BattleReading r, bool fresh)
         {
-            if (!fresh) return;
+            // (built anew, as when the language is changed on the end's card: the sides are named again though the fight stands still)
+            if (!fresh && _namesSaid[0] != null) return;
             SetClock(r.Time);
             bool flip = !watch.Played && r.Corner != "red";
             _leftRed = r.Corner == "red" ^ flip;
@@ -497,9 +512,11 @@ namespace Hacs.Player
             _news.style.opacity = latest != null && !InStory && !_logOpen && !PauseOpen && Time.unscaledTime - _newsAt < stays ? 1f : 0f;
             // (over the man's plate while one is played; on a phone clear of the thumbs, under the corner)
             bool above = watch.Played && !Touch;
+            // (his plate grows by a line or two when something ails him)
+            float over = above && _me.layout.height > 0f ? Mathf.Max(136f, _me.layout.height + 26f) : 136f;
             if (Touch && watch.Played) { _news.style.bottom = StyleKeyword.Auto; _news.style.top = Narrow ? 136 : 76; }
-            else { _news.style.top = StyleKeyword.Auto; _news.style.bottom = above ? 136 : Narrow ? 84 : 16; }
-            _logPanel.style.bottom = above ? 136 : 58;
+            else { _news.style.top = StyleKeyword.Auto; _news.style.bottom = above ? over : Narrow ? 84 : 16; }
+            _logPanel.style.bottom = above ? over : 58;
             // (nothing has happened yet: nothing is drawn)
             HudKit.Show(_logPanel, _logOpen && _desk.Log.Count > 0);
             if (!_logOpen) return;
@@ -518,6 +535,8 @@ namespace Hacs.Player
         private void DrawCamera(LiveWatch watch, LiveJsFrames bout, bool over)
         {
             bool on = !watch.Played && !over && !PauseOpen;
+            // (a man played has the fight at its own pace)
+            if (_sped && watch.Played) { watch.Viewer.Playback.SetSpeed(1f); _sped = false; }
             HudKit.Show(_camera, on);
             if (!on) return;
             int mode = _live != null && _live.CameraMode != null ? _live.CameraMode() : 0, man = _live != null && _live.CameraFollowed != null ? _live.CameraFollowed() : -1;
@@ -531,10 +550,36 @@ namespace Hacs.Player
                 HudKit.Set(_cameraName, _fitted.x < 900f || name.Length > 44 ? ShortOf(bout.Fighter(man).Name) : name);
             }
             HudKit.Show(_wide, mode != 0);
+            HudKit.Show(_speed, !Lessons);
+            HudKit.Say(_speed, SpeedWord(watch.Viewer.Playback.Speed));
             int take = ToTake(bout);
             bool can = take >= 0 && !Lessons;
             HudKit.Show(_take, can);
             if (can) HudKit.Say(_take, W(bout.Hud.IsGeneral(take) ? "hud.takeCommand" : "hud.play"));
+        }
+
+        /// <summary>The paces a fight can be watched at (index.html #speeds): a quarter, its own, four times.</summary>
+        private static readonly float[] WatchSpeeds = { 1f, 4f, 0.25f };
+        private bool _sped;
+
+        private float _speedSaid = -1f;
+        private string _speedWord;
+        private string SpeedWord(float speed)
+        {
+            if (speed == _speedSaid && _speedWord != null) return _speedWord;
+            _speedSaid = speed;
+            return _speedWord = W("hud.speed").Replace("{n}", speed == 0.25f ? "\u00BC" : speed.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture));
+        }
+
+        /// <summary>The next pace of a fight watched (its button, X on the keyboard and on the pad).</summary>
+        public void NextSpeed()
+        {
+            LiveWatch watch = Watch;
+            if (watch == null || watch.Played || watch.Viewer == null) return;
+            int at = Array.IndexOf(WatchSpeeds, watch.Viewer.Playback.Speed);
+            watch.Viewer.Playback.SetSpeed(WatchSpeeds[(at + 1) % WatchSpeeds.Length]);
+            _sped = true;
+            _activeAt = Time.unscaledTime;
         }
 
         /// <summary>The man Take command would play: the one the camera follows, while he is up; else a general; in a duel the first man. -1: nobody.</summary>
@@ -575,6 +620,25 @@ namespace Hacs.Player
 
         private int _photoFor;   // (frames: the button that chose photo mode does not end it)
 
+        /// <summary>
+        /// The window has lost the focus: what the screen itself held (the last charge, the wheel) is let go, so that nothing goes off by itself, and a player's fight is paused
+        /// as by Esc, until he goes on with it. An automated run goes on behind other windows (PlayersRun).
+        /// </summary>
+        private void Away(LiveWatch watch)
+        {
+            bool focused = LiveKeyboard.Focused();
+            if (_wasFocused && !focused) { _finalKey = _padFinal = false; _finalSince = double.NaN; WheelCancel(); }
+            _wasFocused = focused;
+            if (Application.isMobilePlatform || !global::Hacs.Prefs.PlayersRun.PausesAway(focused, global::Hacs.Prefs.PlayersRun.Now, !Ended(watch), PauseOpen)) return;
+            if (_photo) watch.Viewer.Playback.Playing = false;
+            else PauseOpen = true;
+        }
+
+        private bool _wasFocused = true;
+
+        /// <summary>A fight stands on the screen, and Esc and the pad's Menu are this screen's (before that they are LiveGameFlow's).</summary>
+        public bool Standing => _root != null && (_photo || _root.style.display != DisplayStyle.None);
+
         private void ReadKeys(LiveWatch watch)
         {
 #if ENABLE_INPUT_SYSTEM
@@ -596,6 +660,7 @@ namespace Hacs.Player
             else if (keys.f1Key.wasPressedThisFrame) PauseOpen = !PauseOpen;   // (the controls stand in the pause)
             else if (keys.f2Key.wasPressedThisFrame) Photo = true;
             else if (keys.backquoteKey.wasPressedThisFrame) LogOpen = !LogOpen;
+            else if (keys.xKey.wasPressedThisFrame && !watch.Played && _camera.style.display == DisplayStyle.Flex && _speed.style.display == DisplayStyle.Flex) NextSpeed();
             else if ((keys.enterKey.wasPressedThisFrame || keys.numpadEnterKey.wasPressedThisFrame) && !PauseOpen)
             {
                 if (_conclude.style.display == DisplayStyle.Flex) watch.Pad.Keys.Conclude();

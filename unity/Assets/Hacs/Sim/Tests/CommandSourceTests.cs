@@ -221,17 +221,30 @@ namespace Hacs.Sim.Tests
         }
 
         [Test]
-        public void FallBackStopsAtTheFieldsEdgeTheShapeKept()
+        public void FallBackAtTheFieldsEdgeStopsWhoCanGoNoFurtherAndOnlyHim()
         {
-            // The raiders of the wokou level stand near the end of their floor.
+            // The raiders of the wokou level stand near the end of their floor. (Unity's own, 12-25: the source halted all of them where one man's way was shut.)
             (World world, Fighter player, List<Fighter> men) = OrderBattle("wokou", 2);
             Command command = Give(world, player, "fallback");
-            RunOrders(world, player, 8);
-            double[] offset = (double[])command.Offset.Clone();
-            RunOrders(world, player, 3);
-            Assert.That(Apart(offset, command.Offset) < 1e-9, "halted");
+            double[] Place(Fighter man) => CommandFns.PlaceFor(Ai, world, OrderGiven.Of(command), man);
+            double first = double.NaN, firstGone = 0;
+            for (int second = 0; second < 60 && world.Refused == null; second++)
+            {
+                player.Player = true;
+                RunOrders(world, player, 1);
+                if (double.IsNaN(first) && command.Stopped != null) { first = world.Time; firstGone = Math.Sqrt(command.Offset[0] * command.Offset[0] + command.Offset[1] * command.Offset[1]); }
+            }
+            double gone = Math.Sqrt(command.Offset[0] * command.Offset[0] + command.Offset[1] * command.Offset[1]);
+            TestContext.Out.WriteLine("edge: the first stops at " + first.ToString("0.0") + " s, " + firstGone.ToString("0.00") + " m back; the last at " + world.Time.ToString("0.0") + " s, " + gone.ToString("0.00") + " m back; "
+                + (command.Stopped?.Count ?? 0) + " of " + men.Count + " stopped, told: " + (world.Refused?.Why ?? "nothing"));
+            Assert.That(gone, Is.GreaterThan(firstGone + 0.3), "the others went on");
+            Assert.That(world.Refused?.Why, Is.EqualTo("noRoom"), "told when nobody can go further");
             double edge = world.Arena.HalfX - C.March.Edge;
-            foreach (Fighter fighter in Hearing(men)) Assert.That(Math.Abs(command.Base[Js.NumberToString(fighter.Id)][0] + command.Offset[0]) <= edge + C.March.Look); // js-for-of
+            List<double[]> places = Hearing(men).ConvertAll(Place);
+            foreach (double[] place in places) Assert.That(Math.Abs(place[0]), Is.LessThanOrEqualTo(edge + C.March.Look));
+            // Another order: nobody's place lies off the field.
+            Command advance = Give(world, player, "advance");
+            foreach (Fighter man in Hearing(men)) Assert.That(Math.Abs(CommandFns.PlaceFor(Ai, world, OrderGiven.Of(advance), man)[0]), Is.LessThanOrEqualTo(edge + C.March.Look));
         }
 
         [Test]
