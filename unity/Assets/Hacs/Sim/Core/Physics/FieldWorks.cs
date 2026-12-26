@@ -1535,6 +1535,109 @@ namespace Hacs.Sim.Physics
             if (works.Stakes.Count > 0) HorseOnStakes(world, horse, works, velocity, hurt);
         }
 
+        /// <summary>
+        /// A horse stands on one ground, however it is moved: its own legs backing or turning, a neighbour's shove, a crash's parting. Its places on the ground (its middle, its legs' roots, and
+        /// its chest's as HorseOnWorks has it) lie within Horses.Step of one another in height. Where a move would break that, the foot furthest from the rest stays where it was and the horse
+        /// turns about it; where that does not clear it, the horse stays where it stood, and turned as it stood if the turn alone does it. Quiet: nothing is hurt by it (what runs at a lip is
+        /// stopped and jolted in HorseOnWorks, before this). Any move that keeps its feet on one ground is free, and one begun across a break is left to move as it will, so none is caught.
+        /// It has no way down into a ditch on its feet: its height, pitch and seat do not read the ground's relief (RACE 2).
+        /// </summary>
+        public static void HorseKeepsItsGround(World world, Horse horse)
+        {
+            GridWorks works = WorksOf(world.Memo, world.Arena);
+            if (works == null || !works.Relief) return;
+            if (HorseFlying(horse))
+            {
+                horse.Stood = null;
+                return;
+            }
+            if (horse.State == FighterStates.Down && horse.Stood != null) return;
+            double[] stood = horse.Stood;
+            if (stood == null) stood = horse.Stood = new[] { horse.At[0], horse.At[1], horse.Yaw };
+            else
+            {
+                int off = HorseFootOff(works, horse, horse.At[0], horse.At[1], horse.Yaw, out double offX, out double offZ);
+                // (Where it stood was no better, a horse begun or fallen across a break: it is left.)
+                if (off >= 0 && HorseFootOff(works, horse, stood[0], stood[1], stood[2], out _, out _) < 0)
+                {
+                    // The foot that would go over stays where it was, and the horse goes about it.
+                    HorseFoot(horse, stood[0], stood[1], stood[2], off, out double wasX, out double wasZ);
+                    double x = horse.At[0] + wasX - offX, z = horse.At[1] + wasZ - offZ;
+                    if (off > 0 && HorseFootOff(works, horse, x, z, horse.Yaw, out _, out _) < 0)
+                    {
+                        horse.At[0] = x;
+                        horse.At[1] = z;
+                    }
+                    else
+                    {
+                        horse.At[0] = stood[0];
+                        horse.At[1] = stood[1];
+                        if (HorseFootOff(works, horse, stood[0], stood[1], horse.Yaw, out _, out _) >= 0)
+                        {
+                            horse.Yaw = stood[2];
+                            horse.YawRate = 0;
+                        }
+                        // (Backing over it: its hind feet find no ground, and it stands.)
+                        if (horse.Speed < 0) horse.Speed = 0;
+                    }
+                }
+            }
+            stood[0] = horse.At[0];
+            stood[1] = horse.At[1];
+            stood[2] = horse.Yaw;
+        }
+
+        /// <summary>A horse's places on the ground: 0 its middle, then each leg's root, last its chest's (HorseOnWorks's `front`).</summary>
+        private static void HorseFoot(Horse horse, double x, double z, double yaw, int which, out double footX, out double footZ)
+        {
+            double f0 = JsMath.Cos(yaw), f1 = -JsMath.Sin(yaw);
+            DogLeg[] legs = horse.Shape?.Legs;
+            int count = legs?.Length ?? 0;
+            double ahead = 0, side = 0;
+            if (which > count) ahead = FieldWorksSpec.Horses.Front;
+            else if (which > 0)
+            {
+                ahead = legs[which - 1].Root[0];
+                side = legs[which - 1].Root[2];
+            }
+            // (Its left is its front turned a quarter: (-f1, f0) on the ground, as Mounted.Ways.)
+            footX = x + (f0 * ahead - f1 * side) * horse.Withers;
+            footZ = z + (f1 * ahead + f0 * side) * horse.Withers;
+        }
+
+        /// <summary>
+        /// Were a horse at (x, z) turned `yaw`: -1 where its places (HorseFoot) lie within Horses.Step of one another in height; else the one furthest in height from the others' mean, and where it is.
+        /// </summary>
+        private static int HorseFootOff(GridWorks works, Horse horse, double x, double z, double yaw, out double footX, out double footZ)
+        {
+            int count = (horse.Shape?.Legs?.Length ?? 0) + 2;
+            double low = double.PositiveInfinity, high = double.NegativeInfinity, sum = 0;
+            for (int which = 0; which < count; which++)
+            {
+                HorseFoot(horse, x, z, yaw, which, out double fx, out double fz);
+                double relief = ReliefAt(works, fx, fz);
+                low = Js.Min(low, relief);
+                high = Js.Max(high, relief);
+                sum += relief;
+            }
+            footX = footZ = 0;
+            if (high - low <= FieldWorksSpec.Horses.Step) return -1;
+            // (Each one's distance from the others' mean is in step with its distance from the mean of all: the furthest is the lowest or the highest.)
+            int furthest = -1;
+            double most = -1, mean = sum / count;
+            for (int which = 0; which < count; which++)
+            {
+                HorseFoot(horse, x, z, yaw, which, out double fx, out double fz);
+                double from = Math.Abs(ReliefAt(works, fx, fz) - mean);
+                if (from <= most) continue;
+                most = from;
+                furthest = which;
+                footX = fx;
+                footZ = fz;
+            }
+            return furthest;
+        }
+
         /// <summary>horseBodyOffWalls (:1075): the rest of a horse's body (GROUND_PLAN.horseBody's rounds) kept off the works' walls.</summary>
         private static void HorseBodyOffWalls(World world, Horse horse, GridWorks works, double f0, double f1, double feet, IWorksHurt hurt)
         {
