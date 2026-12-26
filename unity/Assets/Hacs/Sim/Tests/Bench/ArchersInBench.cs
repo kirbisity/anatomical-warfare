@@ -65,7 +65,7 @@ namespace Hacs.Sim.Tests.Bench
                     if (e.Attacker == null || e.Defender == null || !(e.Attacker >= 0) || !(e.Defender >= 0) || e.Attacker >= n || e.Defender >= n) continue;
                     Fighter by = world.Fighters[(int)e.Attacker.Value], on = world.Fighters[(int)e.Defender.Value];
                     if (e.Kind != "landed" && e.Kind != "blocked" && e.Kind != "arrow") continue;
-                    var blow = new Blow { At = now, By = by, On = on, Zone = e.Target.ToString() + (e.Gap == null ? "" : " gap"), Harm = e.Harm ?? 0, Key = (e.Kind == "arrow" ? "arrow" : e.Weapon ?? "bare hands") + " " + e.Punch };
+                    var blow = new Blow { At = now, By = by, On = on, Zone = (e.Target.Text ?? "") + (e.Gap == null ? "" : " gap"), Harm = e.Harm ?? 0, Key = (e.Kind == "arrow" ? "arrow" : e.Weapon ?? "bare hands") + " " + e.Punch };
                     if (e.Harm > 0) last[(int)on.Id] = blow;
                     if (!archer[(int)by.Id] || !foot[(int)on.Id] || e.Kind == "arrow" || Shoots(by)) continue;
                     string weapon = e.Weapon ?? "bare hands";
@@ -73,7 +73,7 @@ namespace Hacs.Sim.Tests.Bench
                     Add("blow " + weapon + " landed");
                     Add("blow " + weapon + " harm", blow.Harm);
                     Add("blow " + weapon + " from " + Side(on, by));
-                    string zone = e.Target.ToString();
+                    string zone = (e.Target.Text ?? "");
                     Add("blow zone " + (zone.IndexOf("head", StringComparison.OrdinalIgnoreCase) >= 0 ? "head" : zone.IndexOf("trunk", StringComparison.OrdinalIgnoreCase) >= 0 ? "trunk" : zone.IndexOf("Thigh", StringComparison.Ordinal) >= 0 || zone.IndexOf("Shin", StringComparison.Ordinal) >= 0 || zone.IndexOf("Foot", StringComparison.Ordinal) >= 0 ? "leg" : "arm"));
                     if (e.Gap != null) Add("blow into a gap");
                     if (!(blow.Harm > 0.02)) Add("blow " + weapon + " did nothing (under 0.02)");
