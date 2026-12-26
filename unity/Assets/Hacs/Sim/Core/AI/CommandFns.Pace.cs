@@ -14,6 +14,9 @@ namespace Hacs.Sim.AI
         /// </summary>
         internal static readonly bool TheyTurnAndWalk = true;
 
+        /// <summary>A line that has turned to walk away faces the enemy again when he is nearer than this (m): some strides inside EaseFrom, where it turned.</summary>
+        private const double FaceAgainFrom = 11;
+
         /// <summary>Falling back clear of the enemy: the share of the same line's advance they walk away at.</summary>
         private const double WalkAwayShare = 0.9;
 
@@ -53,7 +56,9 @@ namespace Hacs.Sim.AI
             command.PaceAt = world.Time;
             var spec = d.Command.Command.March;
             double near = NearestFoeOf(world, corner, command);
-            command.FoeNear = near <= EaseFrom;
+            // (Turned to walk, they face about again only for one who is clearly nearer than the line they turned at: at that line itself they would turn to and fro.)
+            bool walking = command.Pace >= 0 && !command.FoeNear;
+            command.FoeNear = near <= (walking ? FaceAgainFrom : EaseFrom);
             // (The way reckoned with: what he would have to go forward to where a charge begins, so that they go at a share of that pace; and never less than till they are clear.)
             double way = Js.Max(EaseFrom, near - spec.ChargeAt);
             command.Paces.Clear();
