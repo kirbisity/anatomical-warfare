@@ -104,6 +104,8 @@ namespace Hacs.Viewer
             { "knight/*@plate", "KnightGothic" },
             { "knight/*@duel-sengoku", "KnightGothic" },
             // (the harness of about 1400, wherever it is worn: bare, and under the jupon, whose sleeves cover the shoulder plates whole and whose skirt the mail's)
+            // (Ewan Mill of Dunnottar, 1652: short jacket, breeches gathered at the knee, the shirt's collar over it, bare shins and feet; Tools~ scotsline/fisher.py)
+            { "scotsFolk/10", "ScotsFisher" },
             { "knight/8", "KnightBascinet-surcoat-belt-dagger" },
             { "knight/9", "KnightBascinet-lShoulder-rShoulder-mail.skirt" },
             // (the pointed kabuto and black dou of about 1590 to 1600: the One-Eyed Dragon on his cards, and his outfit in the battles of those years)
@@ -150,6 +152,8 @@ namespace Hacs.Viewer
             { "NightPatrol", new[] { "lace", "top", "cloth2", "armor" } },
             // (the jupon in his side's colour and, in its shade, the arming cotte; the jupon's sleeves; his belt)
             { "KnightBascinet", new[] { "cloth", "cloth2", "leather", "armor" } },
+            // (his jacket; his shirt; -; his breeches)
+            { "ScotsFisher", new[] { "cloth", "cloth2", "leather", "kit" } },
         };
         /// <summary>
         /// The kits whose hands are whole and closed, and what the game's own jointed ones wear in their place (HandForm.HandWear) on a man it draws those of: the gauntlets of the kit's

@@ -13926,6 +13926,33 @@
               "kind": "dressShoe",
               "color": "#2b211a"
             }
+          },
+          {
+            "label": "Ewan Mill, short jacket and breeches",
+            "top": {
+              "kind": "longsleeve",
+              "color": "#3f3a34"
+            },
+            "bottom": {
+              "kind": "trunks",
+              "color": "#857f70"
+            },
+            "armor": {
+              "kind": "scotsFisher",
+              "color": "#6f7276",
+              "cloth": "#3f3a34",
+              "cloth2": "#b9ae94",
+              "lace": "#3b2f25",
+              "leather": "#30241a",
+              "gold": "#4a4236",
+              "charge": {
+                "color": "#5d5444"
+              }
+            },
+            "feet": {
+              "kind": "bare"
+            },
+            "hair": "ponytail"
           }
         ]
       },
