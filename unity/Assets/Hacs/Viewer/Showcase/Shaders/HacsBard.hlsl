@@ -19,7 +19,8 @@ float HacsBardRelief(float3 p, float pixel, out float seam)
     float middle = p.x < 0.1 ? -0.34 : 0.62;                                       // (what the flutes spread from: the croup, the breast)
     float round_ = atan2(p.z, p.x < 0.1 ? middle - p.x : p.x - middle);
     float h = (0.0062 * 4.0 * f * (1.0 - f) + 0.0030 * (1.0 - f)) * broad;            // (beaten out, and lying over the plate below)
-    h += 0.0024 * exp(-pow((up - 0.0065) / 0.0040, 2.0)) * fine;                    // (its lower edge turned)
+    float turned = (up - 0.0065) / 0.0040;
+    h += 0.0024 * exp(-turned * turned) * fine;                    // (its lower edge turned)
     float flute = 0.5 + 0.5 * cos(round_ * 18.0);
     h += 0.0022 * flute * flute * broad * smoothstep(1.065, 1.10, p.y) * (1.0 - smoothstep(1.36, 1.44, p.y));
     float along = round_ * 0.36 / 0.085, row = frac(along) - 0.5;

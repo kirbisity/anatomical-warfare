@@ -13,9 +13,15 @@ namespace Hacs.Player
     /// </summary>
     public sealed partial class BattleHud
     {
-        private VisualElement _me, _army, _orders, _cards, _shapes;
-        private Label _meName, _meBadge, _meTag, _meLine, _barred;
+        private VisualElement _wear, _me, _army, _orders, _cards, _shapes;
+        private Label _meName, _meBadge, _meTag, _meLine, _barred, _refused, _wearMan, _wearHorse;
+        private float _refusedUntil = -100f;
+        private (string, string, string, string) _wearSaid;
+        private bool _wearDrawn;
+        /// <summary>Seconds the word on an order not done stays.</summary>
+        public const float RefusedFor = 3f;
         private BodyFigure _body;
+        private float _meNeeded;
         private HealthFill _health;
         private VisualElement _stamina, _debt, _adrenaline, _nauseaBar, _nausea, _chillBar, _chill;
         private readonly Dictionary<string, Button> _order = new Dictionary<string, Button>();
@@ -71,6 +77,11 @@ namespace Hacs.Player
             _chillBar = HudKit.Box(rest, "bar hair");
             _chill = HudKit.Box(_chillBar, "fill chill");
             _meLine = HudKit.Text(rest, "line");
+            // (what wears him and his horse down: under his plate's bars; on a touch screen, which has a plate of its own, under the arms' cards)
+            VisualElement wear = Touch ? HudKit.Box(null, "wear") : rest;
+            _wearMan = HudKit.Text(wear, "wear-line warn");
+            _wearHorse = HudKit.Text(wear, "wear-line warn");
+            _wearDrawn = false;
             HudKit.Show(_me, false);
 
             _army = HudKit.Box(_root, "army");
@@ -86,6 +97,10 @@ namespace Hacs.Player
             _final = OrderFace(_orders, "order-finalCharge", "finalCharge", W("order.finalCharge"), Cap(Book.KeyOf("finalCharge")), null);
             _final.tooltip = W("order.finalChargeTitle");
             _cards = HudKit.Box(_army, "row");
+            // (why an order was not done: over the strip of orders, on a touch screen under the arms' cards)
+            _refused = HudKit.Text(null, "refused plate");
+            if (Touch) { _army.Add(_refused); _root.Add(wear); _wear = wear; } else { _army.Insert(0, _refused); _wear = null; }
+            HudKit.Show(_refused, false);
             _arms.Clear();
             HudKit.Show(_army, false);
             HudKit.Show(_shapes, _shapesOpen);
@@ -125,6 +140,10 @@ namespace Hacs.Player
             ShapesOpen = false;
             _serial = double.NaN;
             WheelCancel();
+            _ledSaid = _couldOrder = _ordered = _fireKnown = false;
+            _refusedSeen = 0;
+            _refusedMan = -1;
+            _refusedUntil = -100f;
             NewBoutFight();
         }
 
@@ -142,14 +161,88 @@ namespace Hacs.Player
         {
             int man = watch.Pad.Player;
             bool played = watch.Played && man >= 0 && man < bout.Status.Men.Length && man < bout.FighterCount;
-            HudKit.Show(_me, played && !over && !PauseOpen && !Touch);
+            // (in a story his plate is away while he is whole and has his breath, and stays some seconds after he is so again)
+            if (played && InStory)
+            {
+                LiveMan me = bout.Status.Men[man];
+                if (me.Health < 0.995f || me.Stamina < 0.85f || Told?.Hunted == true || Tag(me) != null) _meNeeded = Time.unscaledTime + 4f;
+            }
+            HudKit.Show(_me, played && !over && !PauseOpen && !Touch && (!InStory || Time.unscaledTime < _meNeeded));
             if (played) DrawMe(bout, bout.Status.Men[man], man, r);
-            bool army = played && !over && !PauseOpen && r != null && r.Battle && (r.CanCommand || r.Barred != null);
+            // (begun again, the first frames may still read the battle before: its clock runs far ahead of the one shown)
+            bool old = r != null && r.Time > bout.Status.Time + 2.0;
+            bool army = !old && played && !over && !PauseOpen && r != null && r.Battle && (r.CanCommand || r.Barred != null);
             HudKit.Show(_army, army && !WheelOpen);
             if (_touch != null) _touch.Veiled = army && WheelOpen;
             if (army) DrawArmy(r);
+            if (!old) DrawRefused(r);
+            DrawWear(bout, r, played && !over && !PauseOpen ? man : -1);
             DrawWheel(watch, bout, r, army);
             DrawFight(watch, bout, r, over);
+        }
+
+        // (that he leads was said; he could give orders at some time in this battle; he gave one, or tried to; his side's fire as it was)
+        private bool _ledSaid, _couldOrder, _ordered, _fireKnown, _fireWas;
+
+        /// <summary>At a battle's start, to a player who has not yet given orders of his own: that he leads, and with what.</summary>
+        private void SayLeads(BattleReading r)
+        {
+            _ledSaid = true;
+            if (Lessons || GameSession.Current.Request?.Mode == GameModeKeys.Story || _learnt == null || _learnt.Knows("wheel") || _leftName.Length == 0) return;
+            _desk.Add(r.Time, Hands(W(Touch ? "hud.youLeadTouch" : "hud.youLead").Replace("{side}", _lang == Lang.En && _leftName.StartsWith("The ", System.StringComparison.Ordinal) ? "the " + _leftName.Substring(4) : _leftName)), 3);
+        }
+
+        /// <summary>A line with an action's button in it ("{guard}"), said for the hand he has: the pad's button, the key, or the word on the touch screen.</summary>
+        private string Hands(string line)
+        {
+            if (_onPad) return PadDevice.Say(line, _lang);
+            foreach (string id in new[] { "wheel", "guard", "stepOut" })
+                if (line.Contains("{" + id + "}")) line = line.Replace("{" + id + "}", Touch ? W(id == "wheel" ? "hud.orders" : "touch." + id) : KeyBook.Cap(Book.KeyOf(id), _lang));
+            return line;
+        }
+
+        private int _refusedSeen, _refusedMan = -1;
+
+        /// <summary>An order of his that is not done says why (it was dropped without a word), whether or not he has a man before him.</summary>
+        private void DrawRefused(BattleReading r)
+        {
+            // (another man played, or a new battle's first reading: what was refused before is not his to hear)
+            if (r != null && r.Player != _refusedMan) { _refusedMan = r.Player; _refusedSeen = r.RefusedNumber; _refusedUntil = -100f; }
+            if (r != null && r.RefusedNumber != _refusedSeen)
+            {
+                bool told = r.RefusedNumber > _refusedSeen && r.Refused != null;
+                _refusedSeen = r.RefusedNumber;
+                if (told) _ordered = true;
+                if (told) { HudKit.Set(_refused, W(r.Refused)); _refusedUntil = Time.unscaledTime + RefusedFor; }
+            }
+            HudKit.Show(_refused, Time.unscaledTime < _refusedUntil);
+        }
+
+        /// <summary>His blood and his head, and his horse, in a word each once they tell; nothing while all is well.</summary>
+        private void DrawWear(LiveJsFrames bout, BattleReading r, int id)
+        {
+            string blood = null, head = null, horse = null, wind = null;
+            if (id >= 0)
+            {
+                LiveMan man = bout.Status.Men[id];
+                blood = WearWords.Blood(man.Blood);
+                head = WearWords.Head(man.Brain);
+                HorseReading h = r != null ? r.HorseOf(id) : default;
+                if (h.There) { horse = WearWords.Horse(h.Harm, h.Bleeding, h.Lame, h.Down); wind = WearWords.Wind(h.Spent, h.Down); }
+            }
+            if (_wear != null) _wear.style.top = _army.style.display == DisplayStyle.Flex && _army.layout.height > 0f ? _army.layout.yMax + 6f : Narrow ? 84f : 10f;
+            (string, string, string, string) now = (blood, head, horse, wind);
+            if (_wearDrawn && now == _wearSaid) return;
+            _wearSaid = now;
+            _wearDrawn = true;
+            string his = WearWords.Line(_lang, blood, head), its = WearWords.Line(_lang, horse, wind);
+            HudKit.Set(_wearMan, his ?? "");
+            HudKit.Set(_wearHorse, its ?? "");
+            HudKit.Show(_wearMan, his != null);
+            HudKit.Show(_wearHorse, its != null);
+            if (_wear != null) HudKit.Show(_wear, his != null || its != null);
+            _wearMan.EnableInClassList("bad", WearWords.Bad(blood) || WearWords.Bad(head));
+            _wearHorse.EnableInClassList("bad", WearWords.Bad(horse));
         }
 
         private void DrawMe(LiveJsFrames bout, LiveMan man, int id, BattleReading r)
@@ -188,6 +281,14 @@ namespace Hacs.Player
             HudKit.Show(_barred, !can);
             HudKit.Show(_orders, can && !Touch);   // (on a touch screen the wheel has them all)
             HudKit.Show(_cards, can && r.Arms.Length > 0);
+            if (can && !_ledSaid) SayLeads(r);
+            if (can)
+            {
+                _couldOrder = true;
+                if (_fireKnown && r.HoldingFire != _fireWas) _ordered = true;   // (holding their fire, or letting them shoot, is an order too)
+                _fireKnown = true;
+                _fireWas = r.HoldingFire;
+            }
             if (!can) { HudKit.Set(_barred, W(r.Barred)); ShapesOpen = false; return; }
             ArmReading arm = null;
             foreach (ArmReading each in r.Arms) if (each.Key == r.Group) arm = each;
@@ -214,6 +315,7 @@ namespace Hacs.Player
             _final.SetEnabled(r.CanFinalCharge);
             DrawArms(r);
             // (a new order is said as news, however it was given: command.js's call)
+            if (!double.IsNaN(_serial) && r.OrderSerial > _serial) { _ordered = true; if (!_onPad) Did("wheel"); }
             if (!double.IsNaN(_serial) && r.OrderSerial > _serial && !r.FinalMade) _desk.Add(r.Time, W("order.call." + r.Standing), 2);
             _serial = r.OrderSerial;
         }

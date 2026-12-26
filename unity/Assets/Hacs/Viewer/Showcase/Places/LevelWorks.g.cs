@@ -32,12 +32,12 @@ namespace Hacs.Viewer.Showcase.Places
                 {
                     Soft = new List<Soft>
                     {
-                        new Soft { X = new double[] { -50, 50 }, Z = new double[] { -11.5, 11.5 }, Depth = 0.26, Firm = 0.5, Viscosity = 2, Footing = 0.7, Surface = "mud", Edge = 0.1, Water = 0.04 },
+                        new Soft { X = new double[] { -65, 65 }, Z = new double[] { -11.5, 11.5 }, Depth = 0.26, Firm = 0.5, Viscosity = 2, Footing = 0.7, Surface = "mud", Edge = 0.1, Water = 0.04 },
                     },
                     Walls = new List<WorksWall>
                     {
-                        new WorksWall { Points = new List<double[]> { new double[] { -50, 11.6 }, new double[] { -20, 11.2 }, new double[] { -8, 10.2 }, new double[] { 3, 8.5 }, new double[] { 50, 8.5 } }, Height = 6, Kind = "wood" },
-                        new WorksWall { Points = new List<double[]> { new double[] { -50, -11.6 }, new double[] { -20, -11.2 }, new double[] { -8, -10.2 }, new double[] { 3, -8.5 }, new double[] { 50, -8.5 } }, Height = 6, Kind = "wood" },
+                        new WorksWall { Points = new List<double[]> { new double[] { -65, 11.6 }, new double[] { -50, 11.6 }, new double[] { -20, 11.2 }, new double[] { -8, 10.2 }, new double[] { 3, 8.5 }, new double[] { 65, 8.5 } }, Height = 6, Kind = "wood" },
+                        new WorksWall { Points = new List<double[]> { new double[] { -65, -11.6 }, new double[] { -50, -11.6 }, new double[] { -20, -11.2 }, new double[] { -8, -10.2 }, new double[] { 3, -8.5 }, new double[] { 65, -8.5 } }, Height = 6, Kind = "wood" },
                     },
                     Stakes = new List<Stake>
                     {

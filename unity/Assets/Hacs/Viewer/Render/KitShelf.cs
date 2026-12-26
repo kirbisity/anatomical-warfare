@@ -87,13 +87,13 @@ namespace Hacs.Viewer
         /// <summary>Whose outfit wears a kit, and in which fights (<see cref="KitWearers"/>), to the kit's name.</summary>
         public static readonly Dictionary<string, string> Wearers = new Dictionary<string, string>
         {
-            // (the brigandine's three cloths; his other designs are scale and lamellar)
+            // (the elite's three cloths; his other designs are scale and lamellar)
             { "mingElite/0", "MingOfficer" },
             { "mingElite/1", "MingOfficer" },
             { "mingElite/2", "MingOfficer" },
             // (the tiers under him, and the Qing's: the same parts, KitRecipes; owner 12-25)
             { "mingGarrison/0", "MingGarrison" }, { "mingGarrison/1", "MingGarrison" }, { "mingGarrison/2", "MingGarrison" }, { "mingGarrison/3", "MingGarrison" }, { "mingGarrison/4", "MingGarrison" },
-            { "mingBrigandine/0", "MingBrigandine" }, { "mingBrigandine/1", "MingMusketeer" }, { "mingBrigandine/2", "MingBrigandineOchre" },
+            { "mingBrigandine/0", "MingBrigandine" }, { "mingBrigandine/1", "MingMusketeer" }, { "mingBrigandine/2", "MingBrigandineOchre" }, { "mingBrigandine/3", "MingLamellar" }, { "mingBrigandine/4", "MingLamellar" },
             { "mingEliteInfantry/0", "MingEliteFoot" }, { "mingEliteInfantry/1", "MingEliteFoot" }, { "mingEliteInfantry/2", "MingEliteFoot" }, { "mingEliteInfantry/3", "MingEliteFoot" },
             // (5 to 8: before 1750; the men of 1841, 0 to 3, in their cloth jackets, and the brave, have no kit)
             { "greenStandard/5", "GreenStandard" }, { "greenStandard/6", "GreenStandard" }, { "greenStandard/7", "GreenStandard" }, { "greenStandard/8", "GreenStandard" },
@@ -186,7 +186,10 @@ namespace Hacs.Viewer
             // (his own trousers over the seat, in that harness's most, and clear of the jupon's skirt at the hips)
             { "KnightBascinet", Both(Rig.LThigh, Rig.RThigh, -0.4, 1.3, 0, true).Concat(Both(Rig.LThigh, Rig.RThigh, -0.4, 0.5, 0.045)).Append(new KitTuck { Bone = Rig.Pelvis, From = -2, To = 1.3, By = 0.045, Whole = true }).ToArray() },
         };
-        private static readonly KitTuck[] FamilyTucked = Both(Rig.LForearm, Rig.RForearm, 0.6, 1.02, 0.009);
+        // (and a man stouter than the family is let out, his legs and hips whole, down to that, as the knight's: a heavy man's thigh stood out bare over the top of his front skirt as he
+        // lunged, knelt and rode. Nobody up to that girth is touched: KitCovers.TuckIn takes in by how much he is over it, and by nothing else here)
+        private static readonly KitTuck[] FamilyTucked = Both(Rig.LForearm, Rig.RForearm, 0.6, 1.02, 0.009).Concat(Both(Rig.LThigh, Rig.RThigh, -0.4, 1.3, 0, true)).Concat(Both(Rig.LShin, Rig.RShin, -0.3, 1.3, 0, true))
+            .Append(new KitTuck { Bone = Rig.Pelvis, From = -2, To = 1.3, Whole = true }).ToArray();
         private static KitTuck[] Both(int left, int right, double from, double to, double by, bool whole = false) =>
             new[] { new KitTuck { Bone = left, From = from, To = to, By = by, Whole = whole }, new KitTuck { Bone = right, From = from, To = to, By = by, Whole = whole } };
 

@@ -15,7 +15,8 @@ using Object = UnityEngine.Object;
 namespace Hacs.Player
 {
     /// <summary>
-    /// -hacsWalk men-KEY: a battle's Ming men, each look of theirs from close by, before the lines meet, and the line from the front. -hacsWalk blood-KEY: the fight run on,
+    /// -hacsWalk men-KEY: a battle's Ming men, each look of theirs from close by, before the lines meet, and the line from the front. -hacsWalk generals-KEY: its generals, each from the
+    /// front, from the side and by his face. -hacsWalk blood-KEY: the fight run on,
     /// then the ground beside the fallen. -hacsWalk cards: the Ming cards' and sets' pictures, a man alone on a plain ground, for the portrait sheets (Tools~/ming-cards.py).
     /// </summary>
     public sealed partial class PlayerProof
@@ -119,6 +120,42 @@ namespace Hacs.Player
                     yield return Shot(_walkPath + "-" + look + "-" + degrees);
                 }
             }
+        }
+
+        private IEnumerator WalkGenerals(string key)
+        {
+            yield return Step(key + ": the battle opened", LevelRun(key), null);
+            yield return Step(key + ": its generals", Bare(GeneralsClose()), null);
+            yield return Home();
+        }
+
+        private IEnumerator GeneralsClose()
+        {
+            LiveWatch live = LiveGameFlow.Running.Watch;
+            // (who commands comes with the first ticks)
+            yield return Until(() => live.Shown != null && live.Shown.Hud.Named.Count > 0, 10, "the generals named");
+            BattleViewer v = Watched;
+            v.Playback.Playing = false;
+            int taken = 0;
+            for (int i = 0; i < v.Source.FighterCount; i++)
+            {
+                if (!live.Shown.Hud.IsGeneral(i)) continue;
+                FighterInfo who = v.Source.Fighter(i);
+                bool mounted = FrameFlags.Mounted(v.Drawn.Flags[i]);
+                string name = _walkPath + "-" + ++taken + "-";
+                Note(taken + ": " + who.Name + ", " + (who.Dress != null ? who.Dress.Kind + "/" + (int)who.Dress.Design : "no dress") + (mounted ? ", mounted" : ""));
+                Vector3 front = Facing(v, i), body = At(v, i, Hacs.Sim.P.Pelvis) + Vector3.up * (mounted ? -0.05f : 0.05f), head = At(v, i, Hacs.Sim.P.Head);
+                foreach (int degrees in new[] { 20, 80 })
+                {
+                    Hold(body + Quaternion.AngleAxis(degrees, Vector3.up) * front * (mounted ? 3.4f : 2.6f) + Vector3.up * 0.3f, body, 42f);
+                    yield return new WaitForSecondsRealtime(1.2f);
+                    yield return Shot(name + (degrees == 20 ? "front" : "side"));
+                }
+                Hold(head + Quaternion.AngleAxis(20, Vector3.up) * front * 0.95f + Vector3.up * 0.02f, head, 28f);
+                yield return new WaitForSecondsRealtime(1.2f);
+                yield return Shot(name + "face");
+            }
+            Expect(taken > 0, "no general here");
         }
 
         private IEnumerator WalkBlood(string key)

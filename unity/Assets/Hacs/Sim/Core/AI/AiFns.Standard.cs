@@ -101,7 +101,10 @@ namespace Hacs.Sim.AI
         /// </summary>
         public static void KeepPlace(AiData d, World world, Fighter fighter)
         {
+            double[] wayTo = fighter.WayTo;
+            fighter.WayTo = null;
             if (KeepByGeneral(d, world, fighter)) return;
+            if (wayTo != null) CommandFns.KeepWay(d, world, fighter, wayTo);
             if (CommandFns.OrderKeepsPlace(d, world, fighter)) return;
             if (DoctrineFns.DoctrineKeepsPlace(d, world, fighter)) return;
             if (fighter.GunCrew != null && fighter.Panicked != true && Artillery.AtGun(world, fighter)) return;
@@ -184,8 +187,13 @@ namespace Hacs.Sim.AI
             }
             if (horse != null)
             {
+                // (Unity's own, 12-25: he went straight for his place, through his own ranks, and rode a man down there. As any rider of his side he goes round their foot and gives way to its horses.)
+                double[] round = RidingFns.RoundOwnFoot(d, world, fighter, new[] { me[0], 0, me[1] }, new[] { place[0], 0, place[1] });
+                double[] to = round != null ? new[] { round[0], round[round.Length - 1] } : place;
+                double pace = apart > spec.Keep ? horse.Paces.Canter : off > 2 * spec.SettleRider ? horse.Paces.Trot : horse.Paces.Walk;
+                (double heading, double speed) = RidingFns.KeepLane(d, world, fighter, JsMath.Atan2(-(to[1] - me[1]), to[0] - me[0]), pace);
                 horse.GoalAt = world.Time;
-                horse.Goal = new Goal { Heading = JsMath.Atan2(-(place[1] - me[1]), place[0] - me[0]), Speed = apart > spec.Keep ? horse.Paces.Canter : off > 2 * spec.SettleRider ? horse.Paces.Trot : horse.Paces.Walk };
+                horse.Goal = new Goal { Heading = heading, Speed = speed };
                 return true;
             }
             fighter.GuardWay = new[] { place[0], 0, place[1] };

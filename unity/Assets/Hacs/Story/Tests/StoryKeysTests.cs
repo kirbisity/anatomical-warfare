@@ -68,6 +68,18 @@ namespace Hacs.Story.Tests
         }
 
         [Test]
+        public void OnTheHillTheTwoStandAsMenWhoWaitAndTheCaptainSaysWhatHeWantsAndWhatHeFears()
+        {
+            StoryRun run = Night(out StoryStage stage);
+            Assert.That(run.Told.Where(t => t.Id == "start").Select(t => t.Word), Is.EqualTo(new[] { "say.begin", "say.begin_fear" }));
+            Advance(run, 6);
+            Fighter me = stage.World.Fighters[0], captain = stage.World.Fighters[stage.Minds.Of("captain").Fighter];
+            TestContext.Out.WriteLine("at ease: he " + Hacs.Game.StageCalm.AtEase(me).ToString("0.00") + ", the captain " + Hacs.Game.StageCalm.AtEase(captain).ToString("0.00"));
+            Assert.That(Hacs.Game.StageCalm.AtEase(captain), Is.GreaterThan(0.9), "the captain stands at ease beside him");
+            Assert.That(Hacs.Game.StageCalm.AtEase(me), Is.GreaterThan(0.9), "nobody is after him: he stands as a man who waits, not on his guard");
+        }
+
+        [Test]
         public void APlaceWithWaterAndNoTideListedStillSaysWhereAFallenManIsComeTo()
         {
             // (a level of its own: the shared one keeps its tides for every other test)

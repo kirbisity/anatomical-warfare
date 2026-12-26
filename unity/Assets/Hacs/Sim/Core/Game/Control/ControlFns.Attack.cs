@@ -368,7 +368,15 @@ namespace Hacs.Game.Control
             ControlTables c = k.C;
             Tables t = world.Tables;
             List<ControlRequest> requests = orders.Requests;
-            while (requests.Count > 0 && world.Time - requests[0].At > (requests[0].Readied == true ? c.Control.RunStrike.WaitSeconds : c.Control.BufferSeconds)) requests.RemoveAt(0);
+            // (The port's own, duel-feel.) A button pressed while his body is in a blow is not lost: the web kept a blow asked for `bufferSeconds`
+            // (0.35 s) from the press, and a blade's stroke lasts 0.4 to 1 s and carries him on after it if it met nothing, so a press in the first
+            // half of a blow was forgotten before he could make it. Kept now until `bufferSeconds` after his body is his again; of several
+            // presses the last is the one he means; a button still down counts as pressed.
+            bool busy = fighter.State == "up" && (fighter.Punch != null || fighter.Rush != null || fighter.Committed > 0);
+            if (busy) orders.FreeSince = world.Time;
+            while (requests.Count > 1 && !(requests[0].Strength == "combo" && fighter.Punch != null)) requests.RemoveAt(0);
+            while (requests.Count > 0 && !requests[0].Held
+                && world.Time - Js.Max(requests[0].At, orders.FreeSince) > (requests[0].Readied == true ? c.Control.RunStrike.WaitSeconds : c.Control.BufferSeconds)) requests.RemoveAt(0);
             ControlRequest request = requests.Count > 0 ? requests[0] : null;
             if (request == null) return;
             // A man broken open before him by his big deflect: the attack is the execution, whatever he is doing (askExecution).
@@ -385,7 +393,8 @@ namespace Hacs.Game.Control
                 requests.RemoveAt(0);
                 return;
             }
-            if (fighter.Punch != null || fighter.Rush != null || fighter.Pickup != null || fighter.Pin != null || fighter.State != "up") return;
+            // (Carried on by a stroke that met nothing, physics.js overswing, he can begin none: the blow asked for waits for him, as it does for a stroke going.)
+            if (fighter.Punch != null || fighter.Rush != null || fighter.Pickup != null || fighter.Pin != null || fighter.State != "up" || fighter.Committed > 0) return;
             // A man helpless on the floor within reach, and none on his feet on him: the attack is the finisher (finisher.js).
             if (FinishOnAttack(k, world, fighter, orders))
             {

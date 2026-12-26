@@ -950,6 +950,8 @@ namespace Hacs.Story
                 _searchNext = world.Time + Config.Every;
                 foreach (StorySearch search in Searches) search.Step(world, this);
             }
+            // (the played man stands on his guard only while somebody is after him or looks for him: out in the dark he stands as a man who waits)
+            StageCalm.Stands(world.Fighters[0], !Minds.Exists(m => m.State == "alert" || m.State == "search"));
             for (int i = 0; i < Minds.Count; i++)
             {
                 StoryMind mind = Minds[i];

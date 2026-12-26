@@ -213,9 +213,7 @@ namespace Hacs.Viewer.Showcase
             _again = again;
 
             _loading = Add(_root, "loading");
-            var loadingText = new Label(W("loadingDuel").ToUpperInvariant());
-            loadingText.AddToClassList("loading-text");
-            _loading.Add(loadingText);
+            // (only a dark ground till the first picture stands: what is loading, the player's own card says, Player/LoadingCard.cs)
             Show(_loading, false);
 
             _controls = Add(_root, "controls");

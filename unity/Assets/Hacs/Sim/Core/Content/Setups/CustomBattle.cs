@@ -269,8 +269,28 @@ namespace Hacs.Content
         {
             var list = new List<DataNode>();
             DataNode ground = MapNamed(map);
-            if (ground == null || !ground.Has("weathers")) return list;
+            if (ground == null) return list;
+            if (!ground.Has("weathers"))
+            {
+                // (Unity's own, 12-25, the coordinator's word: weather a setting of every place. These grounds of the page's have none; here each has a dry day,
+                // the first and so the default, which is the ground as it was, and a rain)
+                if (Array.IndexOf(DryOrRain, map) >= 0) list.AddRange(_dryOrRain ??= MadeDryOrRain());
+                return list;
+            }
             for (int i = 0; i < ground["weathers"].Count; i++) list.Add(ground["weathers"][i]);
+            return list;
+        }
+
+        /// <summary>The page's grounds Unity gives a dry day and a rain (the canal town and Pyongyang have their own weathers).</summary>
+        public string[] DryOrRain { get; } = { "meadow", "agincourt", "coastFort", "pearlRiver" };
+        /// <summary>The weather whose battle is fought under the simulation's rain rule (`rules.rain`: a matchlock misfires at its rainy rate), on every ground that has it.</summary>
+        public const string RainKey = "rain";
+        private List<DataNode> _dryOrRain;
+        private static List<DataNode> MadeDryOrRain()
+        {
+            DataNode made = Data.ParseJson("[{\"key\":\"dry\",\"label\":\"Dry\",\"icon\":\"cloud\"},{\"key\":\"rain\",\"label\":\"Showers\",\"icon\":\"rain\"}]", "Unity's own: a dry day and a rain");
+            var list = new List<DataNode>();
+            for (int i = 0; i < made.Count; i++) list.Add(made[i]);
             return list;
         }
 
@@ -541,6 +561,14 @@ namespace Hacs.Content
                 LevelPlain weather = battle["weather"].IsNullish ? LevelPlain.From(map["weathers"][0]["key"]) : battle["weather"];
                 entries.Add(("weather", LevelPlain.Object(("town", LevelPlain.Object(("name", weather))))));
             }
+            // (Unity's own, 12-25: a ground of DryOrRain says the weather picked on it as the others do, its dry day too (the menu's tests: the weather chosen is
+            // the bout's). A name only: nothing in the simulation reads it, so a dry battle is fought as before; a battle with no weather says none, as before)
+            else if (battle["weather"].Kind == LevelPlain.Kinds.String && CustomWeathersOf(PropertyKey(battle["map"])).Count > 0)
+                entries.Add(("weather", LevelPlain.Object(("town", LevelPlain.Object(("name", battle["weather"]))))));
+            // (Unity's own, 12-25, the coordinator's word: a custom battle's rain is the simulation's rain, the rule the battle cards set: wet matches. Until
+            // now the weather was a name only the picture read, the canal town's Showers too. No mud, no sight: the simulation knows neither from the weather)
+            if (battle["weather"].Kind == LevelPlain.Kinds.String && battle["weather"].Text() == RainKey && CustomWeathersOf(PropertyKey(battle["map"])).Count > 0)
+                entries.Add(("rules", LevelPlain.Object(("rain", LevelPlain.Of(true)))));
             entries.Add(("camera", LevelPlain.From(map["camera"])));
             entries.Add(("formation", LevelPlain.Object(("red", CustomOrder(map["arena"])), ("blue", CustomOrder(map["arena"])))));
             var sideNames = new List<(string, LevelPlain)>();

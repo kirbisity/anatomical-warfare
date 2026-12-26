@@ -69,6 +69,15 @@ namespace Hacs.Menu
         /// <summary>on | off; default off: lightning at a third of its light. Unity's own.</summary>
         public static readonly DisplaySetting SoftFlashes = new DisplaySetting("flashes", PrefKeys.SoftFlashes, new[] { "on", "off" }, "off", "settings.flashes", "settings.flashes", "settings.flashes.text");
 
+        /// <summary>The values a row offers: a PC has no use for the phone's lowest picture, unless it is what stands.</summary>
+        public static IReadOnlyList<string> Offered(DisplaySetting setting, bool phone, string held)
+        {
+            if (setting != Quality || phone || held == "phonelow") return setting.Values;
+            var values = new List<string>(setting.Values);
+            values.Remove("phonelow");
+            return values;
+        }
+
         /// <summary>The settings in the page's order.</summary>
         public static readonly IReadOnlyList<DisplaySetting> All = new[] { Brightness, SoftFlashes, Quality, DynamicResolution, MotionBlur, Cloth, CameraBreath, CameraView, Controls };
 
