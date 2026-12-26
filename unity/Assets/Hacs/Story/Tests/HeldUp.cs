@@ -35,7 +35,9 @@ namespace Hacs.Story.Tests
                 for (int i = 1; i < n; i++)
                 {
                     Fighter f = w.Fighters[i];
-                    bool goes = f.State == "up" && f.GoTo != null && f.Move > 0.05;
+                    // (on his round, not after the player he has found: a chase and a fight have their own ways)
+                    StoryMind mind = stage.Minds.Minds.Find(m => m.Fighter == i);
+                    bool goes = f.State == "up" && f.GoTo != null && f.Move > 0.05 && mind != null && (mind.State == "patrol" || mind.State == "return" || mind.State == "post");
                     double x = f.X[P.Pelvis * 3], z = f.X[P.Pelvis * 3 + 2];
                     if (at[i] != null && goes && (x - at[i][0]) * (x - at[i][0]) + (z - at[i][1]) * (z - at[i][1]) < 0.25) continue;
                     End(i, w.Time);

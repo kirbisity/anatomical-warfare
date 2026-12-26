@@ -359,6 +359,13 @@ def joined(before, names):
     return [{"do": "pass", "at": p} for p in flat(way[1:-1])] + course(names)
 
 
+def home(before, names):
+    """And from its last house back to where all of it began, for the round after it."""
+    way = land.way(searched[names[-1]]["out"][-1], before[0]["at"], round=30)
+    if way is None: raise SystemExit("no way home from %s" % names[-1])
+    return [{"do": "pass", "at": p} for p in flat(way[1:-1])]
+
+
 def pair(id, area, after, names, outfit=0, first=None, orders=None):
     names = [n for n in names if n in searched]
     if not names: lost.append("the pair %s has no house" % id); return
@@ -367,7 +374,7 @@ def pair(id, area, after, names, outfit=0, first=None, orders=None):
     man(id + "1", area, "yari", a, style="torchSword", name="Ashigaru with a torch", lantern=[6.5, 1], outfit=["ashigaru", outfit])
     b = stands(begins)
     man(id + "2", area, "yari", b, name="Ashigaru", outfit=["ashigaru", 2 - outfit])
-    searches.append({"id": id, "men": [id + "1", id + "2"], "after": after, "listens": [5, 16, 0.4], "courses": [f + joined(f, o) for f, o in zip(first, orders)] if first else turned(names)})
+    searches.append({"id": id, "men": [id + "1", id + "2"], "after": after, "listens": [5, 16, 0.4], "courses": [f + joined(f, o) + home(f, o) for f, o in zip(first, orders)] if first else turned(names)})
 
 
 def round_of(id, area, preset, points, facing=0.0, **more):
