@@ -42,15 +42,15 @@ class Round:
         u = np.sign(t) * np.abs(t) ** .85
         return Plate(self.kit, f, u[None], np.linspace(0, 1, rows)[:, None], self.out, bone, relief=relief, **more)
 
-    def wing(self, side, reach, over, bone, spokes, rings, flare=.010, relief=None, start=.18, **more):
-        """A plate at one side of the joint: `reach` [(degrees round: 0 away from the bend, 90 up, 180 the bend, 270 down; m)], bent out at its edge."""
+    def wing(self, side, reach, over, bone, spokes, rings, flare=.010, relief=None, start=.18, cup=0.0, **more):
+        """A plate at one side of the joint: `reach` [(degrees round: 0 away from the bend, 90 up, 180 the bend, 270 down; m)], bent out at its edge. `cup`: so much its open side is drawn round before the joint."""
         R = np.asarray(reach, float)
 
         def f(u, v):
             a = np.radians(u)
             r = np.interp(u % 360, R[:, 0], R[:, 1]) * (start + (1 - start) * v)
             open_ = .25 + .75 * np.cos(a / 2) ** 2           # (it stands out at the open side and lies to the bend's own plate behind)
-            l = self.middle + side * (self.half + over + flare * open_ * (start + (1 - start) * v) ** 2.5)
+            l = self.middle + side * (self.half + over + flare * open_ * (start + (1 - start) * v) ** 2.5 - cup * np.clip(np.cos(a), 0, 1) ** 1.5 * np.asarray(v, float) ** 2)
             return self.at + (-np.cos(a) * r)[..., None] * self.face + (np.sin(a) * r)[..., None] * self.up + np.broadcast_to(l, r.shape)[..., None] * self.across
         a0, a1 = R[0, 0], R[-1, 0]
         whole = a1 - a0 >= 359

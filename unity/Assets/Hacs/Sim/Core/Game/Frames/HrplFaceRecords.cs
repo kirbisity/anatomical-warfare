@@ -628,7 +628,9 @@ namespace Hacs.Game.Frames
             kind = At(head, "kind") as string;
             bool openFace = Truthy(At(head, "openFace"));
             bool showsBeard = openFace && !Truthy(At(head, "maskDesign"));
-            flags = (HrplFaceTables.ClosedHelm(kind) ? Closed : 0) | (!HrplFaceTables.ShowsHair(kind) ? HidesHair : 0) | (showsBeard ? ShowsBeard : 0) | (openFace ? OpenFace : 0);
+            // (a bascinet without its visor, head.design "open": the men of 1351; his face is seen in it)
+            bool closed = HrplFaceTables.ClosedHelm(kind) && At(head, "design") as string != "open";
+            flags = (closed ? Closed : 0) | (!HrplFaceTables.ShowsHair(kind) ? HidesHair : 0) | (showsBeard ? ShowsBeard : 0) | (openFace ? OpenFace : 0);
         }
 
         /// <summary>

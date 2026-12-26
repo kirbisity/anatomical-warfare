@@ -97,8 +97,9 @@ class Plate:
             if inner:
                 back = m.copy(p - n * thick)
                 back.f = m.f[:, ::-1]
-                back.side[:] = 1
-                back.zone[:] = inner_zone or zone
+                # (new arrays: a copy shares its own with the outer face, which was marked an inner one with it)
+                back.side = np.ones(len(m.f), int)
+                back.zone = np.array([inner_zone or zone] * len(m.f), dtype=object)
                 # (`inner` a number: only so many rows from the foot, as far in as an eye gets)
                 if inner is not True:
                     row = np.repeat(np.arange(self.rows - 1), (self.cols if wrap else self.cols - 1) * 2)
@@ -136,7 +137,7 @@ class Plate:
         if kind != 'rope' and len(p) > 14:         # (a border of its own needs no point at every flute)
             keep = np.unique(np.concatenate([np.arange(0, len(p), 2), [len(p) - 1]]))
             p, n, W, s = p[keep], n[keep], W[keep], s[keep]
-        m = rope(p + n * r * .3, n, r * .88, W) if kind == 'rope' else tube(p + n * r * .3, r, W, 'gilt' if kind == 'gilt' else 'steel', 4 if r > .002 else 3, up=n, sway=s)
+        m = rope(p + n * r * .3, n, r * .88, W, pitch=getattr(self.kit, 'rope_pitch', .0118)) if kind == 'rope' else tube(p + n * r * .3, r, W, 'gilt' if kind == 'gilt' else 'steel', 4 if r > getattr(self.kit, 'fine_roll', .002) else 3, up=n, sway=s)
         self.parts.append(border(m))
 
     def rivets(self, at, r=.0032, zone='gilt', sides=5):

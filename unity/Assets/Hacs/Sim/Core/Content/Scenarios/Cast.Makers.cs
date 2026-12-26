@@ -85,7 +85,8 @@ namespace Hacs.Content
             bool ashigaru = rank == "ashigaru";
             if (style == "spear") style = "yari";
             BodyInputs b = VaryCharacter(ashigaru ? Preset("spear") : Preset("samurai"), random, "male");
-            string kind = ashigaru ? "ashigaru" : PickOne(new[] { "samurai", "samuraiTosei" }, random);
+            // (every fight that calls this is of 1550 to 1600: no ō-yoroi, the source's other pick, which was three centuries old by then; the draw is still made)
+            string kind = ashigaru ? "ashigaru" : PickOne(new[] { "samuraiTosei", "samuraiTosei" }, random);
             string name = PickOne(new[] { "Ii", "Honda", "Shimazu", "Kobayakawa", "Ōtani", "Ukita", "Kuroda", "Hosokawa", "Katō", "Fukushima", "Konishi", "Sanada" }, random) + " "
                 + PickOne(new[] { "Naomasa", "Tadakatsu", "Yoshihiro", "Hideaki", "Yoshitsugu", "Hideie", "Nagamasa", "Tadaoki", "Kiyomasa", "Masanori", "Yukimura", "Takatora" }, random);
             double design = Outfits.RandomDesign(_t, kind, random);
@@ -259,6 +260,7 @@ namespace Hacs.Content
             string house = PickOne(new[] { "de Lorgue", "Tadini", "de Bidoux", "de Barbaran", "Docwra", "de Grolée", "Martinengo", "Hussey", "de Toledo", "de Morel" }, random);
             string kind = knightly ? "knight" : "footman";
             double design = knightly ? Outfits.RandomDesign(_t, kind, random) : style == "matchlock" ? 1 : 0;
+            if (knightly && design == 1) design = 0;          // (in 1522 no harness of 1415)
             BodyInputs soldier = With(b, ("sex", "male"), ("name", first + " " + given + " " + house), ("style", style), ("outfit", Outfit(("kind", kind), ("design", design))), ("accessories", knightly ? new[] { "plume" } : new string[0]));
             return BuiltLike(soldier, PeriodBuild("hospitaller", rank), random);
         }
@@ -312,7 +314,7 @@ namespace Hacs.Content
             string hairColor = PickOne(new[] { "#2a1a10", "#6b4a2a", "#120d0a", "#8a6a3a" }, random);
             string facialHair = PickOne(new[] { "beard", "mustache", "beard", "stubble" }, random);
             BodyLook look = BodyLook.JsWith(b.Look, ("skinTone", skinTone), ("hairColor", hairColor), ("facialHair", facialHair));
-            double design = knightly ? Num("HUNGARIAN_KNIGHT_DESIGN") : Outfits.RandomDesign(_t, kind, random);
+            double design = knightly ? Num("HUNGARIAN_KNIGHT_DESIGN") : FootOf1200(random);
             BodyInputs man = BuiltLike(With(b, ("sex", "male"), ("name", first + " " + second), ("style", style), ("outfit", Outfit(("kind", kind), ("design", design))), ("accessories", new string[0]), ("look", look)), PeriodBuild("hungarian", rank), random);
             return mounted ? Assign(man, "mounted", true) : man;
         }
@@ -377,18 +379,21 @@ namespace Hacs.Content
             PickOne(new[] { "Li", "Zhao", "Han", "Gongsun", "Lu", "Cheng", "Su", "Wei" }, random) + " " + PickOne(new[] { "Guang", "Qing", "Chong", "Ping", "Gan", "Jian", "Bo", "Xiang" }, random);
 
         /// <summary>cast.js:764 nobleKnight(random, style): a noble knight in full plate, named for his rank and house.</summary>
-        public BodyInputs NobleKnight(Rng random, string style = "longsword")
+        public BodyInputs NobleKnight(Rng random, string style = "longsword", string year = null)
         {
             BodyInputs b = VaryCharacter(style == "warhammer" ? Preset("warhammer") : Preset("knight"), random, "male");
             string title = PickOne(new[] { "Sir", "Sir", "Lord" }, random);
             string house = PickOne(new[] { "de Beauchamp", "de Courtenay", "de Mowbray", "Montagu", "de Vere", "Fitzalan", "Percy", "Neville", "de Clifford", "Holland" }, random);
             string first = PickOne(new[] { "Thomas", "John", "William", "Hugh", "Robert", "Richard", "Ralph", "Guy", "Henry", "Walter" }, random);
-            double design = Outfits.RandomDesign(_t, "knight", random);
+            double design = year == "1351" ? 15 + Math.Floor(random.Next() * 3) : year == "1381" ? HarnessOf1381(random) : Outfits.RandomDesign(_t, "knight", random);
             return Normalise(With(b, ("sex", "male"), ("name", title + " " + first + " " + house), ("style", style), ("outfit", Outfit(("kind", "knight"), ("design", design))), ("accessories", new[] { "plume" })));
         }
 
+        /// <summary>The knights of 1381: bascinet and mail, bare or in a jupon, or a breast covered in cloth (designs 8, 9, 11); never the white harness, nor the plate of 1480. Those of 1351 have the covered breast and a bascinet without the pointed visor (15 to 17): the breast follows a piece of about 1400 and is still some decades late for them, the nearest the wardrobe has.</summary>
+        private static double HarnessOf1381(Rng random) => new[] { 8.0, 9.0, 11.0 }[(int)Math.Floor(random.Next() * 3)];
+
         /// <summary>cast.js:773 mountedKnight(random, style): a noble knight on his destrier.</summary>
-        public BodyInputs MountedKnight(Rng random, string style = "longsword") => With(NobleKnight(random, style), ("mounted", true));
+        public BodyInputs MountedKnight(Rng random, string style = "longsword", string year = null) => With(NobleKnight(random, style, year), ("mounted", true));
 
         /// <summary>cast.js:778 footSoldier(random, style): a foot soldier in whatever armour he has.</summary>
         public BodyInputs FootSoldier(Rng random, string style = "spear")

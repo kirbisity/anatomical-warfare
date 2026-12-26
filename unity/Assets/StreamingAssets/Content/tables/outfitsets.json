@@ -99,13 +99,14 @@
       "knight": [
         {
           "key": "sallet",
-          "designs": [0, 2],
+          "designs": [0, 2, 12, 13, 14],
           "name": "Gothic harness — sallet and bevor",
           "blurb": {
             "en": "German plate of about 1480, fluted like frost on a window. Fitted to one body by the best smiths of Augsburg, for the price of a small farm.\nHis levy marched behind him in leftovers.\nCharles the Bold of Burgundy rode to Nancy in 1477 in such a suit. The eye slit was narrow. A Swiss peasant’s halberd split his skull, and wolves found him before his servants did.\nHe was found at last in a frozen pond.",
             "zh": "一四八〇年前后的德意志板甲。甲面压出细槽，如冬日窗上的冰花。奥格斯堡最好的甲匠量一人之身而打，价抵一座小庄园。\n他身后的征召兵，穿的是挑剩的旧甲。\n一四七七年，勃艮第的大胆查理身披这样一副甲，进兵南锡。眼缝狭窄，一个瑞士农夫的长戟劈开了他的头颅。仆从寻到他之前，狼已先到。\n最后找到他的地方，是一片结冰的池塘。"
           },
           "patch": {
+            "extraMass": 0.304,
             "helmet": {
               "mass": 2.4,
               "padding": 0.65,
@@ -133,6 +134,7 @@
             "zh": "一四〇〇年前后的米兰板甲。光滑如河中卵石，头盔向前拉成尖吻，吻上满布气孔。欧洲最新的钢，先供给出得起钱的人。骑士由此成了一条铁犬。\n一四一五年，阿金库尔。戴这种盔的法国骑士在没膝的烂泥里跋涉，成堆倒下，窒息而死。身着布衣的英格兰弓手走上前，以小刀刺入面甲的缝隙。\n那几日，雨一直在下。"
           },
           "patch": {
+            "extraMass": 0.286,
             "helmet": {
               "mass": 2.6,
               "padding": 0.7,
@@ -160,9 +162,9 @@
             "zh": "一五二〇年代的板甲。护面盔合拢，如拳头般握住整颗头颅。甲匠的技艺至此登峰，打磨錾花，专供君王。史上最精良的头盔，恰在头盔不再要紧时完成。\n一五二五年，帕维亚。法国贵族身披这样的甲冲锋。西班牙火枪手藏在树篱后射击，他们是平民，只操练了几个星期。国王弗朗索瓦一世被俘。\n那一日，西班牙人的火药是干的。"
           },
           "patch": {
-            "extraMass": 0.285,
+            "extraMass": 0.32,
             "helmet": {
-              "mass": 3.1,
+              "mass": 3.58,
               "padding": 0.7,
               "curve": 0.82,
               "face": "closed"
@@ -326,6 +328,85 @@
           }
         },
         {
+          "key": "coveredBreast",
+          "designs": [11],
+          "name": "Covered breast of about 1400",
+          "blurb": {
+            "en": "A breast of steel plates under red velvet, laced over mail, with a pointed helmet and closed limbs. The velvet hides the seams and tells a rich man from a hired one.\nIt is open behind. A man who paid for velvet did not mean to be seen from there.\nMost of the plate harnesses of its day were melted down for the next one. The cloth went to the moths.\nWhat is left hangs in museums, faded to the colour of old brick.",
+            "zh": "红丝绒下铆着钢片的胸甲，系在锁子甲外，配尖顶盔与封闭的臂甲腿甲。丝绒遮住接缝，也分出富人与雇来的人。\n它背后是敞开的。买得起丝绒的人，没打算让人看见后背。\n那时的板甲，多半熔了去打下一副；布，喂了蛀虫。\n留下来的挂在博物馆里，褪成了旧砖的颜色。"
+          },
+          "patch": {
+            "metal": "lowSteel",
+            "barding": "chanfron",
+            "extraMass": 0.278,
+            "bulletRating": 340,
+            "helmet": {
+              "mass": 3,
+              "padding": 0.7,
+              "curve": 0.92,
+              "face": "closed"
+            },
+            "protection": {
+              "bullet": {
+                "head": 0.3,
+                "torso": 0.5,
+                "limb": 0.2
+              },
+              "regions": {
+                "head": {
+                  "blunt": 0.6,
+                  "cut": 1,
+                  "pierce": 0.95,
+                  "deflects": true
+                }
+              }
+            },
+            "gaps": {
+              "mail": ["armpit", "elbow", "groin", "neck"],
+              "wide": ["armpit", "elbow", "groin", "neck", "knee"]
+            }
+          }
+        },
+        {
+          "key": "openBascinet",
+          "designs": [15, 16, 17],
+          "name": "Covered breast and open bascinet",
+          "blurb": {
+            "en": "A covered breast over mail and a bascinet with no visor. He sees everything, and everything can reach his face.\nBrittany, March 1351. Thirty men a side met by appointment at an oak between two castles, and fought all day, with a pause for wine.\nOne of them, wounded, asked for water. Drink your blood, Beaumanoir, said the man beside him, and the thirst will pass.\nThe oak is gone. The road still bends round the place.",
+            "zh": "锁子甲外罩覆布胸甲，头戴无面甲的尖盔。他什么都看得见，什么也都够得着他的脸。\n一三五一年三月，布列塔尼。双方各出三十人，约在两座城堡之间的一棵橡树下，打了一整天，中途停下来喝了酒。\n有人负伤，讨水喝。身旁的人说：喝你自己的血吧，博马努瓦，渴就过去了。\n橡树早已不在，路却还在那里拐一道弯。"
+          },
+          "patch": {
+            "metal": "lowSteel",
+            "barding": "chanfron",
+            "extraMass": 0.265,
+            "bulletRating": 340,
+            "helmet": {
+              "mass": 2.0,
+              "padding": 0.65,
+              "curve": 0.9,
+              "hold": "enclosed"
+            },
+            "protection": {
+              "bullet": {
+                "head": 0.2,
+                "torso": 0.5,
+                "limb": 0.2
+              },
+              "regions": {
+                "head": {
+                  "blunt": 0.58,
+                  "cut": 0.93,
+                  "pierce": 0.7
+                }
+              }
+            },
+            "gaps": {
+              "mail": ["armpit", "elbow", "groin", "neck"],
+              "wide": ["armpit", "elbow", "groin", "neck", "knee"]
+            }
+          }
+        },
+        {
           "key": "whiteHarness",
           "designs": [10],
           "name": "White harness — about 1415",
@@ -336,7 +417,7 @@
           "patch": {
             "metal": "steel",
             "barding": "chanfron",
-            "extraMass": 0.28,
+            "extraMass": 0.294,
             "helmet": {
               "mass": 3.2,
               "padding": 0.7,
@@ -398,6 +479,7 @@
             "zh": "步卒的布甲与德式深盔，盔上开一道眼缝。步卒若有余钱，都花在头上，斧头多半落在那里。\n穿这身的德意志雇佣兵，先后为皇帝、国王、教皇效力，谁付钱，便替谁打仗。\n一五二七年，皇帝自己的军队欠饷多年，便自行取饷：洗劫罗马，在梵蒂冈拴马。\n那一年，饷箱没有来。"
           },
           "patch": {
+            "extraMass": 0.14,
             "helmet": {
               "mass": 2.2,
               "padding": 0.45,
@@ -424,6 +506,7 @@
             "zh": "勃艮第的布甲与宽檐铁盔。盔檐宽如农人的草帽。勃艮第新式常备军的军装：操练有素，衣甲划一，按时领饷，并以此为荣。\n一四七六年，穆尔滕。持长枪的瑞士农夫冲垮阵线，将数千人逼入湖中。\n一路护住他们性命的铁，此刻拖着他们沉了下去。\n岸，已在身后很远的地方。"
           },
           "patch": {
+            "extraMass": 0.141,
             "helmet": {
               "mass": 2.3,
               "padding": 0.5,
@@ -449,11 +532,135 @@
             "zh": "锁子衫与棉甲。铁环一枚枚手工铆合。罗马人穿过，维京人穿过，十字军也穿过。千年的甲，最后传给了买不起板甲的人。\n到十五世纪，新式箭头穿过铁环，如针穿花边。领主们早已换上板甲。\n旧衫落到穷人手中，破处用十几个死人身上拆下的铁环补缀。\n这件衫子，还会再传给下一个人。"
           },
           "patch": {
-            "extraMass": 0.105,
+            "extraMass": 0.169,
             "protection": {
               "blunt": 0.35,
               "cut": 0.88,
-              "pierce": 0.65
+              "pierce": 0.65,
+              "regions": {
+                "UpperArm": {
+                  "blunt": 0.35,
+                  "cut": 0.88,
+                  "pierce": 0.65
+                }
+              }
+            },
+            "gaps": {
+              "opens": false
+            }
+          }
+        },
+        {
+          "key": "mail1200",
+          "designs": [6, 7, 8],
+          "name": "Mail, coif and nasal helmet",
+          "blurb": {
+            "en": "Mail to mid-thigh over a quilted coat, a mail coif, a helmet with one bar of iron before the nose, and a wool coat against the sun. The foot of about 1200.\nHattin, July 1187. The army marched all day without water, and the grass was burning round it.\nThe foot climbed one of the two hills and would not come down again, whatever the king sent to tell them.\nThe mail had not failed them. They were thirsty.",
+            "zh": "锁子甲垂至大腿，内衬棉衣；铁环头罩，盔前一道护鼻铁条，外罩羊毛长衣遮日。约一二〇〇年的步卒。\n一一八七年七月，哈丁。大军整日行军，滴水未进，四周的草正在燃烧。\n步卒登上两座山丘中的一座，国王几番遣人来唤，他们也不肯下来。\n甲没有辜负他们。他们只是渴。"
+          },
+          "patch": {
+            "extraMass": 0.181,
+            "helmet": {
+              "mass": 1.6,
+              "padding": 0.4,
+              "curve": 0.85,
+              "hold": "open",
+              "faceOpen": 0.65
+            },
+            "protection": {
+              "blunt": 0.35,
+              "cut": 0.88,
+              "pierce": 0.65,
+              "regions": {
+                "head": {
+                  "blunt": 0.52,
+                  "cut": 0.9,
+                  "pierce": 0.66
+                },
+                "UpperArm": {
+                  "blunt": 0.35,
+                  "cut": 0.88,
+                  "pierce": 0.65
+                }
+              }
+            },
+            "gaps": {
+              "opens": false
+            }
+          }
+        },
+        {
+          "key": "jackPuffed",
+          "designs": [9],
+          "name": "Quilted jack and open sallet",
+          "blurb": {
+            "en": "A linen jack quilted in upright channels, its sleeve heads stuffed out round as loaves, and an open helmet. The crossbowman of the wars in Italy.\nGascons shot for the king of France because he paid, and because at home there was nothing to shoot at that paid.\nAt Cerignola, 1503, they went forward with the pikes against a ditch they had not been told about.\nLinen stops a tired arrow. On the far bank stood arquebuses.",
+            "zh": "亚麻棉甲，绗成一道道竖棱，袖头填得滚圆如面包，头戴敞面盔。意大利战争中的弩手。\n加斯科涅人为法王放箭，因为他付钱，也因为家乡没有值得放箭的营生。\n一五〇三年，切里尼奥拉。他们随长枪手向前，前面有一道壕沟，没有人告诉过他们。\n亚麻挡得住力竭的箭。对岸架着的，是火绳枪。"
+          },
+          "patch": {
+            "extraMass": 0.071,
+            "helmet": {
+              "mass": 2.1,
+              "padding": 0.4,
+              "curve": 0.75,
+              "hold": "half"
+            },
+            "protection": {
+              "blunt": 0.2,
+              "cut": 0.45,
+              "pierce": 0.3,
+              "bites": null,
+              "bullet": {
+                "head": 0.1,
+                "torso": 0.08,
+                "limb": 0
+              },
+              "regions": {
+                "head": {
+                  "blunt": 0.52,
+                  "cut": 0.9,
+                  "pierce": 0.66
+                }
+              }
+            },
+            "gaps": {
+              "opens": false
+            }
+          }
+        },
+        {
+          "key": "jackMail",
+          "designs": [10],
+          "name": "Quilted jack and mail cape",
+          "blurb": {
+            "en": "A dark linen jack buckled down the front, a cape of mail over neck and shoulders, a kettle hat. A man of a lord\\u2019s retinue, armed out of the lord\\u2019s chest.\nThe mail had been a shirt once. It was cut up when the shirt went out of fashion, and went on round the necks of poorer men.\nAgincourt, 1415. They came up behind the great names, and could not see over them.\nWhat stopped in front of them was a heap.",
+            "zh": "深色亚麻棉甲，胸前皮扣系紧，颈肩披一片锁子，头戴铁锅盔。领主扈从，兵甲出自领主的箱子。\n那片锁子原是一件衫。衫子过了时，被裁开，围到更穷的人颈上。\n一四一五年，阿金库尔。他们跟在显赫的名字后面，看不见前头。\n挡在他们面前停下来的，是一堆人。"
+          },
+          "patch": {
+            "extraMass": 0.091,
+            "helmet": {
+              "mass": 2,
+              "padding": 0.45,
+              "curve": 0.6,
+              "hold": "open"
+            },
+            "protection": {
+              "blunt": 0.2,
+              "cut": 0.45,
+              "pierce": 0.3,
+              "bites": null,
+              "bullet": {
+                "head": 0.1,
+                "torso": 0.08,
+                "limb": 0
+              },
+              "regions": {
+                "head": {
+                  "blunt": 0.55,
+                  "cut": 0.92,
+                  "pierce": 0.65
+                }
+              }
             },
             "gaps": {
               "opens": false
@@ -469,7 +676,7 @@
             "zh": "素面钢胸甲与深盔。军械库中成百地冲压而出。领主的甲量身打造；征召兵的甲，分小号、中号，以及剩下的。\n一五二二年，比科卡。瑞士人越过一条洼路，冲向四排西班牙火枪手。铅弹连甲带人一并打穿，半个时辰，倒下三千。\n挡得住长枪的钢，挡不住铅弹。"
           },
           "patch": {
-            "extraMass": 0.14,
+            "extraMass": 0.141,
             "breastplate": 0.6,
             "helmet": {
               "mass": 2.2,
@@ -492,6 +699,11 @@
                   "cut": 1,
                   "pierce": 0.95,
                   "deflects": true
+                },
+                "Thigh": {
+                  "blunt": 0.12,
+                  "cut": 0.2,
+                  "pierce": 0.1
                 }
               }
             },
@@ -518,6 +730,30 @@
               "padding": 0.4,
               "curve": 0.75,
               "hold": "open"
+            },
+            "protection": {
+              "regions": {
+                "UpperArm": {
+                  "blunt": 0.3,
+                  "cut": 0.7,
+                  "pierce": 0.45
+                },
+                "Forearm": {
+                  "blunt": 0.3,
+                  "cut": 0.7,
+                  "pierce": 0.45
+                },
+                "Thigh": {
+                  "blunt": 0.2,
+                  "cut": 0.45,
+                  "pierce": 0.25
+                },
+                "Shank": {
+                  "blunt": 0.2,
+                  "cut": 0.45,
+                  "pierce": 0.25
+                }
+              }
             }
           }
         }
@@ -525,7 +761,7 @@
       "archer": [
         {
           "key": "kettle",
-          "designs": [0, 2],
+          "designs": [0, 2, 5],
           "name": "Archer — jack and kettle hat",
           "blurb": {
             "en": "Padded jacket and kettle hat of an English longbowman, and a yew bow taller than he was. A commoner on a carpenter’s wage, who could kill a knight in a fortune of steel from two hundred paces.\nIt is said the French cut off the two drawing fingers of any archer they took. It is said the English archers waved those fingers at the French in reply, and kept shooting.\nTwo fingers were worth a knight.",
@@ -552,7 +788,7 @@
             "zh": "长弓手的棉甲。厚如床褥，头上什么也没有。一日六便士的农家子弟买不起铁盔。他的甲，是一排打进地里的尖木桩。\n一四二九年，帕泰。法国骑兵撞上仍在树篱后布阵的英格兰弓手，未等开弓，便将他们踏倒。\n那一天，木桩还没有打下去。"
           },
           "patch": {
-            "extraMass": 0.035,
+            "extraMass": 0.044,
             "protection": {
               "regions": {
                 "head": {
@@ -574,7 +810,7 @@
             "zh": "长弓手的棉甲与好钢深盔。对农家子弟而言，这顶盔太过精良。戴着略松，衬里浸着别人的汗。\n穷弓手的盔，是持刀在死人堆里翻来的。纹章官仔细清点阵亡的贵人；从他们身上取走了什么，无人清点。\n最新的钢，只有这一条路流到底下。\n衬里的血，还没有干透。"
           },
           "patch": {
-            "extraMass": 0.046,
+            "extraMass": 0.071,
             "helmet": {
               "mass": 2.1,
               "padding": 0.4,
@@ -1257,6 +1493,43 @@
           }
         }
       ],
+      "ashigaru": [
+        {
+          "key": "jingasa",
+          "designs": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ],
+          "name": "Ashigaru — jingasa",
+          "blurb": null,
+          "patch": {}
+        },
+        {
+          "key": "headband",
+          "designs": [
+            5,
+            6
+          ],
+          "name": "Ashigaru — headband",
+          "blurb": null,
+          "patch": {
+            "extraMass": 0.098,
+            "protection": {
+              "regions": {
+                "head": {
+                  "blunt": 0.05,
+                  "cut": 0.1,
+                  "pierce": 0.02,
+                  "deflects": false
+                }
+              }
+            }
+          }
+        }
+      ],
       "wokouArmoured": [
         {
           "key": "do",
@@ -1891,6 +2164,7 @@
     "HELM_NAMES": {
       "bascinet:sallet": "Sallet and bevor",
       "bascinet:hounskull": "Hounskull bascinet",
+      "bascinet:open": "Bascinet without a visor",
       "bascinet:closeHelmet": "Close helmet",
       "bascinet:burgonet": "Plumb Line burgonet",
       "greatHelm": "Great helm",
