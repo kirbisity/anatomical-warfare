@@ -223,7 +223,7 @@ def base_ring(kit):
     if 'k80.base' in kit.chains or kit.far:
         return kit.chains.get('k80.base')
     # (it is cut open before and behind, so nothing hangs in the middle: each half has three panels of its own)
-    P = {n: (np.sign(v[0]) * r_(FRONT[0]), v[1], FRONT[1], v[3]) if 'Front' in n and kit.near else v for n, v in skirt.panels(kit).items() if n not in ('mid', 'tail')}
+    P = {n: (np.sign(v[0]) * r_(FRONT[0]), v[1], FRONT[1], v[3]) if 'Front' in n and kit.near else v for n, v in skirt.panels(kit).items() if n not in ('mid', 'tail') and (kit.near or 'Side' not in n)}          # (in the crowd two: with his shoulders' six, ten hinges are all he may have)
     L = np.array(BASE)
 
     def line(phi, y):
@@ -404,13 +404,13 @@ def build(kit):
     out = {'k00.tabard.england': tabard(kit, quarters(FIELD, SECOND), royal), 'k00.tabard.albret': tabard(kit, quarters(FIELD, SECOND), albret),
            'k80.base.france': base(kit, lambda y, a: np.full(np.shape(y), FIELD, dtype=object), many), 'k80.base.cordoba': base(kit, bars(CORDOBA), [], [v for q in CORDOBA for v in q]),
            'k80.base.nemours': base(kit, nemours, lions(kit), [MIDDLE]), 'k80.base.order': base(kit, cross, [], [CROSS - .036, CROSS + .036]),
-           'helmet.crown': crown(kit)}
+           'k80.base.plain': base(kit, lambda y, a: np.full(np.shape(y), FIELD, dtype=object), []), 'helmet.crown': crown(kit)}
     if not kit.far:
         out['k00.billets'] = billets(kit)
     return out
 
 
-COVERS = {'k80.base.' + n: [('pelvis', .24, .45, 24, 156, 'all'), ('pelvis', .24, .45, -156, -24, 'all'), ('lThigh', -.4, -.08, 24, 156, 'all'), ('rThigh', -.4, -.08, -156, -24, 'all')] for n in ('france', 'cordoba', 'nemours', 'order')}      # (his hips only: his hose is seen in the slits)
+COVERS = {'k80.base.' + n: [('pelvis', .24, .45, 24, 156, 'all'), ('pelvis', .24, .45, -156, -24, 'all'), ('lThigh', -.4, -.08, 24, 156, 'all'), ('rThigh', -.4, -.08, -156, -24, 'all')] for n in ('france', 'cordoba', 'nemours', 'order', 'plain')}      # (his hips only: his hose is seen in the slits)
 # who wears what: (the harness's own list, what goes, what comes)
 _1480 = {'helmet.k80.bowl', 'helmet.k80.visor', 'helmet.k80.nape', 'k80.bevor', 'k80.fauld', 'k80.mail', 'lK80.tasset', 'rK80.tasset'}
 
@@ -419,7 +419,7 @@ def _dressed():
     import knight1480
     harness = [p for p in knight1480.OUTFITS['knight1480'] if p not in _1480]
     helm = ['helmet.k80.armet', 'helmet.k80.armetVisor', 'k80.gorget']
-    out = {n: helm + harness + ['k80.base.' + b] for n, b in (('general.cordoba', 'cordoba'), ('general.nemours', 'nemours'), ('general.order', 'order'), ('general.france', 'france'))}
+    out = {n: helm + harness + ['k80.base.' + b] for n, b in (('knight1510', 'plain'), ('general.cordoba', 'cordoba'), ('general.nemours', 'nemours'), ('general.order', 'order'), ('general.france', 'france'))}
     white = [p for p in wh.OUTFITS['white1415'] if p != 'k00.fauld']        # (all under the tabard)
     out['general.england'] = ['helmet.crown'] + white + ['k00.tabard.england']
     out['general.albret'] = white + ['k00.tabard.albret']

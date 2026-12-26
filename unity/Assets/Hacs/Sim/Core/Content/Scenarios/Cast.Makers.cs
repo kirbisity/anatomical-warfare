@@ -260,6 +260,7 @@ namespace Hacs.Content
             string house = PickOne(new[] { "de Lorgue", "Tadini", "de Bidoux", "de Barbaran", "Docwra", "de Grolée", "Martinengo", "Hussey", "de Toledo", "de Morel" }, random);
             string kind = knightly ? "knight" : "footman";
             double design = knightly ? Outfits.RandomDesign(_t, kind, random) : style == "matchlock" ? 1 : 0;
+            if (knightly && design == 1) design = 0;          // (in 1522 no harness of 1415)
             BodyInputs soldier = With(b, ("sex", "male"), ("name", first + " " + given + " " + house), ("style", style), ("outfit", Outfit(("kind", kind), ("design", design))), ("accessories", knightly ? new[] { "plume" } : new string[0]));
             return BuiltLike(soldier, PeriodBuild("hospitaller", rank), random);
         }

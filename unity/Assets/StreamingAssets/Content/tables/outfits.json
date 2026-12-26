@@ -1712,7 +1712,7 @@
         "courage": 0.4,
         "deflects": true,
         "family": "knight",
-        "picked": [0, 12, 13, 14],
+        "picked": [0, 1, 2, 3],
         "designs": [
           {
             "label": "Gothic plate",
@@ -1769,7 +1769,7 @@
               "color": "#3a2a22"
             },
             "armor": {
-              "kind": "plate",
+              "kind": "harness1415",
               "color": "#a7adb6",
               "fluted": false
             },
@@ -1824,9 +1824,11 @@
               "color": "#5a1a22"
             },
             "armor": {
-              "kind": "plate",
+              "kind": "harness1480",
               "color": "#c4c9d0",
-              "fluted": true
+              "fluted": true,
+              "cloth": "#7c1c26",
+              "cloth2": "#5a1a22"
             },
             "head": {
               "kind": "bascinet",
@@ -1850,7 +1852,7 @@
               "color": "#2a2622"
             },
             "armor": {
-              "kind": "plate",
+              "kind": "harness1415",
               "color": "#7a5a42",
               "fluted": false
             },
@@ -2914,7 +2916,7 @@
             "label": "Brigandine, red velvet",
             "top": {
               "kind": "longsleeve",
-              "color": "#c8b48a"
+              "color": "#a49471"
             },
             "bottom": {
               "kind": "tights",
@@ -2943,7 +2945,7 @@
             "label": "Brigandine, blue",
             "top": {
               "kind": "longsleeve",
-              "color": "#b8a888"
+              "color": "#978a70"
             },
             "bottom": {
               "kind": "tights",
@@ -2973,7 +2975,7 @@
             "label": "Mail shirt",
             "top": {
               "kind": "longsleeve",
-              "color": "#b8a888"
+              "color": "#978a70"
             },
             "bottom": {
               "kind": "tights",
@@ -3002,7 +3004,7 @@
             "label": "Breastplate",
             "top": {
               "kind": "longsleeve",
-              "color": "#a89070"
+              "color": "#8a765c"
             },
             "bottom": {
               "kind": "tights",
@@ -3177,7 +3179,7 @@
             "chosen": true,
             "top": {
               "kind": "longsleeve",
-              "color": "#b6aa8e"
+              "color": "#97896c"
             },
             "bottom": {
               "kind": "tights",
@@ -3185,8 +3187,8 @@
             },
             "armor": {
               "kind": "jackArcher",
-              "color": "#b3a586",
-              "cloth": "#b3a586",
+              "color": "#948466",
+              "cloth": "#948466",
               "cloth2": "#cfc6b0",
               "gold": "#c9a85a"
             },
@@ -11567,7 +11569,7 @@
             "label": "White jack, kettle hat",
             "top": {
               "kind": "longsleeve",
-              "color": "#b9ad92"
+              "color": "#97886a"
             },
             "bottom": {
               "kind": "tights",
@@ -11575,9 +11577,9 @@
             },
             "armor": {
               "kind": "jackArcher",
-              "color": "#b2a488",
-              "cloth": "#b2a488",
-              "cloth2": "#988b70"
+              "color": "#8f8062",
+              "cloth": "#8f8062",
+              "cloth2": "#75684b"
             },
             "head": {
               "kind": "kettleHat",
@@ -11620,13 +11622,13 @@
             },
             "bottom": {
               "kind": "tights",
-              "color": "#a99c80"
+              "color": "#85775b"
             },
             "armor": {
               "kind": "jackArcher",
-              "color": "#b2a488",
-              "cloth": "#b2a488",
-              "cloth2": "#988b70"
+              "color": "#8f8062",
+              "cloth": "#8f8062",
+              "cloth2": "#75684b"
             },
             "head": {
               "kind": "kettleHat",

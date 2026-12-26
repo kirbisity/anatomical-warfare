@@ -136,6 +136,8 @@ namespace Hacs.Content
                 + PickOne(new[] { "de Croÿ", "d'Albret", "de Rambures", "de Bournonville", "de Montmorency", "de Bacqueville", "de Hangest", "d'Aumont", "de Lannoy", "de Saveuse" }, random);
             BodyInputs built = BuiltLike(With(knight, ("name", name)), PeriodBuild("french", "knight"), random);
             built = InHarness(built, harness, jupon);
+            // (of 1503 and later: not the plain harness and snouted bascinet of about 1415, design 1, but the one of 1480)
+            if (harness == null && built.Outfit.Design == 1) built = With(built, ("outfit", BodyOutfit.JsWith(built.Outfit, ("design", 0.0))));
             return mounted ? With(built, ("mounted", true)) : built;
         }
 

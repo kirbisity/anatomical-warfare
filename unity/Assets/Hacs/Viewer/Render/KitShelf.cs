@@ -103,7 +103,7 @@ namespace Hacs.Viewer
             { "footman/6", "Foot1200" }, { "footman/7", "Foot1200" }, { "footman/8", "Foot1200" }, { "footman/9", "JackPuffed" }, { "footman/10", "JackMail" },
             { "archer/0", "Jack" }, { "archer/1", "JackBare" }, { "archer/2", "Jack" }, { "archer/3", "JackSallet" }, { "archer/5", "Jack" }, { "levy/0", "Jack" }, { "levy/1", "JackCape" },
             // (the noble knight of about 1480, remade 12-25, wherever he is dealt; the white harness of 1415 and the covered breast. KnightGothic, his first make, is worn by nobody now)
-            { "knight/0", "KnightHarness" }, { "knight/12", "KnightHarness" }, { "knight/13", "KnightHarness" }, { "knight/14", "KnightHarness" }, { "knight/10", "KnightWhite" }, { "knight/11", "KnightCovered" },
+            { "knight/0", "KnightHarness" }, { "knight/2", "KnightHarness" }, { "knight/3", "KnightArmet" }, { "knight/1", "KnightWhite" }, { "knight/4", "KnightWhite" }, { "knight/12", "KnightHarness" }, { "knight/13", "KnightHarness" }, { "knight/14", "KnightHarness" }, { "knight/10", "KnightWhite" }, { "knight/11", "KnightCovered" },
             { "knight/15", "KnightCovered-helmet.k00.visor-helmet.k00.plume" }, { "knight/16", "KnightCovered-helmet.k00.visor-helmet.k00.plume" }, { "knight/17", "KnightCovered-helmet.k00.visor-helmet.k00.plume" },
             // (the harness of about 1400, wherever it is worn: bare, and under the jupon, whose sleeves cover the shoulder plates whole and whose skirt the mail's)
             { "knight/8", "KnightBascinet-surcoat-belt-dagger" },
@@ -159,7 +159,7 @@ namespace Hacs.Viewer
         /// The kits whose hands are whole and closed, and what the game's own jointed ones wear in their place (HandForm.HandWear) on a man it draws those of: the gauntlets of the kit's
         /// harness, whichever his outfit's design has.
         /// </summary>
-        private static readonly Dictionary<string, string> Hands = new Dictionary<string, string> { { "KnightGothic", "gothic" }, { "SamuraiTosei", "tekko" }, { "KnightBascinet", "hourglass" }, { "KnightHarness", "gothic" }, { "KnightWhite", "hourglass" }, { "KnightCovered", "hourglass" } };
+        private static readonly Dictionary<string, string> Hands = new Dictionary<string, string> { { "KnightGothic", "gothic" }, { "SamuraiTosei", "tekko" }, { "KnightBascinet", "hourglass" }, { "KnightHarness", "gothic" }, { "KnightArmet", "gothic" }, { "KnightWhite", "hourglass" }, { "KnightCovered", "hourglass" } };
         public static string HandsOf(string kit) => Hands.TryGetValue(kit, out string worn) ? worn : KitRecipes.IsSamurai(kit) ? "tekko" : null;
 
         /// <summary>
@@ -190,7 +190,7 @@ namespace Hacs.Viewer
             { "KnightBascinet", Both(Rig.LThigh, Rig.RThigh, -0.4, 1.3, 0, true).Concat(Both(Rig.LThigh, Rig.RThigh, -0.4, 0.5, 0.045)).Append(new KitTuck { Bone = Rig.Pelvis, From = -2, To = 1.3, By = 0.045, Whole = true }).ToArray() },
         };
         /// <summary>The kit whose limbs a knight's recipe has: what is hidden and drawn in under them is the same.</summary>
-        private static string MadeAs(string kit) => kit == "KnightHarness" ? "KnightGothic" : kit == "KnightWhite" || kit == "KnightCovered" ? "KnightBascinet" : kit;
+        private static string MadeAs(string kit) => kit == "KnightHarness" || kit == "KnightArmet" ? "KnightGothic" : kit == "KnightWhite" || kit == "KnightCovered" ? "KnightBascinet" : kit;
 
         // (and a man stouter than the family is let out, his legs and hips whole, down to that, as the knight's: a heavy man's thigh stood out bare over the top of his front skirt as he
         // lunged, knelt and rode. Nobody up to that girth is touched: KitCovers.TuckIn takes in by how much he is over it, and by nothing else here)
@@ -244,7 +244,8 @@ namespace Hacs.Viewer
             int less = name == null ? -1 : name.IndexOf('-');
             if (less >= 0) return name.Substring(less + 1).Split('-');
             // (a plume on the man who has one, and on nobody else)
-            if (name == "KnightHarness" || name == "KnightWhite" || name == "KnightCovered") return dress.HasAccessory("plume") ? null : new[] { name == "KnightHarness" ? "helmet.k80.plume" : "helmet.k00.plume" };
+            if (name == "KnightHarness" || name == "KnightArmet" || name == "KnightWhite" || name == "KnightCovered")
+                return dress.HasAccessory("plume") ? null : new[] { name == "KnightHarness" || name == "KnightArmet" ? "helmet.k80.plume" : "helmet.k00.plume" };
             if (name == null || !KitRecipes.All.TryGetValue(name, out KitRecipe recipe)) return null;
             return KitRecipes.LeftOff(recipe, NameOfMan(dress)) ?? KitRecipes.MarksOff(recipe, dress.Crest.Get("mark").AsString(), NameOfMan(dress), dress.Inputs.Get("leads").AsBool());
         }
@@ -386,7 +387,7 @@ namespace Hacs.Viewer
         /// <summary>How many of a file's first parts can be hidden for a man alone.</summary>
         public const int MaskedParts = 24;
         /// <summary>Added to the colour a vertex takes where the side's badge is worn (KIT_BADGE_SLOTS, HacsKitVert.hlsl).</summary>
-        private const int BadgeSlots = 8;
+        private const int BadgeSlots = 16;
 
         /// <summary>The mesh: colour a zone's (its alpha, on the coarse levels, ten times how far (m) a point is from its piece's edge: <see cref="KitEdges"/>), uv0 (metres, metalness, roughness), uv1 (the wearer's colour it takes or -1, its part, sway, its finish), uv2 its bones, uv3 their weights.</summary>
         public static Mesh Of(KitFile kit)
@@ -418,6 +419,8 @@ namespace Hacs.Viewer
             var weights = new List<Vector4>(n);
             var zones = new KitZone[kit.Zones.Length * kit.Parts.Length];
             for (int z = 0; z < zones.Length; z++) zones[z] = coarse ? KitZone.Coarse(kit.Kit, kit.Parts[z / kit.Zones.Length], kit.Zones[z % kit.Zones.Length]) : KitZone.Named(kit.Zones[z % kit.Zones.Length]);
+            if (KitRecipes.All.TryGetValue(kit.Kit, out KitRecipe recipe) && recipe.Finished)
+                for (int z = 0; z < zones.Length; z++) zones[z] = KitZone.OfHarness(zones[z], kit.Zones[z % kit.Zones.Length]);
             for (int v = 0; v < n; v++)
             {
                 KitZone zone = zones[partOf[v] * kit.Zones.Length + zoneOf[v]];

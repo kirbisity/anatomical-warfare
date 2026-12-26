@@ -132,6 +132,8 @@ def arrays_of(mesh, name, cords=80.0):
     W = d.pop('W')
     top = np.argsort(-W, axis=1)[:, :4]
     w = np.take_along_axis(W, top, 1)
+    if name.split('.')[0] in ('jack', 'quilt', 'brigandine'):          # (stiff with their layers and plates: they swing on their bones, no wind stirs them, and their sharp stitched valleys were blown open to fine cracks)
+        d['sway'] = np.zeros_like(d['sway'])
     assert (1 - w.sum(1)).max() < .02, name + ': more than four bones a point'
     w = w / w.sum(1, keepdims=True)
     return {'position': d['position'].astype('f4'), 'normal': d['normal'].astype('f4'), 'uv': d['uv'].astype('f4'), 'bones': np.where(w > 0, top, 0).astype('u1'), 'weights': w.astype('f4'),

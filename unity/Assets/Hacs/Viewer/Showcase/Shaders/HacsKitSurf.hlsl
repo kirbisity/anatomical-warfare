@@ -114,7 +114,7 @@ void KitMud(float3 rest, float mud, int finish, inout HacsSurf s, inout float3 n
     if (cloth)
     {
         float worn = 0.55 * HacsNoise(rest * 4.3 + 1.7) + 0.30 * broad + 0.15 * fine;
-        float soil = (1.0 - s.metallic) * saturate(0.16 + 0.30 * mud) * smoothstep(0.30, 0.72, worn + 0.16 * saturate(1.25 - rest.y));
+        float soil = (1.0 - s.metallic) * saturate(0.26 + 0.34 * mud) * smoothstep(0.30, 0.72, worn + 0.16 * saturate(1.25 - rest.y) + 0.20 * smoothstep(1.27, 1.40, rest.y) + 0.14 * smoothstep(0.84, 0.70, rest.y));
         s.albedo = half3(lerp(s.albedo, s.albedo * float3(0.52, 0.46, 0.37), soil));
     }
     if (rest.y > 1.35) return;

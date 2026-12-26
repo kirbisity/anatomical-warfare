@@ -57,7 +57,7 @@ def arm(kit, side, t):
     way = unit(g - g.mean(1, keepdims=True)).reshape(-1, 3)
     m = face_out(sheet(g.reshape(-1, 3), len(along), cols, weigh(kit, t, along, cols), 'sleeve', wrap=True), way)
     rows = np.repeat(np.arange(len(along) - 1), cols * 2)
-    m.zone = np.where(along[rows] < .085 * k, 'mail', 'sleeve').astype(object)
+    m.zone = np.where(along[rows] < .085 * k, 'mail_white', 'sleeve').astype(object)
     return m
 
 
@@ -87,7 +87,7 @@ def skirt(kit):
                 h = hang.chain(kit, 'mail.' + t, 'pelvis', [J, E], axis=unit(np.cross(unit(E - J), out)), limits=(8,), stops=[[c for c in thigh_stops(kit, .004) if c.bone[0] == t]], halves=(.10,), pushed=70, hang=1.0)[0] if kit.near else None
                 W = weights(Y.size, {h.index if h else 'pelvis': 1}, kit.bones)
             way = unit(g - np.array([-.02 * k, 0, 0]) - [0, 1, 0] * g).reshape(-1, 3)
-            parts.append(face_out(sheet(g.reshape(-1, 3), len(y), cols, W, 'mail', sway=np.repeat(np.linspace(0, .6, len(y)), cols)), way).named('mail'))
+            parts.append(face_out(sheet(g.reshape(-1, 3), len(y), cols, W, 'mail_white', sway=np.repeat(np.linspace(0, .6, len(y)), cols)), way).named('mail'))
     return parts
 
 

@@ -39,7 +39,9 @@ namespace Hacs.Viewer
             /// <summary>How dark his lacquer is, where his kit's is red (KitZone.RedTint).</summary>
             public float DarkRed;
             /// <summary>How much of the field is on his legs (<see cref="KitRecipes.Mud"/>).</summary>
-            public float Mud;
+            public float Mud, MudInField;
+            /// <summary>His harness's borders and rivets, 0xRRGGBB (KitZone.EdgeTint).</summary>
+            public float Edge;
             /// <summary>His side's badge (<see cref="SignsKit.Sewn"/>).</summary>
             public Vector4 Badge;
             public KitSwing Near, Crowd;
@@ -151,12 +153,22 @@ namespace Hacs.Viewer
         }
 
         /// <summary>Whether the fight's ground is a field of mud (Agincourt's), not a puddle in it.</summary>
-        private static bool Muddy(IFrameSource source)
+        private bool Muddy(IFrameSource source)
         {
-            foreach (Hacs.Sim.Engine.SoftGroundView soft in source.PlaceFx.Soft)
-                if (soft.Surface == "mud" && (soft.MaxX - soft.MinX) * (soft.MaxZ - soft.MinZ) > 200) return true;
-            return false;
+            // (a live fight's ground comes after its men are dressed: asked every frame, read once)
+            Hacs.Sim.Engine.PlaceFxView ground = source.PlaceFx;
+            if (ReferenceEquals(ground, _ground)) return _muddy;
+            _ground = ground;
+            _muddy = false;
+            for (int s = 0; s < ground.Soft.Count; s++)
+            {
+                Hacs.Sim.Engine.SoftGroundView soft = ground.Soft[s];
+                if (soft.Surface == "mud" && (soft.MaxX - soft.MinX) * (soft.MaxZ - soft.MinZ) > 200) _muddy = true;
+            }
+            return _muddy;
         }
+        private Hacs.Sim.Engine.PlaceFxView _ground;
+        private bool _muddy;
 
         private Worn Wear(IFrameSource source, int i, Man man, KitSet set, Dictionary<string, Vector4[]> tints)
         {
@@ -180,7 +192,7 @@ namespace Hacs.Viewer
             if (other != null) less = less == null ? new[] { other } : new List<string>(less) { other }.ToArray();
             return new Worn
             {
-                Badge = SignsKit.Sewn(info.Dress), DarkRed = KitRecipes.DarkRed(i), Mud = KitShelf.MudOf(set.Name, info.Dress, Muddy(source)),
+                Badge = SignsKit.Sewn(info.Dress), DarkRed = KitRecipes.DarkRed(i), Mud = KitShelf.MudOf(set.Name, info.Dress, false), MudInField = KitShelf.MudOf(set.Name, info.Dress, true), Edge = EdgeOf(group?.Dress ?? ArmourPipeline.DressOf(info.Dress)),
                 Less = new[] { set.Levels[0].BitsOf(less), set.Levels[1].BitsOf(less), set.Levels[2].BitsOf(less) },
                 Set = set, Tints = his, Level = man.Crowd ? KitLevels.Crowd : KitLevels.Near,
                 Wearer = KitWearer.Fit(set.Bind, own, KitBodies.GirthOf(info.Body), info.Body.Lengths[BodyRecord.HeadRadius] / set.HeadRadius, set.Most),
@@ -209,6 +221,21 @@ namespace Hacs.Viewer
             tints[0] = new Vector4(Mathf.Min(1f, tints[0].x * lift), Mathf.Min(1f, tints[0].y * lift), Mathf.Min(1f, tints[0].z * lift), Gilt(dress) ? 1f : 0f);
             return tints;
         }
+
+        /// <summary>
+        /// What a harness's borders and rivets are: the gold of its decoration (brass borders, etched or embossed gilding: their gold, not yet their patterns), and without one the plate's own steel
+        /// filed bright, which on a blackened harness is a pale line.
+        /// </summary>
+        private static float EdgeOf(ArmourDress dress)
+        {
+            DressValue armour = dress?.Worn == null ? null : dress.Worn.Get("armor");
+            if (armour == null || !armour.IsObject) return 0xc9a23a;
+            string gold = armour.Get("decor").Get("gold").AsString() ?? armour.Get("gold").AsString();
+            if (armour.Get("decor").IsObject && gold != null && ColorUtility.TryParseHtmlString(gold, out Color c)) return Hex(c);
+            return ColorUtility.TryParseHtmlString(armour.Get("color").AsString("#b7bcc4"), out Color steel) ? Hex(Color.Lerp(steel, new Color(0.77f, 0.79f, 0.82f), 0.8f)) : 0xc4c9d0;
+        }
+
+        private static float Hex(Color c) => Mathf.RoundToInt(c.r * 255f) * 65536 + Mathf.RoundToInt(c.g * 255f) * 256 + Mathf.RoundToInt(c.b * 255f);
 
         /// <summary>Whether his armour's fittings are gilt (its <c>gold</c>), or white metal where that is a grey.</summary>
         private static bool Gilt(ArmourDress dress)
@@ -321,19 +348,21 @@ namespace Hacs.Viewer
             }
             for (int bone = 0; bone < model.Bones.Count; bone++) WriteRows(_boneMaps[bone], block + KitHeader + bone);
             int to = block * 12;
+            bool muddy = Muddy(source);
             for (int t = 0; t < 4; t++)
             {
                 _boneRows[to++] = kit.Tints[t].x;
                 _boneRows[to++] = kit.Tints[t].y;
                 _boneRows[to++] = kit.Tints[t].z;
                 // (the first's: how gilt his studs are; the second's: how dark his red lacquer; the third's: how much of the field is on his legs)
-                _boneRows[to++] = t == 0 ? kit.Tints[t].w : t == 1 ? kit.DarkRed : t == 2 ? kit.Mud : 1f;
+                _boneRows[to++] = t == 0 ? kit.Tints[t].w : t == 1 ? kit.DarkRed : t == 2 ? muddy ? kit.MudInField : kit.Mud : 1f;
             }
             _boneRows[to] = (kit.HelmetOff ? model.HelmetBits : 0) | (kit.HandsOff ? model.HandBits : 0) | kit.Less[level];
             _boneRows[to + 1] = kit.Badge.x;
             _boneRows[to + 2] = kit.Badge.y;
             _boneRows[to + 3] = kit.Badge.z;
             _boneRows[to + 4] = share;
+            _boneRows[to + 5] = kit.Edge;
         }
 
         /// <summary>The seconds of the fight since a man's pieces were last moved on (none the first time).</summary>
