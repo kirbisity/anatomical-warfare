@@ -330,6 +330,11 @@ namespace Hacs.Viewer
             /// <summary>Under a hat (open on top or not): only what is below its brim.</summary>
             /// <summary>Whether a tied knot's two ribbons fall down his back: a Chinese scholar's.</summary>
             public bool Ribboned = true;
+
+            /// <summary>The knot's band (<see cref="Knot"/>), where a ribbon is tied round it: its middle, its axis, its radius and its height.</summary>
+            private Vector3 _bandCentre, _bandAxis;
+            private double _bandRadius, _bandHeight;
+            private bool _banded;
             private bool Hatted => _helm == Helm.Hat || _helm == Helm.OpenHat;
 
             /// <summary>The cap's thickness (m) at a scalp point.</summary>
@@ -866,7 +871,7 @@ namespace Hacs.Viewer
             }
 
             /// <summary>One card along a path: a strip <paramref name="width"/> wide (tapering by <paramref name="taper"/> to the tip), lying round the head.</summary>
-            private void Strip(List<Vector3> path, double width, double taper, float kind, float ragged, int anchor, bool near, bool far, double twist = 0, double rootLength = 0, double core = 0)
+            private void Strip(List<Vector3> path, double width, double taper, float kind, float ragged, int anchor, bool near, bool far, double twist = 0, double rootLength = 0, double core = 0, double twistFrom = 0)
             {
                 int count = path.Count;
                 if (count < 2) return;
@@ -886,7 +891,9 @@ namespace Hacs.Viewer
                     Vector3 across = Vector3.Cross(along, radial);
                     if (across.sqrMagnitude < 1e-10f) across = Vector3.Cross(along, Vector3.right);
                     across.Normalize();
-                    if (twist != 0) across = Quaternion.AngleAxis((float)twist, along) * across;
+                    // (twistFrom: lying flat on the head down to that share of its length, turned by twist only from there to its tip)
+                    double turn = twistFrom > 0 ? twist * Smooth(twistFrom, 1, (double)i / (count - 1)) : twist;
+                    if (turn != 0) across = Quaternion.AngleAxis((float)turn, along) * across;
                     Vector3 normal = Vector3.Cross(across, along).normalized;
                     if (Vector3.Dot(normal, radial) < 0) normal = -normal;
                     float t = (float)i / (count - 1);
@@ -1050,7 +1057,19 @@ namespace Hacs.Viewer
                         _m.Tri(a, c, b, true, true);
                         _m.Tri(b, c, d, true, true);
                     }
-                if (band) Ring(centre - up * (float)(sy * 0.62 * _r), up, Math.Max(sx, sz) * 0.62 * _r, 0.07 * _r, new Color(0.1f, 0.08f, 0.07f), anchor);
+                if (!band) return;
+                // (hair3 ribbon) a knot whose ribbons fall down his back is tied with them: its band is the ribbon's cloth, a little wider than a cord,
+                // and the ribbons start from it (Ribbons)
+                HairPart ribbon = Array.Find(_shape.Parts, q => q.Kind == HairPart.Kinds.Ribbon);
+                bool tied = ribbon != null && Ribboned && !Hatted;
+                _bandCentre = centre - up * (float)(sy * 0.62 * _r);
+                _bandAxis = up;
+                // (a tied band round the knot where it is, not inside it: there, 0.62 of its height down, the knot is some 0.8 of its half-width round,
+                // and its turns stand out by 0.06 of that; the cord's 0.62 is inside it and unseen)
+                _bandRadius = Math.Max(sx, sz) * (tied ? 0.86 : 0.62) * _r;
+                _bandHeight = (tied ? 0.1 : 0.07) * _r;
+                _banded = true;
+                Ring(_bandCentre, up, _bandRadius, _bandHeight, tied ? Hex(ribbon.Tie, new Color(0.16f, 0.23f, 0.36f)) : new Color(0.1f, 0.08f, 0.07f), anchor);
             }
 
             /// <summary>A tie or a band: a short tube of solid colour round <paramref name="axis"/>.</summary>
@@ -1189,16 +1208,36 @@ namespace Hacs.Viewer
                 Ring(path[1], axis, radius * 1.1, radius * 0.8, new Color(0.85f, 0.85f, 0.82f), anchor);
             }
 
+            /// <summary>
+            /// A knot's ribbons: tied round its band (<see cref="Knot"/>), they leave it at the back side by side and lie down over the cap, then fall
+            /// down his back. (hair3 ribbon) They were laid from a root on the cap a little behind the knot, apart from its band, under the hair's
+            /// outer layers at their root and turned 15 degrees about their length all the way, so each went into the hair along a slant and showed
+            /// as a sharp spike where it came out; and the two lay half over each other in one plane. Now they start on the band, lie flat over the
+            /// cap clear of its hair (turned only once they hang), one a little over the other.
+            /// </summary>
             private void Ribbons(HairPart part)
             {
                 Color colour = Hex(part.Tie, new Color(0.16f, 0.23f, 0.36f));
+                double width = 0.12 * _r;
                 for (int k = 0; k < part.Count; k++)
                 {
-                    double azimuth = part.Azimuth + (k - (part.Count - 1) * 0.5) * 0.22;
+                    double s = k - (part.Count - 1) * 0.5;
+                    double azimuth = part.Azimuth + s * 0.18;
                     double thick = CapThickAt(part.Polar, azimuth);
-                    List<Vector3> path = Fall(part.Polar, azimuth, thick + 0.05 * _r, -10 * _r, 0.05, 0.3, false, out int anchor, part.Length * _r);
+                    // (over the cap's outermost strands and what its corners rise by over the skin, FacetRise; the upper one over the other)
+                    double offset = thick * 1.1 + (0.035 + 0.012 * k) * _r;
+                    List<Vector3> fall = Fall(part.Polar, azimuth, offset, -10 * _r, 0.05, 0.3, false, out int anchor, part.Length * _r);
+                    List<Vector3> path = Resample(fall, 7);
+                    if (_banded)
+                    {
+                        // from the band's back, the two side by side
+                        Vector3 back = Vector3.ProjectOnPlane(path[1] - _bandCentre, _bandAxis).normalized;
+                        Vector3 across = Vector3.Cross(_bandAxis, back).normalized;
+                        Vector3 root = _bandCentre + back * (float)(_bandRadius + 0.012 * _r * (k + 1)) + across * (float)(s * width * 0.7) - _bandAxis * (float)(_bandHeight * 0.2);
+                        path[0] = root;
+                    }
                     int start = _m.Count;
-                    Strip(Resample(path, 6), 0.09 * _r * 2, 0, HairMesh.Solid, 0, anchor, true, true, 15 * (k * 2 - 1));
+                    Strip(path, width, 0, HairMesh.Solid, 0, anchor, true, true, 15 * (k * 2 - 1), twistFrom: 0.35);
                     for (int v = start; v < _m.Count; v++) _m.Colours[v] = colour;
                 }
             }
