@@ -68,7 +68,7 @@ White steel is zone `steel_white`. How far a kit is let out for a stout man: 1.0
 | k00.covered, k00.covered.straps | red cloth over plates; the crossed straps behind as on the bascinet knight | 31 |
 | all other k00 parts | the bascinet knight's own, point for point | |
 | k00.tabard.england, .albret; helmet.crown | cloth in arms; a gold circlet with lilies | none; see below |
-| k80.base.cordoba, .nemours, .order, .france | pleated skirts, worn in place of fauld, tassets and mail hem | none: the fashion of 1500 to 1525, its cut ours |
+| k80.base.cordoba, .nemours, .order, .france | pleated skirts, worn in place of fauld, tassets and mail hem | none: the fashion of 1500 to 1525. Open before and behind for the saddle, after what the Metropolitan Museum says of its steel skirt made in imitation of the cloth one (22285: arched cut-outs front and back, to sit a horse; read as quoted by a search, no picture seen); length and pleats ours |
 | k00.billets | eleven billets of white cloth | none |
 
 **The arms.** England quartered with France, and a crown on the bascinet: accounts of Agincourt. Albret, France quartered with plain red from the 14th century: fr.wikipedia, Maison d'Albret.

@@ -150,6 +150,7 @@ def rims(f):
 
 
 REACH = .15                     # how far a point may stand from a piece and still be judged against it (m)
+AT_REST = {}                     # {(inner, outer): (points, m)}: what stands out of an `over` pair's outer as he stands, and so is watched in no pose
 NOT_JUDGED = {}                  # {(inner, outer): {'watched', 'beyond', 'farthest', 'edge'}: the most of any pose}
 
 
@@ -163,6 +164,8 @@ def note(pair, watched, beyond, farthest, edge, beside=0, high=0.0):
 def not_judged():
     """Printed at the end of whatever measured."""
     rows = sorted(((k, e) for k, e in NOT_JUDGED.items() if e['beyond'] or e['edge'] or e['beside']), key=lambda x: (-x[1]['beyond'], -x[1]['edge']))
+    if AT_REST:
+        print('OUT AT REST (stands over 2 mm out of what should cover it as he stands, so it is watched in no pose): ' + ', '.join('%s > %s %d points up to %.0f mm' % (a, b, n, h * 1000) for (a, b), (n, h) in sorted(AT_REST.items(), key=lambda x: -x[1][1])), flush=True)
     if NOT_JUDGED:
         print('NOT JUDGED (the most in any one pose, of the points watched; look at a picture of these): ' + ('nothing' if not rows else ''))
         for (a, b), e in rows:
@@ -258,6 +261,9 @@ def covered(meshes, pairs, mats, his=None):
         if how == 'over':
             h = heights(now[a].v, now[b])
             out[a, b] = ~np.isnan(h) & (h < .001)
+            high = ~np.isnan(h) & (h > .002) & (h < .05)          # (what already stands out as he stands is watched in no pose)
+            if high.any():
+                AT_REST[a, b] = max(AT_REST.get((a, b), (0, 0.0)), (int(high.sum()), float(h[high].max())))
     return out
 
 
