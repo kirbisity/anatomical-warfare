@@ -145,6 +145,9 @@ namespace Hacs.Menu.Tests
                     Assert.That(course.Why(lang, "a", "b", 0, how), Is.EqualTo(HudWords.Of(lang, "why." + how)));
                 }
             Assert.That(course.Why(Lang.En, "The French", "The English", 1, "standstill"), Is.EqualTo("Neither side came on again. The English had more men still fighting, 15 to 7."));
+            // (ground to hold: a standstill is its holder's whatever the count, the clock's end where neither has a quarter more)
+            Assert.That(course.Why(Lang.En, "The French", "The English", 0, "standstill", true), Is.EqualTo("Neither side came on again. The French kept the ground they had to hold."));
+            Assert.That(course.Why(Lang.En, "The French", "The English", 1, "time", true), Does.EndWith("The English had more men still fighting, 15 to 7."));
             Assert.That(course.Why(Lang.En, "The French", "The English", 0, "an ending not known here"), Does.StartWith("The English lost 20 of 35 men."), "only the count");
             // cut down: beaten, next to nobody left standing, most of the lost dead, and the line not broken
             var cut = new BattleChronicle();

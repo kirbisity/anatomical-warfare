@@ -146,6 +146,7 @@ namespace Hacs.Menu
             ["fightui.outcome.miss"] = ("Missed", "落空"),
             // the rest of the web's fight HUD (src/i18n/ui-fight.js: fight.conclude, page.retry, fight.autoCamera and its kin, bar.general, page.nausea, page.chill)
             ["conclude"] = ("Conclude battle", "结束战斗"),
+            ["concludeStill"] = ("Neither side comes on: end the battle now", "双方都不再进攻：现在结束战斗"),
             ["concludeTitle"] = ("A side is beaten: end the battle now. Left alone, it runs on a while in case they rally", "一方已败：现在结束战斗。不结束的话，战斗还会继续一会儿，看败方能否重整"),
             ["retry"] = ("\u21BB Retry", "\u21BB 重试"),
             ["camera.auto"] = ("Auto camera", "自动镜头"),
@@ -178,6 +179,7 @@ namespace Hacs.Menu
             ["why.time"] = ("The day ended with both armies still on the field.", "天色已晚，两军仍在战场上对峙。"),
             ["why.standstill"] = ("Neither side came on again.", "双方都不再进攻。"),
             ["why.more"] = ("{side} had more men still fighting, {a} to {b}.", "{side}仍能作战的人更多，{a} 对 {b}。"),
+            ["why.ground"] = ("{side} kept the ground they had to hold.", "{side}守住了阵地。"),
             ["why.held"] = ("The breach was held.", "守住了缺口。"),
             ["why.draw"] = ("Neither side was left to hold the field.", "双方都无力占据战场。"),
             ["why.broke"] = ("{side} broke at {time}.", "{side}于 {time} 溃败。"),

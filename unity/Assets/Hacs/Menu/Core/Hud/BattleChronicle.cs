@@ -70,12 +70,12 @@ namespace Hacs.Menu
         }
 
         /// <summary>
-        /// Why it ended so, in a sentence or two. <paramref name="winner"/>: 0 left, 1 right, -1 nobody; <paramref name="how"/>: the verdict's word ("time", "collapsed", ...).
+        /// Why it ended so, in a sentence or two. <paramref name="winner"/>: 0 left, 1 right, -1 nobody; <paramref name="how"/>: the verdict's word ("time", "collapsed", ...); <paramref name="ground"/>: the winner had ground to hold.
         /// </summary>
-        public string Why(Lang lang, string left, string right, int winner, string how)
+        public string Why(Lang lang, string left, string right, int winner, string how, bool ground = false)
         {
             // (An ending by the clock, a standstill or a breach held is no rout, whatever came before it: said as the simulation names it, BattleEnd.cs, and nobody is said to be beaten down.)
-            if (how == "time" || how == "standstill") return HudWords.Of(lang, "why." + how) + More(lang, left, right, winner);
+            if (how == "time" || how == "standstill") return HudWords.Of(lang, "why." + how) + More(lang, left, right, winner, ground, how == "standstill");
             if (winner < 0) return HudWords.Of(lang, "why.draw");
             int loser = 1 - winner;
             SideNumbers beaten = loser == 0 ? Left : Right;
@@ -107,12 +107,14 @@ namespace Hacs.Menu
         }
 
         // (who holds the field then is the side with more men still in the fight: said with the two figures, and only where they bear it out)
-        private string More(Lang lang, string left, string right, int winner)
+        private string More(Lang lang, string left, string right, int winner, bool ground, bool stood)
         {
             if (winner < 0) return "";
-            int stood = winner == 0 ? Left.Fit : Right.Fit, against = winner == 0 ? Right.Fit : Left.Fit;
-            if (stood <= against) return "";
-            return (lang == Lang.Zh ? "" : " ") + Say(lang, "why.more", winner == 0 ? left : right).Replace("{a}", stood.ToString()).Replace("{b}", against.ToString());
+            int own = winner == 0 ? Left.Fit : Right.Fit, against = winner == 0 ? Right.Fit : Left.Fit;
+            string gap = lang == Lang.Zh ? "" : " ", side = winner == 0 ? left : right;
+            // (BattleEnd.cs: a side with ground to hold has a standstill whatever the count, and the clock's end where neither has a quarter more)
+            if (ground && (stood || own * 4 < against * 5)) return gap + Say(lang, "why.ground", side);
+            return own <= against ? "" : gap + Say(lang, "why.more", side).Replace("{a}", own.ToString()).Replace("{b}", against.ToString());
         }
 
         private static string Say(Lang lang, string key, string side) => HudNames.Capital(HudWords.Of(lang, key).Replace("{side}", side));
