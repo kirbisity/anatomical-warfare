@@ -29,6 +29,7 @@ namespace Hacs.Viewer.Showcase.Fx
         /// <summary>Forced for a proof (the live tuner's and -hacsKnob's Fx.WetBook.ForcedSoak=1): everybody's rain soak (under 0: the weather's), and water this deep over the ground wherever a man stands (m; under 0: none).</summary>
         public static float ForcedSoak = -1f, ForcedDepth = -1f;
         private float _told;
+        private Vector4 _trace;
         private Vector3[] _fireAt = new Vector3[16];
         private float[] _fireReach = new float[16];
         private int _fireCount;
@@ -180,6 +181,7 @@ namespace Hacs.Viewer.Showcase.Fx
                 // (a rider's legs hang a metre over his horse's feet)
                 float soles = mounted ? Mathf.Min(left.y, right.y) : floor;
                 float depth = Mathf.Max(0f, surface - soles);
+                if (i == 0) _trace = new Vector4(floor, surface, Mathf.Min(left.y, right.y), head.y);
                 // (a fire only dries: asked for the men who are wet, of the fires read once above)
                 float heat = 0f;
                 if (_fireCount > 0 && dt > 0f && _men[i].Most > 0.003f)
@@ -210,7 +212,7 @@ namespace Hacs.Viewer.Showcase.Fx
             if ((ForcedDepth > 0f || ForcedSoak >= 0f) && n > 0 && Time.unscaledTime - _told > 1f)
             {
                 _told = Time.unscaledTime;
-                Debug.Log($"[wet] forced soak {ForcedSoak:0.##} depth {ForcedDepth:0.##}: {n} men, {wet} wet, dt {dt:0.###}; man 0 top {_men[0].Top:0.##} low {_men[0].Low:0.##} line {_men[0].Line:0.##} m; field texels {_touched.Count}; eye {eye.x:0.#},{eye.y:0.#},{eye.z:0.#}, man 0 at {_was[0].x:0.#},{_was[0].z:0.#}, corner {corner.x:0.#},{corner.y:0.#}");
+                Debug.Log($"[wet] forced soak {ForcedSoak:0.##} depth {ForcedDepth:0.##}: {n} men, {wet} wet, dt {dt:0.###}; man 0 top {_men[0].Top:0.##} low {_men[0].Low:0.##} line {_men[0].Line:0.##} m; field texels {_touched.Count}; eye {eye.x:0.#},{eye.y:0.#},{eye.z:0.#}, man 0 at {_was[0].x:0.#},{_was[0].z:0.#}, corner {corner.x:0.#},{corner.y:0.#}; man 0 heights: ground {_trace.x:0.##}, water {_trace.y:0.##}, wet to {_trace.x + _men[0].Line:0.##}, feet {_trace.z:0.##}, pelvis {_was[0].y:0.##}, head {_trace.w:0.##}");
             }
             Wet = wet;
             ShowField(corner, wet > 0 || Soak > 0.003f, rain, seconds, snow);

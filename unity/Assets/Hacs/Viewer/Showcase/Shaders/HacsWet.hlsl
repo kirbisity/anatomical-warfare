@@ -15,7 +15,7 @@ float4 _HacsWetMud;   // rgb the place's wet ground on a man who has lain in it 
 float4 _HacsWetLook;  // x how dark soaked cloth is (of dry; 0: the default), y soaked hide, z the gloss of a film of water, w the beads' and runs' share (0: the defaults)
 
 #define HACS_WET_SIZE 256.0
-#define HACS_WET_CLOTH 0.50
+#define HACS_WET_CLOTH 0.43
 #define HACS_WET_HIDE 0.80
 #define HACS_WET_FILM 0.88
 
@@ -80,10 +80,18 @@ void HacsWet(float3 positionWS, float3 flat, float3 grain, float detail, float p
         // (what is near black already has little left to lose: under 0.05 linear the darkening eases off to a third of itself, so sooted dark cloth by night is not nothing)
         // (by its brightest channel, not its luminance: a saturated blue or red is not near black, and darkens in full; the deeper colour never brightens a channel)
         half most = max(s.albedo.r, max(s.albedo.g, s.albedo.b));
+        // (dark dyes go darkest, to under half; pale cloth a little less, and it greys: wet white linen lets the skin or the coat under it show)
+        dark = lerp(dark, dark + 0.09 * (1.0 - hide), saturate(lum * 4.0));
         dark = lerp(1.0, dark, 0.35 + 0.65 * saturate(most * 20.0));
+        half pale = half(saturate((lum - 0.35) * 3.0) * (1.0 - (most - min(s.albedo.r, min(s.albedo.g, s.albedo.b))) / max(most, 1e-3)) * (1.0 - hide));
+        s.albedo = half3(lerp(s.albedo, lum * half3(0.74, 0.66, 0.61), 0.5 * pale * soak));
         s.albedo = half3(min(max(lerp(lum.xxx, s.albedo, 1.0 + 0.25 * soak), 0.0), s.albedo) * lerp(1.0, dark, soak));
         s.albedo = half3(lerp(s.albedo, _HacsWetMud.rgb, _HacsWetMud.a * lain * (1.0 - hard)));
-        s.smoothness = half(lerp(s.smoothness, max(s.smoothness, lerp(0.30, 0.80, hide)), soak));
+        // (it clings and hangs heavy: the weave's and the small folds' relief laid flat on the form under it, the deep folds darker, and a little shine where it lies on the body)
+        float cling = 0.6 * soak * (1.0 - hide);
+        s.normalWS = half3(normalize(lerp(s.normalWS, dot(flat, s.normalWS) < 0.0 ? -flat : flat, cling)));
+        s.occlusion = half(pow(max(s.occlusion, 1e-3), 1.0 + 1.2 * soak * (1.0 - hide)));
+        s.smoothness = half(lerp(s.smoothness, max(s.smoothness, lerp(0.42, 0.80, hide)), soak));
         s.sheen *= half(1.0 - 0.7 * soak);
     }
     float film = w * hard;
