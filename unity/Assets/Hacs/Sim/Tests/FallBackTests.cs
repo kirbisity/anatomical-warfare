@@ -110,5 +110,34 @@ namespace Hacs.Sim.Tests
             Assert.That(straight, Is.GreaterThan(12), "the middle man, straight back (m)");
             Assert.That(up.Count(man => At(man)[0] > -6), Is.LessThanOrEqualTo(1), "still before the wall, of " + up.Count + ": " + string.Join(" ", up.Select(man => At(man)[0].ToString("F1") + "/" + At(man)[1].ToString("F1"))));
         }
+
+        /// <summary>An enemy who follows them about the distance at which they turned to walk does not make them turn to and fro; one who comes clearly nearer they face.</summary>
+        [Test]
+        public void TurnedToWalkTheyFaceAboutAgainOnlyForOneWhoComesClearlyNearer()
+        {
+            (World world, Fighter leader, List<Fighter> men) = Line(false);
+            foreach (Fighter man in men) Engine.Sim.PlaceFighter(man, At(man)[0] + 60, At(man)[1]);
+            List<Fighter> foes = world.Fighters.GetRange(12, 5);
+            void Follow(double off)
+            {
+                double front = men.Max(man => At(man)[0]);
+                for (int i = 0; i < foes.Count; i++) Engine.Sim.PlaceFighter(foes[i], front + off, (i - 2) * 1.4);
+            }
+            int Turned() => men.Count(man => Math.Cos(man.Yaw) < 0);
+            Follow(17);
+            Assert.That(CommandFns.GiveOrder(Ai, world, leader, "fallback", new double[] { 1, 0 }), Is.Not.Null);
+            Second(world, leader, 4);
+            Assert.That(Turned(), Is.GreaterThanOrEqualTo(men.Count - 2), "clear of him they turn and walk");
+            // (He comes on and hangs back about that line, a second each way.)
+            for (int second = 0; second < 8; second++)
+            {
+                Follow(second % 2 == 0 ? 13.5 : 16.5);
+                Second(world, leader);
+                Assert.That(Turned(), Is.GreaterThanOrEqualTo(men.Count - 2), "still walking, second " + second);
+            }
+            Follow(8);
+            Second(world, leader, 3);
+            Assert.That(Turned(), Is.LessThanOrEqualTo(2), "they face him");
+        }
     }
 }
