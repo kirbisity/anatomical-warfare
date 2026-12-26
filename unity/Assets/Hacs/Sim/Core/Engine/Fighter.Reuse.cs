@@ -27,6 +27,8 @@ namespace Hacs.Sim.Engine
         /// his guard has it (m: from where that man will be by the time a guard is up; 0: he is not to let it down), noted by IntentFns.RunCarry each step.
         /// </summary>
         internal double Rest, ClearFor;
+        /// <summary>Whether he is settling to his ease this step (<see cref="Rest"/> rising), not waking from it: IntentFns.EaseRest.</summary>
+        internal bool Settling;
 
         /// <summary>How far he runs with his long weapon sloped in the one hand, 0 (in both, as a charge has it) to 1: a run with no foe near (IntentFns.EaseSlope).</summary>
         internal double Slopes;
