@@ -50,6 +50,23 @@ namespace Hacs.Menu.Tests
         }
 
         [Test]
+        public void TheDayDecided_NoNewsOfTheFightComesAnyMore()
+        {
+            var desk = new NewsDesk();
+            desk.Read(0, Lang.En, "The Ming", Side(50, 50, general: "Zhu"), "The Oirats", Side(25, 25));
+            Assert.That(desk.Read(20, Lang.En, "The Ming", Side(50, 40, broke: 6, general: "Zhu", fell: 20), "The Oirats", Side(25, 25), true), Is.True, "the fall that decided it is said");
+            int said = desk.Log.Count;
+            SideNumbers back = Side(50, 45, broke: 6, general: "Zhu", fell: 20);
+            back.Rallied = 5;
+            Assert.That(desk.Read(40, Lang.En, "The Ming", back, "The Oirats", Side(25, 25), true), Is.False);
+            desk.Add(41, "a call", 2);
+            Assert.That(desk.Log.Count, Is.EqualTo(said), "men came back after the end");
+            desk.Clear();
+            desk.Add(1, "the next battle", 2);
+            Assert.That(desk.Log.Count, Is.EqualTo(1));
+        }
+
+        [Test]
         public void TheReason_IsReadFromTheCourse_AndSaysLessWhereItCannotTell()
         {
             var course = new BattleChronicle();
