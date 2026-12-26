@@ -77,6 +77,9 @@ namespace Hacs.Viewer.Showcase
         private global::Hacs.Viewer.Showcase.Fx.FireFx _fire;
         private Places.PlaceDressing _firePlace;
         private global::Hacs.Viewer.Showcase.Fx.SplashFx _splash;
+        /// <summary>The men's wetness and the water's answer to them (the wet-and-water lane: Fx/Wet).</summary>
+        public global::Hacs.Viewer.Showcase.Fx.WetBook Wet => _wet;
+        private global::Hacs.Viewer.Showcase.Fx.WetBook _wet;
         private global::Hacs.Viewer.Showcase.Fx.HitFx _hits;
         private int _torchesWanted;
         private float _lyingSnow;   // (the snow on the place's ground, 0..1: how bright a flame may burn there)
@@ -248,6 +251,7 @@ namespace Hacs.Viewer.Showcase
             _weather = new global::Hacs.Viewer.Showcase.Fx.WeatherFx(transform);
             _fire = new global::Hacs.Viewer.Showcase.Fx.FireFx(transform);
             _splash = new global::Hacs.Viewer.Showcase.Fx.SplashFx(transform);
+            _wet = new global::Hacs.Viewer.Showcase.Fx.WetBook(transform);
             _hits = new global::Hacs.Viewer.Showcase.Fx.HitFx(transform);
             global::Hacs.Viewer.Showcase.Fx.ImpactFx.Water = _splash;
             RenderPipelineManager.beginCameraRendering += OnBeginCamera;
@@ -266,6 +270,7 @@ namespace Hacs.Viewer.Showcase
             ShaderLookup.Override = null;
             Shader.SetGlobalFloat(Hacs.Viewer.Env.EnvGlobals.HacsLook, _hacsLookBefore);
             Shader.SetGlobalVector("_HacsAirTone", Vector4.zero);
+            Shader.SetGlobalVector(SkyFlashId, Vector4.zero);   // (the hunt, 12-25: a battle left in a flash left the next sky lit)
             Hacs.Viewer.Env.Plants.PlantField.TreesCast = false;
             RenderPipelineManager.beginContextRendering -= OnBeginRendering;
             RenderPipelineManager.beginCameraRendering -= OnBeginCamera;
@@ -282,6 +287,7 @@ namespace Hacs.Viewer.Showcase
             if (global::Hacs.Viewer.Showcase.Fx.ImpactFx.Water == _splash) global::Hacs.Viewer.Showcase.Fx.ImpactFx.Water = null;
             _fire?.Destroy(); _fire = null; _firePlace = null;
             _splash?.Destroy(); _splash = null;
+            _wet?.Destroy(); _wet = null;
             _hits?.Destroy(); _hits = null;
             _quality?.Destroy(); _quality = null;
             if (_camps != null) { Hacs.Viewer.Showcase.Camps.SengokuCamps.Destroy(_camps); _camps = null; _campWind = null; }
@@ -930,6 +936,13 @@ namespace Hacs.Viewer.Showcase
             {
                 global::Hacs.Viewer.Showcase.Fx.WeatherPlan weather = global::Hacs.Viewer.Showcase.Fx.WeatherFx.PlanFor(Shown);
                 _weather.Set(weather);
+                // (12-25: the one weather's storm: a place under the asked "storm" (the rainstorm) has its course, seeded)
+                _flashOn = false;
+                Places.StormCourse.Soften = CameraPrefs.Flash();   // (the Settings screen's choice: soft is a glow in the cloud)
+                _storm = StormOn && OpenAir && Shown != null && Places.PlaceLookApplier.Resolve(Shown)?.Data?.WeatherName == "rainstorm"
+                    ? new Places.StormCourse(StormSeed != 0 ? StormSeed : StormSeedOf(Shown), StormLength, StormLeast) : null;
+                // (the men's wetness starts again with the weather: opened as that weather leaves them)
+                _wet?.Clear();
                 // (next17: not where the men are hazed as the page hazes them (PlaceLookResolver.HazedAsThePage): that density is the page's own for the weather's
                 // visibility, the rain's or snow's thickening in it already; times the fall's gain again, Sanyuanli's rain stood at 0.011 against the page's 0.0061 and
                 // its high view was a grey wall where the page's shows the field, the paddies and the village)
@@ -1150,7 +1163,7 @@ namespace Hacs.Viewer.Showcase
         /// the lens fade out, soft and dithered (Forest.shader NearCut: trees, bushes, large leaves, at every place; their shadows stay): gone under LeafNear m
         /// of the eye's depth, whole from LeafNearOver m beyond it, so from 2.5 m. The old way: -hacsKnob ShowcaseDirector.LeafNear=0,ShowcaseDirector.LeafNearOver=0.
         /// Seen once at 1 to 1.5 m from inside Pavia's hedge (pale ghosts of the leaves in the fade's band, the lens not cleared); at these values UNSEEN.</summary>
-        public static float LeafNear = 1.5f, LeafNearOver = 1f;
+        public static float LeafNear = 2.5f, LeafNearOver = 0.3f;   // (seen live 12-25 evening at Pavia, the lens 1 m before the hedge: 1.5 and 1 left it a dark wall with dotted leaves on top; 2.5 and 0.3 opened it and the men behind stood in the picture)
         private bool NightNow => Shown != null && (Places.PlaceLookApplier.Resolve(Shown)?.Data?.Night ?? false);
         private float NightFill => NightNow ? Places.PlaceDress.For(Shown).NightFill * NightFillKnob : 1f;
         private float FinishFill => OpenAir && Places.PlaceLookApplier.WeatherLook(Shown) is Places.PlaceWeatherLook f ? f.FillGain * NightFill * (Places.PlaceLookApplier.Resolve(Shown)?.Data?.WeatherName == "mist" ? f.MistFill : 1f) : 1f;
@@ -1491,6 +1504,7 @@ namespace Hacs.Viewer.Showcase
             Color high = night ? Places.PlaceGround.Hex(finish.NightZenith).linear : Color.black, low = night ? Places.PlaceGround.Hex(finish.NightHorizon).linear : Color.black;
             Shader.SetGlobalVector(NightHighId, new Vector4(high.r, high.g, high.b, night ? finish.NightFloor : 0f));
             Shader.SetGlobalVector(NightLowId, new Vector4(low.r, low.g, low.b, night ? 1f : 0f));
+            Shader.SetGlobalFloat("uHacsNightDome", finish != null ? finish.NightDome : 0f);
             Shader.SetGlobalVector(BreakId, new Vector4(finish != null ? finish.Break : 0f, finish != null ? finish.DeckGap : 1f, finish != null ? finish.DeckSoft : 0f, finish != null ? finish.DeckVolume : 0f));
             Places.PlaceWeatherLook blades = finish ?? kit;
             Shader.SetGlobalFloat(BladeCalmId, blades != null ? blades.BladeCalm : 0f);
@@ -1717,9 +1731,112 @@ namespace Hacs.Viewer.Showcase
             global::Hacs.Viewer.Showcase.Fx.FxCost.Bytes("render: director context");
         }
 
+        // ---- the storm (owner, 12-25: the shared weather system's storm; Places.StormCourse its seeded course)
+
+        /// <summary>The storm on (off: the asked storm is the even rainstorm it was); a seed for it (0: the place's own, <see cref="StormSeedOf"/>; a story sets its own),
+        /// its length (s) and its strength outside its height.</summary>
+        public static bool StormOn = true;
+        public static int StormSeed = 0;
+        public static double StormLength = 300, StormLeast = 0.5;
+        /// <summary>A full flash's light in the key light's units, the height it strikes from (degrees), its colour. TO TUNE LIVE: first values, not seen.</summary>
+        public static float SkyFlashGain = 0.6f;   // (seen 12-25 at 1.2: the lit cloud near white by night)
+        private static readonly int SkyFlashId = Shader.PropertyToID("uHacsSkyFlash");
+        public static float FlashGain = 1.6f, FlashHeight = 38f, FlashRed = 0.82f, FlashGreen = 0.88f, FlashBlue = 1f;
+        /// <summary>For tuning live only: a held flash of this strength (0: the course's own) from this bearing (rad).</summary>
+        public static float FlashTest = 0f, FlashTestBearing = 0f;
+        private Places.StormCourse _storm;
+        private bool _flashOn;
+        private float _flashIntensity;
+        private Quaternion _flashTurn;
+        private Color _flashColour;
+        /// <summary>The storm over the shown place now, or null (a story's rules read its Light and Loud at the fight's time).</summary>
+        public Places.StormCourse Storm => _storm;
+        /// <summary>
+        /// (12-25, for the wet-and-water work) How hard it rains on the shown place at the fight's time <paramref name="seconds"/>, 0..1: the weather's rain share,
+        /// in a storm times its strength now (lulls and squalls); 0 under snow, ash or a dry sky.
+        /// </summary>
+        public float RainNow(double seconds)
+        {
+            if (_weather == null || _weather.Plan.Fall != global::Hacs.Viewer.Showcase.Fx.FallKind.Rain) return 0f;
+            float share = Mathf.Clamp01(_weather.Plan.Share);
+            return _storm == null ? share : share * Mathf.Lerp(global::Hacs.Viewer.Showcase.Fx.WeatherFx.StormRainLeast, 1f, (float)_storm.Strength(seconds));
+        }
+
+        /// <summary>(12-25, for the wet-and-water work) How wet the shown place's ground is, 0..1: its own wet (a rained-on place's, a weather preset's) or the rain
+        /// falling on it, the greater. The storm's course does not dry it in a lull.</summary>
+        public float GroundWet
+        {
+            get
+            {
+                var data = Shown != null ? Places.PlaceLookApplier.Resolve(Shown)?.Data : null;
+                float rain = _weather != null && _weather.Plan.Fall == global::Hacs.Viewer.Showcase.Fx.FallKind.Rain ? Mathf.Clamp01(_weather.Plan.Share) : 0f;
+                return Mathf.Clamp01(Mathf.Max(data != null ? (float)data.Wet : 0f, rain));
+            }
+        }
+
+        /// <summary>A place's own storm seed: the same storm each time there.</summary>
+        public static int StormSeedOf(string place)
+        {
+            int h = 17;
+            foreach (char c in place ?? "") h = unchecked(h * 31 + c);
+            return (h & 0x7fffffff) | 1;
+        }
+
+        /// <summary>
+        /// The lightning at the fight's time: for a flash's second the key light (the storm's sun is behind its deck) strikes from the flash's side at its
+        /// strength, in a cold white, so the men and the land are lit from one side with the key light's own shadows; then it is put back as it was. One light:
+        /// URP draws shadows for one directional light only.
+        /// </summary>
+        /// <summary>The thunder: a strike's loudness at no distance, and the distance (m) that halves it.</summary>
+        public static float ThunderGain = 1f, ThunderHalf = 1500f;
+        private double _thunderAt = double.NaN;
+
+        private void Lightning(double seconds)
+        {
+            if (sun == null || !_begun) { Shader.SetGlobalVector(SkyFlashId, Vector4.zero); return; }
+            // (the thunder after its flash by the strike's distance; a jump in the time, a still or a waking, claps nothing)
+            if (_storm != null && seconds > _thunderAt && seconds - _thunderAt < 1.0)
+                for (int i = 0; i < _storm.Strikes.Count; i++)
+                {
+                    // (the hunt, 12-25: StormCourse.Heard is an iterator, an object each frame of a storm; the same window read from the list)
+                    Places.StormCourse.Strike k = _storm.Strikes[i];
+                    if (!(k.Heard > _thunderAt && k.Heard <= seconds)) continue;
+                    Camera ear = Camera.main; Vector3 right = ear != null ? ear.transform.right : Vector3.right;
+                    float pan = right.x * Mathf.Cos((float)k.Bearing) - right.z * Mathf.Sin((float)k.Bearing);
+                    Hacs.Viewer.Audio.HacsAudio.Thunder(k.Distance > 2500, (float)(k.Power * ThunderGain / (1.0 + k.Distance / ThunderHalf)), pan);
+                }
+            _thunderAt = seconds;
+            double light = 0, bearing = 0, sky = 0;
+            bool flash = _storm != null && _storm.Flash(seconds, out light, out bearing, out sky) && light * FlashGain * Mathf.Pow(2f, -(_switchAdjust != null ? _switchAdjust.postExposure.value : 0f)) > _sunIntensity;
+            if (FlashTest > 0f && _storm != null) { flash = true; light = FlashTest; bearing = FlashTestBearing; sky = FlashTest; }
+            // (the cloud answers every strike, the far ones too, which light no ground: the sky first, then the land)
+            float lens = Mathf.Pow(2f, -(_switchAdjust != null ? _switchAdjust.postExposure.value : 0f));
+            Shader.SetGlobalVector(SkyFlashId, sky > 0 ? new Vector4(Mathf.Cos((float)bearing), 0f, -Mathf.Sin((float)bearing), (float)sky * SkyFlashGain * lens) : Vector4.zero);
+            if (flash)
+            {
+                if (!_flashOn) { _flashTurn = sun.transform.rotation; _flashColour = sun.color; _flashOn = true; }
+                // (seen live 12-25: a flash of one strength was a bright day on the meadow and burnt Agincourt's night to white: the night's exposure is stops over the
+                // day's. The flash's height is what the lens sees: its light over the frame's exposure)
+                _flashIntensity = (float)light * FlashGain * Mathf.Pow(2f, -(_switchAdjust != null ? _switchAdjust.postExposure.value : 0f));
+                float rise = FlashHeight * Mathf.Deg2Rad;
+                // (the strike's bearing is from +x toward the JS's +z, Unity's -z: the light comes from it)
+                var from = new Vector3(Mathf.Cos((float)bearing) * Mathf.Cos(rise), Mathf.Sin(rise), -Mathf.Sin((float)bearing) * Mathf.Cos(rise));
+                sun.transform.rotation = Quaternion.LookRotation(-from);
+                sun.color = new Color(FlashRed, FlashGreen, FlashBlue, 1f);
+                sun.intensity = _flashIntensity;
+            }
+            else if (_flashOn)
+            {
+                _flashOn = false;
+                sun.transform.rotation = _flashTurn;
+                sun.color = _flashColour;
+                sun.intensity = _sunIntensity;
+            }
+        }
+
         private void BeginRendering(ScriptableRenderContext context, System.Collections.Generic.List<Camera> cameras)
         {
-            if (sun != null && _begun) sun.intensity = _sunIntensity;
+            if (sun != null && _begun) sun.intensity = _flashOn ? _flashIntensity : _sunIntensity;
             // (F3: the steel the official look's, polished: the armour and helmets read it)
             if (_begun) Shader.SetGlobalFloat(Hacs.Viewer.Env.EnvGlobals.HacsLook, Profile.Polished ? 1f : _hacsLookBefore);
         }
@@ -2082,7 +2199,11 @@ namespace Hacs.Viewer.Showcase
             PlaceAll(v);
             // (once the frame's own camera is placed, the chase's, a shot's or a held one: before it the lens is still the viewer's default, and the snow fell round that one,
             // its near flakes a patch of fine dots half a field off)
+            _weather?.Storm(_storm != null ? (float)_storm.Strength(v.Playback.Time) : -1f);
+            // (the shore's: the sea rises with the storm's gusts)
+            Places.PlaceSea.Squall = _storm != null ? (float)_storm.Strength(v.Playback.Time) : -1f;
             _weather?.Update(v.Playback.Time, v.ViewCamera);
+            Lightning(v.Playback.Time);
             _lens = v.ViewCamera.transform.position;
             _lensWay = v.ViewCamera.transform.forward;
         }
@@ -2199,6 +2320,13 @@ namespace Hacs.Viewer.Showcase
             }
             global::Hacs.Viewer.Showcase.Fx.FxCost.Lap("fire");
             if (_splash != null) { _splash.Particles = global::Hacs.Viewer.Showcase.Fx.ShowcaseQuality.Particles; _splash.Update(v.Playback.Time, v.Drawn, GroundAtFn); }
+            // (wet and water: every man's wetness by the weather's rain, the place's water and its fires, read only; drips, wading and wet prints near the camera)
+            if (_wet != null)
+            {
+                bool falls = _weather != null && _weather.On;
+                _wet.Update(v.Drawn, (float)v.Playback.Time, v.ViewCamera, GroundAtFn, falls && _weather.Plan.Fall == global::Hacs.Viewer.Showcase.Fx.FallKind.Snow ? _weather.Plan.Share : 0f,
+                    Shader.GetGlobalVector(global::Hacs.Viewer.Env.EnvGlobals.Wet).x, _weather != null ? Mathf.Clamp01(_weather.Plan.AirSpeed / 12f) : 0f, _torches, v.Bodies, _splash, global::Hacs.Viewer.Showcase.Fx.ShowcaseQuality.Particles, Live != null && Holding ? HoldEye : (Vector3?)null);
+            }
             global::Hacs.Viewer.Showcase.Fx.FxCost.Lap("water");
             if (_hits != null) { _hits.Particles = global::Hacs.Viewer.Showcase.Fx.ShowcaseQuality.Particles; _hits.Update(v.Source, v.Playback.Time); }
             global::Hacs.Viewer.Showcase.Fx.FxCost.Lap("hits");
@@ -3007,6 +3135,7 @@ namespace Hacs.Viewer.Showcase
             if (_weather != null) _weather.On = on;
             if (_fire != null) _fire.On = on;
             if (_splash != null) _splash.On = on;
+            global::Hacs.Viewer.Showcase.Fx.WetBook.On = on;
             if (_hits != null) _hits.On = on;
             if (_sparks != null) _sparks.On = on;
             if (BloodFx != null) BloodFx.On = on;
@@ -3196,6 +3325,9 @@ namespace Hacs.Viewer.Showcase
                 // (a duel's weather and hour are picked beside its place, Deadliest Warrior's, as a custom battle's are)
                 bool duel = w.Shown?.Key != null && w.Shown.Key.StartsWith("versus", System.StringComparison.Ordinal);
                 Places.PlaceLookApplier.WeatherKey = w.Shown?.WeatherKey ?? (duel ? global::Hacs.Prefs.BattleSky.WeatherFor(w.Shown.PlaceKey) : null);
+                // (12-25: a custom battle seen in the shared weather's storm, picked beside its own weather: the picture and the sound only)
+                if (w.Shown?.Key != null && w.Shown.Key.StartsWith("custom", System.StringComparison.Ordinal) && global::Hacs.Prefs.BattleSky.StormFor(w.Shown.PlaceKey))
+                    Places.PlaceLookApplier.WeatherKey = global::Hacs.Prefs.BattleSky.StormKey;
                 Places.PlaceLookApplier.Level = Places.PlaceLookApplier.LevelOfBout(w.Shown?.Key);
                 // (12-22: a custom battle's hour, picked beside its weather in the menu; every other battle's its own)
                 Places.PlaceLookApplier.HourKey = duel || w.Shown?.Key != null && w.Shown.Key.StartsWith("custom", System.StringComparison.Ordinal) ? global::Hacs.Prefs.BattleSky.HourFor(w.Shown.PlaceKey) : null;

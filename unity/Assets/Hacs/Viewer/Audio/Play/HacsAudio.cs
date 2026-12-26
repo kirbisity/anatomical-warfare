@@ -742,6 +742,41 @@ namespace Hacs.Viewer.Audio
             Stings++;
         }
 
+        private HacsAudioVoice[] _thunder;
+        private int _thunderNext, _thunderTake;
+
+        /// <summary>
+        /// (12-25, the storm) A thunder, now: the weather's, not the sim's (Showcase's StormCourse says when, by the strike's distance at the speed of sound).
+        /// The sample "thunder" (four takes) or, past 2.5 km, "thunder-far" (two), in turn; from its side (<paramref name="pan"/> -1..1), on the effects
+        /// bus, as loud as <paramref name="gain"/> 0..1. Two voices, so a second clap does not cut the first's rumble. NOT HEARD YET: dev runs are silent.
+        /// </summary>
+        public static void Thunder(bool far, float gain, float pan)
+        {
+            HacsAudio audio = Current;
+            if (audio == null || audio.Clips == null || audio.Settings == null || gain <= 0f) return;
+            int takes = far ? 2 : 4;
+            AudioClip clip = audio.Clips.Sample((far ? "thunder-far-" : "thunder-") + (1 + audio._thunderTake++ % takes));
+            if (clip == null) return;
+            if (audio._thunder == null)
+            {
+                audio._thunder = new HacsAudioVoice[2];
+                for (int i = 0; i < 2; i++)
+                {
+                    audio._thunder[i] = HacsAudioVoice.Make(audio.transform, "thunder " + i, audio._flat);
+                    audio._thunder[i].Disarm();
+                    audio._thunder[i].Source.spatialBlend = 0;
+                    audio._thunder[i].Source.priority = 16;
+                }
+            }
+            AudioSource source = audio._thunder[audio._thunderNext++ % 2].Source;
+            source.Stop();
+            source.clip = clip;
+            source.loop = false;
+            source.panStereo = Mathf.Clamp(pan, -1f, 1f) * 0.6f;
+            source.volume = Mathf.Clamp01(gain) * audio.Settings.Effects * audio.Settings.Out;
+            source.Play();
+        }
+
         private void StingLevel(float dt)
         {
             // music.js update: the music's master ducked under a loud fight (1 − 0.55 × duck, τ 0.25 s).

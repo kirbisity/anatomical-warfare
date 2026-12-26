@@ -259,6 +259,26 @@
     "en": "The camera looks over your fighter's other shoulder with him on the right of the picture.",
     "zh": "镜头越过你的战士另一侧肩头，他在画面右侧。"
   },
+  "settings.flashes": {
+    "en": "Lightning flashes",
+    "zh": "闪电闪光"
+  },
+  "settings.flashes.full": {
+    "en": "Full",
+    "zh": "完整"
+  },
+  "settings.flashes.soft": {
+    "en": "Soft",
+    "zh": "柔和"
+  },
+  "settings.flashes.full.text": {
+    "en": "In a storm, lightning lights the land for a moment. Never more than one bright flash in ten seconds, never a flicker.",
+    "zh": "暴风雨中，闪电会瞬间照亮大地。十秒内至多一次强闪，绝不连续闪烁。"
+  },
+  "settings.flashes.soft.text": {
+    "en": "Lightning is only a faint glow in the cloud. The thunder is the same.",
+    "zh": "闪电只是云中的微光。雷声不变。"
+  },
   "settings.breath": {
     "en": "Camera breathing",
     "zh": "镜头呼吸"
@@ -4098,6 +4118,10 @@
   "battle.weather": {
     "en": "Weather",
     "zh": "天气"
+  },
+  "weather.storm": {
+    "en": "Storm",
+    "zh": "暴风雨"
   },
   "weather.rainNote": {
     "en": "Rain: matchlocks often misfire",

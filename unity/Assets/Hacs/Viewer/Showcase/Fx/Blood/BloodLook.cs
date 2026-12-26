@@ -15,6 +15,8 @@ namespace Hacs.Viewer.Showcase.Blood
 
         /// <summary>A place's ground under blood (the director sets them for the place shown): the tone's gain where it has sunk in, and how far it browns there.</summary>
         public static float SoakShade = 1f, SoakBrown = 0f;
+        /// <summary>(wet-and-water lane, off until the owner has seen it) Blood as a wet stain, on a man and in pools and stains on the ground (fresh blood a dark red, not a bright one); on a man a darker red that soaks in with a hard, darker rim and creeps down, brown and matt when dry, bruises fainter, thinned by rain. Read when the marks are baked at a fight's opening (-hacsKnob Blood.BloodLook.WetStain=true).</summary>
+        public static bool WetStain = false;
         /// <summary>bloodTone (linear).</summary>
         public static Color Tone(double soak, double wet, double deep)
         {
@@ -22,6 +24,8 @@ namespace Hacs.Viewer.Showcase.Blood
             double sr = Mix(0.2, 0.34, wet), sg = Mix(0.024, 0.012, wet), sb = Mix(0.02, 0.02, wet);
             double k = Mix(1.0, 0.5, deep);
             double r = Mix(lr, sr, soak) * k, g = Mix(lg, sg, soak) * k, b = Mix(lb, sb, soak) * k;
+            // (the wet stain, off by default: fresh blood lying in a pool or on the ground is a dark red, a third as bright as the page's 0.42, which glowed pink on wet mud under a bright sky)
+            if (WetStain) { double dim = Mix(1.0, 0.36, wet); r *= dim; g *= dim * 0.8; b *= dim * 0.6; }
             // (a place's own ground under blood, whichever way the sim holds it (the arena's sand is a hard floor to it): darker as the ground drinks it, browner as it dries;
             // 1 and 0 leave the page's tone)
             double shade = SoakShade, brown = SoakBrown * (1 - 0.6 * wet);
@@ -260,7 +264,8 @@ namespace Hacs.Viewer.Showcase.Blood
                             double n = Value(x * 0.21 + kind * 7, y * 0.21 + level * 3), fine = Value(x * 0.9 + 31, y * 0.9 + kind);
                             Color c;
                             double a, rough;
-                            Color red = Color.Lerp(new Color(0.36f, 0.012f, 0.02f), new Color(0.12f, 0.016f, 0.012f), (float)dry);
+                            Color red = WetStain ? Color.Lerp(new Color(0.20f, 0.008f, 0.010f), new Color(0.060f, 0.020f, 0.012f), (float)dry)
+                                : Color.Lerp(new Color(0.36f, 0.012f, 0.02f), new Color(0.12f, 0.016f, 0.012f), (float)dry);
                             if (kind == 0)
                             {
                                 // the gash (half its box along u is the cut, the rest its blood); taper to the ends
@@ -274,6 +279,16 @@ namespace Hacs.Viewer.Showcase.Blood
                                 c = Color.Lerp(red, new Color(0.13f, 0.004f, 0.008f), (float)core);
                                 a = Math.Max(blood * 0.9, core);
                                 rough = Mix(0.22, 0.75, dry);
+                                if (WetStain)
+                                {
+                                    // the cloth drinks it: a ragged patch with a hard edge, thinner and darker toward its rim where the wicking front leaves its ring, drawn out down the box's -v side
+                                    soakR = 0.62 * (0.65 + 0.7 * n);
+                                    double away = Math.Sqrt(u * u * 0.55 + v * v * (v < 0 ? 1.0 : 1.6)) / soakR;
+                                    double rim = Smooth(0.62, 0.92, away);
+                                    c = Color.Lerp(red, new Color(0.07f, 0.003f, 0.005f), (float)Math.Max(core, 0.55 * rim));
+                                    a = Math.Max((1 - Smooth(0.90, 1.0, away)) * Mix(0.88, 0.70, rim) * (0.9 + 0.1 * fine), core);
+                                    rough = Mix(0.20, 0.88, dry);
+                                }
                             }
                             else if (kind == 1)
                             {
@@ -282,6 +297,12 @@ namespace Hacs.Viewer.Showcase.Blood
                                 c = Color.Lerp(new Color(0.42f, 0.13f, 0.14f), new Color(0.2f, 0.08f, 0.17f), (float)dry);
                                 a = round * 0.45 * (0.65 + 0.35 * fine);
                                 rough = 0.7;
+                                if (WetStain)
+                                {
+                                    // (a bruise coming up is under the skin, so faint)
+                                    c = Color.Lerp(new Color(0.22f, 0.05f, 0.06f), new Color(0.10f, 0.045f, 0.09f), (float)dry);
+                                    a = round * 0.24 * (0.65 + 0.35 * fine);
+                                }
                             }
                             else if (kind == 2)
                             {
@@ -298,7 +319,7 @@ namespace Hacs.Viewer.Showcase.Blood
                                 double drops = (0.6 * fine + 0.4 * n >= 1 - 0.55 * spot ? 1 : 0) * (spot > 0.02 ? 1 : 0);
                                 c = red;
                                 a = drops * 0.9;
-                                rough = Mix(0.25, 0.7, dry);
+                                rough = WetStain ? Mix(0.20, 0.85, dry) : Mix(0.25, 0.7, dry);
                             }
                             int at = (level * Cell + y) * w + kind * Cell + x;
                             Color g = c.gamma;

@@ -114,6 +114,10 @@ namespace Hacs.Viewer.Showcase.Places
         public float GroundNormal = 1f;
         /// <summary>(live1) A night's own sky's light (its zenith's and horizon's colours times this), where the page's dome is not drawn.</summary>
         public float NightSky = 1f;
+        /// <summary>(12-25, the storm by night; the coordinator: "there is no light behind the clouds, so gaps are the darkest thing") Where the page's dome IS
+        /// drawn by night, its open sky's light and the haze's looked up through times this (0: as they are; HacsSkyEnv.shader uHacsNightDome). The dome's night
+        /// keeps the sky table's light under its re-hue, which <see cref="NightSky"/> and the two colours do not reach. The cloud has <see cref="DeckShade"/>.</summary>
+        public float NightDome;
         /// <summary>(final) By night, the haze's light as a multiple of <see cref="NightHorizon"/>'s own (0: the day's haze light kept, in the night's hue: Edo's, with no far land to haze).</summary>
         public float NightHazeLight;
         /// <summary>(12-25) A night's own fog and far colour (0: the look's day one): a story's black wet night, where the day's pale fog stood a bright band at the sea's line.</summary>
@@ -464,6 +468,42 @@ namespace Hacs.Viewer.Showcase.Places
             return look;
         }
 
+        /// <summary>
+        /// (owner, 12-25: the shared weather's storm, by day) The asked storm's finish (the rainstorm): the meadow's storm deck with no break in it (the sun stays
+        /// behind it: no gold), a stop and a half under the plain rain, the grass losing its green, the far land gone in the rain's veil. FIRST VALUES, written
+        /// offline: to tune live at the meadow and at Dunnottar's gate.
+        /// </summary>
+        public static PlaceWeatherLook Storm = StormLook();
+        private static PlaceWeatherLook StormLook()
+        {
+            PlaceWeatherLook look = StormBreak.Copy();
+            look.Name = "storm";
+            look.Break = 0.9995f; look.BreakLight = 0.5f; look.DeckRims = 0.25f; look.DeckShade = 0.16f; look.Beams = 0f; look.BeamCount = 0; look.Shafts = 0f; look.ScreenShafts = 0f;
+            look.Exposure = StormBreak.Exposure - 1.35f; look.SunGain = 0.6f; look.FillGain = 2.4f; look.Red = 0.96f; look.Blue = 1.04f; look.Saturation = -38f; look.Contrast = 30f;
+            look.GroundRed = 1f; look.GroundBlue = 1f; look.BladeGrey = 0.25f; look.HighlightsWarm = 0f; look.Flowers = 0.4f;   // (seen live 12-25 evening: the fill 2.2 and the blades' grey 0.25: the near grass reads, a little green left, the men's faces not yet pale; at 3 they are)
+            // (12-25, the coordinator after the second look: the near grass a hole in the picture, two thirds of a stop up with a little green left (the fill up,
+            // the grey down); the hills lost in the veil is the rainstorm's visibility, WeatherPresets). UNSEEN)
+            look.Haze = 3f; look.Aerial = 1.6f; look.CloudDrift = 4f;
+            return look;
+        }
+
+        /// <summary>
+        /// (12-25) The storm by night: black, not blue; men are seen by torches and by the flash. The blue hour with its blue taken out, its sky near black, the
+        /// storm's deck over it for the lightning to light. FIRST VALUES, written offline.
+        /// </summary>
+        public static PlaceWeatherLook StormNight = StormNightLook();
+        private static PlaceWeatherLook StormNightLook()
+        {
+            PlaceWeatherLook look = BlueHour.Copy();
+            look.Name = "storm night";
+            look.NightZenith = 0x020306; look.NightHorizon = 0x05080d; look.NightSky = 0.5f; look.NightDome = 0.06f; look.Saturation = -45f; look.Temperature = 0f; look.Tint = 0f;
+            look.SunGain = 0.15f; look.FillGain = 0.12f; look.Exposure = -0.8f; look.RimR = 0.02f; look.RimG = 0.022f; look.RimB = 0.026f;
+            look.DeckCover = 1.5f; look.DeckShade = 0.004f; look.BreakLight = 0.3f; look.DeckRims = 0f; look.DeckScale = 0.15f; look.DeckWarp = 0.3f; look.DeckRelief = 3f; look.DeckHaze = 0.015f;   // (seen live 12-25 evening: the light of the night's sky was the open sky in the deck's gaps and the haze over it, which NightSky and the dome's colours did not reach: the deck closed (3) and its haze a fifth, the sky a dark blue-grey a little over the black land; a pale band stays along the horizon)   // (seen 12-25: the sky an even grey-violet, lighter than the land; shade and haze halved and more, UNSEEN)
+             look.DeckGap = 0.6f;
+            look.DeckSoft = 2f; look.DeckVolume = 1f; look.Break = 0.9995f;
+            return look;
+        }
+
         /// <summary>The weathers with a finish of their own, by the weather's name (or "place:weather": that weather at one place only).</summary>
         public static readonly Dictionary<string, PlaceWeatherLook> Named = new Dictionary<string, PlaceWeatherLook> { ["heavy"] = StormBreak, ["steppe"] = Steppe, ["night"] = BlueHour, ["mobei:clear"] = SteppeEdge, ["pearlRiver:clear"] = PearlDay };
 
@@ -481,6 +521,8 @@ namespace Hacs.Viewer.Showcase.Places
             public float GroundRed = 1f, GroundBlue = 1f, HazeRed = 1f, HazeBlue = 1f;
             /// <summary>(next20) The land's haze times this (its share of the page's).</summary>
             public float Haze = 1f;
+            /// <summary>(12-25) The sky's fill times this (over the finish's <see cref="PlaceWeatherLook.FillGain"/>): the shadows' light.</summary>
+            public float Fill = 1f;
             /// <summary>(live1) The page's dome's light times this (over the finish's <see cref="Dome"/>).</summary>
             public float Dome = 1f;
             /// <summary>(next20) The ground's tussocks and pebbles kept (1) or not (0): an open grassland under the steppe's air has a sward, not tussocks.</summary>
@@ -534,20 +576,27 @@ namespace Hacs.Viewer.Showcase.Places
         public static bool IsNight(PlaceWeatherLook look)
         {
             if (look == null) return false;
-            if (look.Name == BlueHour.Name || look.Name == SnowfallNight.Name) return true;
+            if (look.Name == BlueHour.Name || look.Name == SnowfallNight.Name || look.Name == StormNight.Name) return true;
             foreach (PlaceWeatherLook n in Nights.Values) if (n.Name == look.Name) return true;
             return false;
         }
 
         public static PlaceWeatherLook For(string place, string weatherName, bool ownWeather, bool dry = false, bool night = false, bool hour = false)
         {
-            PlaceWeatherLook look = night && weatherName == "heavysnow" ? SnowfallNight : night ? (place != null && Nights.TryGetValue(place, out PlaceWeatherLook own) ? own : BlueHour)
+            PlaceWeatherLook look = night && weatherName == "heavysnow" ? SnowfallNight : night && weatherName == "rainstorm" ? StormNight : night ? (place != null && Nights.TryGetValue(place, out PlaceWeatherLook own) ? own : BlueHour)
                 : place != null && weatherName != null && Named.TryGetValue(place + ":" + weatherName, out PlaceWeatherLook here) ? here   // (a weather's finish at one place only: "sarhu:mist")
                 : weatherName != null && Named.TryGetValue(weatherName, out PlaceWeatherLook named) ? named
                 : dry && weatherName != null && System.Array.IndexOf(DryWeathers, weatherName) >= 0 ? Steppe
                 : place != null && Picks.TryGetValue(place, out string pick) && Named.TryGetValue(pick, out PlaceWeatherLook picked) ? picked
                 : ownWeather ? Own : null;
             if (look == null) return look;
+            // (12-25, Dunnottar: under the storm a place's own night is not read, but the cold edge it gives its men against a black land must stay, or they sink
+            // into the ground: the place's rim alone carried into the storm's night, where it has one)
+            if (look == StormNight && place != null && Nights.TryGetValue(place, out PlaceWeatherLook rimmed) && (rimmed.RimR > 0f || rimmed.RimG > 0f || rimmed.RimB > 0f || rimmed.RimSteel > 0f))
+            {
+                look = StormNight.Copy();
+                look.RimR = rimmed.RimR; look.RimG = rimmed.RimG; look.RimB = rimmed.RimB; look.RimSteel = rimmed.RimSteel;
+            }
             if (KitOn && (look == Own || look == Steppe || look == SteppeEdge)) look = WithKitGround(look, look == Own);
             if (weatherName != null && WeatherTunes.TryGetValue(weatherName, out Tune weather)) look = Tuned(look, weather);
             // (pass 3: the strands' tune is their fair day's (pale sand under a white sun, the frame down): under the sea's storm it left the village near black)
@@ -575,10 +624,22 @@ namespace Hacs.Viewer.Showcase.Places
             return kit;
         }
 
+        /// <summary>
+        /// (12-25) A battle card's own tune over its place's finish, by day: cards that share a place under different weathers (Pavia is the field under a thick
+        /// February mist). Pavia: the coordinator, "far too dark; men and hedge must read; about one stop up in the shadows, by the place's own light": the
+        /// sky's fill doubled and the figures' with it, the sun and the frame as they were. UNSEEN.
+        /// </summary>
+        public static readonly Dictionary<string, Tune> LevelTunes = new Dictionary<string, Tune> { ["pavia"] = new Tune { Fill = 2f } };
+
+        /// <summary>The finish <paramref name="look"/> under the card <paramref name="level"/>'s own tune (null, or a card with none: as it is).</summary>
+        public static PlaceWeatherLook ForLevel(PlaceWeatherLook look, string level) =>
+            look != null && level != null && LevelTunes.TryGetValue(level, out Tune tune) ? Tuned(look, tune) : look;
+
         private static PlaceWeatherLook Tuned(PlaceWeatherLook look, Tune tune, bool hour = false)
         {
             PlaceWeatherLook tuned = (PlaceWeatherLook)look.MemberwiseClone();
             tuned.Exposure += tune.Exposure;
+            tuned.FillGain *= tune.Fill;
             tuned.Saturation += tune.Saturation;
             tuned.Red *= tune.Red;
             tuned.Blue *= tune.Blue;

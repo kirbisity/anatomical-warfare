@@ -39,6 +39,23 @@ namespace Hacs.Prefs
         public static void PickWeather(string ground, string weather) { _weatherGround = ground; Weather = weather; }
         public static string WeatherFor(string ground) => ground != null && ground == _weatherGround ? Weather : null;
 
+        /// <summary>
+        /// (owner, 2026-12-25) The grounds the shared weather's storm is offered on, each with the weather the battle is then fought under: the heaviest rain the
+        /// simulation's content knows for that ground (the coordinator: a storm is never a picture only; no new weather in the content). The canal
+        /// town's own "rain" (Showers), and the rain Unity gave the meadow, Agincourt, the coastal fort and Canton (Content's CustomBattles.DryOrRain): a
+        /// custom battle's rain sets the simulation's rule (wet matches), so the storm's battle is fought under it. The storm itself is the picture and the sound over that rain, kept here as the hour is.
+        /// </summary>
+        public static readonly string[] StormGrounds = { "canaltown", "meadow", "agincourt", "coastFort", "pearlRiver" };
+        private static readonly string[] StormRains = { "rain", "rain", "rain", "rain", "rain" };
+        /// <summary>The content's weather a storm on <paramref name="ground"/> is fought under, or null where none is offered.</summary>
+        public static string StormRainOf(string ground) { int i = ground == null ? -1 : Array.IndexOf(StormGrounds, ground); return i < 0 ? null : StormRains[i]; }
+        public const string StormKey = "storm";
+        private static string _stormGround;
+        public static bool OffersStorm(string ground) => ground != null && Array.IndexOf(StormGrounds, ground) >= 0;
+        /// <summary>A custom battle on <paramref name="ground"/> seen in the storm, or not (a duel picks it as its weather: <see cref="PickWeather"/>).</summary>
+        public static bool PickStorm(string ground, bool storm) { if (storm && !OffersStorm(ground)) return false; _stormGround = storm ? ground : null; return true; }
+        public static bool StormFor(string ground) => ground != null && ground == _stormGround;
+
         /// <summary>The hour picked for <paramref name="ground"/>, or null.</summary>
         public static string HourFor(string ground) => ground != null && ground == Ground ? Hour : null;
     }

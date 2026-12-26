@@ -35,6 +35,7 @@
     <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\PlaceVariants.cs" Link="Places\PlaceVariants.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\PlaceLandscape.cs" Link="Places\PlaceLandscape.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\PlaceWater.cs" Link="Places\PlaceWater.cs" />
+    <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\StormCourse.cs" Link="Places\StormCourse.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\PlaceScatter.cs" Link="Places\PlaceScatter.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Land\EnvLie.cs" Link="Land\EnvLie.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Land\EnvNoise.cs" Link="Land\EnvNoise.cs" />

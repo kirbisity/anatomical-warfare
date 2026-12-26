@@ -33,7 +33,7 @@ namespace Hacs.Menu.Tests
             Assert.That(keys, Is.EqualTo(new[]
             {
                 "anatomical-warfare.quality", "anatomical-warfare.dynamicResolution", "anatomical-warfare.motionBlur", "anatomical-warfare.cloth",
-                "anatomical-warfare.cameraBreath", "anatomical-warfare.cameraView", "anatomical-warfare.fightControls",
+                "anatomical-warfare.cameraBreath", "anatomical-warfare.flashes", "anatomical-warfare.cameraView", "anatomical-warfare.fightControls",
             }));
         }
 
@@ -72,6 +72,11 @@ namespace Hacs.Menu.Tests
             var prefs = new FakePrefs();
             Assert.That(DisplaySettings.Read(prefs, DisplaySettings.CameraBreath, reducedMotion: true), Is.EqualTo("off"));
             Assert.That(DisplaySettings.Read(prefs, DisplaySettings.Quality, reducedMotion: true), Is.EqualTo("auto"));
+            // (the storm's flashes: full by default, soft under reduced motion, and a choice kept is the choice)
+            Assert.That(DisplaySettings.Read(prefs, DisplaySettings.Flashes), Is.EqualTo("full"));
+            Assert.That(DisplaySettings.Read(prefs, DisplaySettings.Flashes, reducedMotion: true), Is.EqualTo("soft"));
+            DisplaySettings.Write(prefs, DisplaySettings.Flashes, "full");
+            Assert.That(DisplaySettings.Read(prefs, DisplaySettings.Flashes, reducedMotion: true), Is.EqualTo("full"));
             DisplaySettings.Write(prefs, DisplaySettings.CameraBreath, "on");
             Assert.That(DisplaySettings.Read(prefs, DisplaySettings.CameraBreath, reducedMotion: true), Is.EqualTo("on"));
         }
