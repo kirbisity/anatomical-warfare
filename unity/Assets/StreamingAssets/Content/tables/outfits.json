@@ -4211,11 +4211,11 @@
             "label": "Black",
             "top": {
               "kind": "longsleeve",
-              "color": "#2a2a30"
+              "color": "#4b5566"
             },
             "bottom": {
               "kind": "pants",
-              "color": "#2a2a30"
+              "color": "#4b5566"
             },
             "armor": {
               "kind": "okegawa",
@@ -4237,11 +4237,11 @@
             "label": "Vermilion",
             "top": {
               "kind": "longsleeve",
-              "color": "#2a2420"
+              "color": "#6b5a42"
             },
             "bottom": {
               "kind": "pants",
-              "color": "#2a2420"
+              "color": "#6b5a42"
             },
             "armor": {
               "kind": "okegawa",
@@ -4263,11 +4263,11 @@
             "label": "Brown",
             "top": {
               "kind": "longsleeve",
-              "color": "#3a3326"
+              "color": "#43505f"
             },
             "bottom": {
               "kind": "pants",
-              "color": "#3a3326"
+              "color": "#43505f"
             },
             "armor": {
               "kind": "okegawa",
@@ -4289,11 +4289,11 @@
             "label": "Indigo",
             "top": {
               "kind": "longsleeve",
-              "color": "#1f2430"
+              "color": "#7a6d57"
             },
             "bottom": {
               "kind": "pants",
-              "color": "#1f2430"
+              "color": "#7a6d57"
             },
             "armor": {
               "kind": "okegawa",
@@ -4315,11 +4315,11 @@
             "label": "Green",
             "top": {
               "kind": "longsleeve",
-              "color": "#2a3026"
+              "color": "#655a44"
             },
             "bottom": {
               "kind": "pants",
-              "color": "#2a3026"
+              "color": "#655a44"
             },
             "armor": {
               "kind": "okegawa",
@@ -4341,11 +4341,11 @@
             "label": "Black, headband",
             "top": {
               "kind": "longsleeve",
-              "color": "#33383f"
+              "color": "#56626e"
             },
             "bottom": {
               "kind": "pants",
-              "color": "#33383f"
+              "color": "#56626e"
             },
             "armor": {
               "kind": "okegawa",
@@ -4366,11 +4366,11 @@
             "label": "Russet, headband",
             "top": {
               "kind": "longsleeve",
-              "color": "#4a3f2e"
+              "color": "#5d6252"
             },
             "bottom": {
               "kind": "pants",
-              "color": "#4a3f2e"
+              "color": "#5d6252"
             },
             "armor": {
               "kind": "okegawa",

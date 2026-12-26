@@ -6,10 +6,10 @@ The tosei gusoku accepted on 12-23 (`../samurai`) is taken in from its files as 
 | part | what | photograph | who |
 |---|---|---|---|
 | helmet.jingasa | iron cone of sixteen lapped gores, chin cord | 18 | ashigaru |
-| hat.band | cotton headband, no iron | owner's list | two ashigaru in eleven |
+| hat.band | cotton headband, no iron; laid over the greatest brow of the game's five faces | owner's list | two ashigaru in eleven |
 | mon.*, helmet.mon.* | the lord's mark, one and the same on breast and hat: leaves (the East), disc (the West, Konishi), ring (Kato), four lozenges (any other) | 18 (painted badge) | ashigaru |
 | sashimono, sashimono.* | small flag on a pole, one stiff hinge, the lord's mark dyed on both faces | 19 | one ashigaru in eight, and who leads |
-| do.okegawa | seven riveted lames, edges bare | 17, 19 | ashigaru, samurai |
+| do.okegawa | seven riveted lames, edges bare, the black worn thin on them (zone lacquer_edge; drawn on the coarse levels, lamed) | 17, 19 | ashigaru, samurai |
 | do.nuinobe | five broad lames in spaced lacing under a solid plate | 11 left, 19 left | samurai |
 | do.maru | eight narrow rows in close lacing | 05, 11 right | made; no recipe yet (monks, raiders) |
 | do.straps, do.cords | shoulder straps; toggles, knots, side ties | 17, 19 | all three |
@@ -50,8 +50,8 @@ Until 12-25 the maker dressed every second samurai of these battles in o-yoroi, 
 
 ## Triangles a man (near, crowd, far)
 
-gunner 26,134, 1,134, 286; spearman 25,848, 1,314, 286; bare-headed 21,304, 1,034, 250, each counted with one lord's mark and one kind of feet (with all four marks, the back flag and both, as the file has them, the spearman stays under the crowd's 1,600);
-SamuraiTosei 40,684, 1,402, 376 (as shipped 39,962, 1,444, 376); SamuraiSuji 39,572, 1,300, 354; SamuraiZunari 38,528, 1,282, 348; SamuraiAntlers 39,796, 1,320, 376.
+gunner 25,540, 1,134, 286; spearman 25,106, 1,314, 286; bare-headed 20,710, 1,034, 250, each counted with one lord's mark and one kind of feet (with all four marks, the back flag and both, as the file has them, the spearman stays under the crowd's 1,600);
+SamuraiTosei 39,942, 1,402, 376 (as shipped 39,962, 1,444, 376); SamuraiSuji 38,734, 1,300, 354; SamuraiZunari 37,690, 1,282, 348; SamuraiAntlers 39,054, 1,320, 376.
 
 ## Clipping (common/check.py f28c15724, near, 15 poses, five winds)
 
@@ -61,7 +61,7 @@ SamuraiTosei 40,684, 1,402, 376 (as shipped 39,962, 1,444, 376); SamuraiSuji 39,
 | arm into do or tasset | 5 mm | 30 mm at rest, 70 with the arms crossed |
 | arm into the flask | 9 mm | 9 mm |
 
-The accepted samurai, standard: thigh through a tasset 10 mm (kneeling), arm into tasset 21 mm; heavy: arm into tasset 50 mm, into do 27 mm at rest, 41 with the arms crossed. The three new samurai, standard: as he is, for the arms and skirt are his (21 mm, 10 mm). Neighbouring tassets slide past each other in both, 47 and 39 mm, without crossing. The leg behind the back tassets cannot be judged by the test: it leaves the skirt.
+The accepted samurai, standard: thigh through a tasset 10 mm (kneeling), arm into tasset 21 mm; heavy: arm into tasset 50 mm, into do 27 mm at rest, 41 with the arms crossed, 53 with a pole on the shoulder. The three new samurai, standard: as he is, for the arms and skirt are his (21 mm, 10 mm). Neighbouring tassets slide past each other in both, 47 and 39 mm, without crossing. The leg behind the back tassets cannot be judged by the test: it leaves the skirt.
 
 ## In the simulation (armourbuild.json `okegawa`)
 

@@ -104,7 +104,7 @@ namespace Hacs.Viewer
             bool hat = his.Contains("helmet.jingasa");
             return new KitRecipe
             {
-                File = Japan, Roles = AshigaruRoles, Weathered = 0.14f, Lift = 1.6f,
+                File = Japan, Roles = AshigaruRoles, Weathered = 0.14f, Lift = 3.2f,
                 Parts = his.Append("sashimono").Concat(Feet).Concat(Marks.Select(m => "sashimono." + m)).Concat(Marks.Select(m => "mon." + m)).Concat(hat ? Marks.Select(m => "helmet.mon." + m) : new string[0]).Concat(Munition).Concat(Lackey).ToArray(),
             };
         }

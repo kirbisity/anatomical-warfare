@@ -13,7 +13,7 @@ TOP = [(0, .036), (.05, .080), (.12, .150), (.25, .150), (.34, .100), (.46, .070
 def sections(kit, side, t, bare):
     k, frame = kit.k, kit.body.bind[B[t + 'Foot']]
     inner = 1.0 if frame[2, 2] * side < 0 else -1.0
-    cols = kit.pick(25 if bare else 19, 5, 4)
+    cols = kit.pick(25 if bare else 14, 5, 4)
     u = kit.pick(np.array([0, .01, .04, .10, .18, .27, .36, .47, .60, .70, .77, .82, .87, .92, .96, 1.0]), np.array([0, .14, .50, 1.0]), np.array([0, .3, .75, 1.0]))
     half, top = keyed(HALF, u, True) * k, keyed(TOP, u, True) * k
     mid = inner * .006 * k * smooth(.3, .9, u)
@@ -50,7 +50,12 @@ def foot(kit, side, t, bare):
         W.append(weights(cols, {t + 'Shin': up, t + 'Foot': 1 - up}, kit.bones))
     G = np.array(G)
     way = (G - G.mean(1, keepdims=True)).reshape(-1, 3) @ frame[:3, :3].T
-    return face_out(sheet(apply(frame, G.reshape(-1, 3)), len(u), cols, np.concatenate(W), 'foot' if bare else 'black', wrap=True), way)
+    m = face_out(sheet(apply(frame, G.reshape(-1, 3)), len(u), cols, np.concatenate(W), 'foot' if bare else 'black', wrap=True), way)
+    if not kit.near:
+        return m
+    # (what stands on the straw, and what is well up in the gaiter, nobody sees)
+    x = (G.reshape(-1, 3)[:, 0] - base) / k
+    return m.keep(~((x[m.f] < SOLE + .0015).all(1) | (x[m.f] > .134).all(1)))
 
 
 def straw(kit, side, t):
@@ -68,7 +73,7 @@ def straw(kit, side, t):
     yy = yy - .030 * k * smooth(0, 1, np.clip((.030 * k - edge * inner) / (.070 * k), 0, 1)) * smooth(.62, 1, np.concatenate([q, q[::-1]]))
     c = np.concatenate([be, be[::-1]])
     ring = lambda x, z: np.stack([np.full(2 * m, base + x * k), yy, z], 1)
-    H = np.stack([ring(SOLE, c + (edge - c) * .5), ring(SOLE, edge), ring(SOLE * .5, edge + np.sign(edge - c) * .0012 * k), ring(.0004, edge), ring(0, c)])
+    H = np.stack([ring(SOLE, c + (edge - c) * .86), ring(SOLE, edge), ring(SOLE * .5, edge + np.sign(edge - c) * .0012 * k), ring(.0004, edge), ring(0, c)])
     way = (H - (H[4] + [SOLE * k / 2, 0, 0])).reshape(-1, 3) * [.5, .2, 1]
     w = weights(1, {t + 'Foot': 1}, kit.bones)
     parts.append(face_out(sheet(apply(frame, H.reshape(-1, 3)), 5, 2 * m, np.repeat(w, 10 * m, 0), 'straw', wrap=True), way @ frame[:3, :3].T))
@@ -85,7 +90,7 @@ def straw(kit, side, t):
 
     def cord(path, r=.0024):
         mid_ = np.stack([np.full(len(path), base + .035 * k), path[:, 1], 0 * path[:, 2]], 1)
-        parts.append(border(tube(apply(frame, path), r * k, np.repeat(w, len(path), 0), 'straw', 4, up=(path - mid_) @ frame[:3, :3].T)))
+        parts.append(border(tube(apply(frame, path), r * k, np.repeat(w, len(path), 0), 'straw', 3, up=(path - mid_) @ frame[:3, :3].T)))
     toe = np.degrees(np.arctan2(inner * .0135, .030))
     for s_ in (-1, 1):
         # from between the toes back over the instep to the loop at each side of the sole, on round the heel; and from the instep round the ankle

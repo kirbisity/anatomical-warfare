@@ -71,7 +71,7 @@ def one(kit, side, t):
     top, low = bones(kit, side, t)
     n = 6
     ride = lambda i: top if i == 0 else low
-    ms = rows(kit, f, out, n, ride, 13, 'spaced', at=np.linspace(-.80, .80, 5), inner='sheet', sway=lambda v: np.clip(v - .2, 0, 1), foot=lambda u: .035 * np.abs(u) ** 6, first=0, cord=1.12, lap=.13)
+    ms = rows(kit, f, out, n, ride, 13, 'spaced', at=np.linspace(-.80, .80, 5), inner='sheet', lining=5, sway=lambda v: np.clip(v - .2, 0, 1), foot=lambda u: .035 * np.abs(u) ** 6, first=0, cord=1.12, lap=.13)
     # the doubled cords that hold it to the do's strap, knotted there: from the board's upper edge in over the shoulder
     k, skin = kit.k, kit.body.region('skin', ['skin'])
     for u in (-.42, .34):

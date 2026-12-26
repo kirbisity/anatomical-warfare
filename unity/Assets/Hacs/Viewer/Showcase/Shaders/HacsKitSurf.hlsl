@@ -243,6 +243,20 @@ void HacsSurface(Varyings i, inout HacsSurf s)
         s.occlusion = half(saturate(0.45 + 1.2 * shine));
     }
     else if (finish == 15) KitLamellar(uv, pixel, i.restOS, _Bones[(int)(UNITY_ACCESS_INSTANCED_PROP(Props, _BoneBase) + 0.5) * 3 + 3].rgb, s, normal);
+    else if (finish >= 16)
+    {
+        // 16: a lacquered lame's edge, handled and rubbed: the black thin on it, paler and brighter than the lame's face. 17: the lames of a munition do at a distance, an edge every 41.5 mm up it
+        float edge = 1.0;
+        if (finish == 17)
+        {
+            float lame = (i.restOS.y - 1.100) / 0.0415, wide = max(0.0022, 0.5 * pixel);
+            edge = (1.0 - KitStep(wide, pixel, abs(lame - round(lame)) * 0.0415)) * (0.0022 / wide);
+        }
+        edge *= 0.55 + 0.45 * HacsNoise(i.restOS * 21.0 + 13.0);
+        s.albedo = half3(s.albedo * (1.0 + 0.5 * edge) + float3(0.062, 0.056, 0.050) * edge);
+        s.smoothness = half(lerp(s.smoothness, 0.80, edge));
+        s.coat = 1;
+    }
     else if (finish == 6 || finish >= 13)
     {
         // a brigandine: the plates' rivet heads in rows on its cloth, every other row half a step on; its edges bound, a line of stitches inside the binding

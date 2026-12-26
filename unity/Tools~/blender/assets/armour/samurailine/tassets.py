@@ -33,11 +33,16 @@ def build(kit):
 
 def panel(kit, f, out, bone):
     if not kit.near:
-        return rows(kit, f, out, 1, lambda i: bone, kit.pick(None, 3, 2), 'none', ends=(.06, 1), sway=lambda v: v)
+        return rows(kit, f, out, 1, lambda i: bone, kit.pick(None, 3, 2), 'none', ends=(.06, 1), sway=lambda v: v, zone='laced_wide')
     # each lame's lower corners cut off round
     foot = lambda u: .030 * np.clip((np.abs(u) - .86) / .14, 0, 1) ** 2
     cols = np.array([-1, -.95, -.86, -.5, 0, .5, .86, .95, 1])
     parts = rows(kit, f, out, LAMES, lambda i: bone, cols, 'none', ends=(FIRST, 1), lap=.16, proud=.0034, thick=.0017, sway=lambda v: v, foot=foot)
+    lames = [m for m in parts if (m.side == 0).all()]
+    for i, m in enumerate(lames):
+        row = np.arange(len(m.f)) // ((len(cols) - 1) * 2)
+        # (each lame's upper lip lies over the one above; the last one's foot is bare)
+        m.zone = np.where((row == 0) | (i == LAMES - 1) & (row == row.max()), 'lacquer_edge', m.zone.astype(str)).astype(object)
     lines, W = np.linspace(FIRST, 1, LAMES + 1), np.zeros((1, kit.bones))
     W[0, bone] = 1
     for i in range(LAMES):

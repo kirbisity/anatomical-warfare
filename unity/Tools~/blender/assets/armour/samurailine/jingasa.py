@@ -55,7 +55,7 @@ def hat(kit):
     # the brim's edge, wired
     e = np.arange(48) * 2 * np.pi / 48
     p, n = lay(f, e, np.full(48, .998), up, (.02, .004))
-    parts.append(border(tube(p - n * .0006, .0024, one(kit, head, 48), 'lacquer', 5, True, up=n)))
+    parts.append(border(tube(p - n * .0006, .0024, one(kit, head, 48), 'lacquer_edge', 5, True, up=n)))
     # the seams, and a rivet or two on each
     for i in range(GORES):
         t = np.array([.05, .12, .28, .48, .68, .84, .97])
@@ -99,6 +99,21 @@ def cord(kit):
     return parts
 
 
+# the greatest outline of the game's five faces and of their skulls round the brow (m on a head of r = .1025; heights, then every 15 degrees from the front): the common head's own brow is
+# 5 to 9 mm slimmer, and a band laid on that sank into the men's foreheads
+BROWS = (np.array([.010, .020, .030, .040, .050, .060]), np.array([
+    [.1024, .1021, .0982, .0860, .0745, .0678, .0661, .0672, .0743, .0816, .0918, .0959, .0982], [.1025, .1026, .0994, .0862, .0739, .0684, .0653, .0674, .0755, .0829, .0931, .0971, .0991],
+    [.1018, .1019, .0990, .0861, .0742, .0686, .0657, .0680, .0759, .0831, .0936, .0971, .0989], [.1008, .1001, .0952, .0856, .0744, .0688, .0658, .0682, .0758, .0832, .0934, .0969, .0982],
+    [.0999, .0990, .0934, .0839, .0730, .0674, .0657, .0672, .0754, .0823, .0913, .0956, .0966], [.0983, .0974, .0918, .0833, .0724, .0654, .0642, .0660, .0744, .0808, .0886, .0907, .0914]]))
+
+
+def brow(y, a):
+    from scipy.ndimage import map_coordinates
+    y, a = np.broadcast_arrays(np.asarray(y, float), np.abs((np.asarray(a, float) + np.pi) % (2 * np.pi) - np.pi))
+    # (a man's cropped hair lies between it and his head from the temples back)
+    return map_coordinates(BROWS[1], [np.interp(y, BROWS[0], np.arange(6)), a / r_(15)], order=1, mode='nearest') + .0025 * np.clip((a - r_(50)) / r_(25), 0, 1)
+
+
 def band(kit):
     """The hachimaki: a folded cotton band round the brow, knotted behind."""
     cols = kit.pick(30, 10, 6)
@@ -109,7 +124,7 @@ def band(kit):
     g = []
     for y, o in zip(ys, over):
         h = y - .014 * (1 - c) * .5 + (.0012 * np.sin(5 * a + y * 200) if kit.near else 0)
-        r = np.maximum(face_at(kit, h, (a + np.pi) % (2 * np.pi) - np.pi), .0) + o + .003
+        r = np.maximum(brow(h, a), face_at(kit, h, (a + np.pi) % (2 * np.pi) - np.pi)) + o + .002
         g.append(np.stack([r * c, h, r * np.sin(a)], 1))
     g = np.array(g)
     m = sheet(place(kit, g).reshape(-1, 3), len(ys), cols, one(kit, B['head'], g.size // 3), 'sash', wrap=True)

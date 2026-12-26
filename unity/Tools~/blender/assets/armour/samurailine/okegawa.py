@@ -43,7 +43,7 @@ def straps(kit, rims=None):
     """The two shoulder straps (watagami): narrow plates from the back's upper edge over the shoulder's root to the tabs of the breast."""
     from dress import clear
     parts, skin, k = [], kit.body.region('skin', ['skin']), kit.k
-    q = np.linspace(0, 1, kit.pick(17, 5, 0))
+    q = np.linspace(0, 1, kit.pick(11, 5, 0))
     for side in (1, -1):
         # on the back plate, over the shoulder a hand's breadth from the neck's middle, on the tab before
         end = lambda y, a: kit.trunk.point(s_at(kit, np.array(y), side * r_(np.array(a))), side * r_(np.array(a)), .006)
@@ -78,7 +78,7 @@ def half(kit, lines, sides, base, front):
     if not kit.near:
         ys = between(np.full(u.shape, FOOT), top, kit.pick(0, 6, 3))
         phi, s = grid(kit, u, ys, sides, base)
-        return put(kit, phi, s, 0.0 if front else -.0008, B['chest'], zone='lacquer').parts
+        return put(kit, phi, s, 0.0 if front else -.0008, B['chest'], zone='lamed').parts
     parts, n = [], len(lines)
     for i in range(n):
         # (the iron is cut to a bow: lower at the sides, as the lowest lame shows it most)
@@ -96,6 +96,9 @@ def half(kit, lines, sides, base, front):
         over = (np.interp(t, [0, .10, .93, 1.0], [0, .0004, .0040, .0032]) if not last else np.array([0, .0004, .0012, .0045, .0065]))[:, None] - (0 if front else .0008)
         P = put(kit, phi, s, over, B['chest'], zone='lacquer', thick=.0018, bare=('foot',) if i else (), rims={'left': ('roll', .0016), 'right': ('roll', .0016), **({'foot': ('roll', .0018)} if last else {})})
         plain_steel(P.parts)
+        # (where the black thins on the iron's edge and takes the light: the lip that lies over the next lame, and the barrel's own foot)
+        row = np.repeat(np.arange(len(t) - 1), (len(u) - 1) * 2)
+        P.parts[0].zone = np.where((row == len(t) - 2) & (not last) | (row == 0) & (i == 0), 'lacquer_edge', P.parts[0].zone.astype(str)).astype(object)
         if not last:
             P.rivets([(len(t) - 2.15, c) for c in (1.5, 5, 8, 11, 14.5)], .0024, 'lacquer', 5)
         parts += P.parts
@@ -103,9 +106,9 @@ def half(kit, lines, sides, base, front):
 
 
 def plain_steel(parts):
-    """(the turned edges in the lacquer of the plate)"""
+    """(the turned edges in the lacquer of the plate, worn as an edge is)"""
     for m in parts:
-        m.zone = np.where(m.zone.astype(str) == 'steel', 'lacquer', m.zone.astype(str)).astype(object)
+        m.zone = np.where(m.zone.astype(str) == 'steel', 'lacquer_edge', m.zone.astype(str)).astype(object)
 
 
 def on(kit, y, a, o):
