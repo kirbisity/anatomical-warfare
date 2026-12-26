@@ -756,6 +756,52 @@
               }
             }
           }
+        },
+        {
+          "key": "rodelero",
+          "designs": [11],
+          "name": "Brigandine, the Rodelero’s",
+          "blurb": {
+            "en": "Brigandine and broad Burgundian kettle hat, its brim wide as a farmer’s straw hat. The uniform of Burgundy’s new standing army: drilled, dressed alike, paid on time, and proud of it.\nMorat, 1476. Swiss farmers with long pikes broke the line and drove thousands into the lake.\nThe iron that had kept them alive dragged them under.\nThe shore was far behind them.",
+            "zh": "勃艮第的布甲与宽檐铁盔。盔檐宽如农人的草帽。勃艮第新式常备军的军装：操练有素，衣甲划一，按时领饷，并以此为荣。\n一四七六年，穆尔滕。持长枪的瑞士农夫冲垮阵线，将数千人逼入湖中。\n一路护住他们性命的铁，此刻拖着他们沉了下去。\n岸，已在身后很远的地方。"
+          },
+          "patch": {
+            "extraMass": 0.12,
+            "helmet": {
+              "mass": 2.3,
+              "padding": 0.5,
+              "curve": 0.65
+            },
+            "protection": {
+              "regions": {
+                "head": {
+                  "blunt": 0.6,
+                  "cut": 0.92,
+                  "pierce": 0.63
+                },
+                "UpperArm": {
+                  "blunt": 0.3,
+                  "cut": 0.7,
+                  "pierce": 0.45
+                },
+                "Forearm": {
+                  "blunt": 0.3,
+                  "cut": 0.7,
+                  "pierce": 0.45
+                },
+                "Thigh": {
+                  "blunt": 0.2,
+                  "cut": 0.45,
+                  "pierce": 0.25
+                },
+                "Shank": {
+                  "blunt": 0.2,
+                  "cut": 0.45,
+                  "pierce": 0.25
+                }
+              }
+            }
+          }
         }
       ],
       "archer": [
