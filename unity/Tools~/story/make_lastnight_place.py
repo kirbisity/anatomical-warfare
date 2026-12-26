@@ -190,7 +190,7 @@ class Ground:
                     for di, dj in ((3, 0), (-3, 0), (0, 3), (0, -3)):
                         if max([f for f in self.floor.get((p[0] + di, p[1] + dj), ()) if f <= max(y, tops[0]) + self.STEP] + [0.0]) < least: return False
             # (not along the very edge of a veranda, where he would step off it)
-            if 2 < k < n - 1 and abs(tops[0] - y) <= 0.05 and here != last and self.ledge(here, tops[0]) and self.ledge(last, tops[0]): return False
+            if 4 < k < n - 3 and abs(tops[0] - y) <= 0.05 and self.ledge(here, tops[0]): return False
             last = here
             y = tops[0]
         return abs(y - b[2]) < 0.05
@@ -348,7 +348,7 @@ def stands(at, apart=2.6):
         spot = land.near([at[0] + x, at[1] + z], 0.0, land.MAN, 0.4)
         if spot is None: continue
         p = land.at(spot)
-        if all(math.dist(p, [m["post"][0], m["post"][2]]) >= apart for m in men) and land.way(p, at, near=0.8, round=8): return p
+        if all(math.dist(p, [m["post"][0], m["post"][2]]) >= apart for m in men) and land.near(at, 0.0, land.MAN, 0.8) and land.straight(spot, land.near(at, 0.0, land.MAN, 0.8), land.MAN, 0.46): return p     # (no wall between: not in the lane behind it)
     raise SystemExit("no place to stand near %s" % at)
 
 
