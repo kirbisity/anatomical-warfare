@@ -56,7 +56,12 @@ namespace Hacs.Viewer.Showcase.Places
                     {
                         double mx = (moor.X0 + moor.X1) / 2, mz = (moor.Z0 + moor.Z1) / 2;
                         if (Math.Abs(g["top"].Number() - moor.Y) < 1e-6 && Math.Abs(mx - at[0]) <= size[0] / 2 && Math.Abs(mz - at[1]) <= size[1] / 2 && !moor.Under.Contains(g["id"].Text()))
+                        {
                             moor.Under.Add(g["id"].Text());
+                            // (the drawn ground out to the brinks of the slab it lies on: the slab's own top is not drawn under it, and a strip left bare would be a hole)
+                            moor.X0 = Math.Min(moor.X0, at[0] - size[0] / 2); moor.X1 = Math.Max(moor.X1, at[0] + size[0] / 2);
+                            moor.Z0 = Math.Min(moor.Z0, at[1] - size[1] / 2); moor.Z1 = Math.Max(moor.Z1, at[1] + size[1] / 2);
+                        }
                     }
                 }
             foreach (DataNode n in file["dress"].Items)

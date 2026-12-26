@@ -287,7 +287,7 @@ namespace Hacs.Viewer.Showcase.Places
             };
             Graphics.RenderMeshIndirect(rp, _blade, _args, 1, 0);
             // (12-21: the count grown, read back now and then for the log: the proof's word that the blades stand, and how near the capacity they come)
-            if (++_draws % 600 == 120)
+            if (++_draws % 600 == 120 || _draws == 3)
                 UnityEngine.Rendering.AsyncGPUReadback.Request(_args, r =>
                 {
                     if (r.hasError) return;
