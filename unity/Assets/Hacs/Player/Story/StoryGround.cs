@@ -89,6 +89,8 @@ namespace Hacs.Player
                     // (by squares of the ground, so that each piece is lit by the coals near it: TownMesh.Cut)
                     int piece = 0;
                     foreach (TownMesh cut in houses.Cut(HouseCell)) _kit.Lay("story " + part + " " + piece++, cut);
+                    // (the cut pieces carry no hung cloth: the washing on its frame, GiwaPlace rack)
+                    _kit.Hung.AddRange(houses.Flags);
                     _airs.Add(own);
                     continue;
                 }
