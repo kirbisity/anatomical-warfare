@@ -2030,7 +2030,8 @@ namespace Hacs.Viewer.Showcase
             profile.TryGet(out ShadowsMidtonesHighlights smh);
             smh.active = f.ShadowsCool != 0f || f.HighlightsWarm != 0f;
             smh.shadows.Override(new Vector4(1f - f.ShadowsCool * 0.5f, 1f - f.ShadowsCool * 0.2f, 1f + f.ShadowsCool, 0f));
-            smh.highlights.Override(new Vector4(1f + f.HighlightsWarm, 1f + f.HighlightsWarm * 0.4f, 1f - f.HighlightsWarm * 0.6f, 0f));
+            float warm = f.HighlightsWarm * (Profile.Volumetric ? 1f : f.WarmUnveiled);
+            smh.highlights.Override(new Vector4(1f + warm, 1f + warm * 0.4f, 1f - warm * 0.6f, 0f));
             profile.TryGet(out WhiteBalance wb);
             wb.active = f.OwnBalance;
             wb.temperature.Override(f.Temperature);

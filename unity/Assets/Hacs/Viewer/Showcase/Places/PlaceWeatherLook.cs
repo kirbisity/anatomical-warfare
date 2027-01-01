@@ -86,6 +86,11 @@ namespace Hacs.Viewer.Showcase.Places
         public float Bloom = -1f, BloomThreshold = -1f, BloomScatter = -1f;
         public float Lift, Gamma, Gain, ShadowsCool, HighlightsWarm;
         /// <summary>
+        /// How much of <see cref="HighlightsWarm"/> is kept where no lit air is marched (the phone, a PC at Low). The snow finishes' warmth was set through the march's grey veil, which holds the snow
+        /// under the highlights' range; without it the whole field stands in the range and turned orange (measured at Pyongyang: red over blue 1.40 on the phone, 1.1 on the PC's brightest snow).
+        /// </summary>
+        public float WarmUnveiled = 1f;
+        /// <summary>
         /// (final) The shade's colour muted and the sunlit colour kept (URP's saturation-by-luminance curve): saturation falls to 1 - <see cref="ShadeMute"/> at black and is
         /// whole from the luminance <see cref="ShadeMuteTo"/> up. The owner's storm-break reference has a muted olive land with colour only in the pools of sun. 0: off.
         /// </summary>
