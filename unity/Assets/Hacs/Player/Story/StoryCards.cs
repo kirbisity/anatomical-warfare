@@ -21,10 +21,11 @@ namespace Hacs.Player
         private bool _sent, _held, _stick, _left;
         private float _lineAt = -1f, _pageAt, _downAt = -1f, _liftAt = -1f;
         private int _even;
+        private float _downLast;
 
         // The night made anew after his end takes its second: the black stays over it till this many frames have come at an even pace, each within Even, and lifts then over LiftFor (s).
         private const int EvenFrames = 6;
-        private const float Even = 0.05f, LiftFor = 1.2f;
+        private const float Even = 0.05f, LiftFor = 1.2f, BlackMost = 4f;   // (on a machine that never keeps that pace it lifts after BlackMost all the same)
         private Texture2D _black;
         private GUIStyle _title, _small, _text, _choice, _note, _teach;
         private readonly List<Rect> _boxes = new List<Rect>();
@@ -79,11 +80,11 @@ namespace Hacs.Player
             bool choosing = view.Choose != null && !_sent;
             Hold(choosing);
             if (view.Choose == null) _sent = false;
-            if (view.Down) { _liftAt = 0f; _even = 0; }
+            if (view.Down) { _liftAt = 0f; _even = 0; _downLast = Time.unscaledTime; }
             else if (_liftAt == 0f)
             {
                 _even = Time.unscaledDeltaTime < Even ? _even + 1 : 0;
-                if (_even >= EvenFrames) _liftAt = Time.unscaledTime;
+                if (_even >= EvenFrames || Time.unscaledTime - _downLast > BlackMost) _liftAt = Time.unscaledTime;
             }
             if (view.Dark > 0.9 && _lineAt < 0f && view.Choose == null) _lineAt = Time.unscaledTime;
             if (!choosing && view.Ended == null) return;
