@@ -732,6 +732,8 @@ namespace Hacs.Viewer
             public bool Closed;
             public double[][] Profile;
             public double Point, FluteCount;
+            /// <summary>A cuff's rolled lip: from which row of its profile it is drawn as the harness's border (role "edge"); 0: no border.</summary>
+            public int LipFrom;
         }
 
         /// <summary>What a hand wears (HAND_WEAR): `Role` what the hand itself is drawn in, `Thick` over the skin, `Mitten`, `Pieces`, and each role's `Finish`.</summary>
@@ -750,7 +752,7 @@ namespace Hacs.Viewer
         private static double[][] Pairs(params double[] v) { var o = new double[v.Length / 2][]; for (int i = 0; i < o.Length; i++) o[i] = new[] { v[i * 2], v[i * 2 + 1] }; return o; }
         private static KeyValuePair<string, double>[] Finishes(params object[] v) { var o = new KeyValuePair<string, double>[v.Length / 2]; for (int i = 0; i < o.Length; i++) o[i] = new KeyValuePair<string, double>((string)v[i * 2], Convert.ToDouble(v[i * 2 + 1])); return o; }
 
-        private static Piece Cuff(string role, double[][] profile, double point = 0, double flutes = 0) => new Piece { Kind = "cuff", Role = role, Profile = profile, Point = point, FluteCount = flutes };
+        private static Piece Cuff(string role, double[][] profile, double point = 0, double flutes = 0, int lip = 0) => new Piece { Kind = "cuff", Role = role, Profile = profile, Point = point, FluteCount = flutes, LipFrom = lip };
 
         /// <summary>HAND_WEAR, in the source's order.</summary>
         public static readonly Dictionary<string, Wear> HandWear = new Dictionary<string, Wear>
@@ -812,7 +814,7 @@ namespace Hacs.Viewer
                 Role = "leather", Thick = 0.0015, Finish = Finishes("leather", 0.15),
                 Pieces = new[]
                 {
-                    Cuff("metal", Pairs(-0.032, 0.009, -0.012, 0.0055, 0.004, 0.0045, 0.04, 0.01, 0.08, 0.017, 0.106, 0.022, 0.11, 0.0255, 0.114, 0.022), 0.06, 12),
+                    Cuff("metal", Pairs(-0.032, 0.009, -0.012, 0.0055, 0.004, 0.0045, 0.04, 0.01, 0.08, 0.017, 0.106, 0.022, 0.11, 0.0255, 0.114, 0.022), 0.06, 12, 5),
                     new Piece { Kind = "backPlate", From = 0.06, To = 0.6, Arc = 1.7, Lift = 0.0032, Flutes = new[] { 5, 0.0014 } },
                     new Piece { Kind = "backPlate", From = 0.56, To = 0.9, Arc = 1.68, Lift = 0.0026, Lames = 3, Lap = 0.0012 },
                     new Piece { Kind = "backPlate", From = 0.86, To = 1.05, Arc = 1.62, Lift = 0.0036, Ridge = 0.0015, Gadlings = 0.0032, Cusps = 0.08 },
@@ -1033,7 +1035,17 @@ namespace Hacs.Viewer
 
         private static void CuffPiece(Context ctx, Piece piece)
         {
-            HandMesh outMesh = ctx.PlacedMesh(piece.Role);
+            if (piece.LipFrom > 0)
+            {
+                CuffRows(ctx, piece, piece.Role, 0, piece.LipFrom);
+                CuffRows(ctx, piece, "edge", piece.LipFrom, piece.Profile.Length - 1);
+            }
+            else CuffRows(ctx, piece, piece.Role, 0, piece.Profile.Length - 1);
+        }
+
+        private static void CuffRows(Context ctx, Piece piece, string role, int first, int last)
+        {
+            HandMesh outMesh = ctx.PlacedMesh(role);
             bool low = ctx.Low;
             double flutes = piece.FluteCount;
             int around = low ? 8 : flutes != 0 ? 32 : 18;
@@ -1041,7 +1053,7 @@ namespace Hacs.Viewer
             double mirror = ctx.Mirror;
             double[][] profile = piece.Profile;
             List<int[]> rows = KeptList<int[]>.Take();
-            for (int row = 0; row < profile.Length; row++)
+            for (int row = first; row <= last; row++)
             {
                 double behind = profile[row][0], outside = profile[row][1];
                 int[] points = Ints(around + 1);

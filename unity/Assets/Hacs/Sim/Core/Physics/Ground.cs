@@ -121,7 +121,7 @@ namespace Hacs.Sim.Physics
                     }
                 }
             }
-            RestTrunk(world, fighter, h, friction, pelvisGround, neckGround, pelvisDown, neckDown);
+            RestTrunk(world, fighter, h, friction, pelvisGround, neckGround, pelvisDown, neckDown, spec.Rise * h);
         }
 
         /// <summary>
@@ -130,7 +130,7 @@ namespace Hacs.Sim.Physics
         /// up he lies. Where a section reaches under the floor (the floor under the pelvis and the neck, even between them) its two ends are lifted
         /// by the least that clears it; no bounce, the floor's friction, and a part first met with the floor this way lands as one met by its ball.
         /// </summary>
-        private static void RestTrunk(World world, Fighter fighter, double h, double friction, double pelvisGround, double neckGround, bool pelvisDown, bool neckDown)
+        private static void RestTrunk(World world, Fighter fighter, double h, double friction, double pelvisGround, double neckGround, bool pelvisDown, bool neckDown, double rise = double.PositiveInfinity)
         {
             const int p3 = P.Pelvis * 3, n3 = P.Neck * 3;
             double[] x = fighter.X;
@@ -153,8 +153,8 @@ namespace Hacs.Sim.Physics
                 pelvisLift += share * (1 - u);
                 neckLift += share * u;
             }
-            if (pelvisLift > 0) LiftOntoFloor(world, fighter, P.Pelvis, pelvisLift, h, friction, pelvisDown);
-            if (neckLift > 0) LiftOntoFloor(world, fighter, P.Neck, neckLift, h, friction, neckDown);
+            if (pelvisLift > 0) LiftOntoFloor(world, fighter, P.Pelvis, pelvisLift, h, friction, pelvisDown, rise);
+            if (neckLift > 0) LiftOntoFloor(world, fighter, P.Neck, neckLift, h, friction, neckDown, rise);
         }
 
         /// <summary>How hard a body lying on the floor grips it, as a share of its weight: cloth and flesh on earth or boards.</summary>
@@ -178,13 +178,16 @@ namespace Hacs.Sim.Physics
         }
 
         // restTrunk: an end of the trunk lifted to where its flesh lies on the floor, as a part's ball is put on it (`met`: its ball already was, this substep).
-        private static void LiftOntoFloor(World world, Fighter fighter, int index, double lift, double h, double friction, bool met)
+        private static void LiftOntoFloor(World world, Fighter fighter, int index, double lift, double h, double friction, bool met, double rise)
         {
             int @base = index * 3;
             double to = fighter.X[@base + 1] + lift;
+            // (On terrain: rolled against a step it is lifted onto it a little each substep, as its ball is. At once, a man lying by a stone of 0.3 m was thrown 1.2 m up off it, head over heels.)
+            bool landed = fighter.Prev[@base + 1] >= to - 1e-4;
+            if (lift > rise && !landed) to = fighter.X[@base + 1] + rise;
             if (!met)
             {
-                if (fighter.Prev[@base + 1] >= to - 1e-4) GroundImpact(world, fighter, index, Js.Min((fighter.Prev[@base + 1] - fighter.X[@base + 1]) / h, world.Tables.Config.World.Gravity * h - fighter.V[@base + 1]));
+                if (landed) GroundImpact(world, fighter, index, Js.Min((fighter.Prev[@base + 1] - fighter.X[@base + 1]) / h, world.Tables.Config.World.Gravity * h - fighter.V[@base + 1]));
                 Slide(world, fighter, @base, h, friction);
             }
             fighter.X[@base + 1] = to;
@@ -230,6 +233,8 @@ namespace Hacs.Sim.Physics
                     fighter.Prev[@base + 2] = drop.Side * Js.Max(drop.Side * fighter.Prev[@base + 2], drop.At);
                 }
                 double floor = fighter.Radius[index] + (works != null ? FieldWorks.FloorFor(t.Config, works, fighter, index, fighter.X[@base], fighter.X[@base + 2]) : FloorUnder(t.Config, arena, fighter.X[@base + 2], 0, 0, world.Memo));
+                // (Moved out of a slope along its normal this substep: sliding on it, it has not landed, whatever the hair it is left under.)
+                bool slid = false;
                 // In a face of the works, not come down onto it from above, the part is put back out of its side, as a wall stops it.
                 if (works != null && fighter.X[@base + 1] < floor && fighter.Prev[@base + 1] < floor - 1e-4)
                 {
@@ -239,6 +244,24 @@ namespace Hacs.Sim.Physics
                         PushOutOfFace(fighter, @base, face);
                         floor = fighter.Radius[index] + FieldWorks.FloorFor(t.Config, works, fighter, index, fighter.X[@base], fighter.X[@base + 2]);
                     }
+                    // In a slope under a face's steepness, gone into it sideways: out along the slope's normal, its speed into the slope gone,
+                    // and none made. (On flat ground this is the lift below and nothing else: FieldWorks.OutOfSlope.)
+                    else if (works.Relief)
+                    {
+                        FieldWorks.OutOfSlope(works, fighter.X[@base], fighter.X[@base + 2], floor - fighter.X[@base + 1], out double dx, out double dy, out double dz);
+                        if (dx != 0 || dz != 0)
+                        {
+                            slid = true;
+                            double length = JsMath.Hypot(JsMath.Hypot(dx, dy), dz);
+                            double nx = dx / length, ny = dy / length, nz = dz / length;
+                            double vx = fighter.X[@base] - fighter.Prev[@base], vy = fighter.X[@base + 1] - fighter.Prev[@base + 1], vz = fighter.X[@base + 2] - fighter.Prev[@base + 2];
+                            double into = vx * nx + vy * ny + vz * nz;
+                            if (into < 0) { vx -= into * nx; vy -= into * ny; vz -= into * nz; }
+                            fighter.X[@base] += dx; fighter.X[@base + 1] += dy; fighter.X[@base + 2] += dz;
+                            fighter.Prev[@base] = fighter.X[@base] - vx; fighter.Prev[@base + 1] = fighter.X[@base + 1] - vy; fighter.Prev[@base + 2] = fighter.X[@base + 2] - vz;
+                            floor = fighter.Radius[index] + FieldWorks.FloorFor(t.Config, works, fighter, index, fighter.X[@base], fighter.X[@base + 2]);
+                        }
+                    }
                 }
                 if (index == P.Pelvis) { pelvisGround = floor - fighter.Radius[index]; pelvisDown = fighter.X[@base + 1] < floor; }
                 else if (index == P.Neck) { neckGround = floor - fighter.Radius[index]; neckDown = fighter.X[@base + 1] < floor; }
@@ -246,7 +269,7 @@ namespace Hacs.Sim.Physics
                 {
                     // Arriving this substep (it was clear of the floor): how fast it hit, the part's speed as it fell, not only how far it
                     // moved (a joint's correction can drag a light hand down centimetres at once). As on terrain.
-                    if (fighter.Prev[@base + 1] >= floor - 1e-4) GroundImpact(world, fighter, index, Js.Min((fighter.Prev[@base + 1] - fighter.X[@base + 1]) / h, W.Gravity * h - fighter.V[@base + 1]));
+                    if (!slid && fighter.Prev[@base + 1] >= floor - 1e-4) GroundImpact(world, fighter, index, Js.Min((fighter.Prev[@base + 1] - fighter.X[@base + 1]) / h, W.Gravity * h - fighter.V[@base + 1]));
                     fighter.X[@base + 1] = floor;
                     // Flesh on canvas does not bounce: the push out of the floor must not turn into upward speed.
                     fighter.Prev[@base + 1] = Js.Max(fighter.Prev[@base + 1], floor);

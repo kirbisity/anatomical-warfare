@@ -54,6 +54,36 @@ namespace Hacs.Viewer.Showcase.Tests
             Assert.That(at[TouchPart.Stick].yMax, Is.LessThanOrEqualTo(at[TouchPart.Status].yMin + 0.01f), "the stick over the status");
         }
 
+        private static IEnumerable<TestCaseData> Glasses()
+        {
+            foreach (bool buttons in new[] { false, true })
+                foreach ((string name, float w, float h, TouchLayout.Insets safe) in new[]
+                {
+                    ("16Pro_upright", 393f, 852f, Upright), ("16Pro_side", 852f, 393f, OnItsSide), ("SE_upright", 375f, 667f, new TouchLayout.Insets(0, 0, 20, 0)), ("SE_side", 667f, 375f, default(TouchLayout.Insets)),
+                    ("mini_upright", 375f, 812f, new TouchLayout.Insets(0, 0, 50, 34)), ("mini_side", 812f, 375f, new TouchLayout.Insets(50, 50, 0, 21)),
+                    ("ProMax_upright", 440f, 956f, Upright), ("ProMax_side", 956f, 440f, OnItsSide), ("iPad_upright", 820f, 1180f, new TouchLayout.Insets(0, 0, 24, 20)), ("iPad_side", 1180f, 820f, new TouchLayout.Insets(0, 0, 24, 20)),
+                })
+                    yield return new TestCaseData(w, h, safe, buttons).SetName(name + (buttons ? "_buttons" : "_body"));
+        }
+
+        /// <summary>The fight's controls and the battle screen's own buttons, which are drawn on two panels: no two under one finger, each in the safe area.</summary>
+        [TestCaseSource(nameof(Glasses))]
+        public void TheBattleScreensButtonsAreClearOfTheControls(float w, float h, TouchLayout.Insets safe, bool buttons)
+        {
+            List<(string Name, Rect At)> all = TouchLayout.Place(w, h, safe, buttons).Where(kv => kv.Key != TouchPart.Status).Select(kv => (kv.Key.ToString(), kv.Value)).ToList();
+            int controls = all.Count;
+            foreach (KeyValuePair<HudPart, Rect> kv in TouchLayout.Hud(w, h, safe))
+            {
+                Rect r = kv.Value;
+                Assert.That(r.xMin >= safe.Left - 0.01f && r.xMax <= w - safe.Right + 0.01f && r.yMin >= safe.Top - 0.01f && r.yMax <= h - safe.Bottom + 0.01f, kv.Key + " " + r + " in the safe area");
+                Assert.That(Mathf.Min(r.width, r.height), Is.GreaterThanOrEqualTo(TouchLayout.Least), kv.Key + " a finger wide");
+                all.Add(("the screen's " + kv.Key, r));
+            }
+            for (int i = 0; i < all.Count; i++)
+                for (int j = Mathf.Max(i + 1, controls); j < all.Count; j++)
+                    Assert.That(all[i].At.Overlaps(all[j].At), Is.False, all[i].Name + " " + all[i].At + " under " + all[j].Name + " " + all[j].At);
+        }
+
         [Test]
         public void UprightTheStickIsLowLeftAndTheGuardLowRightAsOnTheWeb()
         {

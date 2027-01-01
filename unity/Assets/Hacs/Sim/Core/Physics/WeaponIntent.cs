@@ -40,6 +40,9 @@ namespace Hacs.Sim.Physics
         public double[] Shoulder;
         public double[] Spine;
         public double[] Front;
+        public double[] Pelvis;
+        /// <summary>From the pelvis to the neck (m).</summary>
+        public double Length;
     }
 
     public static class WeaponIntentFns
@@ -314,6 +317,58 @@ namespace Hacs.Sim.Physics
             return new HandDir(fighter.Vec.Lerp(target.Hand, hand, share), fighter.Vec.Normalize(fighter.Vec.Lerp(target.Dir, fighter.Vec.Normalize(dir), share)));
         }
 
+        /// <summary>The most of his arm's length a hand is asked from its shoulder in a carry.</summary>
+        private const double CarryReach = 0.93;
+
+        /// <summary>
+        /// A weapon carried at a run in both hands, moved as one thing (its way unchanged) to where BOTH arms have it: neither hand further from its shoulder than the arm goes, and neither
+        /// inside his own trunk nor beyond it where that arm would pass through him (a hand across the midline is before his body). The carry's own place is the main hand's alone; where the
+        /// other hand holds, below it, behind it or ahead, is the weapon's.
+        /// </summary>
+        private static HandDir WithinBothArms(Tables t, Fighter fighter, Weapon weapon, HandDir target, double offAlong)
+        {
+            BodyVolume volume = BodyVolume.Of(fighter.Body);
+            if (volume == null || fighter.Desired == null || string.IsNullOrEmpty(weapon.Off)) return target;
+            double most = CarryReach * (fighter.Body.Lengths.UpperArm + fighter.Body.Lengths.ForearmToFist);
+            RunTrunkFrame main = RunTrunk(t, fighter, weapon.Main), off = RunTrunk(t, fighter, weapon.Off);
+            // (In numbers, not the pool's slots: this runs every step of every runner.)
+            double hx = target.Hand[0], hy = target.Hand[1], hz = target.Hand[2];
+            bool changed = false;
+            for (int pass = 0; pass < 6; pass++)
+            {
+                bool moved = false;
+                for (int which = 0; which < 2; which++)
+                {
+                    RunTrunkFrame trunk = which == 0 ? main : off;
+                    double along = which == 0 ? 0 : offAlong, ox = target.Dir[0] * along, oy = target.Dir[1] * along, oz = target.Dir[2] * along;
+                    double fx = hx + ox - trunk.Pelvis[0], fy = hy + oy - trunk.Pelvis[1], fz = hz + oz - trunk.Pelvis[2];
+                    double up = (fx * trunk.Spine[0] + fy * trunk.Spine[1] + fz * trunk.Spine[2]) / trunk.Length, own = fz * ((which == 0 ? weapon.Main : weapon.Off) == "l" ? 1 : -1);
+                    if (up > BodyVolume.ArmFrom && up < BodyVolume.Top)
+                    {
+                        volume.Section(up, true, out double wide, out double deep);
+                        double aside = Js.Max(0, Js.Min(1, own / (wide + volume.Forearm)));
+                        double before = (deep + volume.Forearm) * JsMath.Sqrt(1 - aside * aside) - (fx * trunk.Front[0] + fy * trunk.Front[1] + fz * trunk.Front[2]);
+                        if (before > 1e-4 && aside < 1)
+                        {
+                            hx += trunk.Front[0] * before; hy += trunk.Front[1] * before; hz += trunk.Front[2] * before;
+                            moved = true;
+                        }
+                    }
+                    double ax = hx + ox - trunk.Shoulder[0], ay = hy + oy - trunk.Shoulder[1], az = hz + oz - trunk.Shoulder[2];
+                    double reach = JsMath.Sqrt(ax * ax + ay * ay + az * az);
+                    if (reach > most + 1e-4)
+                    {
+                        double back = 1 - most / reach;
+                        hx -= ax * back; hy -= ay * back; hz -= az * back;
+                        moved = true;
+                    }
+                }
+                if (!moved) break;
+                changed = true;
+            }
+            return changed ? new HandDir(fighter.Vec.Lerp(target.Hand, fighter.Vec.Of(hx, hy, hz), fighter.RunPose.Value), target.Dir) : target;
+        }
+
         /// <summary>runGait(fighter) (physics.js:1418): the run's stride read from his legs.</summary>
         public static RunStride RunGait(Tables t, Fighter fighter)
         {
@@ -336,7 +391,8 @@ namespace Hacs.Sim.Physics
                 : new[] { 0, Height(fighter) * 0.8, (side == "l" ? 1 : -1) * fighter.Body.Lengths.ShoulderSpan / 2 };
             double[] spine = desired != null ? fighter.Vec.Normalize(fighter.Vec.Sub(level(desired[P.Neck]), level(desired[P.Pelvis]))) : fighter.Vec.Of(0, 1, 0);
             double[] front = fighter.Vec.Normalize(fighter.Vec.Sub(fighter.Vec.Of(1, 0, 0), fighter.Vec.Scale(spine, spine[0])));
-            return new RunTrunkFrame { Shoulder = shoulder, Spine = spine, Front = front };
+            double[] pelvis = desired != null ? level(desired[P.Pelvis]) : fighter.Vec.Of(0, Height(fighter) * 0.53, 0);
+            return new RunTrunkFrame { Shoulder = shoulder, Spine = spine, Front = front, Pelvis = pelvis, Length = desired != null ? V3.Length(fighter.Vec.Sub(level(desired[P.Neck]), pelvis)) : Height(fighter) * 0.29 };
         }
 
         /// <summary>runHand(fighter, kind, side) (physics.js:1447): a hand carried in the run ('free', 'shield' or 'weapon'), local, in metres.</summary>
@@ -538,11 +594,21 @@ namespace Hacs.Sim.Physics
                 weapon.JsSet("draw");
             }
             // (Marching at ease he holds a long weapon in the one hand, upright by that shoulder, and the other swings with his step.)
-            bool marching = fighter.RunPose > 0.5 && punch == null && !blocking && (Marching(t, fighter, weapon) || fighter.Slopes > 0.5) || resting && fighter.Rest > 0.5;
+            // (Settling to his ease he lets go with the other hand FIRST and then brings the weapon to his side; waking, the other hand takes hold again when it is half way back. Before,
+            // both hands stayed on it through the first half of the way: the weapon went to the main hand's side and upright with the other hand still asked along it, for a heavy spear
+            // half a metre behind the main hand and so behind his own back, and the lancers set down facing an enemy 40 m off tipped over backwards in the first second.)
+            bool eased = resting && (fighter.Rest > 0.5 || fighter.Settling);
+            bool marching = fighter.RunPose > 0.5 && punch == null && !blocking && (Marching(t, fighter, weapon) || LetsGo(weapon, fighter.Slopes)) || eased;
             if (weapon.Spec.LeadAhead == true && !marching)
             {
                 target = new HandDir(fighter.Vec.Sub(target.Hand, fighter.Vec.Scale(target.Dir, N(weapon.Spec.Spacing) * t.Weapons.LeadGrip.RearShare * PoleGrip.OffHandSide(weapon))), target.Dir);
             }
+            bool atWaist = LetsGo(weapon, N(fighter.RunPose)) && punch == null && !blocking && CarryKind(t, weapon.Spec) == "waist";
+            bool oneHanded = atWaist || marching || weapon.Spec.Hands == "one"
+                || (weapon.Spec.Hands == "hybrid" && (fighter.Net?.Held == true || (punch?.Spec.Path == "blade" && punch.Spec.Grip == "one" && punch.T <= N(punch.Spec.ExtendUntil))));
+            weapon.Half = !oneHanded && HalfGripped(fighter, weapon);
+            double offAlong = oneHanded ? 0 : N(Weapons.OffHandAlong(weapon.Spec, weapon.Half.Value, stroke?.Spec)) * PoleGrip.OffHandSide(weapon);
+            if (!oneHanded && fighter.RunPose > 0 && punch == null && !blocking) target = WithinBothArms(t, fighter, weapon, target, offAlong);
             Hand(intent, Fighters.HandKey(main), target.Hand);
             intent.BladeDir = target.Dir;
             IntentFns.Key(intent, "bladeDir");
@@ -558,19 +624,15 @@ namespace Hacs.Sim.Physics
                 weapon.JsSet("turretMark");
                 if (weapon.Turret?.Receiver != null) Hand(intent, Fighters.HandKey(main), Fighters.ToLocal(fighter.Vec, fighter, weapon.Turret.Receiver));
             }
-            bool atWaist = fighter.RunPose > 0.5 && punch == null && !blocking && CarryKind(t, weapon.Spec) == "waist";
-            bool oneHanded = atWaist || marching || weapon.Spec.Hands == "one"
-                || (weapon.Spec.Hands == "hybrid" && (fighter.Net?.Held == true || (punch?.Spec.Path == "blade" && punch.Spec.Grip == "one" && punch.T <= N(punch.Spec.ExtendUntil))));
             intent.TwoHanded = !oneHanded;
             IntentFns.Key(intent, "twoHanded");
-            weapon.Half = !oneHanded && HalfGripped(fighter, weapon);
             if (!oneHanded)
             {
-                Hand(intent, Fighters.HandKey(weapon.Off), fighter.Vec.Add(target.Hand, fighter.Vec.Scale(target.Dir, N(Weapons.OffHandAlong(weapon.Spec, weapon.Half.Value, stroke?.Spec)) * PoleGrip.OffHandSide(weapon))));
+                Hand(intent, Fighters.HandKey(weapon.Off), fighter.Vec.Add(target.Hand, fighter.Vec.Scale(target.Dir, offAlong)));
             }
             bool free = oneHanded && off == null && fighter.Shield == null && fighter.Net?.Held != true;
             bool alone = free && weapon.Spec.Ranged != true;
-            if (alone && !(resting && fighter.Rest > 0.5)) HeldOut(world, fighter, weapon, intent, style, stroke, blocker == weapon);
+            if (alone && !eased) HeldOut(world, fighter, weapon, intent, style, stroke, blocker == weapon);
             // (A bow or a gun in one hand and nothing levelled: the other hand is as free as a swordsman's.)
             else if (free && !Aiming(fighter, punch)) RestOffHand(world, fighter, weapon, intent);
             double[] counter = punch?.Spec.CounterArm;
@@ -614,6 +676,9 @@ namespace Hacs.Sim.Physics
             IntentFns.Key(intent, "swinging");
             if (off != null) OffBladeIntent(world, fighter, intent, off, offStroke, blocker == off);
         }
+
+        /// <summary>Whether, eased this far (0..1) into a carry of one hand, he has let go with the other: past the middle, and on till well back before it (or a share that hangs there flickers).</summary>
+        private static bool LetsGo(Weapon weapon, double share) => share > (weapon.TwoHanded ? 0.6 : 0.4);
 
         /// <summary>weaponIntent's `extending(s)`: a stroke still going out (a couched point to the move's end).</summary>
         private static bool Extending(Punch s) => s != null && s.T <= (s.Spec.Couched != null ? N(s.Spec.Duration) : N(s.Spec.ExtendUntil));

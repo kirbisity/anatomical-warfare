@@ -4,16 +4,17 @@ How it moves. It swings forward with the arm about the shoulder's cross line, a 
 shoulder's fore-and-aft line and are lifted by the arm (`lift`)."""
 import numpy as np
 import hang
-from core import B, Mesh, keyed, smooth, unit
+from core import B, Mesh, keyed, ray_out, smooth, unit
 from hang import Capsule
 from laced import rows
 from plates import border
-from shapes import tube
+from shapes import ball, tube
 from shapes_of import trunk
 
 r_ = np.radians
 # its line from the shoulder's joint, outward and up, from the strap down (m)
-LINE = [(-.016, .094), (.020, .0935), (.056, .080), (.080, .050), (.0915, .005), (.0945, -.045), (.0980, -.095), (.1020, -.145), (.1060, -.185)]
+# (12-25: its top lies on the shoulder, a finger over the sleeve; till then there was a hand's breadth of air under it, and no cord to the do)
+LINE = [(-.040, .078), (.0, .068), (.036, .053), (.062, .026), (.078, -.010), (.088, -.050), (.0955, -.100), (.1010, -.148), (.1055, -.187)]
 WIDE, MIDDLE, BOW = .118, -.012, .205      # its half breadth, its middle before the joint, the round it is bent to
 LAG, SWING_MOST, LIFT_MOST = 20, 135, 118      # how far forward the arm comes before the sode swings with it (degrees), and how far it may be swung and lifted
 
@@ -52,7 +53,8 @@ def bones(kit, side, t):
     J, E = f(np.array([0.0]), np.array([1 / 6]))[0], f(np.array([0.0]), np.array([1.0]))[0]
     d = unit((E - J) * [0, 1, 1])
     c = lambda y: S + (down * y + np.array([-.016, 0, 0])) * k
-    lift = hang.chain(kit, t + 'Shoulder.lift', swing, [J, E], axis=[-side, 0, 0], limits=(7,), stops=[[Capsule(t + 'UpperArm', c(.060), c(.235), .066 * k, .066 * k)]], halves=(WIDE,), pushed=LIFT_MOST, hang=.5)[0]
+    # (the arm in its sleeve, from below the board's own hinge: a fuller one, up to the joint, held the board off like a wing now that it lies lower)
+    lift = hang.chain(kit, t + 'Shoulder.lift', swing, [J, E], axis=[-side, 0, 0], limits=(7,), stops=[[Capsule(t + 'UpperArm', c(.095), c(.235), .056 * k, .058 * k)]], halves=(WIDE,), pushed=LIFT_MOST, hang=.5)[0]
     return swing.index, lift.index
 
 
@@ -69,12 +71,19 @@ def one(kit, side, t):
     top, low = bones(kit, side, t)
     n = 6
     ride = lambda i: top if i == 0 else low
-    ms = rows(kit, f, out, n, ride, 13, 'spaced', at=np.linspace(-.80, .80, 5), inner='sheet', sway=lambda v: np.clip(v - .2, 0, 1), foot=lambda u: .035 * np.abs(u) ** 6, first=0, cord=1.12, lap=.13)
-    # the cords that hold it to the strap
-    for u in (-.55, .5):
-        p = f(np.full(4, u), np.array([.10, .04, .0, -.04]))
-        nn = unit(out(p))
-        W = np.zeros((4, kit.bones))
-        W[:, top] = 1
-        ms.append(border(tube(p + nn * np.array([.003, .004, .003, -.004])[:, None], .0030, W, 'cloth', 4, up=nn)))
+    ms = rows(kit, f, out, n, ride, 13, 'spaced', at=np.linspace(-.80, .80, 5), inner='sheet', lining=5, sway=lambda v: np.clip(v - .2, 0, 1), foot=lambda u: .035 * np.abs(u) ** 6, first=0, cord=1.12, lap=.13)
+    # the doubled cords that hold it to the do's strap, knotted there: from the board's upper edge in over the shoulder
+    k, skin = kit.k, kit.body.region('skin', ['skin'])
+    for u in (-.42, .34):
+        for d in (-1, 1):
+            p = f(np.full(3, u + d * .05), np.array([.09, .03, -.005]))
+            x, z = p[-1, 0] * .72, side * .116 * k
+            y = 1.25 * k + ray_out(skin.v, skin.f, np.array([[x, 1.25 * k, z]]), np.array([[0, 1.0, 0]]))[0]
+            strap_ = np.array([[x, y + .0195 * k, z], [x, y + .0100 * k, z - side * .013 * k]])
+            nn = np.concatenate([unit(out(p)), [[0, 1.0, 0], [0, .6, -side * .8]]])
+            W = np.zeros((5, kit.bones))
+            W[:3, top] = 1
+            W[3:, B['chest']] = 1
+            ms.append(border(tube(np.concatenate([p + nn[:3] * np.array([.0035, .0045, .0050])[:, None], strap_]), .0030, W, 'cloth', 4, up=nn)))
+        ms.append(border(ball(strap_[0] + [-.05 * WIDE * k, .001, 0], .0062, W[-1], 'cloth', 6, 4)))
     return ms

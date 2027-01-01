@@ -22,6 +22,7 @@ namespace Hacs.Viewer
         public static int Men;
 
         public static long Now => Stopwatch.GetTimestamp();
+        public static double MsSince(long lap) => (Stopwatch.GetTimestamp() - lap) * TickMs;
 
         /// <summary>Add the time since <paramref name="since"/> to <paramref name="name"/>; returns now, the next lap's start.</summary>
         public static long Add(string name, long since)
@@ -37,9 +38,15 @@ namespace Hacs.Viewer
         private static readonly Dictionary<string, long> Grew = new Dictionary<string, long>();
         private static long _heapAt;
 
-        public static void AddMs(string name, double ms)
+        private static readonly object Gate = new object();
+        private static int _main;
+
+        /// <summary>Any thread's (a load's workers time their parts too); the heap is asked of the main thread alone.</summary>
+        public static void AddMs(string name, double ms) { lock (Gate) AddHeld(name, ms); }
+
+        private static void AddHeld(string name, double ms)
         {
-            if (MemoryOn)
+            if (MemoryOn && _main == System.Threading.Thread.CurrentThread.ManagedThreadId)
             {
                 long heap = UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong();
                 Grew.TryGetValue(name, out long g);
@@ -74,6 +81,7 @@ namespace Hacs.Viewer
         /// <summary>A fight's open begins (ArenaView.Build): the laps of the last one cleared, unless this is a build inside an open already timed.</summary>
         public static void Opening()
         {
+            _main = System.Threading.Thread.CurrentThread.ManagedThreadId;
             if (_opening) return;
             _opening = true;
             FramesLeft = 0;

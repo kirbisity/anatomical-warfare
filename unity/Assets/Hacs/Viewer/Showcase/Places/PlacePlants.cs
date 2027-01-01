@@ -137,12 +137,19 @@ namespace Hacs.Viewer.Showcase.Places
         /// </summary>
         /// <para><paramref name="landOver"/> (lane 4): a place without a land of its own sows its dressed land's grass alone (no planting), thinned by <paramref name="sward"/> (the source's x, z: 0..1).</para>
         public PlacePlants(string key, HeightField height, NearMapData map, double[] sun, double halfX, double halfZ, Func<Vector3, float> surface, float grassShare,
+            LandPlace landOver = null, Func<double, double, double> sward = null) => LoadSteps.Drain(StandSteps(key, height, map, sun, halfX, halfZ, surface, grassShare, landOver, sward));
+
+        /// <summary>None stood yet: <see cref="StandSteps"/> stands them.</summary>
+        public PlacePlants() { }
+
+        /// <summary>The planting, some of it a step (LoadSteps); once.</summary>
+        public System.Collections.IEnumerator StandSteps(string key, HeightField height, NearMapData map, double[] sun, double halfX, double halfZ, Func<Vector3, float> surface, float grassShare,
             LandPlace landOver = null, Func<double, double, double> sward = null)
         {
             Shader shader = Shader.Find("Hacs/Showcase/Forest");
             LandPlace land = landOver ?? PlaceGround.CoverLand(key);
             PlantPlace place = PlantedOf(key);
-            if (shader == null || ShowcaseForest.Load == null || surface == null || land == null || (place == null && landOver == null)) return;
+            if (shader == null || ShowcaseForest.Load == null || surface == null || land == null || (place == null && landOver == null)) yield break;
             // (a model file is read once in a player: its far trees' thinnings are made from the bytes held while the place is planted)
             using IDisposable held = ShowcaseForest.HoldModelBytes();
             int seed = place != null ? (int)place.Seed * 131 + 7 : Seed(key);
@@ -171,8 +178,10 @@ namespace Hacs.Viewer.Showcase.Places
             }
 
             // ---- the planting
+            long since = LoadLap.Now;
             foreach (Stand s in place != null ? Plan(key, height, sun, halfX, halfZ, look.TreeReach, look.TallFrom) : new List<Stand>())
             {
+                if (LoadLap.MsSince(since) > 20) { yield return "plants: planted"; since = LoadLap.Now; }
                 var at = new Vector3((float)s.X, 0f, -(float)s.Z);
                 at.y = Ground(s.X, s.Z);
                 float far = at.magnitude;
@@ -257,12 +266,16 @@ namespace Hacs.Viewer.Showcase.Places
             int count = (int)(look.Grass * Mathf.Clamp01(grassShare) * (look.GrassReach * look.GrassReach) / Mathf.Max(1f, reachWas * reachWas));
             // (desert 4: the steppe's tufts from the straw scan alone)
             string tuftSpecs = TuftSpecs(key, MixedTufts);
+            yield return "plants: planted";
             var green = Models(shader, tuftSpecs, m => Blade(m, look, LowLeaf(key, colours[0]), LitThrough(key)));
             // (the dry tufts stood almost white at Sarhu and in Pyongyang's snow, straw at Tumu: there the straw scan takes the dry colour at a ratio near 1; on a mixed
             // set the dry colour goes over a green scan by its ratio to the scan's mean, several times over, and its light blades clip; the dry blade let the whole sun
             // through besides, and a snow land's dry colour is the snow's. Over a mixed set: the ratio held, little light through, and a pale land's tufts straw)
+            yield return "plants: green tufts read";
             bool mixed = !PlaceDress.For(key).StrawTufts;
             var straw = Models(shader, tuftSpecs, m => Blade(m, look, mixed ? Straw(colours[1]) : colours[1], mixed ? StrawThrough : 1f, mixed ? StrawMost : 0f));
+            yield return "plants: dry tufts read";
+            since = LoadLap.Now;
             if (green.Length > 0 && straw.Length > 0)
             {
                 // (the wood's rings: a tuft's lighter selves farther out, a share of its blades kept and each widened (ShowcaseForest.Thin); measured from the floor's
@@ -280,6 +293,7 @@ namespace Hacs.Viewer.Showcase.Places
                 var random = new System.Random(look.Seed);
                 foreach (Stand s in Grass(land, map, count, look.GrassReach, seed, sward))
                 {
+                    if (LoadLap.MsSince(since) > 20) { yield return "plants: grass sown"; since = LoadLap.Now; }
                     var at = new Vector3((float)s.X, 0f, -(float)s.Z);
                     at.y = Ground(s.X, s.Z) - 0.02f;
                     int pick = random.Next(green.Length);
@@ -296,6 +310,7 @@ namespace Hacs.Viewer.Showcase.Places
                 }
             }
 
+            yield return "plants: grass sown";
             // ---- one buffer, a batch a run of it (a model's submesh with its material)
             var all = new List<Matrix4x4>();
             foreach (var pair in lists)
@@ -323,7 +338,7 @@ namespace Hacs.Viewer.Showcase.Places
                 foreach (var kv in Cost) line.Append(kv.Key).Append(' ').Append((kv.Value / 1e6).ToString("0.00")).Append("M, ");
                 Debug.Log(line.ToString());
             }
-            if (all.Count == 0) return;
+            if (all.Count == 0) yield break;
             _buffer = new GraphicsBuffer(GraphicsBuffer.Target.Structured, all.Count, 64);
             _buffer.SetData(all);
             foreach (Batch b in _batches) b.Block.SetBuffer("_HacsTufts", _buffer);

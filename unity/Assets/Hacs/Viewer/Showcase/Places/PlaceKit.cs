@@ -686,7 +686,9 @@ namespace Hacs.Viewer.Showcase.Places
         {
             Shader shader = Shader.Find("Hacs/Showcase/Forest");
             MergeLow();
-            if (Hung.Count > 0) HungFlags.Hang(parent, Hung);
+            var flags = new List<TownMesh.Hung>();
+            for (int i = 0; i < Hung.Count; i++) if (Hung[i].Line) HungWash.Hang(parent, Hung[i], MaterialOf(Hung[i].Field, shader), i + 1); else flags.Add(Hung[i]);
+            if (flags.Count > 0) HungFlags.Hang(parent, flags);
             int built = 0;
             foreach (Piece piece in Pieces)
             {

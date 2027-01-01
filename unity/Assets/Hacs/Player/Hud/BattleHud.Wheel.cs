@@ -34,6 +34,7 @@ namespace Hacs.Player
         private int _sector = -1;
         private string _shape = "line";
         private bool _sticky, _placed, _dragging;
+        private int _fieldBy = -1;
         private Vector2 _placeAt, _placeWay;
         private OrderPreview _preview;
         private double _finalSince = double.NaN;
@@ -83,15 +84,39 @@ namespace Hacs.Player
             HoldToGive(_wheelFinal);
             HoldToGive(_final);
             _field.RegisterCallback<PointerMoveEvent>(e => FieldMove(e.localPosition));
-            _field.RegisterCallback<PointerDownEvent>(e => { if (e.button == 1 || e.button == 2) return; if (ReferenceEquals(e.target, _field)) FieldDown(e.localPosition); });
-            _field.RegisterCallback<PointerUpEvent>(e => { if (e.button != 1 && e.button != 2) FieldUp(e.localPosition); });
+            // (an order is given by a finger that was put down here and is lifted here: one that was called off, by a call or the screen's edge, gives none)
+            _field.RegisterCallback<PointerDownEvent>(e => { if (e.button == 1 || e.button == 2) return; _fieldBy = e.pointerId; if (ReferenceEquals(e.target, _field)) FieldDown(e.localPosition); });
+            _field.RegisterCallback<PointerUpEvent>(e => { if (e.button == 1 || e.button == 2 || _fieldBy != e.pointerId) return; _fieldBy = -1; _field.ReleasePointer(e.pointerId); FieldUp(e.localPosition); });
+            // (Unity hands a finger called off on as one lifted: the glass itself says which it was)
+            _field.RegisterCallback<PointerUpEvent>(e =>
+            {
+                if (!CalledOff(e.pointerId)) return;
+                e.StopImmediatePropagation();
+                PointerCaptureHelper.ReleasePointer(_field.panel, e.pointerId);
+                _fieldBy = -1;
+                _placed = _dragging = false;
+            }, TrickleDown.TrickleDown);
+            _field.RegisterCallback<PointerCancelEvent>(e => { if (_fieldBy == e.pointerId) { _fieldBy = -1; _placed = _dragging = false; } });
             HudKit.Show(_field, false);
             _drum = HudKit.Press(_root, "hud-orders", null, () => { if (WheelOpen) WheelCancel(); else { _sticky = true; WheelStart(); } }, "drum");
             var drum = new HudIcon("charge");
             drum.AddToClassList("sector-icon");
             _drum.Add(drum);
             HudKit.Text(_drum, "press-word", W("hud.orders"));
+            SlideFrom(_drum);
             HudKit.Show(_drum, false);
+        }
+
+        /// <summary>The finger behind a pointer was called off (an incoming call, the screen's edge), not lifted. (Asked of that finger alone: the glass keeps each one's last phase.)</summary>
+        private static bool CalledOff(int pointer)
+        {
+#if ENABLE_INPUT_SYSTEM
+            var glass = UnityEngine.InputSystem.Touchscreen.current;
+            int finger = pointer - PointerId.touchPointerIdBase;
+            return glass != null && finger >= 0 && finger < PointerId.touchPointerCount && finger < glass.touches.Count && glass.touches[finger].phase.ReadValue() == UnityEngine.InputSystem.TouchPhase.Canceled;
+#else
+            return false;
+#endif
         }
 
         // ---- open, aim, give ------------------------------------------------------------------------------------------------------
@@ -107,6 +132,7 @@ namespace Hacs.Player
         {
             if (_read == null || !_read.CanCommand || _read.FinalMade || PauseOpen) return false;
             WheelOpen = true;
+            _fieldBy = -1;
             _sector = -1;
             _placed = _dragging = false;
             ShapesOpen = false;
@@ -189,7 +215,32 @@ namespace Hacs.Player
 
         // ---- the pointer on the open wheel ----------------------------------------------------------------------------------------
 
-        private Vector2 WheelCentre => _wheel.layout.center;
+        // (as it is drawn: its layout alone leaves out that the wheel is moved half its width to the left, and every order was read 128 to the side of where it stands)
+        private Vector2 WheelCentre => _wheel.ChangeCoordinatesTo(_field, new Vector2(WheelOut, WheelOut));
+
+        /// <summary>The order aimed at, or null (the proof's walk).</summary>
+        public string WheelAt => WheelOpen && _sector >= 0 ? Sectors[_sector] : null;
+
+        private int _drumBy = -1;
+        private Vector2 _drumAt;
+
+        /// <summary>A thumb that slides off the drum has the wheel at once, and gives the order it is lifted on; lifted anywhere else it leaves the wheel open.</summary>
+        private void SlideFrom(Button drum)
+        {
+            drum.RegisterCallback<PointerDownEvent>(e => { _drumBy = e.pointerId; _drumAt = e.position; }, TrickleDown.TrickleDown);
+            drum.RegisterCallback<PointerUpEvent>(e => _drumBy = -1, TrickleDown.TrickleDown);
+            drum.RegisterCallback<PointerCancelEvent>(e => _drumBy = -1, TrickleDown.TrickleDown);
+            drum.RegisterCallback<PointerMoveEvent>(e =>
+            {
+                if (_drumBy != e.pointerId || WheelOpen || ((Vector2)e.position - _drumAt).magnitude < 14f) return;
+                _drumBy = -1;
+                _sticky = true;
+                if (!WheelStart()) return;
+                HudKit.Show(_field, true);
+                _fieldBy = e.pointerId;
+                _field.CapturePointer(e.pointerId);
+            }, TrickleDown.TrickleDown);
+        }
 
         private void FieldMove(Vector2 at)
         {
@@ -233,8 +284,10 @@ namespace Hacs.Player
             ground = default;
             LiveWatch watch = Watch;
             Camera cam = watch != null && watch.Viewer != null ? watch.Viewer.ViewCamera : null;
-            Rect panel = _root.layout;
+            // (on a phone this screen stands inside the safe area, and the picture fills the glass)
+            Rect panel = _root.parent.layout;
             if (cam == null || !(panel.width > 0) || !(panel.height > 0)) return false;
+            at += _root.layout.position;
             Ray ray = cam.ScreenPointToRay(new Vector3(at.x / panel.width * cam.pixelWidth, (1f - at.y / panel.height) * cam.pixelHeight, 0f));
             for (float t = 1f; t < 120f; t += 0.4f)
             {
@@ -293,7 +346,7 @@ namespace Hacs.Player
                     row.Value.EnableInClassList("on", row.Key == _shape);
                 }
             HudKit.Show(_wheelFinal, r.CanFinalCharge);
-            HudKit.Set(_wheelHint, PadDevice.Say(W(shapes ? _onPad ? "wheel.turnPad" : _sticky ? "wheel.turnTouch" : "wheel.turn" : _onPad ? "wheel.givePad" : _sticky ? "wheel.giveTouch" : "wheel.give") + (_onPad && _read != null && _read.CanFinalCharge ? "   ·   " + W("pad.finalCharge") : ""), _lang));
+            HudKit.Set(_wheelHint, PadDevice.Say(W(shapes ? _onPad ? "wheel.turnPad" : _sticky || Touch ? "wheel.turnTouch" : "wheel.turn" : _onPad ? "wheel.givePad" : _sticky || Touch ? "wheel.giveTouch" : "wheel.give") + (_onPad && _read != null && _read.CanFinalCharge ? "   ·   " + W("pad.finalCharge") : ""), _lang));
             Preview(watch, bout, r, arm, sector);
         }
 

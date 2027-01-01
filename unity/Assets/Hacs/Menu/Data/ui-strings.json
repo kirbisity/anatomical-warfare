@@ -211,22 +211,6 @@
     "en": "The left mark should be plain to see, the middle one barely, the right one not at all.",
     "zh": "左边的标记应清晰可见，中间的勉强可见，右边的完全看不见。"
   },
-  "settings.flashes": {
-    "en": "Softer flashes",
-    "zh": "柔和闪光"
-  },
-  "settings.flashes.on": {
-    "en": "On",
-    "zh": "开"
-  },
-  "settings.flashes.off": {
-    "en": "Off",
-    "zh": "关"
-  },
-  "settings.flashes.text": {
-    "en": "Lightning at a third of its light, for eyes that mind a flash.",
-    "zh": "闪电只保留三分之一的亮度，适合对闪光敏感的玩家。"
-  },
   "settings.brightness.1": {
     "en": "1",
     "zh": "1"
@@ -310,6 +294,26 @@
   "settings.view.right.text": {
     "en": "The camera looks over your fighter's other shoulder with him on the right of the picture.",
     "zh": "镜头越过你的战士另一侧肩头，他在画面右侧。"
+  },
+  "settings.flashes": {
+    "en": "Lightning flashes",
+    "zh": "闪电闪光"
+  },
+  "settings.flashes.full": {
+    "en": "Full",
+    "zh": "完整"
+  },
+  "settings.flashes.soft": {
+    "en": "Soft",
+    "zh": "柔和"
+  },
+  "settings.flashes.full.text": {
+    "en": "In a storm, lightning lights the land for a moment. Never more than one bright flash in ten seconds, never a flicker.",
+    "zh": "暴风雨中，闪电会瞬间照亮大地。十秒内至多一次强闪，绝不连续闪烁。"
+  },
+  "settings.flashes.soft.text": {
+    "en": "Lightning is only a faint glow in the cloud. The thunder is the same.",
+    "zh": "闪电只是云中的微光。雷声不变。"
   },
   "settings.breath": {
     "en": "Camera breathing",
@@ -4162,6 +4166,10 @@
   "battle.weather": {
     "en": "Weather",
     "zh": "天气"
+  },
+  "weather.storm": {
+    "en": "Storm",
+    "zh": "暴风雨"
   },
   "weather.rainNote": {
     "en": "Rain: matchlocks often misfire",

@@ -192,7 +192,7 @@ namespace Hacs.Player
                 HudKit.Show(_setup, LiveHud.InSandbox);
                 HudKit.Show(_justWatch, watch.Played && !over && !Lessons);
                 HudKit.Show(_pauseResult, over && ResultClosed);
-                HudKit.Show(_pauseConclude, bout.Hud.VerdictPending && bout.Status.Winner == 0 && !over);
+                HudKit.Show(_pauseConclude, _mayEnd);
                 HudKit.Show(_pauseSkip, Lessons && !over);
                 DrawStoryPause();
             }
@@ -270,7 +270,7 @@ namespace Hacs.Player
             // (played: the player's own victory in gold)
             _endTitle.EnableInClassList("gold", watch.Played && winner == 0);
             HudKit.Show(_endWhy, true);
-            HudKit.Set(_endWhy, _course.Why(_lang, _leftName, _rightName, winner, r.How));
+            HudKit.Set(_endWhy, _course.Why(_lang, _leftName, _rightName, winner, r.How, r.HeldGround != null && r.HeldGround == r.Winner));
             _chart.Set(_course, _leftRed, m => W("moment." + m.Kind).Replace("{side}", m.Side == 0 ? _leftName : _rightName));
             _tally.Clear();
             VisualElement head = HudKit.Box(_tally, "tally head");

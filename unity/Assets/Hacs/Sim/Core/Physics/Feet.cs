@@ -693,6 +693,13 @@ namespace Hacs.Sim.Physics
             if (!(fighter.State == FighterStates.Up && fighter.Mount == null && fighter.Crawling != true && fighter.Pin == null && !RootsFeetPlaceholders.OnKnees(fighter)))
             {
                 fighter.Air = false;
+                // (A man getting up keeps the floor he lies on, unless it is gone from under him: moved to over a drop, he has the floor that is there,
+                // and the points of his getting up go down with it: Physics/Rising.cs Fallen.)
+                if (fighter.State == FighterStates.Rising)
+                {
+                    double below = Terrain.FloorAt(terrain, fighter.X[pelvis], fighter.X[pelvis + 2], fighter.X[pelvis + 1] + spec.StepUp);
+                    if (below > double.NegativeInfinity && below < lift - spec.Airborne) fighter.Lift = below;
+                }
                 if (fighter.State != FighterStates.Rising)
                 {
                     double under = Terrain.FloorAt(terrain, fighter.X[pelvis], fighter.X[pelvis + 2], fighter.X[pelvis + 1] + spec.StepUp);

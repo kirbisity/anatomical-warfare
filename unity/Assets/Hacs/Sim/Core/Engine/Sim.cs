@@ -16,6 +16,7 @@ namespace Hacs.Sim.Engine
         public string Place;
         public string Climate;
         public double? TimeLimit;
+        public string HeldGround;
     }
 
     public static class Sim

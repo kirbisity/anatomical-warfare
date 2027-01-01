@@ -115,6 +115,10 @@
    "en": "A blade killed you.",
    "zh": "你死在刀刃之下。"
   },
+  "say.death.struck": {
+   "en": "A soldier threw you down. You did not get up again.",
+   "zh": "你被士兵打倒，再也没有起来。"
+  },
   "say.death.river": {
    "en": "You drowned in the river.",
    "zh": "你淹死在江里。"

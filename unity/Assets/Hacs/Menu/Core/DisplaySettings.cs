@@ -54,6 +54,10 @@ namespace Hacs.Menu
         /// <summary>on | off; default on, off when reduced motion is in force (motionblur.js breathDefault).</summary>
         public static readonly DisplaySetting CameraBreath = new DisplaySetting("breath", PrefKeys.CameraBreath, new[] { "on", "off" }, "on", "settings.breath", "settings.breath", null);
 
+        /// <summary>full | soft; default full, soft when reduced motion is in force. The storm's lightning (the owner's brief, 12-25: "a setting to soften
+        /// flashes"): soft is a quarter of each flash's height, a glow in the cloud; the thunder and the storm's course are the same.</summary>
+        public static readonly DisplaySetting Flashes = new DisplaySetting("flashes", PrefKeys.Flashes, new[] { "full", "soft" }, "full", "settings.flashes", "settings.flashes", null);
+
         /// <summary>off | one (the man played) | two (and his opponent): whose clothes move as simulated cloth; default off.</summary>
         public static readonly DisplaySetting Cloth = new DisplaySetting("cloth", PrefKeys.Cloth, new[] { "off", "one", "two" }, "off", "settings.cloth", "settings.cloth", null);
 
@@ -66,9 +70,6 @@ namespace Hacs.Menu
         /// <summary>1 to 7; default 4, the picture as it was made (<see cref="Comfort"/>). Unity's own, for the dark stories.</summary>
         public static readonly DisplaySetting Brightness = new DisplaySetting("brightness", PrefKeys.Brightness, new[] { "1", "2", "3", "4", "5", "6", "7" }, "4", "settings.brightness", "settings.brightness", "settings.brightness.text");
 
-        /// <summary>on | off; default off: lightning at a third of its light. Unity's own.</summary>
-        public static readonly DisplaySetting SoftFlashes = new DisplaySetting("flashes", PrefKeys.SoftFlashes, new[] { "on", "off" }, "off", "settings.flashes", "settings.flashes", "settings.flashes.text");
-
         /// <summary>The values a row offers: a PC has no use for the phone's lowest picture, unless it is what stands.</summary>
         public static IReadOnlyList<string> Offered(DisplaySetting setting, bool phone, string held)
         {
@@ -79,7 +80,7 @@ namespace Hacs.Menu
         }
 
         /// <summary>The settings in the page's order.</summary>
-        public static readonly IReadOnlyList<DisplaySetting> All = new[] { Brightness, SoftFlashes, Quality, DynamicResolution, MotionBlur, Cloth, CameraBreath, CameraView, Controls };
+        public static readonly IReadOnlyList<DisplaySetting> All = new[] { Brightness, Quality, DynamicResolution, MotionBlur, Cloth, CameraBreath, Flashes, CameraView, Controls };
 
         /// <summary>The key of a Controls value's name (`target` is `menu.controls.body`).</summary>
         public static string ControlsNameKey(string value) => value == "target" ? "menu.controls.body" : "menu.controls.buttons";
@@ -87,7 +88,7 @@ namespace Hacs.Menu
         /// <summary>The key of a value's name for any setting.</summary>
         public static string NameKey(DisplaySetting setting, string value) => setting == Controls ? ControlsNameKey(value) : setting.NameKeyOf(value);
 
-        /// <summary>The value kept, else the default (an unknown word is the default too, as the page treats it). `reducedMotion` turns the breath's default off.</summary>
+        /// <summary>The value kept, else the default (an unknown word is the default too, as the page treats it). `reducedMotion` turns the breath's default off and the flashes' soft.</summary>
         public static string Read(IPrefsStore store, DisplaySetting setting, bool reducedMotion = false)
         {
             if (store == null) throw new ArgumentNullException(nameof(store));
@@ -96,6 +97,7 @@ namespace Hacs.Menu
                 string kept = store.GetString(setting.PrefKey);
                 if (setting.Has(kept)) return kept;
             }
+            if (reducedMotion && setting == Flashes) return "soft";
             return setting == CameraBreath && reducedMotion ? "off" : setting.Fallback;
         }
 

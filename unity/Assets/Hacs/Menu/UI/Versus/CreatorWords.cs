@@ -15,6 +15,8 @@ namespace Hacs.Menu.UI
             ["delete"] = ("Delete", "删除"),
             ["ride"] = ("Ride a horse", "骑马"),
             ["onFoot"] = ("On a horse (press for on foot)", "骑马中（点击改为步战）"),
+            ["asMade"] = ("Back to the original", "恢复原样"),
+            ["useMade"] = ("Use him", "用他"),
             ["needName"] = ("Give him a name first.", "请先给他起个名字。"),
             ["saveFailed"] = ("He could not be kept.", "无法保存这名战士。"),
             ["saveRed"] = ("Keep, fights for red", "保存，加入红方"),

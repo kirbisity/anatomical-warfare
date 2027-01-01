@@ -62,7 +62,9 @@ namespace Hacs.Viewer
     /// </summary>
     public sealed class KitSwing
     {
-        public readonly double[] Angle, Slid, Speed;
+        public readonly double[] Angle, Slid, Speed, Pushed, Limb;
+        /// <summary>Which of its limbs each piece was last struck by (-1 none).</summary>
+        public readonly int[] By;
         public readonly D3[] At, Pace;
         public bool Fresh = true;
 
@@ -72,6 +74,10 @@ namespace Hacs.Viewer
             Slid = new double[hinges];
             if (!sprung) return;
             Speed = new double[hinges * 2];
+            Pushed = new double[hinges];
+            Limb = new double[hinges];
+            By = new int[hinges];
+            for (int h = 0; h < hinges; h++) By[h] = -1;
             At = new D3[hinges];
             Pace = new D3[hinges];
         }
@@ -151,6 +157,26 @@ namespace Hacs.Viewer
                 wearer.Inverses[bone] = Affine.Of(inverses, bone * Skinning.Floats);
             }
             return wearer;
+        }
+    }
+
+    /// <summary>
+    /// The moment (s) at which the men drawn stand. They are drawn between two of the fight's frames, and what hangs on them must move by that same share of a frame: counted in whole frames,
+    /// a running man's skirts were jolted whenever the screen's frames were not the fight's.
+    /// </summary>
+    public static class DrawnClock
+    {
+        /// <param name="frame">The earlier of the two frames, <paramref name="length"/> s each.</param>
+        /// <param name="told">The moment the viewer says (not a number: none said). One set for another frame, by a caller that draws one of its own, is not this one's.</param>
+        public static double At(int frame, double length, double told) =>
+            told >= (frame - 0.01) * length && told <= (frame + 1.01) * length ? told : frame * length;
+
+        /// <summary>The seconds since <paramref name="last"/> (none the first time, or back in time), which is then <paramref name="now"/>.</summary>
+        public static double Since(ref double last, double now)
+        {
+            double dt = now > last ? now - last : 0;
+            last = now;
+            return dt;
         }
     }
 }

@@ -52,6 +52,8 @@ namespace Hacs.Viewer
         /// <summary>The battle is over: what the weapons' renderer kept (the flags' cloths) freed.</summary>
         public void Free() => _arms?.Free();
 
+        private static readonly Color32 RawFlesh = new Color32(104, 16, 14, 255);
+
         public void Draw(IFrameSource source, FrameBuffer frame, BodyRenderer bodies = null, HorseRenderer horses = null, HeadRenderer heads = null)
         {
             _heads = heads;
@@ -77,6 +79,8 @@ namespace Hacs.Viewer
             if (arms) _arms.AddLoose(source);
             if (arms) _arms.End();
             HandsFeet?.End();
+            // (the raw flesh of a cut through, over where the skin was drawn in to it)
+            if (bodies != null) foreach (BodyRenderer.CutFace cut in bodies.Cuts) _balls.Add(Matrix4x4.TRS(cut.At, Quaternion.LookRotation(cut.Out), new Vector3(cut.Radius, cut.Radius, cut.Radius * 0.3f)), RawFlesh);
             _limbs.Flush(); _balls.Flush(); _discs.Flush(); _boxes.Flush();
         }
 

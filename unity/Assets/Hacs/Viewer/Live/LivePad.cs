@@ -147,6 +147,9 @@ namespace Hacs.Viewer
         /// </summary>
         public void StepOn(FollowCam.Input input, double now, double dt)
         {
+            // (a story's man put somewhere new, as a waking after a death does: his camera begins there anew, with the first picture where it has one)
+            if (FollowCam.Now.Room != null && _wasMe != null && CameraArm.Hypot(input.Me[0] - _wasMe[0], 0, input.Me[2] - _wasMe[2]) > CutJump) Follow.Reset();
+            _wasMe = (double[])input.Me.Clone();
             Orbit = Follow.Update(input, now, dt);
             AboveGround();
             // (camerarig.js update: a cut, a look point that jumped more than CUT m since the frame before (a man put somewhere new, a respawn, a hand-off to the next
@@ -194,10 +197,27 @@ namespace Hacs.Viewer
                 }
             }
             FollowCam.WithinHim = stand.Room.Within(eye);
+            Tilt(way, eye, _firstShare > 0 || FollowCam.WithinHim, dt);
             Stood(eye, new[] { eye[0] + way[0] * 2, eye[1] + way[1] * 2, eye[2] + way[2] * 2 });
         }
 
-        private double _firstShare;
+        private double _firstShare, _tilt;
+
+        // Close over him, where a corner has left it no other place, it looks down as far as he needs to be in the picture's lower part, and no farther: he is to know where he is. (rad; the picture is 50 degrees high.)
+        private const double InPicture = 20 * Math.PI / 180, TiltMost = 70 * Math.PI / 180, TiltRate = 4;
+        private void Tilt(double[] way, double[] eye, bool none, double dt)
+        {
+            double[] to = Way(eye, Orbit.Subject);
+            double angle = Math.Acos(Math.Max(-1, Math.Min(1, way[0] * to[0] + way[1] * to[1] + way[2] * to[2])));
+            double wanted = none || to[1] > way[1] ? 0 : Math.Max(0, Math.Min(TiltMost, angle - InPicture));
+            // (a shoulder's breadth to the side is no reason to look down)
+            if (wanted < 0.06) wanted = 0;
+            _tilt += (wanted - _tilt) * (1 - Math.Exp(-Math.Max(0, dt) * TiltRate));
+            if (_tilt < 1e-4) return;
+            double flat = Math.Max(1e-6, Math.Sqrt(way[0] * way[0] + way[2] * way[2])), pitch = Math.Atan2(way[1], flat) - _tilt;
+            double x = way[0] / flat, z = way[2] / flat;
+            way[0] = x * Math.Cos(pitch); way[1] = Math.Sin(pitch); way[2] = z * Math.Cos(pitch);
+        }
 
         private static double[] Way(double[] from, double[] to)
         {
@@ -208,7 +228,7 @@ namespace Hacs.Viewer
         /// <summary>camerarig.js CUT (m): a look point further than this from where it was a frame before has been put somewhere (no man moves 2 m in a frame).</summary>
         public const double CutJump = 2;
 
-        private double[] _lastAt;
+        private double[] _lastAt, _wasMe;
 
         // camerarig.js update's `jumped`: the look point moved more than CutJump m since the last step (the first step is no cut: the arm is not ready yet)
         private bool Cuts(double[] at)

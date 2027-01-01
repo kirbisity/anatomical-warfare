@@ -104,6 +104,33 @@ void KitLamellar(float2 uv, float pixel, float3 rest, float3 lace, inout HacsSur
     normal.xy = lerp(plate, over * 0.75, max(wide, small)) * near;
 }
 
+// The field on a man's legs: caked to the calf, splashed above it, the foot of his coat dark with wet. `mud`: how much of it (0 none), KitRecipes.Mud; by his place at rest (m).
+void KitMud(float3 rest, float mud, int finish, inout HacsSurf s, inout float3 normal)
+{
+    if (mud <= 0.0) return;
+    float broad = HacsNoise(rest * 13.0), fine = HacsNoise(rest * 57.0 + 3.0);
+    // (cloth that has been slept and marched in: grey-brown in wide clouds, more of it low down and where the arms rub; a pale dye shows it most)
+    bool cloth = finish == 1 || finish == 6 || finish == 11 || finish == 13 || finish == 14;
+    if (cloth)
+    {
+        float worn = 0.55 * HacsNoise(rest * 4.3 + 1.7) + 0.30 * broad + 0.15 * fine;
+        float soil = (1.0 - s.metallic) * saturate(0.26 + 0.34 * mud) * smoothstep(0.30, 0.72, worn + 0.16 * saturate(1.25 - rest.y) + 0.20 * smoothstep(1.27, 1.40, rest.y) + 0.14 * smoothstep(0.84, 0.70, rest.y));
+        s.albedo = half3(lerp(s.albedo, s.albedo * float3(0.52, 0.46, 0.37), soil));
+    }
+    if (rest.y > 1.35) return;
+    float caked = smoothstep(-0.05, 0.08, 0.50 * mud + 0.26 * (broad - 0.5) + 0.10 * (fine - 0.5) - rest.y);
+    float drops = smoothstep(0.70, 0.78, 0.55 * HacsNoise(rest * 41.0 + 9.0) + 0.45 * HacsNoise(rest * 95.0)) * saturate(1.10 - rest.y / (1.25 * mud + 0.05));
+    float hem = cloth ? 0.45 * mud * smoothstep(0.83, 0.70, rest.y + 0.05 * (broad - 0.5)) * smoothstep(0.55, 0.66, rest.y) : 0.0;
+    float on = max(caked, 0.85 * drops);
+    float3 earth = float3(0.092, 0.066, 0.043) * (0.75 + 0.5 * fine);
+    s.albedo = half3(lerp(s.albedo * (1.0 - hem), earth, 0.92 * on));
+    s.metallic *= half(1.0 - on);
+    s.smoothness = half(lerp(s.smoothness, 0.16 + 0.20 * caked * mud, on));
+    s.sheen *= half(1.0 - on);
+    s.coat *= half(1.0 - on);
+    normal.xy *= 1.0 - 0.55 * on;
+}
+
 void HacsSurface(Varyings i, inout HacsSurf s)
 {
     int finish = (int)(i.uv1.w + 0.5);
@@ -137,7 +164,7 @@ void HacsSurface(Varyings i, inout HacsSurf s)
         s.albedo *= half(KitBound(i.color.a, pixel));
         s.sheen = 0.5;
     }
-    else if (finish == 11 || finish == 16)
+    else if (finish == 11 || finish == 18)
     {
         // hemp: a soldier's coarse cloth, threads of 3 mm over and under, each thick and thin along its length, the dye worn off their backs and stained in broad patches
         float fade = saturate(2.0 - pixel / 0.0011);
@@ -151,7 +178,7 @@ void HacsSurface(Varyings i, inout HacsSurf s)
         s.albedo *= half(KitBound(i.color.a, pixel));
         s.occlusion = half(lerp(1.0, 0.72 + 0.28 * back, fade));
         s.sheen = 0.3;
-        if (finish == 16)
+        if (finish == 18)
         {
             // worn through a fire and weeks of flight: soot ground into it in patches (a hand's breadth, a finger's), its thread backs rubbed pale where it is clean, ash caught here and
             // there; and limp: creases a few cm apart, running down the cloth, softer than the folds the mesh has
@@ -241,7 +268,23 @@ void HacsSurface(Varyings i, inout HacsSurf s)
         s.occlusion = half(saturate(0.45 + 1.2 * shine));
     }
     else if (finish == 15) KitLamellar(uv, pixel, i.restOS, _Bones[(int)(UNITY_ACCESS_INSTANCED_PROP(Props, _BoneBase) + 0.5) * 3 + 3].rgb, s, normal);
-    else if (finish == 6 || finish == 13 || finish == 14)
+    else if (finish >= 16)
+    {
+        // 16: a lacquered lame's edge, handled and rubbed: the black thin on it, paler and brighter than the lame's face. 17: the lames of a munition do at a distance, an edge every 41.5 mm up it
+        float edge = 1.0;
+        if (finish == 17)
+        {
+            float lame = (i.restOS.y - 1.100) / 0.0415, wide = max(0.0022, 0.5 * pixel);
+            edge = (1.0 - KitStep(wide, pixel, abs(lame - round(lame)) * 0.0415)) * (0.0022 / wide);
+        }
+        edge *= 0.55 + 0.45 * HacsNoise(i.restOS * 21.0 + 13.0);
+        // (more of it on black, which a wood's shade swallows; on a red lacquer the same would turn it pink)
+        float dark = 1.0 - saturate(6.0 * dot(s.albedo, float3(0.2126, 0.7152, 0.0722)));
+        s.albedo = half3(s.albedo * (1.0 + 0.5 * edge) + float3(0.062, 0.056, 0.050) * (1.0 + 1.1 * dark) * edge);
+        s.smoothness = half(lerp(s.smoothness, 0.80, edge));
+        s.coat = 1;
+    }
+    else if (finish == 6 || finish >= 13)
     {
         // a brigandine: the plates' rivet heads in rows on its cloth, every other row half a step on; its edges bound, a line of stitches inside the binding
         float head = finish == 13 ? KitBoxes(uv, 0.0050, pixel) : finish == 14 ? KitDots(uv, float2(0.042, 0.0425), 0.0060, pixel) : KitDots(uv, float2(0.066, 0.0385), 0.0052, pixel);
@@ -296,6 +339,7 @@ void HacsSurface(Varyings i, inout HacsSurf s)
     if (finish == 0 || finish == 4) s.occlusion = half(1.0 - 0.5 * KitRim(i.color.a, 0.004, pixel));
     // (not on its laces and straps, which lie over it)
     if (i.uv1.x > KIT_BADGE_SLOTS - 1.5 && finish != 2 && finish != 3) normal.xy *= 1.0 - HacsBadge(i.restOS, _Bones[(int)(UNITY_ACCESS_INSTANCED_PROP(Props, _BoneBase) + 0.5) * 3 + 4].yzw, finish == 1 || finish == 6, s);
+    KitMud(i.restOS, _Bones[(int)(UNITY_ACCESS_INSTANCED_PROP(Props, _BoneBase) + 0.5) * 3 + 2].w, finish, s, normal);
     normal.z *= s.facing;
     s.normalTS = half3(normalize(normal));
     s.useTS = 1;

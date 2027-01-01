@@ -41,22 +41,58 @@ namespace Hacs.Viewer.Land
         /// (<see cref="SetStanding"/>).
         /// </summary>
         public LandView(string placeName, LieArena arena, Shader shader, Transform parent, double[] sun = null, NearShadow[] shadows = null, NearFootprint[] footprints = null)
+            : this(new Making(placeName, arena, sun, shadows, footprints), shader, parent) { }
+
+        /// <summary>A land's arrays, begun on a worker (all of it plain arithmetic): <see cref="Work"/> done, the land may be made of it.</summary>
+        public sealed class Making
         {
-            Place = LandPlaces.Find(placeName) ?? throw new ArgumentException("no land for the place " + placeName);
-            Sun = sun ?? SunWay(Place);
-            Lie = EnvLie.Of(Place, arena);
-            // (index.js envFillSteps: the level ground is the scenery's own, and never less than the floor fought on.)
-            double keepX = Math.Max(double.IsNaN(Place.KeepX) ? 0 : Place.KeepX, arena.HalfX + 2);
-            double keepZ = Math.Max(double.IsNaN(Place.KeepZ) ? 0 : Place.KeepZ, arena.HalfZ + 2);
+            internal readonly LandPlace Place;
+            internal readonly double[] Sun;
+            internal readonly LieField Lie;
+            internal HeightField Height;
+            internal DiscData Disc;
+            internal NearMapData Map;
+            public readonly System.Threading.Tasks.Task Work;
+
+            public Making(string placeName, LieArena arena, double[] sun = null, NearShadow[] shadows = null, NearFootprint[] footprints = null)
+            {
+                Place = LandPlaces.Find(placeName) ?? throw new ArgumentException("no land for the place " + placeName);
+                Sun = sun ?? SunWay(Place);
+                // (the lies are kept in a table made as they are asked for: this thread's)
+                Lie = EnvLie.Of(Place, arena);
+                Work = System.Threading.Tasks.Task.Run(() => Make(arena, shadows, footprints));
+            }
+
+            private void Make(LieArena arena, NearShadow[] shadows, NearFootprint[] footprints)
+            {
+                // (index.js envFillSteps: the level ground is the scenery's own, and never less than the floor fought on.)
+                double keepX = Math.Max(double.IsNaN(Place.KeepX) ? 0 : Place.KeepX, arena.HalfX + 2);
+                double keepZ = Math.Max(double.IsNaN(Place.KeepZ) ? 0 : Place.KeepZ, arena.HalfZ + 2);
+                long t = LoadLap.Now;
+                Height = new HeightField(Place, keepX, keepZ, Lie);
+                t = LoadLap.Add("place lit: land built (LandView): height field", t);
+                Disc = DiscBuilder.Build(Place, Height, Sun);
+                t = LoadLap.Add("place lit: land built (LandView): disc built", t);
+                Map = NearMapBuilder.Build(Place, Height, Sun, shadows ?? new NearShadow[0], footprints ?? new NearFootprint[0]);
+                LoadLap.Add("place lit: land built (LandView): near map", t);
+            }
+        }
+
+        /// <summary>The land of arrays made (waited for here if they are not).</summary>
+        public LandView(Making made, Shader shader, Transform parent)
+        {
+            made.Work.GetAwaiter().GetResult();
+            Place = made.Place;
+            Sun = made.Sun;
+            Lie = made.Lie;
+            Height = made.Height;
+            Map = made.Map;
             long t = LoadLap.Now;
-            Height = new HeightField(Place, keepX, keepZ, Lie);
-            t = LoadLap.Add("place lit: land built (LandView): height field", t);
-            DiscData disc = DiscBuilder.Build(Place, Height, Sun);
-            t = LoadLap.Add("place lit: land built (LandView): disc built", t);
-            _mesh = LandMeshes.Disc(disc);
-            t = LoadLap.Add("place lit: land built (LandView): disc mesh", t);
-            SetStanding(shadows, footprints);
-            LoadLap.Add("place lit: land built (LandView): near map and its textures", t);
+            _mesh = LandMeshes.Disc(made.Disc);
+            _mapTexture = LandMeshes.NearMapTexture(Map);
+            _coverTexture = LandMeshes.CoverTexture(Map);
+            LoadLap.Add("place lit: land built (LandView): its mesh and textures", t);
+            string placeName = Place.Name;
             _material = new Material(shader) { name = "Land " + placeName };
             _material.SetColor("uGrass", Hex(Place.Grass));
             _material.SetColor("uDry", Hex(Place.Dry));

@@ -24,7 +24,7 @@ namespace Hacs.Menu
         private readonly List<NewsItem> _log = new List<NewsItem>();
         private SideNumbers _saidLeft, _saidRight;
         private double _last = double.NegativeInfinity, _since = double.NaN;
-        private bool _open;
+        private bool _open, _closed;
 
         /// <summary>Every line so far, oldest first.</summary>
         public IReadOnlyList<NewsItem> Log => _log;
@@ -35,15 +35,18 @@ namespace Hacs.Menu
             _log.Clear();
             _last = double.NegativeInfinity;
             _since = double.NaN;
-            _open = false;
+            _open = _closed = false;
         }
 
-        /// <summary>The figures at <paramref name="time"/>, the sides by name; true where a line was added.</summary>
-        public bool Read(double time, Lang lang, string left, SideNumbers a, string right, SideNumbers b)
+        /// <summary>The figures at <paramref name="time"/>, the sides by name; true where a line was added. Once the day is decided (<paramref name="over"/>) only a general's fall that came with it is
+        /// said, and after that nothing until <see cref="Clear"/>: the men who come back then come back to no fight.</summary>
+        public bool Read(double time, Lang lang, string left, SideNumbers a, string right, SideNumbers b, bool over = false)
         {
-            if (!_open || time < _last - 1e-6 && _log.Count > 0) { Clear(); _open = true; _saidLeft = a; _saidRight = b; _last = time - Every; return false; }
+            if (_closed) return false;
+            if (!_open || time < _last - 1e-6 && _log.Count > 0) { Clear(); _open = true; _saidLeft = a; _saidRight = b; _last = time - Every; _closed = over; return false; }
             bool said = Fell(time, lang, left, a, ref _saidLeft) | Fell(time, lang, right, b, ref _saidRight);
-            if (said) return true;
+            if (over) _closed = true;
+            if (said || over) return said;
             if (time - _last < Every) return false;
             int broke = Math.Max(a.Broke - _saidLeft.Broke, b.Broke - _saidRight.Broke), dead = Math.Max(a.Dead - _saidLeft.Dead, b.Dead - _saidRight.Dead);
             int rallied = Math.Max(a.Rallied - _saidLeft.Rallied, b.Rallied - _saidRight.Rallied);
@@ -86,6 +89,7 @@ namespace Hacs.Menu
         /// <summary>A line of its own (an order given, a duel's blow).</summary>
         public void Add(double time, string text, int weight)
         {
+            if (_closed) return;
             _log.Add(new NewsItem { Time = time, Text = text, Weight = weight });
             _last = time;
             _since = double.NaN;

@@ -8,7 +8,7 @@ namespace Hacs.Viewer.Showcase
     /// <summary>
     /// (next18) A built player's look numbers tried without a rebuild: <c>-hacsKnob Type.Field=value,Type.Field=value</c> sets public static float, int or bool fields of the
     /// showcase's types (Places.PlaceLookApplier.PageSkyExposure=-0.3, Places.PlaceRoundTree.Lobes=7) before the place is staged. A type is looked up in this assembly by its
-    /// name under Hacs.Viewer.Showcase (with or without the namespace's rest). An unknown name is logged and skipped. Without the switch nothing changes.
+    /// name under Hacs.Viewer.Showcase (with or without the namespace's rest). One of the viewer's own by its whole name (Hacs.Viewer.BodyRenderer.FadePosed). An unknown name is logged and skipped. Without the switch nothing changes.
     /// </summary>
     public static class ShowcaseKnobs
     {
@@ -31,7 +31,7 @@ namespace Hacs.Viewer.Showcase
             for (int k = names.Length - 1; k >= 1; k--)
             {
                 string typeName = string.Join(".", names, 0, k);
-                Type type = assembly.GetType("Hacs.Viewer.Showcase." + typeName) ?? assembly.GetType(typeName);
+                Type type = assembly.GetType("Hacs.Viewer.Showcase." + typeName) ?? assembly.GetType(typeName) ?? typeof(BodyRenderer).Assembly.GetType(typeName);
                 if (type == null) continue;
                 field = type.GetField(names[k], BindingFlags.Public | BindingFlags.Static);
                 for (int i = k + 1; field != null && i < names.Length; i++)

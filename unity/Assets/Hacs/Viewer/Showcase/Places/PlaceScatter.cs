@@ -125,12 +125,22 @@ namespace Hacs.Viewer.Showcase.Places
         /// </summary>
         public static List<Thing> Plan(PlaceLandscape.Plan plan, Func<double, double, double> heightAt, Rules rules = null)
         {
+            var all = new List<Thing>();
+            System.Collections.IEnumerator steps = PlanSteps(all, plan, heightAt, rules);
+            while (steps.MoveNext()) { }
+            return all;
+        }
+
+        /// <summary>The same into <paramref name="all"/>, about 20 ms of it a step (LoadSteps).</summary>
+        public static System.Collections.IEnumerator PlanSteps(List<Thing> all, PlaceLandscape.Plan plan, Func<double, double, double> heightAt, Rules rules = null)
+        {
+            var clock = System.Diagnostics.Stopwatch.StartNew();
             rules = rules ?? new Rules();
             var trees = new List<Thing>();
             var rocks = new List<Thing>();
             PlaceLandscape.Recipe r = plan.Recipe;
             bool wantTrees = plan.Has(PlaceLandscape.Piece.Trees), wantRocks = plan.Has(PlaceLandscape.Piece.Rocks);
-            if (!wantTrees && !wantRocks) return trees;
+            if (!wantTrees && !wantRocks) yield break;
             int seed = plan.Seed;
             double inner = 0;
             for (int band = 0; band < rules.BandTo.Length; band++)
@@ -142,6 +152,7 @@ namespace Hacs.Viewer.Showcase.Places
                 for (int gz = -cells; gz < cells; gz++)
                     for (int gx = -cells; gx < cells; gx++)
                     {
+                        if (gx == -cells && clock.ElapsedMilliseconds > 20) { yield return "landscape: some of the trees and rocks scattered"; clock.Restart(); }
                         double cx = (gx + 0.5) * cell, cz = (gz + 0.5) * cell;
                         double ring = Math.Max(Math.Abs(cx), Math.Abs(cz));
                         if (ring < inner || ring >= outer) continue;
@@ -227,8 +238,8 @@ namespace Hacs.Viewer.Showcase.Places
             if (wantRocks) Beds(plan, rocks, rules);
             Keep(trees, rules.MaxTrees);
             Keep(rocks, rules.MaxRocks);
-            trees.AddRange(rocks);
-            return trees;
+            all.AddRange(trees);
+            all.AddRange(rocks);
         }
 
         // (the boulders in the rivers' beds and at their edges, every 12 m or so, a third of the time)

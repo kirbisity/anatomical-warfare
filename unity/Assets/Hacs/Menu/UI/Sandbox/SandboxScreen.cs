@@ -29,6 +29,7 @@ namespace Hacs.Menu.UI
         private static readonly Localized StillNote = new Localized("That side stands still with no guard (a target), or crawls on its knees.", "该方站着不动、不设防（当靶子），或跪地爬行。");
 
         private readonly SandboxSetup _setup;
+        private readonly PortraitSheets _portraits;
         private readonly Strings _strings;
         private readonly ScreenHead _head;
         private readonly VisualElement _rows;
@@ -50,6 +51,7 @@ namespace Hacs.Menu.UI
         {
             _setup = setup ?? throw new ArgumentNullException(nameof(setup));
             _strings = strings;
+            _portraits = portraits;
             if (fighters != null && mine != null && creator != null)
             {
                 _mine = mine;
@@ -238,18 +240,8 @@ namespace Hacs.Menu.UI
                 line.Add(Step("+10", () => { _setup.ChangeFighter(corner, name, 10); Bind(); }, "step-" + corner + "-my-" + name + "+10"));
                 block.Add(line);
             }
-            var names = new List<string>();
-            foreach (SandboxUnit unit in _setup.Units) names.Add(_strings.Name(unit.Name));
-            var add = new DropdownField(names, -1) { name = "add-" + corner, tooltip = AddWord.Pick(_strings.Lang), label = "", value = AddWord.Pick(_strings.Lang) };
-            add.AddToClassList("unit-add");
-            add.RegisterValueChangedCallback(_ =>
-            {
-                int at = add.index;
-                if (at < 0 || at >= _setup.Units.Count) return;
-                _setup.Change(corner, _setup.Units[at].Key, 1);
-                Bind();
-            });
-            block.Add(add);
+            block.Add(PickSheet.Field("add-" + corner, AddWord.Pick(_strings.Lang), () => PickSheet.Open(Root, _strings, AddWord.Pick(_strings.Lang), _setup.UnitPicks, null,
+                key => { _setup.Change(corner, key, 1); Bind(); }, _portraits)));
             if (_creator != null) AddMade(block, corner);
             return block;
         }
@@ -257,21 +249,10 @@ namespace Hacs.Menu.UI
         // The fighters of the player's own: one kept before (My fighters) goes on the side with a press, or the builder makes a new one for it.
         private void AddMade(VisualElement block, string corner)
         {
-            IReadOnlyList<string> kept = _mine.Names();
+            PickList kept = _mine.Picks();
             if (kept.Count > 0)
-            {
-                var names = new List<string>();
-                foreach (string name in kept) names.Add(_strings.Name(name));
-                var pick = new DropdownField(names, -1) { name = "add-mine-" + corner, tooltip = MineWord.Pick(_strings.Lang), label = "", value = MineWord.Pick(_strings.Lang) };
-                pick.AddToClassList("unit-add");
-                pick.RegisterValueChangedCallback(_ =>
-                {
-                    if (pick.index < 0 || pick.index >= kept.Count) return;
-                    _setup.AddFighter(corner, _mine.Kept(kept[pick.index]));
-                    Bind();
-                });
-                block.Add(pick);
-            }
+                block.Add(PickSheet.Field("add-mine-" + corner, MineWord.Pick(_strings.Lang), () => PickSheet.Open(Root, _strings, MineWord.Pick(_strings.Lang), kept, null,
+                    name => { _setup.AddFighter(corner, _mine.Kept(name)); Bind(); })));
             var build = new Button { text = BuildWord.Pick(_strings.Lang), name = "build-" + corner };
             build.RemoveFromClassList(Button.ussClassName);
             build.AddToClassList("option");

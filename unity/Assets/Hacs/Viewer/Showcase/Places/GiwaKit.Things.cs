@@ -153,9 +153,9 @@ namespace Hacs.Viewer.Showcase.Places
 
         /// <summary>
         /// A tree kept in its rust leaves through the winter (the Korean oak, the maple): a leaning trunk forking to a broad crown of leaf sprays, a few leaves on the snow round
-        /// its foot (on <paramref name="ground"/>). <paramref name="leaves"/> 0: a bare tree, snow on its boughs.
+        /// its foot (on <paramref name="ground"/>). <paramref name="leaves"/> 0: a bare tree, snow on its boughs (<paramref name="bark"/>: its wood, a burnt tree's the char).
         /// </summary>
-        public static void RustTree(TownMesh m, P3 foot, double high, TownStyle st, int detail, int seed, double leaves = 1, Func<double, double, double> ground = null, string leafSurface = "rustleaf")
+        public static void RustTree(TownMesh m, P3 foot, double high, TownStyle st, int detail, int seed, double leaves = 1, Func<double, double, double> ground = null, string leafSurface = "rustleaf", string bark = "bark")
         {
             var random = new Random(seed * 131 + 7);
             double R(double a, double b) => a + random.NextDouble() * (b - a);
@@ -166,8 +166,8 @@ namespace Hacs.Viewer.Showcase.Places
                 var bend = new P3(R(-0.3, 0.3), R(-0.05, 0.2), R(-0.3, 0.3));
                 P3 mid = from + way * (length * 0.5), end = mid + (way + bend).Unit * (length * 0.5);
                 int sides = left >= 3 ? 7 : left == 2 ? 5 : 3;
-                m.Pole("bark", from, mid, radius, radius * 0.82, sides);
-                m.Pole("bark", mid, end, radius * 0.82, radius * 0.62, sides);
+                m.Pole(bark, from, mid, radius, radius * 0.82, sides);
+                m.Pole(bark, mid, end, radius * 0.82, radius * 0.62, sides);
                 if (st.Snow > 0.1 && way.Y < 0.8 && detail > 0 && left <= 2)
                     m.Bar(st.White, new[] { from + P3.Up * (radius * 0.8), mid + P3.Up * (radius * 0.7), end + P3.Up * (radius * 0.5) }, radius * 1.3, 0.015 + 0.03 * st.Snow, 0);
                 if (left <= 1) { tips.Add(mid); tips.Add(end); }
@@ -186,7 +186,7 @@ namespace Hacs.Viewer.Showcase.Places
             {
                 // (the roots' flare, so the trunk grows out of the ground)
                 double a = k * Math.PI / 2 + R(0, 1);
-                m.Pole("bark", foot + new P3(Math.Cos(a) * high * 0.09, -0.12, Math.Sin(a) * high * 0.09), foot + P3.Up * (high * 0.07), high * 0.012, high * 0.024, 5);
+                m.Pole(bark, foot + new P3(Math.Cos(a) * high * 0.09, -0.12, Math.Sin(a) * high * 0.09), foot + P3.Up * (high * 0.07), high * 0.012, high * 0.024, 5);
             }
             if (leaves <= 0) return;
             int per = (int)Math.Round((detail >= 2 ? 11 : detail == 1 ? 7 : 6) * leaves);

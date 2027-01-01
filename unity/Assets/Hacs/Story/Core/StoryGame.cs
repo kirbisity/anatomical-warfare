@@ -34,7 +34,7 @@ namespace Hacs.Story
         public bool Low;
         /// <summary>He has stood for two seconds before something he must creep under (StoryMinds.Stooped).</summary>
         public bool TooLow;
-        /// <summary>Down: what killed him ("cold", "blade", "river", "fall", "fire"), for the words say.death.CAUSE; null: not known.</summary>
+        /// <summary>Down: what killed him ("cold", "blade", "struck", "river", "fall", "fire"), for the words say.death.CAUSE; null: not known.</summary>
         public string Cause;
         public int Deaths;
         /// <summary>His steel is drawn (false: put up, his hands free), and what he carries (items' ids; their words are "item." + each).</summary>

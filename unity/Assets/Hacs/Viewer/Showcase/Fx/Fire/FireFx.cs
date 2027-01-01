@@ -656,7 +656,8 @@ namespace Hacs.Viewer.Showcase.Fx
         /// A torch dropped at the camera's foot, or carried past it, drew its added sprites screen-high, one over another, into flat white coins. Done here on each
         /// fire's own renderers and not in the particle shader's camera fade, whose variant a player build does not keep for a material made in code. Live knobs.
         /// </summary>
-        public static float NearFrom = 0.9f, NearTo = 3.2f;
+        // (lastnight-5: thinned evenly from 3.2 m in, a flame a metre off fell apart into single cones. It stays whole to 1.4 m; only at the lens it goes. UNSEEN)
+        public static float NearFrom = 0.45f, NearTo = 1.4f;
         private static readonly int BaseColour = Shader.PropertyToID("_BaseColor");
         private MaterialPropertyBlock _block;
 
