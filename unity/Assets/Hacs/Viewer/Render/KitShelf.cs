@@ -233,6 +233,9 @@ namespace Hacs.Viewer
 
         private static string NameOf(DressInputs dress) => KitRecipes.Armed(Worn.Of(dress.Kind, (int)dress.Design, Carded.TryGetValue(dress, out int corner) ? corner : -1), dress.Inputs.Get("style").AsString()) ?? StandIn(dress);
 
+        /// <summary>What the kit a man of this dress is drawn in puts on his head (<see cref="KitRecipes.OnHead"/>); none where he wears no kit.</summary>
+        public static HeadCover CoverOf(DressInputs dress) => KitRecipes.OnHead(Array.Find(Of(dress)?.Levels ?? Array.Empty<KitModel>(), l => l != null)?.File.Parts, LessOf(dress));
+
         private static string NameOfMan(DressInputs dress) => dress.Raw("name").AsString("");
 
         /// <summary>What his kit's tint is multiplied by for the wear of his cloth (<see cref="KitRecipes.Wear"/>).</summary>

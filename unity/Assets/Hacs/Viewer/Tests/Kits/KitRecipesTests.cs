@@ -66,6 +66,22 @@ namespace Hacs.Viewer.Tests
                 }
         }
 
+        /// <summary>The line between a kit and the hair under it: every kit that puts anything on the head says so, and a cap or a hood leaves no hair on the crown.</summary>
+        [Test]
+        public void EveryKitTellsTheHairWhatIsOnTheHead([ValueSource(nameof(Names))] string name)
+        {
+            KitRecipe recipe = KitRecipes.All[name];
+            foreach (string man in new[] { "John Aske", "William Hayward", "Thomas Erpingham", "Guillaume", "a", "b", "c" })
+            {
+                string[] off = KitRecipes.LeftOff(recipe, man);
+                string[] worn = recipe.Parts.Where(p => off == null || Array.IndexOf(off, p) < 0).ToArray();
+                HeadCover cover = KitRecipes.OnHead(recipe.Parts, off);
+                if (worn.Any(p => p.StartsWith("helmet.", StringComparison.Ordinal))) Assert.That(cover, Is.GreaterThanOrEqualTo(HeadCover.Hat), man);
+                if (worn.Contains("helmet.linen") || worn.Contains("helmet.coif")) Assert.That(cover, Is.EqualTo(HeadCover.Cap), man);
+                if (worn.Contains("helmet.hood") || worn.Contains("helmet.mail")) Assert.That(cover, Is.EqualTo(HeadCover.Hood), man);
+            }
+        }
+
         /// <summary>The elite as shipped 12-24: the owner likes him.</summary>
         [TestCase("near", 36 + 4)] // (each shoulder's two later lames share the arm's turn, a bone each: below)
         [TestCase("crowd", 14)]

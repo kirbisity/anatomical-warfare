@@ -178,7 +178,8 @@ namespace Hacs.Viewer
         /// What his headgear leaves of his hair: all, under a band (the cap kept low), under a hat (only below its brim), none (a helmet that hides it), or
         /// under a hat open on top (below its brim, and a knot on the crown through it).
         /// </summary>
-        public enum Helm { None, Band, Hat, Hidden, OpenHat }
+        /// <para>Hooded: cloth or mail to the shoulders, under which no hair hangs out at all.</para>
+        public enum Helm { None, Band, Hat, Hidden, OpenHat, Hooded }
 
         /// <summary>The shell's layers near and far, and the hang's cards round the head near and far.</summary>
         public const int ShellNear = 6, ShellFar = 3, BeardNear = 4, BeardFar = 2, HangNear = 30, HangFar = 14;
@@ -249,8 +250,24 @@ namespace Hacs.Viewer
             { "blueBonnet", false }, { "broadHat", false },
         };
 
-        /// <summary>The headgear's effect on the hair (the FACE record's kind and flags, and <see cref="BackHairHats"/>).</summary>
+        /// <summary>
+        /// What covers his head, for his hair: his headgear by the FACE record's kind and flags (and <see cref="BackHairHats"/>), and what the kit he is drawn in puts there
+        /// (<see cref="FaceRecord.KitCover"/>), the closer of the two: under a kit's linen cap a man the record calls bareheaded had his whole hair drawn through the linen.
+        /// </summary>
         public static Helm HelmOf(FaceRecord record)
+        {
+            Helm helm = WornOf(record);
+            switch (record?.KitCover ?? HeadCover.None)
+            {
+                case HeadCover.Hood: return Helm.Hooded;
+                case HeadCover.Cap: return Helm.Hidden;
+                case HeadCover.Hat: return helm == Helm.None || helm == Helm.Band ? Helm.Hat : helm;
+                case HeadCover.Band: return helm == Helm.None ? Helm.Band : helm;
+                default: return helm;
+            }
+        }
+
+        private static Helm WornOf(FaceRecord record)
         {
             if (record == null || string.IsNullOrEmpty(record.HelmKind)) return Helm.None;
             if (record.Closed) return Helm.Hidden;
@@ -327,7 +344,8 @@ namespace Hacs.Viewer
                 }
                 if (shape.Hang && !double.IsNaN(shape.Back) && shape.Back < -1.5) b.Hang(NapePolar);
             }
-            if (helm != Helm.Hidden && shape.Family != HairFamily.Bald)
+            bool under = helm == Helm.Hidden || helm == Helm.Hooded;
+            if (!under && shape.Family != HairFamily.Bald)
             {
                 if (shape.Hang) b.Hang();
                 foreach (HairPart part in shape.Parts)
@@ -338,7 +356,7 @@ namespace Hacs.Viewer
             }
             if (HairStyles.Mustache(mesh.FacialHair)) b.Beard();
             // (hair 3: the cap last, so it knows what the locks, the parts and the beard cost the near list: HairCards.NearBudget)
-            if (helm != Helm.Hidden && shape.Family != HairFamily.Bald) b.Shell();
+            if (!under && shape.Family != HairFamily.Bald) b.Shell();
             return mesh;
         }
 
@@ -444,10 +462,12 @@ namespace Hacs.Viewer
             /// </summary>
             private Vector2 KnotPlace(Vector3 p)
             {
-                Vector3 k = _knot.normalized, q = p.normalized;
+                Vector3 k = Knotted ? _knot.normalized : Whorl.normalized, q = p.normalized;
+                float from = Knotted ? KnotPlaceFrom : WhorlPlaceFrom;
                 float d = Mathf.Acos(Mathf.Clamp(Vector3.Dot(k, q), -1f, 1f));
                 // (the head's +x is the face's way; e1 is away from the seam)
-                Vector3 seam = new Vector3(1, -1, 0);
+                // (loose hair's is its parting, a little to one side)
+                Vector3 seam = new Vector3(1, -1, Knotted ? 0 : 0.3f);
                 Vector3 e1 = -(seam - k * Vector3.Dot(seam, k));
                 if (e1.sqrMagnitude < 1e-6f) e1 = Vector3.left - k * Vector3.Dot(Vector3.left, k);
                 e1.Normalize();
@@ -455,22 +475,27 @@ namespace Hacs.Viewer
                 Vector3 w = q - k * Vector3.Dot(q, k);
                 Vector2 dir = new Vector2(Vector3.Dot(w, e1), Vector3.Dot(w, e2));
                 dir = dir.sqrMagnitude > 1e-12f ? dir.normalized : new Vector2(1, 0);
-                return new Vector2(KnotPlaceFrom + d * dir.x, KnotPlaceFrom + d * dir.y);
+                return new Vector2(from + d * dir.x, from + d * dir.y);
             }
 
             /// <summary>What <see cref="KnotPlace"/> is counted from (the shader's test: over 5).</summary>
             public const float KnotPlaceFrom = 10f;
+            /// <summary>The same for a cap combed from its whorl (the shader's test: over 20).</summary>
+            public const float WhorlPlaceFrom = 30f;
+
+            /// <summary>Where the hair of a cap with no knot is combed from (<see cref="CombAt"/>): a whorl a little behind the crown, or the brow where it is swept back.</summary>
+            private bool SweptBack => _shape.Key == "sweptBack" || _shape.Family == HairFamily.Queue;
+            private Vector3 Whorl => SweptBack ? new Vector3(1f, 0.25f, 0) : new Vector3(-0.35f, 1f, 0);
 
             private Vector3 CombAt(Vector3 p, Vector3 n)
             {
                 Vector3 dir;
                 if (Knotted) dir = _knot - p;
-                else if (_shape.Key == "sweptBack" || _shape.Family == HairFamily.Queue) dir = new Vector3(-1, -0.4f, 0);
+                else if (SweptBack) dir = new Vector3(-1, -0.4f, 0);
                 else
                 {
                     // combed down from a whorl a little behind the crown
-                    var whorl = new Vector3(-0.35f * (float)_r, (float)_r, 0);
-                    dir = p - whorl;
+                    dir = p - Whorl * (float)_r;
                 }
                 Vector3 t = dir - n * Vector3.Dot(dir, n);
                 if (t.sqrMagnitude < 1e-12f) t = Vector3.Cross(n, Vector3.forward);
@@ -553,7 +578,9 @@ namespace Hacs.Viewer
                 // far list none: the triangle budgets, and at a distance the line is a pixel)
                 double[] nearAlpha = Reach(wide, cover, mask, ref nearTris, out int[] nearRing), farAlpha = Reach(wide, cover, mask, ref farTris, out _);
                 // (hair 2) a cap combed to its knot draws its strands on their own place about the knot (KnotPlace), straight shells only (curls have no comb)
-                bool knotted = Knotted && kind == HairMesh.ShellStraight;
+                // (2027) and every other straight cap about the whorl it is combed from: on the atlas's place its strands were crushed at the crown, averaged to one even
+                // sheet, a glossy plastic cap
+                bool knotted = kind == HairMesh.ShellStraight;
                 // (hair 3) A haired head's outline is its cap's outer layers (the inner ones lie inside them; the outermost alone is strands' tips, which the
                 // sky shows through), and on every 4th row their chords were 0.4 rad, 23 degrees, apart over the crown and the back: a polygon against the
                 // sky. The layers past OutlineFrom of the cap's thickness (where its strands' mean thins out, the outline; a curly cap's stands a little
