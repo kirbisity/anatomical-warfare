@@ -843,7 +843,9 @@ namespace Hacs.Sim
                             }
                     }
                 }
-                if (weaponArm)
+                // (The other hand on a weapon held in both is where the weapon has it, the main hand's place being kept ahead: kept ahead on its own it was moved off the weapon. Out of his trunk
+                // the two go together, above and below.)
+                if (weaponArm && !(weaponArms.Count == 2 && weaponArms[1] == side && intent.OffArm == null))
                 {
                     double reach = windingUp ? pose.WeaponWindupReach : intent.PolearmRear == side ? pose.PolearmRearReach : intent.WeaponReach ?? pose.WeaponReach;
                     wanted = pool.Of(Js.Max(wanted[0], shoulder[0] + reach * H), wanted[1], wanted[2]);

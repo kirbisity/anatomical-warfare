@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Hacs.Content;
 using Hacs.Game.Control;
 using Hacs.Sim.AI;
@@ -31,26 +32,38 @@ namespace Hacs.Sim.Tests
             return world;
         }
 
-        private static int BlowsWhileHeGetsUp(string kit, bool? armed)
+        private static int BlowsWhileHeGetsUp(string kit, bool? armed) => BlowsWhileHeGetsUp(kit, armed, out _);
+
+        private static int BlowsWhileHeGetsUp(string kit, bool? armed, out string told)
         {
-            World world = Two(kit, armed, 1.8, out Fighter man, out Fighter foe);
+            // (From 5 m: one beside him has him with the finisher while he still lies, before he is getting up at all.)
+            World world = Two(kit, armed, 5, out Fighter man, out Fighter foe);
             Fighter down = man, other = foe;
             Balance.Fall(world, man, "knocked down");
             int blows = 0;
             Punch last = null;
+            var seen = new SortedDictionary<string, int>();
+            double nearest = 99;
             // (He never gets off the floor here, so that the blows can be counted: he is laid down again each time.)
             Engine.Sim.Advance(world, 12, (w, dt) =>
             {
-                Think.ThinkAll(Ai, w, dt, new OrderedSet<double> { 2 });
+                Hacs.Sim.AI.Think.ThinkAll(Ai, w, dt, new OrderedSet<double> { 2 });
                 if (down.State == "rising" && other.Punch != null && other.Punch != last && other.Punch.Target == down.Id) blows++;
                 last = other.Punch;
+                nearest = System.Math.Min(nearest, Apart(At(down), At(other)));
+                foreach (string one in new[] { "he is " + down.State, "foe " + other.State, !other.LowStrike.IsNullish ? "low blow" : null, other.Finisher != null ? "finisher" : null }) if (one != null) seen[one] = (seen.TryGetValue(one, out int n) ? n : 0) + 1;
                 if (down.State == "up") Balance.Fall(w, down, "again");
             });
+            told = blows + " blows; " + string.Join(", ", seen.Select(s => s.Key + " " + s.Value)) + "; nearest " + nearest.ToString("0.00");
             return blows;
         }
 
         [Test]
-        public void WithWeaponsHeIsStruckAt([Values("samurai", "mingSpear")] string kit) => Assert.That(BlowsWhileHeGetsUp(kit, null), Is.GreaterThan(0));
+        public void WithWeaponsHeIsStruckAt([Values("samurai", "mingSpear")] string kit) 
+        {
+            int blows = BlowsWhileHeGetsUp(kit, null, out string told);
+            Assert.That(blows, Is.GreaterThan(0), told);
+        }
 
         [Test]
         public void InABoutOfFistsHeIsGivenHisRoom() => Assert.That(BlowsWhileHeGetsUp("light", false), Is.EqualTo(0));
@@ -63,7 +76,7 @@ namespace Hacs.Sim.Tests
             var orders = new ControlOrders();
             ControlPlay play = ControlPlay.Load(name => SimFiles.Read("Data", name), Ai).Fresh();
             var stand = new OrderedSet<double> { 0, 1, 2 };
-            void Step(double seconds) => Engine.Sim.Advance(world, seconds, (w, dt) => { Think.ThinkAll(Ai, w, dt, stand); ControlFns.DirectFighter(play, w, man, orders, dt); });
+            void Step(double seconds) => Engine.Sim.Advance(world, seconds, (w, dt) => { Hacs.Sim.AI.Think.ThinkAll(Ai, w, dt, stand); ControlFns.DirectFighter(play, w, man, orders, dt); });
             Balance.Fall(world, man, "knocked down");
             for (int i = 0; i < 400 && man.State != "rising"; i++) Step(0.02);
             Assert.That(man.State, Is.EqualTo("rising"));
@@ -90,7 +103,7 @@ namespace Hacs.Sim.Tests
             for (int i = 0; i < 600 && man.State != "up" && !warded; i++)
                 Engine.Sim.Advance(world, 0.02, (w, dt) =>
                 {
-                    Think.ThinkAll(Ai, w, dt, new OrderedSet<double> { 0, 1, 2 });
+                    Hacs.Sim.AI.Think.ThinkAll(Ai, w, dt, new OrderedSet<double> { 0, 1, 2 });
                     ControlFns.DirectFighter(play, w, man, orders, dt);
                     if (man.State != "rising" || man.Defence == null) return;
                     if (man.Rise.Stage == "kneel" || man.Rise.Stage == "stand") warded = true;

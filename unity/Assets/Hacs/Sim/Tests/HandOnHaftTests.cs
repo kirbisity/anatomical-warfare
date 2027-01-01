@@ -76,7 +76,7 @@ namespace Hacs.Sim.Tests
             double far(double[] p, int i) => p == null ? -1 : Math.Sqrt(Math.Pow(p[0] - he.X[i], 2) + Math.Pow(p[1] - he.X[i + 1], 2) + Math.Pow(p[2] - he.X[i + 2], 2));
             return string.Format(CultureInfo.InvariantCulture, "t {0} along {1:0.00} off {2:0.00} place {3:0.00} from ask {4:0.00} from pose {5:0.00} main from ask {6:0.00} ask from shoulder {7:0.00} arm {8:0.00} stroke {9} grip {10} run {11:0.00} rest {12:0.00}",
                 he.Id, along, off, WeaponPose.OtherHandAlong(T.Config.World.Grip, he, weapon, along), far(to, o), far(posed, o), far(toMain, m), far(to, sh), he.Body.Lengths.UpperArm + he.Body.Lengths.ForearmToFist,
-                Arms.StrokeOf(he, weapon)?.TypeValue, weapon.Gripped, he.RunPose ?? 0, he.Rest);
+                Arms.StrokeOf(he, weapon)?.TypeValue, weapon.Gripped, he.RunPose ?? 0, RunAsSeenTests.Inner(he, "Rest"));
         }
 
         /// <summary>How much longer than its bone the way between two joints is (m).</summary>
@@ -86,12 +86,13 @@ namespace Hacs.Sim.Tests
             return Math.Max(0, Math.Sqrt(x * x + y * y + z * z) - bone);
         }
 
-        /// <summary>How far his other hand is from its place on the weapon (m); along a shaft it slides along, from the shaft.</summary>
+        /// <summary>How far his other hand is from the weapon (m): from its line, and past its butt or, where the head begins, its shaft; on a blade (the half-sword, a ricasso) from its place there.</summary>
         internal static double From(Fighter he, Weapon weapon)
         {
             int m = (weapon.Main == "l" ? P.LHand : P.RHand) * 3, o = (weapon.Main == "l" ? P.RHand : P.LHand) * 3;
             double[] d = weapon.Dir, r = { he.X[o] - he.X[m], he.X[o + 1] - he.X[m + 1], he.X[o + 2] - he.X[m + 2] };
-            double along = WeaponPose.OtherHandAlong(T.Config.World.Grip, he, weapon, r[0] * d[0] + r[1] * d[1] + r[2] * d[2]);
+            double along = r[0] * d[0] + r[1] * d[1] + r[2] * d[2], place = WeaponPose.OtherHandAlong(T.Config.World.Grip, he, weapon, along);
+            along = Math.Max(Math.Min(place, -(weapon.Spec.Handle ?? 0)), Math.Min(Math.Max(place, 0), along));
             return Math.Sqrt(Math.Pow(r[0] - d[0] * along, 2) + Math.Pow(r[1] - d[1] * along, 2) + Math.Pow(r[2] - d[2] * along, 2));
         }
 
@@ -135,11 +136,14 @@ namespace Hacs.Sim.Tests
                 foreach (Held held in Fought(who, "ronin", 1).Take(1).Concat(Fought(who, who, 2).Take(1))) if (held.Both > 0) all.Add(held);
             });
             List<Held> list = all.OrderBy(h => h.Who).ThenBy(h => h.Way).ToList();
-            if (!string.IsNullOrEmpty(to)) System.IO.File.WriteAllLines(to, list.Select(h => h.ToString()));
-            List<Held> off = list.Where(h => h.Worst > Beside).OrderByDescending(h => h.Worst).ToList();
-            TestContext.Out.WriteLine(list.Count + " runs and fights, " + list.Select(h => h.Kind).Distinct().Count() + " weapons, a hand beside its weapon in " + off.Count + ", at most " + list.Max(h => h.Worst).ToString("0.000", CultureInfo.InvariantCulture)
+            if (!string.IsNullOrEmpty(to)) System.IO.File.WriteAllLines(to + ".hands", list.Select(h => h.ToString()));
+            // (A hand may be knocked along its weapon or off it for a moment before it lets go or has it again; it may not stay beside it.)
+            List<Held> off = list.Where(h => h.Longest > 24 || h.Both > 60 && h.Off > 0.1 * h.Both).OrderByDescending(h => h.Longest).ToList();
+            double share = (double)list.Sum(h => h.Off) / list.Sum(h => h.Both);
+            TestContext.Out.WriteLine(list.Count + " runs and fights, " + list.Select(h => h.Kind).Distinct().Count() + " weapons, a hand beside its weapon " + (100 * share).ToString("0.0", CultureInfo.InvariantCulture) + "% of the time it is said to hold it, at most " + list.Max(h => h.Worst).ToString("0.000", CultureInfo.InvariantCulture)
                 + " m and " + (list.Max(h => h.Longest) / 60.0).ToString("0.00", CultureInfo.InvariantCulture) + " s");
             Assert.That(off, Is.Empty, string.Join("\n", off.Take(40)));
+            Assert.That(share, Is.LessThan(0.01));
         }
     }
 }

@@ -40,7 +40,7 @@ namespace Hacs.Sim.Tests.Bench
             double before = world.Time;
             var rode = new bool[n];
             var rodeFor = new double[n];
-            double general = world.Generals != null && world.Generals.TryGetValue("red", out General led) ? led.Id : -1;
+            double general = world.Generals != null && world.Generals.TryGetValue("red", out General led) ? led.Id ?? -1 : -1;
             void End(int i)
             {
                 Stand s = stands[i];
@@ -78,8 +78,8 @@ namespace Hacs.Sim.Tests.Bench
                         {
                             Add("riders: seconds in the ditch", dt);
                             Fighter his = man.Focus is double at && at >= 0 && at < n ? world.Fighters[(int)at] : null;
-                            bool stands = Math.Abs(horse.Speed) < 0.3;
-                            if (stands)
+                            bool still = Math.Abs(horse.Speed) < 0.3;
+                            if (still)
                             {
                                 Add("riders: seconds the horse stands", dt);
                                 double hx = his == null ? 1 : X(his) - horse.At[0], hz = his == null ? 0 : Z(his) - horse.At[1], far = Js.Max(1e-6, JsMath.Hypot(hx, hz)), front = 0.6 * horse.Withers;

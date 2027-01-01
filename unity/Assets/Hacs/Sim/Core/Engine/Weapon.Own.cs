@@ -40,7 +40,7 @@ namespace Hacs.Sim.Engine
         public double WoundAtA, WoundAtB, WoundAtC;
 
         /// <summary>Whether the other hand has closed on the weapon: from then on the two are one thing (WeaponPose.UpdateWeapon). (Not saved: a hand on it is found on it again at once.)</summary>
-        internal bool Gripped;
+        public bool Gripped;
 
         private static double[] Other(ref double[] a, ref double[] b, double[] now)
         {

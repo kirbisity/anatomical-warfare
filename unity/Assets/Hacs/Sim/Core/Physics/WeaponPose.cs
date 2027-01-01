@@ -99,16 +99,27 @@ namespace Hacs.Sim.Physics
         }
 
         /// <summary>A hand coming to a weapon has hold of it from this near its place on it (m: a fist's width); one that holds it is torn off this far from it.</summary>
-        private const double TakesHold = 0.08, TornOff = 0.25;
+        private const double TakesHold = 0.16, TornOff = 0.2;
+        /// <summary>How fast a hand that has come to it closes on it (m a substep).</summary>
+        private const double ClosesBy = 0.012;
+        /// <summary>How far short of a handle's end a hand holds it (m).</summary>
+        private const double HandleEnd = 0.04;
+        /// <summary>The room a hand takes on a handle (m): two on it are no nearer, middle to middle.</summary>
+        private const double PalmWide = 0.085;
 
         /// <summary>
-        /// Where on the weapon the other hand holds it (m from the main hand, + toward the point), that hand now <paramref name="reached"/> along it: its own place on a hilt; anywhere along a shaft,
-        /// short of its head. (A staff is all shaft, both ends free: the front hand on whichever side of the other it is, short of either end.)
+        /// Where on the weapon the other hand holds it (m from the main hand, + toward the point), that hand now <paramref name="reached"/> along it: anywhere along a handle no nearer the main
+        /// hand than `shortest` of their spacing, or along a shaft short of its head; its own place where a stroke or the half-sword has the hand on the blade. (A staff is all shaft, both ends free: the front hand on whichever side of the other it is, short of either end.)
         /// </summary>
         public static double OtherHandAlong(CfgWorldGrip grip, Fighter fighter, Weapon weapon, double reached)
         {
             WeaponSpec spec = weapon.Spec;
-            if (spec.LeadAhead != true) return N(Weapons.OffHandAlong(spec, weapon.Half == true, Arms.StrokeOf(fighter, weapon)?.Spec));
+            if (spec.LeadAhead != true)
+            {
+                double own = N(Weapons.OffHandAlong(spec, weapon.Half == true, Arms.StrokeOf(fighter, weapon)?.Spec)), spacing = N(spec.Spacing), nearest = Js.Min(spacing, Js.Max(PalmWide, spacing * grip.Shortest));
+                if (own == -spacing) return Js.Max(-Js.Max(spacing, N(spec.Handle) - HandleEnd), Js.Min(-nearest, reached));
+                return own == spacing ? Js.Min(spacing, Js.Max(nearest, reached)) : own;
+            }
             return weapon.GripBase != null
                 ? PoleGrip.SlidingHandAlong(weapon, reached, N(spec.Spacing) * grip.Shortest, grip.HeadClear)
                 : Js.Min(N(spec.StrikeFrom) - grip.HeadClear, Js.Max(N(spec.Spacing) * grip.Shortest, reached));
@@ -264,7 +275,7 @@ namespace Hacs.Sim.Physics
                 // The hand closes on it a little each substep, never snapped; closed, it goes where the weapon goes (along a handle it still slides at that pace, from one place to another).
                 double gap = V3.Length(offset);
                 if (gap <= W.GripStep) weapon.Gripped = true;
-                else if (!weapon.Gripped) offset = v.Scale(offset, W.GripStep / gap);
+                else if (!weapon.Gripped) offset = v.Scale(offset, Js.Min(1, ClosesBy / gap));
                 else
                 {
                     double slid = V3.Dot(offset, dir);
@@ -283,7 +294,9 @@ namespace Hacs.Sim.Physics
                     fighter.Prev[main * 3 + index] += mainShift;
                 }
             }
-            weapon.TwoHanded = twoHands;
+            // (The hands drawn together moved the main one: its weapon is kept out of his helmet from where the hand is now.)
+            if (twoHands && able && Arms.StrokeOf(fighter, weapon) == null && !ReferenceEquals(dir, previous)) KeepOffOwnHead(fighter, weapon, main, dir);
+            weapon.TwoHanded = twoHands && weapon.Gripped;
             // (`dir` is the weapon's own array still when it did not turn; else the pool's, which the weapon is given a copy of.)
             weapon.Dir = ReferenceEquals(dir, previous) ? dir : CopyInto(weapon.NextDir(), dir);
             double[] tip = SumInto(weapon.NextTip(), v.Point(fighter.X, main), v.Scale(dir, N(spec.Length)));

@@ -29,7 +29,8 @@ namespace Hacs.Sim.AI
         {
             if (!RisingIsStruck || fighter.Punch != null || fighter.Cooldown > 0 || fighter.Mount != null) return false;
             Fighter nearest = null;
-            double within = world.Tables.Config.World.LowStrike.Within;
+            // (From as far as the low blow's own step in carries him to it: he stands off a man on the floor just past its reach.)
+            double within = world.Tables.Config.World.LowStrike.Lost - 0.1;
             for (int i = 0; i < world.Fighters.Count; i++)
             {
                 Fighter man = world.Fighters[i];

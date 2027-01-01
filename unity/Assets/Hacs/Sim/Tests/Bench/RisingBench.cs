@@ -96,7 +96,7 @@ namespace Hacs.Sim.Tests.Bench
             int seeds = int.TryParse(Environment.GetEnvironmentVariable("HACS_SEEDS"), out int n) ? n : 20;
             var settings = (from kit in new[] { "plate", "samurai", "mingSpear" } from foes in new[] { 0, 1, 3 } from hand in new[] { false, true } select (kit, foes, hand)).ToArray();
             var lines = new string[settings.Length];
-            Parallel.For(0, settings.Length, new ParallelOptions { MaxDegreeOfParallelism = 4 }, i =>
+            Parallel.For(0, settings.Length, new ParallelOptions { MaxDegreeOfParallelism = 1 }, i =>
             {
                 (string kit, int foes, bool hand) = settings[i];
                 Got[] all = Enumerable.Range(1, seeds).Select(seed => Down(kit, foes, hand, seed)).ToArray();
