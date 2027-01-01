@@ -52,6 +52,7 @@ namespace Hacs.Viewer.Tests
         [TestCase("odachi", "samuraiTosei")]
         [TestCase("nanban", "samuraiTosei")]
         [TestCase("hidalgo", "conquistadorPlate")]
+        [TestCase("joan", "joan")]
         public void TheOwnersChosenMenStayAsTheyWere(string card, string kind)
         {
             var table = new KitWearers(KitWearers.Table);
@@ -70,6 +71,33 @@ namespace Hacs.Viewer.Tests
                     Assert.That(table.Of(kind, design, -1, card), Is.Null, level + ", design " + design);
                 }
             }
+        }
+
+        /// <summary>A leader his battle names waits for the owner, in any outfit and design, while the men beside him have their kit.</summary>
+        [Test]
+        public void ANamedLeaderStaysAsHeWasAmongHisMen([Values("Gérard de Ridefort", "Georg von Frundsberg", "Charles de Lannoy", "Hernán Cortés", "Gonzalo de Sandoval", "Cristóbal de Olid", "Pedro de Alvarado", "Francisco Pizarro", "Hernando Pizarro", "Hernando de Soto",
+            "Sebastián de Benalcázar", "Pedro de Candia")] string name)
+        {
+            var table = new KitWearers(KitWearers.Table);
+            foreach (string kind in new[] { "templar", "landsknecht", "conquistadorPlate", "conquistadorQuilted" })
+                for (int design = 0; design < 5; design++)
+                {
+                    table.Fight("hattin");
+                    Assert.That(table.Of(kind, design, -1, null, name), Is.Null, kind + " " + design);
+                }
+            Assert.That(table.Of("templar", 0, -1, null, "Guillaume"), Is.EqualTo("Brother"));
+        }
+
+        /// <summary>Every name on the list is one the battles' casts write, letter for letter, or the leader would change unseen.</summary>
+        [Test]
+        public void TheWaitingLeadersAreNamedAsTheirBattlesNameThem()
+        {
+            string root = TestContext.CurrentContext.TestDirectory;
+            while (!System.IO.Directory.Exists(System.IO.Path.Combine(root, "Assets"))) root = System.IO.Path.GetDirectoryName(root);
+            var text = new System.Text.StringBuilder(System.IO.File.ReadAllText(System.IO.Path.Combine(root, "Assets", "StreamingAssets", "Content", "tables", "scenarios.json")));
+            foreach (string path in System.IO.Directory.GetFiles(System.IO.Path.Combine(root, "Assets", "Hacs", "Sim", "Core", "Content", "Scenarios"), "*.cs")) text.Append(System.IO.File.ReadAllText(path));
+            string all = text.ToString();
+            foreach (string name in KitWearers.Waiting) Assert.That(all.Contains("\"" + name + "\""), name);
         }
 
         /// <summary>The named generals of Europe wear the harness of their battle's men, and none the arms cut for them: those wait for the owner. So do Tumu's laced coats.</summary>

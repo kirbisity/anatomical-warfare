@@ -191,7 +191,7 @@ namespace Hacs.Viewer
         private static string NameOf(DressInputs dress)
         {
             string roster = dress.Raw("rosterKey").AsString("");
-            string kit = KitRecipes.Armed(Worn.Of(dress.Kind, (int)dress.Design, Carded.TryGetValue(dress, out int corner) ? corner : -1, roster), dress.Inputs.Get("style").AsString());
+            string kit = KitRecipes.Armed(Worn.Of(dress.Kind, (int)dress.Design, Carded.TryGetValue(dress, out int corner) ? corner : -1, roster, NameOfMan(dress)), dress.Inputs.Get("style").AsString());
             // (BareHeaded: a samurai who fights without his helmet has neither it nor its mask)
             if (kit != null && dress.BareHead && KitRecipes.IsSamurai(kit.Split('-')[0])) kit += "-helmet";
             return kit ?? StandIn(dress);

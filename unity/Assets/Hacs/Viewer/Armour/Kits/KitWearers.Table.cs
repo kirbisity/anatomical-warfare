@@ -8,7 +8,15 @@ namespace Hacs.Viewer
         /// Roster men who stay as the owner chose them, whatever kit their outfit has on others: as a duel's card, in an army's ranks and as its general. Nobody is taken off this list, and nothing
         /// of theirs is changed, before the owner has seen a picture and said yes (KitWearersTests pins it).
         /// </summary>
-        public static readonly HashSet<string> AsChosen = new HashSet<string> { "odachi", "nanban", "hidalgo" };
+        public static readonly HashSet<string> AsChosen = new HashSet<string> { "odachi", "nanban", "hidalgo", "joan" };
+
+        /// <summary>And the leaders their battles name, by name, whose men have a kit and who wait for the same yes: Hattin, Pavia, Otumba, Cajamarca. (The other named leaders' outfits are as they were.)</summary>
+        public static readonly HashSet<string> Waiting = new HashSet<string>
+        {
+            "Gérard de Ridefort", "Georg von Frundsberg", "Charles de Lannoy",
+            "Hernán Cortés", "Gonzalo de Sandoval", "Cristóbal de Olid", "Pedro de Alvarado", "Juan de Salamanca",
+            "Francisco Pizarro", "Hernando Pizarro", "Juan Pizarro", "Gonzalo Pizarro", "Pedro Pizarro", "Hernando de Soto", "Sebastián de Benalcázar", "Pedro de Candia",
+        };
 
         /// <summary>Whose outfit wears a kit, and in which fights , to the kit's name.</summary>
         public static readonly Dictionary<string, string> Table = new Dictionary<string, string>
