@@ -146,7 +146,7 @@ namespace Hacs.Sim.Physics
             CfgWorld cfg = W(world);
             Punch punch = attacker.Punch;
             // A weapon move lands with the weapon, not the fist that holds it.
-            if (punch == null || punch.Spec.Path == "blade" || punch.Spec.Limb != striker.Key || punch.Landed || punch.T > N(punch.Spec.ExtendUntil) + 0.06) return;
+            if (punch == null || punch.Spec.Path == "blade" || punch.Spec.Limb != striker.Key && !(punch.Spec.Path == "pushBoth" && (striker.Key == "lHand" || striker.Key == "rHand")) || punch.Landed || punch.T > N(punch.Spec.ExtendUntil) + 0.06) return;
             MoveSpec spec = punch.Spec;
             double[] strikeVelocity = V3.Lerp(Fighters.Point(attacker.V, striker.A), Fighters.Point(attacker.V, striker.B), closest.S);
             double[] struckVelocity = V3.Lerp(Fighters.Point(defender.V, (int)capsule.A), Fighters.Point(defender.V, (int)capsule.B), closest.T);

@@ -625,6 +625,11 @@ namespace Hacs.Sim.Physics
                 || (weapon.Spec.Hands == "hybrid" && (fighter.Net?.Held == true || (punch?.Spec.Path == "blade" && punch.Spec.Grip == "one" && punch.T <= N(punch.Spec.ExtendUntil))));
             weapon.Half = !oneHanded && HalfGripped(fighter, weapon);
             double offAlong = oneHanded ? 0 : N(Weapons.OffHandAlong(weapon.Spec, weapon.Half.Value, stroke?.Spec)) * PoleGrip.OffHandSide(weapon);
+            // (A shove, a palm, a fist with the weapon in the hands: the weapon goes where the blow sends them. Its middle by where it points now, turned as fast as his arms turn it.)
+            bool handBlow = BlowOfTheHand(punch) && (IntentFns.Hand(intent, Fighters.HandKey(main)) != null || off == null && IntentFns.Hand(intent, Fighters.HandKey(weapon.Off)) != null);
+            double[] otherHand = handBlow ? IntentFns.Hand(intent, Fighters.HandKey(weapon.Off)) : null;
+            double[] lies = !handBlow || weapon.Dir == null ? target.Dir : fighter.Vec.YawRotate(weapon.Dir[0], weapon.Dir[1], weapon.Dir[2], -fighter.Yaw);
+            if (handBlow) target = CarriedByTheBlow(fighter, IntentFns.Hand(intent, Fighters.HandKey(main)), otherHand, target, lies, oneHanded ? 0 : offAlong);
             if (!oneHanded && fighter.RunPose > 0 && punch == null && !blocking) target = WithinBothArms(t, fighter, weapon, target, offAlong);
             Hand(intent, Fighters.HandKey(main), target.Hand);
             intent.BladeDir = target.Dir;
@@ -645,11 +650,11 @@ namespace Hacs.Sim.Physics
             IntentFns.Key(intent, "twoHanded");
             if (!oneHanded)
             {
-                Hand(intent, Fighters.HandKey(weapon.Off), fighter.Vec.Add(target.Hand, fighter.Vec.Scale(target.Dir, offAlong)));
+                Hand(intent, Fighters.HandKey(weapon.Off), fighter.Vec.Add(target.Hand, fighter.Vec.Scale(handBlow ? lies : target.Dir, offAlong)));
             }
             bool free = oneHanded && off == null && fighter.Shield == null && fighter.Net?.Held != true;
             bool alone = free && weapon.Spec.Ranged != true;
-            if (alone && !eased) HeldOut(world, fighter, weapon, intent, style, stroke, blocker == weapon);
+            if (alone && !eased && !handBlow) HeldOut(world, fighter, weapon, intent, style, stroke, blocker == weapon);
             // (A bow or a gun in one hand and nothing levelled: the other hand is as free as a swordsman's.)
             else if (free && !Aiming(fighter, punch)) RestOffHand(world, fighter, weapon, intent);
             double[] counter = punch?.Spec.CounterArm;
@@ -692,6 +697,28 @@ namespace Hacs.Sim.Physics
             intent.Swinging = stroke != null && intent.WindingUp != true && stroke.T <= N(stroke.Spec.ExtendUntil);
             IntentFns.Key(intent, "swinging");
             if (off != null) OffBladeIntent(world, fighter, intent, off, offStroke, blocker == off);
+            if (off != null && otherHand != null && offStroke == null) Hand(intent, Fighters.HandKey(weapon.Off), otherHand);
+        }
+
+        /// <summary>Whether this is a blow of a hand itself still going out (a shove, a palm, a fist), not of the weapon or the shield in it.</summary>
+        private static bool BlowOfTheHand(Punch punch) => punch != null && punch.Spec.Path != "blade" && punch.Spec.Path != "aim" && punch.Spec.Bash != true && punch.Spec.Limb != null
+            && punch.Spec.Limb.EndsWith("Hand", StringComparison.Ordinal) && Extending(punch);
+
+        /// <summary>How much of its guard's forward pointing a weapon keeps in a shove, and how far up it is turned: out from between the two men.</summary>
+        private const double ShovesAhead = 0.3, ShovesUp = 0.8;
+
+        /// <summary>
+        /// A blow of the hands with a weapon in them (the shove at a guard held, a palm, a fist): the weapon goes where the blow sends the hands, turned up out of the way, and in both hands the
+        /// middle of its grip is on the mark. Before, his guard asked the hands back where they were: no shove with a weapon in the hands ever went out, 91 of 97 touched nothing.
+        /// </summary>
+        private static HandDir CarriedByTheBlow(Fighter fighter, double[] main, double[] other, HandDir target, double[] lies, double offAlong)
+        {
+            double[] hand = target.Hand;
+            if (offAlong == 0) hand = main ?? hand;
+            else if (main != null && other != null) hand = fighter.Vec.Sub(fighter.Vec.Lerp(main, other, 0.5), fighter.Vec.Scale(lies, offAlong / 2));
+            else if (main != null) hand = main;
+            else if (other != null) hand = fighter.Vec.Sub(other, fighter.Vec.Scale(lies, offAlong));
+            return new HandDir(hand, fighter.Vec.Normalize(fighter.Vec.Of(target.Dir[0] * ShovesAhead, Js.Max(ShovesUp, target.Dir[1]), target.Dir[2])));
         }
 
         /// <summary>Whether, eased this far (0..1) into a carry of one hand, he has let go with the other: past the middle, and on till well back before it (or a share that hangs there flickers).</summary>
