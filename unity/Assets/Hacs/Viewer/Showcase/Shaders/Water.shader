@@ -549,7 +549,7 @@ Shader "Hacs/Showcase/Water"
                     // (standing rain in its layers over the bed the frame holds: the mud dark with wet round and under it, then the water's own thin colour, then the sky)
                     float soft = max(_Shore, fwidth(deepAt));
                     half cover = half(smoothstep(0.0, soft, deepAt));
-                    half damp = _PoolRim > 0.0 ? half(0.6 * smoothstep(-_PoolRim, 0.0, deepAt)) : 0.45h * cover;
+                    half damp = _PoolRim > 0.0 ? half(0.75 * smoothstep(-_PoolRim, 0.0, deepAt)) : 0.45h * cover;
                     half murk = cover * (_MinAlpha + (1.0 - _MinAlpha) * (1.0 - exp(-down / max(_Clear, 0.001))));
                     half sheen = saturate(fresnel) * cover;
                     half3 c = _Shallow.rgb * (0.3 * (ambient + sun.color * (saturate(sun.direction.y) * 0.6 * shade))) * damp;

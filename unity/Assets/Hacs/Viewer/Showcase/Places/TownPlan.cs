@@ -156,6 +156,19 @@ namespace Hacs.Viewer.Showcase.Places
                 return _blocks[name] = new Block { Name = name, Low = !near, Cast = !far && middle < _set.Shadows + size / 2 };
             }
 
+            /// <summary>
+            /// A house's own block where it stands at the fight (<paramref name="reach"/>: from its middle to its corner): it gives way to the view whole, with all that hangs on it. In the
+            /// town's larger blocks it never did (they hold the ground too): the lens behind such a house saw through its one-sided walls and was left with its boards and shutters.
+            /// </summary>
+            public Block House(double x, double z, double reach, int number)
+            {
+                double d = _town.Out(x, z);
+                if (d - reach >= _set.Full) return On(x, z);
+                string name = "house " + number;
+                if (_blocks.TryGetValue(name, out Block block)) return block;
+                return _blocks[name] = new Block { Name = name, Low = false, Cast = d < _set.Shadows };
+            }
+
             /// <summary>The detail a thing at Unity's (x, z) is drawn in: 2 in full, 1 across the street, 0 a skyline. A landmark keeps its detail twice as far as a house.</summary>
             public int Detail(double x, double z, bool landmark = false) { double d = _town.Out(x, z) * (landmark ? 0.5 : 1); return d < _set.Full ? 2 : d < _set.Middle ? 1 : 0; }
 
