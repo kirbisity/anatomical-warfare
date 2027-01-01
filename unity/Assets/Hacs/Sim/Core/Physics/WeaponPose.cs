@@ -97,6 +97,22 @@ namespace Hacs.Sim.Physics
             }
         }
 
+        /// <summary>A hand coming to a weapon has hold of it from this near its place on it (m: a fist's width); one that holds it is torn off this far from it.</summary>
+        private const double TakesHold = 0.08, TornOff = 0.25;
+
+        /// <summary>
+        /// Where on the weapon the other hand holds it (m from the main hand, + toward the point), that hand now <paramref name="reached"/> along it: its own place on a hilt; anywhere along a shaft,
+        /// short of its head. (A staff is all shaft, both ends free: the front hand on whichever side of the other it is, short of either end.)
+        /// </summary>
+        public static double OtherHandAlong(CfgWorldGrip grip, Fighter fighter, Weapon weapon, double reached)
+        {
+            WeaponSpec spec = weapon.Spec;
+            if (spec.LeadAhead != true) return N(Weapons.OffHandAlong(spec, weapon.Half == true, Arms.StrokeOf(fighter, weapon)?.Spec));
+            return weapon.GripBase != null
+                ? PoleGrip.SlidingHandAlong(weapon, reached, N(spec.Spacing) * grip.Shortest, grip.HeadClear)
+                : Js.Min(N(spec.StrikeFrom) - grip.HeadClear, Js.Max(N(spec.Spacing) * grip.Shortest, reached));
+        }
+
         public static void UpdateWeapon(World world, Fighter fighter, double h, Weapon weapon)
         {
             Tables t = world.Tables;
@@ -123,17 +139,18 @@ namespace Hacs.Sim.Physics
             bool twoHands = false;
             if (fighter.Intent.TwoHanded == true && able && !second)
             {
-                double gap = V3.Length(v.Sub(v.Point(fighter.X, main), v.Point(fighter.X, off)));
-                twoHands = gap < N(spec.Spacing) * 2.5;
-                // (A hand changing its hold, to the half-sword or back off it: on the weapon again only once it has come to its new
-                // place, WORLD.halfGrip; till then the sword is in the one hand.)
+                // (Unity's own.) A hand holds the weapon once it has come to it, and has hold till it lets go or is torn off: where on the weapon it is now, and how far from that. Before, both
+                // hands counted as on it with the other anywhere within 2.5 times their spacing (0.9 m for an odachi), drawn to it at 3 m/s while the arms pulled the way the weapon was
+                // asked to point: a third of a fight a hand hung beside its own weapon.
+                double[] apart = v.Sub(v.Point(fighter.X, off), v.Point(fighter.X, main));
+                double place = OtherHandAlong(W.Grip, fighter, weapon, V3.Dot(apart, previous));
+                double from = V3.Length(v.Sub(apart, v.Scale(previous, place)));
+                twoHands = from < (weapon.Gripped ? TornOff : TakesHold);
+                // (A hand changing its hold, to the half-sword or back off it: on the weapon again only once it has come to its new place; till then the sword is in the one hand.)
                 if (spec.HalfSword != null)
                 {
                     double? wanted = Weapons.OffHandAlong(spec, weapon.Half == true);
-                    double[] place = v.Add(v.Point(fighter.X, main), v.Scale(previous, N(wanted)));
-                    double from = V3.Length(v.Sub(v.Point(fighter.X, off), place));
-                    if ((weapon.GripAlong ?? Weapons.OffHandAlong(spec)) != wanted) twoHands = from < W.HalfGrip.Retake;
-                    else if (weapon.Half == true) twoHands = from < N(spec.Spacing) * 2.5;
+                    if ((weapon.GripAlong ?? Weapons.OffHandAlong(spec)) != wanted) twoHands = from < TakesHold;
                     if (twoHands)
                     {
                         weapon.GripAlong = wanted;
@@ -141,6 +158,7 @@ namespace Hacs.Sim.Physics
                     }
                 }
             }
+            if (!twoHands) weapon.Gripped = false;
             double[] want = bladeDir != null && able ? v.YawRotate(bladeDir[0], bladeDir[1], bladeDir[2], fighter.Yaw) : previous;
             double[] axis = v.Cross(previous, want);
             double sin = V3.Length(axis);
@@ -191,21 +209,18 @@ namespace Hacs.Sim.Physics
             {
                 // The off hand on the handle, shared by the hands' inverse masses; on a polearm the shaft slides through the front hand.
                 // (A move with the off hand up on the ricasso keeps it there while it lasts: weapons.js offHandAlong.)
-                Punch stroke = Arms.StrokeOf(fighter, weapon);
-                double? along = Weapons.OffHandAlong(spec, weapon.Half == true, stroke?.Spec);
-                if (spec.LeadAhead == true)
-                {
-                    double reached = V3.Dot(v.Sub(v.Point(fighter.X, off), v.Point(fighter.X, main)), dir);
-                    // (A staff is all shaft, both ends free: the front hand on whichever side of the other it is, short of either end.)
-                    along = weapon.GripBase != null
-                        ? PoleGrip.SlidingHandAlong(weapon, reached, N(spec.Spacing) * W.Grip.Shortest, W.Grip.HeadClear)
-                        : Js.Min(N(spec.StrikeFrom) - W.Grip.HeadClear, Js.Max(N(spec.Spacing) * W.Grip.Shortest, reached));
-                }
-                double[] handle = v.Add(v.Point(fighter.X, main), v.Scale(dir, N(along)));
+                double along = OtherHandAlong(W.Grip, fighter, weapon, V3.Dot(v.Sub(v.Point(fighter.X, off), v.Point(fighter.X, main)), dir));
+                double[] handle = v.Add(v.Point(fighter.X, main), v.Scale(dir, along));
                 double[] offset = v.Sub(v.Point(fighter.X, off), handle);
-                // Drawn together a little each substep, never snapped.
+                // The hand closes on it a little each substep, never snapped; closed, it goes where the weapon goes (along a handle it still slides at that pace, from one place to another).
                 double gap = V3.Length(offset);
-                if (gap > W.GripStep) offset = v.Scale(offset, W.GripStep / gap);
+                if (gap <= W.GripStep) weapon.Gripped = true;
+                else if (!weapon.Gripped) offset = v.Scale(offset, W.GripStep / gap);
+                else
+                {
+                    double slid = V3.Dot(offset, dir);
+                    offset = v.Sub(offset, v.Scale(dir, slid - Js.Max(-W.GripStep, Js.Min(W.GripStep, slid))));
+                }
                 double wMain = fighter.InvMass[main];
                 double wOff = fighter.InvMass[off];
                 // Moved, not pushed: the previous positions move too, so a grip held against the arms adds no speed.
