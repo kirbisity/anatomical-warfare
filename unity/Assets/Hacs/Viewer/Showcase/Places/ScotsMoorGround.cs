@@ -83,6 +83,20 @@ namespace Hacs.Viewer.Showcase.Places
             foreach (ScotsMoorGround moor in moors)
             {
                 for (int i = 0; moor.Keep != null && i + 1 < moor.Keep.Length; i += 2) moor.Clearings.Add(new[] { moor.Keep[i], moor.Keep[i + 1], Math.Max(1.0, moor.Clear) });
+                // (the story's own points, by its host 12-25: a live fire with the men round it who rest there (the light and the rest spot), the spot
+                // where one leaves, and the start with the captain a pace or two beside it; all on the moor's floor, none in the dress)
+                foreach (string list in new[] { "lights", "spots" })
+                    if (file.Has(list))
+                        foreach (DataNode n in file[list].Items)
+                            if (n.Has("at") && moor.Holds(n["at"][0].Number(), n["at"][1].Number()))
+                                moor.Clearings.Add(new[] { n["at"][0].Number(), n["at"][1].Number(), list == "lights" ? 2.6 : n.Has("kind") && n["kind"].Text() == "rest" ? 2.0 : 1.2 });
+                if (file.Has("start") && file["start"].Has("at"))
+                {
+                    // (the start is written [east, height, north])
+                    DataNode at = file["start"]["at"];
+                    double east = at[0].Number(), north = at[at.Items.Count - 1].Number();
+                    if (moor.Holds(east, north)) moor.Clearings.Add(new[] { east, north, 3.0 });
+                }
                 foreach (DataNode n in file["dress"].Items)
                 {
                     string kind = n["kind"].Text();
