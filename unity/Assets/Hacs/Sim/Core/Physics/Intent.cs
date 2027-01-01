@@ -89,7 +89,7 @@ namespace Hacs.Sim.Physics
             return fighter.Rest = next < 0.01 && want == 0 ? 0 : next;
         }
 
-        /// <summary>As <see cref="RestFrom"/> and those after it, for a long weapon at a run.</summary>
+        /// <summary>A long weapon at a run: a foe nearer than the first (m) has him take it in both hands, one no nearer than the second lets him slope it; and how fast (1/s) he does each.</summary>
         private const double SlopeFrom = 12, SlopeFull = 18, SlopeSettles = 3, SlopeWakes = 6;
 
         /// <summary>
@@ -101,12 +101,14 @@ namespace Hacs.Sim.Physics
             bool runs = fighter.RunPose > 0 && fighter.Running == true && !fighter.MarchesAtEase && fighter.Punch == null && fighter.Defence == null && fighter.Mount == null
                 && fighter.Weapon?.Held == true && WeaponIntentFns.InOneHandAtARun(world.Tables, fighter.Weapon);
             double want = 0;
-            if (runs)
+            if (!runs) fighter.Sloping = false;
+            else
             {
-                // (Fighter.NearestFoe tells only of one a few metres off: too late for a man at a run)
+                // (Between the two distances he keeps as he has it, or a foe who hangs about there had him take hold and let go over and over. Fighter.NearestFoe tells only of one a few metres off: too late for a man at a run)
                 Fighter foe = RiderReach.NearestFoe(world, fighter);
                 double off = foe == null ? double.PositiveInfinity : JsMath.Hypot(foe.X[P.Pelvis * 3] - fighter.X[P.Pelvis * 3], foe.X[P.Pelvis * 3 + 2] - fighter.X[P.Pelvis * 3 + 2]);
-                want = Js.Max(0, Js.Min(1, (off - SlopeFrom) / (SlopeFull - SlopeFrom)));
+                fighter.Sloping = off > SlopeFull || off > SlopeFrom && fighter.Sloping;
+                want = fighter.Sloping ? 1 : 0;
             }
             double next = fighter.Slopes + (want - fighter.Slopes) * Js.Min(1, (want > fighter.Slopes ? SlopeSettles : SlopeWakes) * dt);
             fighter.Slopes = next < 0.01 && want == 0 ? 0 : next;

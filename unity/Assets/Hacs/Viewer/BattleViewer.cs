@@ -99,6 +99,8 @@ namespace Hacs.Viewer
         /// </summary>
         public event Action<BattleViewer> Opened;
         public Action<BattleViewer> AfterCameraPlaced;
+        /// <summary>After each frame's men are posed: for what lies on their skin and must be where it is drawn.</summary>
+        public Action<BattleViewer> AfterBodiesPosed;
         /// <summary>R on a live source (slice LS2): the live watch starts a new bout (a new seed), as the page's Restart does; a recording restarts its playhead.</summary>
         public Action<BattleViewer> LiveRestart;
         /// <summary>A man is played (slice LS4): the controls and their keys give way to the page's keyboard and the play HUD.</summary>
@@ -418,6 +420,7 @@ namespace Hacs.Viewer
             FrameCost.Lap("arena");
             _bodies.FightSeconds = (frame + (double)_playback.Fraction) * _source.FrameSeconds;
             using (MarkBodies.Auto()) _bodies.Draw(_source, _mix, viewCamera);
+            AfterBodiesPosed?.Invoke(this);
             Section("bodies");
             FrameCost.Lap("bodies");
             using (MarkHelmets.Auto()) _helmets?.Draw(_source, _bodies, _a.Frame, _heads);

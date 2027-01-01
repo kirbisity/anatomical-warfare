@@ -62,7 +62,7 @@ def hood(kit):
     top = g[-1]
     for q in kit.pick([.88, .70, .48, .24, .02], [.72, .02], [.02]):
         e = 1 - np.sqrt(np.clip(1 - q ** 2, 0, 1))
-        g.append(np.stack([top[:, 0] * q - .010 * (1 - q), .070 + .055 * (1 - e) + (.0030 * np.sin(4 * a + 9 * q) if kit.near else 0), top[:, 2] * q], 1))
+        g.append(np.stack([top[:, 0] * q - .010 * (1 - q), .070 + .055 * (1 - e) + (.0030 * np.sin(4 * a + 9 * q) if kit.near else 0 * a), top[:, 2] * q], 1))
     g = np.array(g)
     way = np.stack([g[..., 0], np.maximum(g[..., 1] - .03, 0) * 1.4, g[..., 2]], -1)
     parts.append(face_out(sheet(place(kit, g).reshape(-1, 3), len(g), c, W(g.size // 3), 'sash', wrap=True), turnway(kit, way.reshape(-1, 3))))

@@ -193,6 +193,50 @@ namespace Hacs.Viewer
         private static readonly HashSet<string> Bands = new HashSet<string> { "hachimaki", "llautu", "featherBand", "headguard", "branks" };
 
         /// <summary>
+        /// (hair 6) Where a tied band lies round the head, measured for its kind on the fitted mesh: its upper and lower edge before the face by polar
+        /// (radians from the crown), how much lower both lie behind (times the back's share, cos of the bearing, to the 1.5), and how high off the
+        /// lattice's corners the hair under it lies at most (m), under its inner face.
+        /// </summary>
+        public readonly struct BandPlace
+        {
+            public readonly double Top, Foot, BackDrop, Under;
+            public BandPlace(double top, double foot, double backDrop, double under) { Top = top; Foot = foot; BackDrop = backDrop; Under = under; }
+        }
+
+        /// <summary>
+        /// (hair 6) The bands measured, by headgear kind; a kind not here presses nothing and its hanging hair falls as without the press. The hachimaki: the
+        /// fit seats it 0.2 head radii over the brow and the dress tilts it down behind (HelmetFit SeatBand, HelmetLookDress.HeadBand), at 1.10 to 1.32
+        /// before and 1.21 to 1.44 behind the ears on the leads' heads, its inner face a cloth gap (3 mm, HelmetFit.Gap) clear of the head's outline.
+        /// The llautu and the feather band are rings that touch the head only before the face and behind (on the sides 20 mm off it), the headguard and
+        /// the branks have no band mesh here (wardrobe-drawn; the branks an iron cage the fit does not seat): none of these is pressed.
+        /// </summary>
+        public static readonly Dictionary<string, BandPlace> BandPlaces = new Dictionary<string, BandPlace>
+        {
+            { "hachimaki", new BandPlace(1.11, 1.32, 0.12, 0.0025) },
+        };
+
+        /// <summary>(hair 6) How far past the band's edges the hair is still pressed (radians), and over how much more it rises to stand as it does.</summary>
+        public const double BandPressPast = 0.03, BandPressFade = 0.05;
+
+        /// <summary>(hair 6) The measured place of band <paramref name="kind"/>, if it has one (<see cref="BandPlaces"/>).</summary>
+        public static bool BandPlaceOf(string kind, out BandPlace place)
+        {
+            place = default;
+            return kind != null && BandPlaces.TryGetValue(kind, out place);
+        }
+
+        /// <summary>(hair 6) A tied band's lower edge (polar) at <paramref name="azimuth"/> (<see cref="BandPlace"/>).</summary>
+        public static double BandFoot(BandPlace band, double azimuth) => band.Foot + Math.Pow(Math.Max(0, -Math.Cos(azimuth)), 1.5) * band.BackDrop;
+
+        /// <summary>(hair 6) How much a point of the scalp lies under a tied band, 0 to 1 (<see cref="BandPlace"/>).</summary>
+        public static double UnderBand(BandPlace band, double polar, double azimuth)
+        {
+            double back = Math.Pow(Math.Max(0, -Math.Cos(azimuth)), 1.5) * band.BackDrop;
+            double top = band.Top + back - BandPressPast, foot = band.Foot + back + BandPressPast;
+            return Smooth(top - BandPressFade, top, polar) * (1 - Smooth(foot, foot + BandPressFade, polar));
+        }
+
+        /// <summary>
         /// (lane hair 2, the hub's ask 2026-12-13) Hats that cover the crown but let the back hair out, though FACE flags them hidesHair (wardrobe.js
         /// buildHeadgear hides the hair under every headgear it does not clear): under them the queue, a tail and plaits show from under the brim at the
         /// nape, and nothing on the crown. True: open on top (the Ming garrison's cloth wrap, wound below the topknot), so a topknot shows too.
@@ -265,12 +309,13 @@ namespace Hacs.Viewer
         }
 
         /// <summary>Build a man's hair for his lattice head (<paramref name="g"/>, its painted scalp), his style, facial hair and headgear.</summary>
-        public static HairMesh Build(HeadGeometry g, string style, string length, string facialHair, Helm helm, int seed, bool ribbons = true)
+        /// <param name="helmKind">The headgear's kind (FACE record HelmKind): under a band, where it presses (<see cref="BandPlaces"/>).</param>
+        public static HairMesh Build(HeadGeometry g, string style, string length, string facialHair, Helm helm, int seed, bool ribbons = true, string helmKind = null)
         {
             HairShape shape = HairStyles.Of(style, length);
             var mesh = new HairMesh { Shape = shape, FacialHair = facialHair ?? "none", Helm = helm };
             var surface = new HeadSurface(g.Skull, g.Radius);
-            var b = new Builder(mesh, g, surface, shape, helm, seed) { Ribboned = ribbons };
+            var b = new Builder(mesh, g, surface, shape, helm, seed, helmKind) { Ribboned = ribbons };
             if (helm == Helm.Hidden && shape.Family != HairFamily.Bald)
             {
                 // (a helmet that hides the hair still lets a plait hang from under it at the nape: the queue under a Qing helmet; long hair's back below it)
@@ -304,14 +349,17 @@ namespace Hacs.Viewer
             private readonly HeadSurface _s;
             private readonly HairShape _shape;
             private readonly Helm _helm;
+            private readonly bool _tied;
+            private readonly BandPlace _tie;
             private readonly double _r;
             private readonly System.Random _random;
             private Vector3 _knot;
             private bool _hasKnot;
 
-            public Builder(HairMesh m, HeadGeometry g, HeadSurface s, HairShape shape, Helm helm, int seed)
+            public Builder(HairMesh m, HeadGeometry g, HeadSurface s, HairShape shape, Helm helm, int seed, string helmKind = null)
             {
                 _m = m; _g = g; _s = s; _shape = shape; _helm = helm; _r = g.Radius;
+                _tied = helm == Helm.Band && BandPlaceOf(helmKind, out _tie);
                 _random = new System.Random(seed);
                 // tied hair is combed toward its knot or its tie
                 foreach (HairPart part in shape.Parts)
@@ -742,6 +790,18 @@ namespace Hacs.Viewer
                     combUvOf[v] = combUvAt != null ? combUvAt(du, row) : CombUv(du, row, comb);
                 }
                 double[] rise = lift ? FacetRise(l, keep, 0.08 * _r) : null;
+                // (hair 6) how much each corner lies under a tied band
+                double[] pressOf = null;
+                if (_tied && kind != HairMesh.BeardShell)
+                {
+                    pressOf = new double[n];
+                    for (int v = 0; v < n; v++)
+                    {
+                        if (!used[v]) continue;
+                        var p = new Vector3((float)l.Positions[v * 3], (float)l.Positions[v * 3 + 1], (float)l.Positions[v * 3 + 2]);
+                        pressOf[v] = UnderBand(_tie, HeadSurface.PolarOf(p), (l.Uvs[v * 2] - 0.5) * 2 * Math.PI);
+                    }
+                }
                 // (hair 3) the layers under these, as another call laid them: their outer corners' heights spread over their facets
                 double[] floor = over != null && over.Keep != null ? Spread(l, over.Keep, over.Off) : null;
                 if (export != null) { export.Keep = keep; export.Off = new double[n]; }
@@ -773,8 +833,13 @@ namespace Hacs.Viewer
                         float off = 0.002f + (float)(up < thick ? up + (thick - up) * f : up + thick * f);
                         // (and layers on a finer lattice than those under them stand clear of them: over their facets, their corners' heights)
                         if (floor != null) off = Math.Max(off, (float)floor[v] + 0.0005f);
+                        // (hair 6: under a tied band the hair is pressed flat under its inner face, every layer, so none stands through the cloth: off the
+                        // lattice's corner, not on the skin's rise over its facets (a coarse facet's corners stood up to 9 mm off the skin there, FacetRise);
+                        // between the corners it may dip under the skin's bulge, under the cloth)
+                        double pressed = pressOf != null ? pressOf[v] : 0;
+                        if (pressed > 0) off = (float)(off + (Math.Min(off, _tie.Under + up * (1 - pressed)) - off) * pressed);
                         if (export != null && layer == exportLayer) export.Off[v] = off;
-                        Vector3 point = p + nrm * off + comb * (float)(thick * 0.25 * f * f);
+                        Vector3 point = p + nrm * off + comb * (float)(thick * 0.25 * f * f * (1 - pressed));
                         Vector2 cuv = combUvOf[v];
                         var colour = new Color(1, cuv.x * 0.5f + 0.5f, cuv.y * 0.5f + 0.5f, (float)cover[v]);
                         Vector2 place = knotted ? KnotPlace(p) : Vector2.zero;
@@ -805,6 +870,16 @@ namespace Hacs.Viewer
                 return result;
             }
 
+            /// <summary>(hair 6) A lock's height off the scalp where a tied band holds it down (<see cref="UnderBand"/>): under the band's inner face.</summary>
+            private double Pressed(double offset, double polar, double azimuth)
+            {
+                double pressed = _tied ? UnderBand(_tie, polar, azimuth) : 0;
+                return pressed > 0 ? offset + (Math.Min(offset, _tie.Under) - offset) * pressed : offset;
+            }
+
+            /// <summary>(hair 8) Under a hat, the share of a lock's way from the cheek's side it keeps as it goes aside round the face (0: all to the cheek's side).</summary>
+            private const double AsideKeep = 0.5;
+
             /// <summary>
             /// The way a lock falls from a root on the scalp: over the head's surface (out by <paramref name="offset"/>, the cap's thickness and more as it
             /// goes) while the head still bulges, kept clear of the face, then down under its weight to <paramref name="toY"/> (m from the head's centre),
@@ -814,19 +889,23 @@ namespace Hacs.Viewer
             {
                 var path = new List<Vector3>();
                 _s.AtPolar(polar, azimuth, out Vector3 p0, out Vector3 n0, out anchor, out _, out _);
-                path.Add(p0 + n0 * (float)(offset * 0.6));
+                path.Add(p0 + n0 * (float)Pressed(offset * 0.6, polar, azimuth));
                 double side = Math.Sign(azimuth == 0 ? 1 : azimuth);
                 double az = azimuth, q = polar;
+                // (hair 8) where a lock beside the face goes to: the cheek's side; under a hat, out toward it by half its way there, so the locks keep their
+                // order and half their spacing (rooted at the brim, the five or six from the temple were all drawn to the cheek's side and met in one place
+                // before the ear, a dark crossed tuft; bareheaded they root higher and the look is kept)
+                const double faceSide = 1.25;
+                double asideTo = Hatted && Math.Abs(azimuth) < faceSide ? faceSide - (faceSide - Math.Abs(azimuth)) * AsideKeep : faceSide;
                 double length = 0;
                 Vector3 last = path[0], leave = path[0], outward = new Vector3(n0.x, 0, n0.z);
                 for (int step = 0; step < 40; step++)
                 {
                     q += 0.07;
-                    // (round the face: a lock beside it goes out to the cheek's side as it comes down)
-                    double faceSide = 1.25;
-                    if (aside && Math.Abs(az) < faceSide && q > LeavePolar(az) - 0.25) az = side * (Math.Abs(az) + (faceSide - Math.Abs(az)) * 0.45);
+                    // (round the face: a lock beside it goes out toward the cheek's side as it comes down)
+                    if (aside && Math.Abs(az) < asideTo && q > LeavePolar(az) - 0.25) az = side * (Math.Abs(az) + (asideTo - Math.Abs(az)) * 0.45);
                     _s.AtPolar(q, az, out Vector3 p, out Vector3 n, out _, out _, out _);
-                    Vector3 at = p + n * (float)(offset * (1 + 0.04 * step));
+                    Vector3 at = p + n * (float)Pressed(offset * (1 + 0.04 * step), q, az);
                     if (at.y < toY || n.y < -0.25 || q > 2.9) break;
                     length += (at - last).magnitude;
                     path.Add(at);
@@ -875,7 +954,7 @@ namespace Hacs.Viewer
             }
 
             /// <summary>One card along a path: a strip <paramref name="width"/> wide (tapering by <paramref name="taper"/> to the tip), lying round the head.</summary>
-            private void Strip(List<Vector3> path, double width, double taper, float kind, float ragged, int anchor, bool near, bool far, double twist = 0, double rootLength = 0, double core = 0, double twistFrom = 0, float depth = 1f)
+            private void Strip(List<Vector3> path, double width, double taper, float kind, float ragged, int anchor, bool near, bool far, double twist = 0, double rootLength = 0, double core = 0, double twistFrom = 0, float depth = 1f, float card = 0f)
             {
                 int count = path.Count;
                 if (count < 2) return;
@@ -907,8 +986,9 @@ namespace Hacs.Viewer
                     // root shade: the card's root sits in the cap's shadow
                     float ao = Mathf.Lerp(0.55f, 1f, Mathf.Clamp01(t * 3));
                     var c = new Color(ao, 0.5f + 0.5f * (float)core, rootShare, depth);
-                    ids[i * 2] = _m.Add(p - across * w, normal, along, new Vector2(0, t), new Vector2(ragged, kind), c, anchor, swing);
-                    ids[i * 2 + 1] = _m.Add(p + across * w, normal, along, new Vector2(1, t), new Vector2(ragged, kind), c, anchor, swing);
+                    // (hair 7: uv0.z the card's own number, so its clumps and their ends are its own, not every card's alike)
+                    ids[i * 2] = _m.Add(p - across * w, normal, along, new Vector4(0, t, card, 0), new Vector2(ragged, kind), c, anchor, swing);
+                    ids[i * 2 + 1] = _m.Add(p + across * w, normal, along, new Vector4(1, t, card, 0), new Vector2(ragged, kind), c, anchor, swing);
                 }
                 for (int i = 0; i < count - 1; i++)
                 {
@@ -921,6 +1001,13 @@ namespace Hacs.Viewer
             {
                 _s.AtPolar(polar, azimuth, out Vector3 p, out _, out _, out _, out _);
                 return Thickness(polar, azimuth, p);
+            }
+
+            /// <summary>(hair 7) A hanging card's own number, 0.05 to 0.95 by its ring and place (not drawn from the build's random numbers: the cards stay where they were).</summary>
+            private static float CardNumber(int ring, int i)
+            {
+                double x = Math.Sin(ring * 12.9898 + i * 78.233 + 0.5) * 43758.5453;
+                return (float)(0.05 + 0.9 * (x - Math.Floor(x)));
             }
 
             /// <summary>(hair 4) The innermost ring of hanging cards' light, of the outermost's (a shell's innermost layer has 0.55 of its outermost's).</summary>
@@ -957,7 +1044,7 @@ namespace Hacs.Viewer
                             double top = 0.25 + 0.1 * ring;
                             double thick = CapThickAt(top, azimuth);
                             List<Vector3> path = Fall(top, azimuth, thick * (0.85 + 0.15 * ring), _shape.Fringe * _r, 0, 0, false, out int an, aside: false);
-                            Strip(Resample(path, far ? 3 : 6), 2 * Math.PI * _r * 0.75 / count * 1.9, 0.15, kind, ragged, an, true, far, 0, 0.05 * _r, depth: depth);
+                            Strip(Resample(path, far ? 3 : 6), 2 * Math.PI * _r * 0.75 / count * 1.9, 0.15, kind, ragged, an, true, far, 0, 0.05 * _r, depth: depth, card: CardNumber(ring, i));
                             continue;
                         }
                         if (double.IsNaN(_shape.Fringe) && a < 0.5) continue;
@@ -972,6 +1059,9 @@ namespace Hacs.Viewer
                         if (longHair) toY -= 0.25 * _r * Smooth(2.4, Math.PI, a);
                         if (Hatted) toY = Math.Min(toY, -0.3 * _r);
                         double root = Math.Max(below > 0 ? below : Hatted ? BrimPolar : 0.3, LeavePolar(azimuth) - 0.55 + 0.12 * ring + (ring == 2 ? 0.1 : 0));
+                        // (hair 6: under a tied band they come out from under its lower edge, as under a hat from under its brim: a card laid over the band's
+                        // width stood through it, its chords across the round of the head and its edges a flat strip's)
+                        if (_tied) root = Math.Max(root, BandFoot(_tie, azimuth));
                         double thick2 = CapThickAt(root, azimuth);
                         double jitter = (_random.NextDouble() - 0.5) * (longHair ? 0.45 : 0.15) * _r;
                         double flare = _shape.Flare + 0.02 * ring + (ring == 2 ? 0.03 : 0);
@@ -980,7 +1070,7 @@ namespace Hacs.Viewer
                         double width = 2 * Math.PI * _r * 1.05 / count * (ring == 0 ? 2.0 : ring == 1 ? 1.7 : 1.2) * (0.8 + 0.4 * _random.NextDouble());
                         // (the outer ring's cards are turned a good deal, so seen from any side some show their face and no edge lines up)
                         double twist = (_random.NextDouble() - 0.5) * (ring == 2 ? 70 : 20);
-                        Strip(Resample(fall, segments), width, longHair ? 0.5 : 0.3, kind, ragged, anchor, true, far, twist, 0.28 * _r, depth: depth);
+                        Strip(Resample(fall, segments), width, longHair ? 0.5 : 0.3, kind, ragged, anchor, true, far, twist, 0.28 * _r, depth: depth, card: CardNumber(ring, i));
                     }
                 }
             }

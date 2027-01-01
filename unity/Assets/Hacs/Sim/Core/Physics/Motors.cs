@@ -245,6 +245,14 @@ namespace Hacs.Sim.Physics
                 accelerations[@base] = ax;
                 accelerations[@base + 1] = ay;
                 accelerations[@base + 2] = az;
+                if (info.Arm)
+                {
+                    bool pushes = scale > 0.01 && fighter.InvMass[index] > 0;
+                    double impulse = pushes ? h / fighter.InvMass[index] : 0;
+                    fighter.ArmPush[@base] = ax * impulse;
+                    fighter.ArmPush[@base + 1] = (ay + W.Gravity - holding) * impulse;
+                    fighter.ArmPush[@base + 2] = az * impulse;
+                }
                 // Each part moves as soon as it is driven (the next one's target reads it); getting up, all wait for the floor.
                 if (!rising) MoveParticle(world, fighter, index, h, damping);
             }

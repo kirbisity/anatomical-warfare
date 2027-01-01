@@ -65,8 +65,6 @@ namespace Hacs.Menu.Setup.Tests
                 Assert.That(card.Faction, Is.EqualTo(read[i].Faction), card.Id);
                 Assert.That(card.Era, Is.EqualTo(read[i].Era), card.Id);
                 Assert.That(card.Price, Is.EqualTo(Rosters.PriceText(read[i].Price)), card.Id);
-                Assert.That(card.Filters["tier"], Is.EqualTo(read[i].Tier));
-                Assert.That(card.Filters["people"], Is.EqualTo(read[i].Faction));
                 Assert.That(card.PortraitKey, Is.EqualTo("set:" + read[i].Kind + "/" + read[i].Key));
                 Assert.That(card.Blurb.HasValue, Is.True, card.Id + " has a description");
                 Assert.That(card.Radar.Length, Is.EqualTo(6), card.Id);
@@ -85,31 +83,6 @@ namespace Hacs.Menu.Setup.Tests
             Assert.That(plate.Radar[5], Is.EqualTo(Math.Max(0, 1 - plate.Kg / 36)).Within(1e-12), "lightness: 1 less its weight over 36 kg");
             foreach (ArmourCard card in view.Entries)
                 if (card.Movement == "excellent") { Assert.That(card.Radar[4], Is.EqualTo(1.0), card.Id); break; }
-        }
-
-        [Test]
-        public void Armour_Filters_AreTheTiersAndThePeoplesTheRosterHolds_AndFilterAsRosterviewDoes()
-        {
-            RosterView<ArmourCard> view = ArmourRosterView.Of(Content);
-            Assert.That(view.Filters.Count, Is.EqualTo(2));
-            Assert.That(view.Filters[0].Key, Is.EqualTo("tier"));
-            Assert.That(view.Filters[0].Options.Count, Is.EqualTo(Rosters.ArmourTiers.Count), "every tier, held or not (ARMOUR_TIERS)");
-            Assert.That(view.Filters[0].Options[0].UiKey, Is.Not.Null);
-            Assert.That(view.Filters[1].Key, Is.EqualTo("people"));
-            var held = new HashSet<string>();
-            foreach (ArmourCard card in view.Entries) held.Add(card.Faction);
-            Assert.That(view.Filters[1].Options.Count, Is.EqualTo(held.Count), "only the peoples that have a set");
-            foreach (RosterOption people in view.Filters[1].Options) Assert.That(held, Does.Contain(people.Value));
-
-            var picked = new Dictionary<string, string> { { "tier", "all" }, { "people", "all" } };
-            Assert.That(view.Filtered(picked).Count, Is.EqualTo(view.Entries.Count), "'all' passes everything");
-            string tier = view.Entries[0].Tier;
-            picked["tier"] = tier;
-            List<ArmourCard> shown = view.Filtered(picked);
-            Assert.That(shown.Count, Is.GreaterThan(0));
-            foreach (ArmourCard card in shown) Assert.That(card.Tier, Is.EqualTo(tier));
-            picked["people"] = "noSuchPeople";
-            Assert.That(view.Filtered(picked), Is.Empty, "a filter nothing matches leaves none");
         }
 
         [Test]
@@ -142,7 +115,6 @@ namespace Hacs.Menu.Setup.Tests
                 Assert.That(card.Shield, Is.EqualTo(read[i].Shield), card.Id);
                 Assert.That(card.Price, Is.EqualTo(Rosters.PriceText(read[i].Price)), card.Id);
                 Assert.That(card.Styles.Count, Is.EqualTo(read[i].Styles.Count), card.Id);
-                Assert.That(card.Filters["kind"], Is.EqualTo(read[i].Kind));
                 if (card.Shield) { shields++; Assert.That(card.Harm, Is.Empty, card.Id + ": a shield has no blow"); Assert.That(card.Glyph, Is.EqualTo("shield")); }
                 else Assert.That(card.Harm.Count, Is.GreaterThan(0), card.Id + " has a blow's harm");
                 if (card.Blurb.HasValue) withBlurb++;
@@ -180,27 +152,6 @@ namespace Hacs.Menu.Setup.Tests
             Assert.That(only.Entries[1].Id, Is.EqualTo(second));
         }
 
-        [Test]
-        public void Weapons_Filters_AreTheKindsAndThePeoplesTheRosterHolds()
-        {
-            RosterView<WeaponCard> view = WeaponRosterView.Of(Content, Notes);
-            Assert.That(view.Filters[0].Key, Is.EqualTo("kind"));
-            var order = new List<string>(Rosters.WeaponRosterKinds);
-            int last = -1;
-            foreach (RosterOption kind in view.Filters[0].Options)
-            {
-                int at = order.IndexOf(kind.Value);
-                Assert.That(at, Is.GreaterThan(last), "the kinds in the roster's order");
-                last = at;
-            }
-            Assert.That(view.Filters[0].Options[view.Filters[0].Options.Count - 1].UiKey, Is.EqualTo("roster.weapons.kind.shield"), "shields last, with their own word");
-            Assert.That(view.Filters[1].Key, Is.EqualTo("people"));
-            var picked = new Dictionary<string, string> { { "kind", "shield" }, { "people", "all" } };
-            List<WeaponCard> shields = view.Filtered(picked);
-            Assert.That(shields.Count, Is.GreaterThan(0));
-            foreach (WeaponCard card in shields) Assert.That(card.Shield, Is.True, card.Id);
-        }
-
         // ---- the unit roster -----------------------------------------------------------------------------------------------------------------
 
         [Test]
@@ -221,7 +172,6 @@ namespace Hacs.Menu.Setup.Tests
                 Assert.That(card.Rating, Is.EqualTo(read[i].Rating), card.Id);
                 Assert.That(card.Price, Is.EqualTo(Rosters.PriceText(read[i].Price)), card.Id);
                 Assert.That(card.KitWeapons.Count, Is.EqualTo(read[i].Kit.Weapons.Count), card.Id);
-                Assert.That(card.Filters["source"], Is.EqualTo(read[i].Source));
                 Assert.That(card.FactionLabel, Is.Not.Empty, card.Id);
                 Assert.That(card.Blurb.HasValue, Is.True, card.Id + " has a description");
                 Assert.That(card.PortraitKey, Is.Not.Null.And.Not.Empty, card.Id);
@@ -300,20 +250,6 @@ namespace Hacs.Menu.Setup.Tests
             foreach (UnitCard card in view.Entries) if (card.NameParts.Length > 1) { rank = card; break; }
             Assert.That(rank, Is.Not.Null, "a rank that fights in several styles has two name parts");
             Assert.That(rank.DisplayName(en), Does.Contain(" · "));
-        }
-
-        [Test]
-        public void Units_Filters_AreSourceFactionPeriodAndType_ThePeriodsInTheViewsOrder()
-        {
-            RosterView<UnitCard> view = UnitRosterView.Of(Content, Notes);
-            var keys = new List<string>();
-            foreach (RosterFilter filter in view.Filters) keys.Add(filter.Key);
-            Assert.That(keys, Is.EqualTo(new[] { "source", "faction", "era", "type" }));
-            Assert.That(view.Filters[3].Options.Count, Is.EqualTo(Rosters.UnitTypes.Length), "foot, horse and missile, held or not");
-            var picked = new Dictionary<string, string> { { "source", "army" }, { "faction", "all" }, { "era", "all" }, { "type", "horse" } };
-            List<UnitCard> shown = view.Filtered(picked);
-            Assert.That(shown.Count, Is.GreaterThan(0));
-            foreach (UnitCard card in shown) { Assert.That(card.Source, Is.EqualTo("army")); Assert.That(card.Type, Is.EqualTo("horse")); }
         }
 
         // ---- the Test button's hand-back -----------------------------------------------------------------------------------------------------

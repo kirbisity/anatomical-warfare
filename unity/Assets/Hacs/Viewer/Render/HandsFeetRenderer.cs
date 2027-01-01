@@ -379,7 +379,7 @@ namespace Hacs.Viewer
                     HandView.Now now = HandView.HandHold(in facts, side, in frames[armBone], true);
                     hand.State.Update(in now);
                     Mesh mesh = HandMesh(man, hand);
-                    if (mesh != null) Place(mesh, in frames[armBone], frame.Particle(i, s == 0 ? P.LHand : P.RHand), man.HandScale, man.SkinBlock, close ? bodies.CloseShareOf(i) : 1f);
+                    if (mesh != null) Place(mesh, bodies.HandFrameOf(i, s, frames), frame.Particle(i, s == 0 ? P.LHand : P.RHand), man.HandScale, man.SkinBlock, close ? bodies.CloseShareOf(i) : 1f);
                 }
             if (man.Feet && !bodies.KitFeet(i) && !(man.Crowd && bodies.Far(i)))
                 for (int s = 0; s < 2; s++)

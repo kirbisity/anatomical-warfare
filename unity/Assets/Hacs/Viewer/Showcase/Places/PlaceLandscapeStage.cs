@@ -268,7 +268,7 @@ namespace Hacs.Viewer.Showcase.Places
         /// <summary>A material of the landscape's water shader in <paramref name="look"/>, the caller's to destroy (12-22: the coasts' sea too: PlaceSea); null without the shader.</summary>
         public static Material MakeWater(WaterLook look)
         {
-            Shader shader = Shader.Find("Hacs/Showcase/Water");
+            Shader shader = PlaceSea.Surface("Hacs/Showcase/Water");
             if (shader == null) return null;
             var m = new Material(shader) { name = "Place landscape water", hideFlags = HideFlags.DontSave };
             m.SetColor("_Shallow", look.Shallow.gamma); m.SetColor("_Deep", look.Deep.gamma);

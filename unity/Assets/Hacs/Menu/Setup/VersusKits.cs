@@ -56,6 +56,9 @@ namespace Hacs.Menu.Setup
             return Wear(pick, new ArmourOption(armour.Kind, armour.Key, armour.Name));
         }
 
+        /// <summary>His armours, by people (the ids are "kind/key").</summary>
+        public PickList ArmourPicks(KitLook look) => _fighters.Picks.Armour(id => look.Armours.Exists(armour => armour.Kind + "/" + armour.Key == id));
+
         /// <summary>Whether he can be put on a horse (a man of a people that did not ride, a beast or a machine, cannot).</summary>
         public bool CanRide(FighterPick pick) => View(pick).CanRide;
 
