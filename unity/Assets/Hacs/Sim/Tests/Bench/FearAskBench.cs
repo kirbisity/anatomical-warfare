@@ -98,7 +98,8 @@ namespace Hacs.Sim.Tests.Bench
             double ax = ex - ox, az = ez - oz, len = Math.Sqrt(ax * ax + az * az);
             if (len < 1e-6) return "mixed";
             ax /= len; az /= len;
-            double Depth(Fighter m) => (X(m) - ox) * ax + (Z(m) - oz) * az, Across(Fighter m) => -(X(m) - ox) * az + (Z(m) - oz) * ax;
+            double Depth(Fighter m) => (X(m) - ox) * ax + (Z(m) - oz) * az;
+            double Across(Fighter m) => -(X(m) - ox) * az + (Z(m) - oz) * ax;
             int ahead = 0, left = 0, all = 0;
             foreach (Fighter m in world.Fighters)
             {

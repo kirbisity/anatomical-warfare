@@ -180,16 +180,18 @@ namespace Hacs.Sim.AI
                     if (fighter.Corner != corner) continue;
                     // (A man who has given himself up is lost to his side as surely as one down: AI.yield.)
                     bool inIt = IntentFns.InFight(fighter) && fighter.Yielded == null;
-                    if (!inIt && fighter.Fled != true) lost += fighter.AiWorth ?? 1;
+                    // (A man crawling off afraid and not hurt is broken, not down: no loss while he is on the field, and seen as the runner he is.)
+                    bool afraid = !inIt && (world.RoutTry & 2) != 0 && CrawlsAfraid(d, world, fighter);
+                    if (!inIt && fighter.Fled != true && !afraid) lost += fighter.AiWorth ?? 1;
                     // Its men still fighting, and their strength (numbersNerve; battleend.js: a battle decided).
                     if (StillFighting(fighter))
                     {
                         fighting += 1;
                         strength += fighter.AiStrength ?? double.NaN;
                     }
-                    if (fighter.Panicked == true && inIt) { double[] at = Slot(broken, brokenCount++, 2); at[0] = fighter.X[P.Pelvis * 3]; at[1] = fighter.X[P.Pelvis * 3 + 2]; }
+                    if (fighter.Panicked == true && (inIt || afraid)) { double[] at = Slot(broken, brokenCount++, 2); at[0] = fighter.X[P.Pelvis * 3]; at[1] = fighter.X[P.Pelvis * 3 + 2]; }
                     // Where his own fell (out, or crawling off), and when: seen by the men near him for a while (AI.morale).
-                    if (fighter.GoneAt == null && !inIt && fighter.Fled != true) fighter.GoneAt = world.Time;
+                    if (fighter.GoneAt == null && !inIt && fighter.Fled != true && !afraid) fighter.GoneAt = world.Time;
                 }
                 side.Lost = lost / side.Worth;
                 // The worth it has had go down lately (AI.exchange): what went down since the last look, the rest halved every halfLife s.
