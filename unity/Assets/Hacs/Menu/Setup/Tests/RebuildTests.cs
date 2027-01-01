@@ -46,6 +46,26 @@ namespace Hacs.Menu.Setup.Tests
         }
 
         [Test]
+        public void AFaceShapedForOneMan_IsKeptInTheBattlesFile_WornInTheFight_AndHisAlone()
+        {
+            MusterSheet sheet = Sheet();
+            string unit = sheet.Men("red")[1].Unit;
+            string[] was = Texts(Made(sheet, "red"));
+            Assert.That(Change(sheet, "red", unit, new[] { 1 }, c => { CustomFace face = c.ShapeFace(); face.Width = 0.6; face.HairStyle = ""; c.SetFace(face); }));
+            MusterSheet again = Desk.CustomFromFile(sheet.Save());
+            Assert.That(SavedFighters.FaceOf(again.BuildOf("red", unit, new[] { 1 }).Saved.Inputs)?.Get("width")?.Num, Is.EqualTo(0.6), "the face after the file is read again");
+            Assert.That(SavedFighters.FaceOf(again.BuildOf("red", unit).Saved.Inputs), Is.Null, "a whole unit has no one face");
+            Assert.That(Texts(Made(again, "red")), Is.EqualTo(was), "nothing else of any man moved");
+            GameBout bout = GameEntries.Create(GameEntry.Parse(again.Request(3).EntryJson()), 3, Content, null, 0);
+            List<int> faced = Enumerable.Range(0, bout.Setup.Entries.Count).Where(i => bout.Setup.Entries[i].Face != null).ToList();
+            Assert.That(faced, Is.EqualTo(new[] { 1 }));
+            Assert.That(Change(again, "red", unit, new[] { 1 }, c => c.SetHeight(190)));
+            Assert.That(SavedFighters.FaceOf(again.BuildOf("red", unit, new[] { 1 }).Saved.Inputs), Is.Not.Null, "another change leaves it");
+            Assert.That(Change(again, "red", unit, new[] { 1 }, c => c.DropFace()));
+            Assert.That(SavedFighters.FaceOf(again.BuildOf("red", unit, new[] { 1 }).Saved.Inputs), Is.Null);
+        }
+
+        [Test]
         public void EveryArmourWeaponAndBodyStat_IsPutOnTheMenNamed_AndOnlyThat()
         {
             MusterSheet sheet = Sheet();

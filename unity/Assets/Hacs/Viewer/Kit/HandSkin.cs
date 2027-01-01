@@ -162,7 +162,7 @@ namespace Hacs.Viewer
                 if (f < 3)
                 {
                     double between = (w + HandForm.KnuckleAt(f + 1)) / 2;
-                    Line(sheet.Lean, Path(Back, 0.5, between * 0.72, 0.75, between * 0.87, 1.03, between), 0.0034, -0.0012, T, T, 0.3);
+                    Line(sheet.Lean, Path(Back, 0.5, between * 0.72, 0.75, between * 0.87, 1.1, between), 0.0034, -0.0018, T, T, 0.25);
                 }
                 // (the skin gathered over the knuckle)
                 foreach ((double up, double spread, double deep) in new[] { (-0.03, 0.02, 0.6), (-0.012, 0.024, 1.0), (0.008, 0.024, 1.0), (0.026, 0.02, 0.6) })

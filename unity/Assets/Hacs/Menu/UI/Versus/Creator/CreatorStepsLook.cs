@@ -24,8 +24,8 @@ namespace Hacs.Menu.UI
             if (face != null) chips.Add(Chip("face-custom-off", _strings.T("face.customOff"), false, () => { _creator.DropFace(); Draw(); }));
             // the web's full editor (sliders, ancestry, makeup) on this fighter's face: the screen hands the face shaped back
             if (EditFace != null) chips.Add(Chip("face-edit", _strings.T("face.edit"), false, () => EditFace(face ?? _creator.ShapeFace(), shaped => { _creator.SetFace(shaped); Draw(); })));
-            // (a man of a battle has his people's faces: a face shaped is a fighter's own, and a battle's file has no place for it)
-            if (_was == null)
+            // (of a battle's men one alone may have his face shaped: it is kept with his own build in the battle's file, and several or a whole unit have no one face)
+            if (_was == null || EditFace != null)
             {
                 _body.Add(Heading(_strings.T("face.title")));
                 _body.Add(chips);

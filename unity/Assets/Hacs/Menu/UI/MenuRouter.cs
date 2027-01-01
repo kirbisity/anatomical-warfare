@@ -807,6 +807,7 @@ namespace Hacs.Menu.UI
         private void ShowSetup(BattleSetupScreen screen, string title)
         {
             screen.MakeEditor = SetupEditor;
+            screen.EditFace = EditFace;
             screen.Back += Back;
             screen.Fight += sheet =>
             {
