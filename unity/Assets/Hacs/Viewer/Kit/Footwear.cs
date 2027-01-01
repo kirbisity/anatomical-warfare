@@ -84,6 +84,10 @@ namespace Hacs.Viewer
         private static readonly double[][] ToesSplit = { new[] { 0.033, 0.03, 0.027, 0.059 }, new[] { -0.0165, 0.064, 0.024, 0.052 } };
         private const double ToeRoot = BallU + 0.02;
 
+        /// <summary>How far a place on a bare foot lies forward for how far it is across (the toes' slant), and a bare toe's middle, width, root and length (m, at <see cref="FootStature"/>; 0 the big toe), for what is drawn on it (<see cref="HandSkin"/>).</summary>
+        public const double Lean = Slant;
+        public static (double Mid, double Wide, double Root, double Long) ToeAt(int toe) => (ToesFive[toe][0], ToesFive[toe][1], ToeRoot - 0.006, ToesFive[toe][3]);
+
         /// <summary>A colour in a design: a hex number, or a palette's name ('upper', 'upperDark', 'accent', 'skin', 'gold', 'trimLeather', ...).</summary>
         public struct Colour
         {

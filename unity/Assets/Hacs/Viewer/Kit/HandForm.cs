@@ -678,6 +678,20 @@ namespace Hacs.Viewer
         private static double SheetAcross(double share) => 0.04 + 0.92 * share;
         private static double SheetAlong(double s) => Lerp(0.02, 0.98, (s + 0.3) / 1.43);
 
+        /// <summary>handform.js handSheetAt: where a place on the back of the hand or the palm lies on the sheet (0 to 1 each way): `s` from the wrist (0) to the knuckles (1), `w` across in hand lengths, to the thumb's side.</summary>
+        public static (double X, double Y) SheetAt(bool palm, double s, double w)
+        {
+            double inside = Clamp(s);
+            PalmSpan(inside, 1, out double middle, out double breadth);
+            double across = Clamp((w - middle) / breadth, -1, 1), turn = Math.Asin(Sign(across) * JsMath.Pow(Math.Abs(across), 1 / PalmPower(inside)));
+            double share = palm ? (Math.PI / 2 - turn) / Math.PI : (turn + Math.PI / 2) / Math.PI;
+            double[] sheet = palm ? SheetPalm : SheetBack;
+            return (Lerp(sheet[0], sheet[1], SheetAcross(share)), SheetAlong(s));
+        }
+
+        /// <summary>A knuckle's place across the hand (hand lengths; 0 the first finger's).</summary>
+        public static double KnuckleAt(int finger) => Fingers[finger].Root[2];
+
         private static double[] PalmPoint(Sizes sizes, Pose pose, double s, double angle, double grow = 0)
         {
             double L = sizes.L;
