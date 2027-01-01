@@ -55,12 +55,16 @@ namespace Hacs.Player
             path == "film" ? WalkFilm() : path == "quiet" ? WalkQuiet() : path == "pick" ? WalkPick() : path.StartsWith("portrait-", StringComparison.Ordinal) ? WalkPortrait(path.Substring(9)) : path == "uipad" ? WalkPad() : path == "uiduel" ? WalkUiDuel() : path == "uifall" ? WalkUiFall() : path == "uicost" ? WalkUiCost()
             : path.StartsWith("uiorders-", StringComparison.Ordinal) ? WalkUiOrders(path.Substring(9))
             : path.StartsWith("uihands-", StringComparison.Ordinal) ? WalkUiHands(path.Substring(8))
+            : path.StartsWith("uimouse-", StringComparison.Ordinal) ? WalkUiMouse(path.Substring(8))
+            : path.StartsWith("uistill-", StringComparison.Ordinal) ? WalkUiStill(path.Substring(8))
+            : path.StartsWith("uitouch-", StringComparison.Ordinal) ? WalkUiTouch(path.Substring(8))
             : path.StartsWith("uiphone-", StringComparison.Ordinal) ? WalkUiPhone(path.Substring(8))
             : path.StartsWith("ui-", StringComparison.Ordinal) ? WalkUi(path.Substring(3))
             : path.StartsWith("men-", StringComparison.Ordinal) ? WalkMen(path.Substring(4))
             : path.StartsWith("generals-", StringComparison.Ordinal) ? WalkGenerals(path.Substring(9))
             : path.StartsWith("blood-", StringComparison.Ordinal) ? WalkBlood(path.Substring(6))
-            : path == "away" ? WalkAway() : path == "failstart" ? WalkFailedStart() : path.StartsWith("loading-", StringComparison.Ordinal) ? WalkLoading(path.Substring("loading-".Length)) : path == "zhall" ? WalkChineseAll() : path.StartsWith("marks-", StringComparison.Ordinal) ? WalkMarks(path.Substring(6)) : path == "cards" ? WalkCards() : null;
+            : path == "away" ? WalkAway() : path == "failstart" ? WalkFailedStart() : path.StartsWith("loadesc-", StringComparison.Ordinal) ? WalkLoadEsc(path.Substring("loadesc-".Length))
+            : path.StartsWith("loading-", StringComparison.Ordinal) ? WalkLoading(path.Substring("loading-".Length)) : path == "zhall" ? WalkChineseAll() : path.StartsWith("marks-", StringComparison.Ordinal) ? WalkMarks(path.Substring(6)) : path == "cards" ? WalkCards() : null;
 
         private IEnumerator WalkUi(string key)
         {

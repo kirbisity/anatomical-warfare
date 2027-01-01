@@ -17,10 +17,10 @@ namespace Hacs.Menu.UI
 
         private void DrawWho()
         {
-            _body.Add(Heading(Wiz("name")));
+            if (_was == null) _body.Add(Heading(Wiz("name")));
             var name = new TextField { name = "creator-name", value = _creator.Name, maxLength = FighterCreator.NameMost };
             name.RegisterValueChangedCallback(e => { _creator.Name = e.newValue; RefreshPreview(); });
-            _body.Add(name);
+            if (_was == null) _body.Add(name);
 
             _body.Add(Heading(Wiz("sex")));
             VisualElement sexes = Row();
@@ -34,15 +34,13 @@ namespace Hacs.Menu.UI
             AddSlider("age", Wiz("age"), FighterCreator.AgeLeast, FighterCreator.AgeMost, _creator.Age, _creator.SetAge, v => Wiz("years", ("n", Num(v))));
 
             // The unit roster as a picker: a unit's build copied into him (only those who fight in a style a fighter may).
-            _body.Add(Browse("browse-units", _strings.T("roster.units.browse"), () => _picker.Open(_strings.T("roster.units.browse"), _creator.Rosters.Units,
-                card => card.DisplayName(_strings) + "  ·  " + card.Line(_strings), card => _creator.UnitFits(card.Style), null,
-                card => { _creator.UseUnit(card.Id); Draw(); })));
+            _body.Add(PickField("browse-units", _strings.T("roster.units.browse"), _strings.T("roster.units.browse"), _creator.UnitPicks(), null, id => _creator.UseUnit(id)));
 
             // The fighter he is made from, found as the corners find theirs: region, people, then the people's own fighters in their pictures. Turning them changes nothing
             // of him till the button says so.
             if (Peoples != null) DrawPeoples();
             Button deal = Browse("deal-another", W("randomise"), () => { _creator.Start(); WearKeptFace(); Draw(); });
-            _body.Add(deal);
+            if (_was == null) _body.Add(deal);
 
             _body.Add(Heading(W("made")));
             IReadOnlyList<string> mine = _creator.Mine();
@@ -56,6 +54,12 @@ namespace Hacs.Menu.UI
                 label.style.color = each == _creator.EditingName ? Gold : Dim;
                 label.style.marginRight = 10;
                 line.Add(label);
+                if (_was != null)
+                {
+                    line.Add(Chip("use-" + each, W("useMade"), false, () => { _creator.UseMade(each); Draw(); }));
+                    _body.Add(line);
+                    continue;
+                }
                 line.Add(Chip("edit-" + each, W("edit"), false, () => { _creator.Editing(each); _step = 0; _note.text = ""; Draw(); }));
                 line.Add(Chip("delete-" + each, W("delete"), false, () => { _creator.Delete(each); MineChanged?.Invoke(); Draw(); }));
                 _body.Add(line);

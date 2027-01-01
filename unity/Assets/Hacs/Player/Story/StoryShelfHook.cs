@@ -17,7 +17,7 @@ namespace Hacs.Player
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Hook()
         {
-            foreach (string key in new[] { PrefKeys.Brightness, PrefKeys.SoftFlashes }) Comfort.Take(key, PlayerPrefs.GetString(key, ""));
+            Comfort.Take(PrefKeys.Brightness, PlayerPrefs.GetString(PrefKeys.Brightness, ""));
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]

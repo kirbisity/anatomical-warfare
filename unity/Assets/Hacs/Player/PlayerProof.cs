@@ -350,6 +350,9 @@ namespace Hacs.Player
             if (stop.StartsWith("FAILED", StringComparison.Ordinal)) throw new InvalidOperationException(stop);
             if (_toVerdict) yield return new WaitForSecondsRealtime(1f);   // (the summary drawn)
             yield return Shot("battle-end");
+            // -hacsStay n: the battle's end left standing n seconds more, a still every two (the camera and the card after the verdict)
+            if (float.TryParse(Argument("-hacsStay"), NumberStyles.Float, CultureInfo.InvariantCulture, out float stay))
+                for (int i = 2; i <= stay; i += 2) { yield return new WaitForSecondsRealtime(2f); yield return Shot("battle-end-" + i.ToString("00", CultureInfo.InvariantCulture)); }
         }
 
         // ---- lane B4c: every mode from the menu to its end ----------------------------------------------------------------------------------

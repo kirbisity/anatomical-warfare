@@ -416,15 +416,27 @@ namespace Hacs.Sim.Physics
             }
             double apart = depth / total;
             double stop = closing < 0 ? -closing / total : 0;
+            // What of it his own muscles press the arm on his trunk with, his shoulder draws back by as much: between the two his trunk is not moved, only the arm stopped. (Without
+            // that a hand asked for through his own body, a hilt's lower hand across his belly, drove the whole man along by a push that came from nowhere, and over on his back.)
+            double given = Js.Max(0, stop - (a < P.Pelvis ? OwnPress(fighter, a3, b3, s, rooted, nx, ny, nz) : 0));
             for (int axis = 0; axis < 3; axis += 1)
             {
                 double normal = axis == 0 ? nx : axis == 1 ? ny : nz;
-                double move = normal * apart, slow = normal * (apart - stop);
+                double move = normal * apart, slow = normal * (apart - stop), back = normal * (apart - given);
                 x[a3 + axis] += move * ma; prev[a3 + axis] += slow * ma;
                 x[b3 + axis] += move * mb; prev[b3 + axis] += slow * mb;
-                x[c3 + axis] -= move * mc; prev[c3 + axis] -= slow * mc;
-                x[d3 + axis] -= move * md; prev[d3 + axis] -= slow * md;
+                x[c3 + axis] -= move * mc; prev[c3 + axis] -= back * mc;
+                x[d3 + axis] -= move * md; prev[d3 + axis] -= back * md;
             }
+        }
+
+        // moveApart: how hard (kg m/s, this substep) his own muscles press an arm's bone in against the way out (nx, ny, nz), at a place `s` along it.
+        private static double OwnPress(Fighter fighter, int a3, int b3, double s, bool rooted, double nx, double ny, double nz)
+        {
+            double[] push = fighter.ArmPush;
+            double press = -s * (push[b3] * nx + push[b3 + 1] * ny + push[b3 + 2] * nz);
+            if (!rooted) press -= (1 - s) * (push[a3] * nx + push[a3 + 1] * ny + push[a3 + 2] * nz);
+            return Js.Max(0, press);
         }
 
         // moveApart: the part's ball is on the floor under it (within 3 mm).

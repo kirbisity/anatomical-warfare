@@ -199,12 +199,21 @@ namespace Hacs.Viewer
         public Mesh HandMeshOf(int i, int side) => _men[i].Hands2[side].Mesh;
 
         /// <summary>Resolve the dress of the men <paramref name="bodies"/> draws in full and fit their wrists and ankles to their skins (once a fight).</summary>
-        public void Build(IFrameSource source, BodyRenderer bodies)
+        public void Build(IFrameSource source, BodyRenderer bodies) => LoadSteps.Drain(BuildSteps(source, bodies));
+
+        /// <summary>The same in steps (LoadSteps): the men, then the crowd's shoes.</summary>
+        public System.Collections.IEnumerator BuildSteps(IFrameSource source, BodyRenderer bodies)
         {
-            using (LoadLap.Time("hands and feet")) BuildMen(source, bodies);
+            long lap = LoadLap.Now;
+            yield return MenSteps(source, bodies);
+            LoadLap.Add("hands and feet", lap);
+            yield return "hands and feet";
+            lap = LoadLap.Now;
+            yield return ShoeSteps();
+            LoadLap.Add("hands and feet", lap);
         }
 
-        private void BuildMen(IFrameSource source, BodyRenderer bodies)
+        private System.Collections.IEnumerator MenSteps(IFrameSource source, BodyRenderer bodies)
         {
             Release();
             _bodies = bodies;
@@ -215,8 +224,10 @@ namespace Hacs.Viewer
             _men = new Man[source.FighterCount];
             _draws = false;
             BaseRig[] rigs = BaseRig.Shared();
+            long since = LoadLap.Now;
             for (int i = 0; i < _men.Length; i++)
             {
+                if (LoadLap.MsSince(since) > 20) { yield return "hands and feet: some of the men's"; since = LoadLap.Now; }
                 FighterInfo info = source.Fighter(i);
                 LoftMesh skin = bodies.LoftOf(i);
                 // render.js :2774: the hand and the foot meet the body AS BUILT (`built`: the armour's fitted mesh, its regions, its bones and weights), not the bare skin
@@ -244,8 +255,7 @@ namespace Hacs.Viewer
                 D3[] bind = BaseBody.BindJointsOf(rigs[body.Has(BodyRecord.Female) ? 1 : 0], Rig.BindPoints(body), body.HeightM, body.Base.Apart, body.Base.WristToFist).Bind;
                 string kitHands = man.Hands ? bodies.KitHands(i) : null;
                 if (kitHands != null) dress.Cover = kitHands;
-                // (the knights' gauntlets of their kits' own bright steel, whatever the outfit's is)
-                if (kitHands == "gothic" || kitHands == "hourglass") dress.SteelHex = 0xb7bcc4;
+                Gauntlets(dress, kitHands, bodies, i);
                 for (int s = 0; s < 2; s++)
                 {
                     char side = s == 0 ? 'l' : 'r';
@@ -278,7 +288,6 @@ namespace Hacs.Viewer
                 _men[i] = man;
                 _draws = true;
             }
-            MakeCrowdShoes();
         }
 
         internal static bool OnBone(int[] index, float[] weight, int v, int bone)
@@ -291,7 +300,7 @@ namespace Hacs.Viewer
         /// <summary>What a hand's meshes hang on besides its posture: men of one share them.</summary>
         private int DressId(HandsFeetDress dress, char side, Hand hand)
         {
-            string key = dress.Cover + "|" + side + "|" + dress.Heel.ToString("R") + "|" + dress.Face.ToString("R") + "|" + dress.Girth.ToString("R") + "|" + dress.GloveHex + "|" + dress.SteelHex + "|" + dress.SkinHex
+            string key = dress.Cover + "|" + side + "|" + dress.Heel.ToString("R") + "|" + dress.Face.ToString("R") + "|" + dress.Girth.ToString("R") + "|" + dress.GloveHex + "|" + dress.SteelHex + "|" + dress.EdgeHex + "|" + dress.SkinHex
                         + "|" + (hand.Fit == null ? "nofit" : hand.Fit.FarA + "," + hand.Fit.FarB + "," + hand.Fit.FarX + "," + hand.Fit.FarZ + "," + hand.Fit.NearA + "," + hand.Fit.NearB + "," + hand.Fit.NearX + "," + hand.Fit.NearZ + "," + hand.Fit.Sleeved + "," + hand.Fit.OuterA + "," + hand.Fit.OuterB);
             if (!_dresses.TryGetValue(key, out int id)) _dresses[key] = id = _dresses.Count;
             return id;
@@ -300,6 +309,18 @@ namespace Hacs.Viewer
         // (each outfit's two wrists, met once: its men's hands are one build, so that they share their meshes)
         private readonly Dictionary<int, HandForm.WristFitResult[]> _closeWrists = new Dictionary<int, HandForm.WristFitResult[]>();
 
+        /// <summary>
+        /// The knights' gauntlets of their kits' own bright steel, whatever the outfit's is; but where the harness is in its wearer's finish and that is a dark or a coloured one (blackened, blued,
+        /// russet), of that; and with its borders.
+        /// </summary>
+        private static void Gauntlets(HandsFeetDress dress, string kitHands, BodyRenderer bodies, int i)
+        {
+            if (kitHands != "gothic" && kitHands != "hourglass") return;
+            dress.EdgeHex = bodies.KitEdge(i);
+            int own = dress.SteelHex;
+            if (dress.EdgeHex < 0 || Mathf.Max(own >> 16 & 255, Mathf.Max(own >> 8 & 255, own & 255)) >= 0x78) dress.SteelHex = 0xb7bcc4;
+        }
+
         /// <summary>A crowd man's hands, made when he is first close (<see cref="CloseMen"/>): a lead's, met to his outfit's close body; none where it has none.</summary>
         private void FitClose(Man man, int i, BodyRenderer bodies)
         {
@@ -307,7 +328,7 @@ namespace Hacs.Viewer
             HandsFeetDress dress = man.Dress;
             string kitHands = bodies.KitHandsOf(i);
             if (kitHands != null) dress.Cover = kitHands;
-            if (kitHands == "gothic" || kitHands == "hourglass") dress.SteelHex = 0xb7bcc4;
+            Gauntlets(dress, kitHands, bodies, i);
             // (the outfit's body at rest: his own bones are stretched from it)
             dress.Girth = 1;
             dress.Heel = HandForm.Round(body.Base.WristToFist / (body.HeightM / HandForm.HandStature) * 500) / 500;
@@ -358,7 +379,7 @@ namespace Hacs.Viewer
                     HandView.Now now = HandView.HandHold(in facts, side, in frames[armBone], true);
                     hand.State.Update(in now);
                     Mesh mesh = HandMesh(man, hand);
-                    if (mesh != null) Place(mesh, in frames[armBone], frame.Particle(i, s == 0 ? P.LHand : P.RHand), man.HandScale, man.SkinBlock, close ? bodies.CloseShareOf(i) : 1f);
+                    if (mesh != null) Place(mesh, bodies.HandFrameOf(i, s, frames), frame.Particle(i, s == 0 ? P.LHand : P.RHand), man.HandScale, man.SkinBlock, close ? bodies.CloseShareOf(i) : 1f);
                 }
             if (man.Feet && !bodies.KitFeet(i) && !(man.Crowd && bodies.Far(i)))
                 for (int s = 0; s < 2; s++)
@@ -591,7 +612,7 @@ namespace Hacs.Viewer
         /// vertex's colour read as base + weight x colour, and a man's shoe is that shape in his palette: the same colours as his own build, to float
         /// rounding (`-hacsCrowdShoeCheck` builds every shoe in full beside it and logs the largest difference). The leads' stay made as they are drawn.
         /// </summary>
-        private void MakeCrowdShoes()
+        private System.Collections.IEnumerator ShoeSteps()
         {
             var keys = new List<string>();
             var first = new List<(Man Man, int Side)>();
@@ -600,9 +621,11 @@ namespace Hacs.Viewer
             var shapeIndex = new Dictionary<string, int>();
             var shapes = new List<(HandsFeetDress Dress, int Side, Footwear.Fit? Rounded)>();
             var shapeOf = new List<int>();
+            long since = LoadLap.Now;
             foreach (Man man in _men)
             {
                 if (man == null || !man.Crowd || !man.Feet) continue;
+                if (LoadLap.MsSince(since) > 20) { yield return "crowd shoes: some counted"; since = LoadLap.Now; }
                 for (int s = 0; s < 2; s++)
                 {
                     string key = ShoeKey(man, s, out Footwear.Fit? rounded);
@@ -620,28 +643,32 @@ namespace Hacs.Viewer
                     wants.Add((man, s, at));
                 }
             }
-            if (keys.Count == 0) return;
+            if (keys.Count == 0) yield break;
+            yield return "crowd shoes: counted";
             long t = LoadLap.Now;
             // (each shape: probe 0 the palette all black, probe 1 + k colour k white; the accent and trim probed only where the man names them)
             const int Probes = 6;
             var probes = new Footwear.Parts[shapes.Count * Probes];
-            System.Threading.Tasks.Parallel.For(0, probes.Length, j =>
+            yield return System.Threading.Tasks.Task.Run(() => System.Threading.Tasks.Parallel.For(0, probes.Length, j =>
             {
                 int sh = j / Probes, k = j % Probes - 1;
                 (HandsFeetDress d, int side, Footwear.Fit? rounded) = shapes[sh];
                 Footwear.Palette palette = Probe(d.Palette, k);
                 if (k >= 0 && !Probed(d.Palette, k)) return;
                 probes[j] = Footwear.FootwearParts(d.FeetKind, d.Design, d.Heels, side == 0 ? 'l' : 'r', d.Ground, rounded, false, palette, string.IsNullOrEmpty(d.Stuff) ? null : d.Stuff);
-            });
-            t = LoadLap.Add("hands and feet: crowd shoe shapes (worker threads)", t);
+            }));
+            LoadLap.Add("hands and feet: crowd shoe shapes (worker threads)", t);
+            yield return "crowd shoes: their shapes (workers)";
+            t = LoadLap.Now;
             // (each shape's vertex normals, once: the same for every palette)
             var normals = new float[shapes.Count][][];
-            for (int sh = 0; sh < shapes.Count; sh++)
+            yield return System.Threading.Tasks.Task.Run(() => System.Threading.Tasks.Parallel.For(0, shapes.Count, sh =>
             {
                 Footwear.Parts b = probes[sh * Probes];
                 normals[sh] = new float[b.List.Count][];
                 for (int q = 0; q < b.List.Count; q++) normals[sh][q] = Footwear.ComputeVertexNormals(b.List[q].Positions, b.List[q].Indices);
-            }
+            }));
+            since = LoadLap.Now;
             var meshes = new Mesh[keys.Count];
             double worst = 0;
             for (int k = 0; k < keys.Count; k++)
@@ -658,6 +685,7 @@ namespace Hacs.Viewer
                 meshes[k] = MakeFoot(parts, d, d.FeetKind + " " + (side == 0 ? 'l' : 'r'), normals[sh]);
                 Built++;
                 _shoes[keys[k]] = meshes[k];
+                if (LoadLap.MsSince(since) > 20) { yield return "crowd shoes: some painted"; since = LoadLap.Now; }
             }
             foreach ((Man man, int side, int shoe) in wants) man.Shoes[side] = meshes[shoe];
             t = LoadLap.Add("hands and feet: crowd shoes painted and their meshes", t);
@@ -846,6 +874,7 @@ namespace Hacs.Viewer
                 case "cloth": return new Surface { Colour = Hex(Cloth), Smooth = Gloss("cloth") };
                 case "foil": return new Surface { Colour = Hex(0xc9ccd1), Smooth = 0.7f, Metal = 0.85f };
                 case "metal": return new Surface { Colour = Hex(d.SteelHex), Smooth = SteelSmooth, Metal = SteelMetal };
+                case "edge": return new Surface { Colour = Hex(d.EdgeHex >= 0 ? d.EdgeHex : d.SteelHex), Smooth = SteelSmooth, Metal = SteelMetal };
                 case "mail": return new Surface { Colour = Hex(Dim(d.SteelHex, 0.8)), Smooth = 0.45f, Metal = SteelMetal };
                 case "lacquer": return new Surface { Colour = Hex(Lacquer), Smooth = Gloss("lacquer", 0.85), Metal = 0.35f };
                 default: return new Surface { Colour = Hex(d.SkinHex), Smooth = 0.38f, Skin = true };

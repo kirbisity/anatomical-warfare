@@ -202,19 +202,39 @@ namespace Hacs.Sim.Tests
             Assert.That(charged.Dir[0] * TowardEnemy(nearWorld, nearPlayer)[0] > 0.8, "at the enemy");
         }
 
-        [Test]
-        public void FallBackTheFormationStepsBackFromTheEnemyAsOneBodyFarSlowerThanItAdvancesFacingThem()
+        /// <summary>
+        /// The owner's word (2026-11-28, src/command.js): falling back is slower than going forward. The source's own reasons beside it, "well under half the advance" and "still facing them", held it to
+        /// under half the advance and every face to an enemy 17 m off. The lead decided on 12-25 (told the owner; CommandFns.TheyTurnAndWalk is the switch back): with the enemy near they step back facing
+        /// him, clear of him they turn round and walk, for at that pace nobody ever came away from men who follow at a walk. In one body either way.
+        /// </summary>
+        [TestCase(6.0, true)]
+        [TestCase(17.0, false)]
+        public void FallBackTheFormationGoesBackAsOneBodySlowerThanItAdvancesFacingTheEnemyWhereHeIsNear(double enemy, bool near)
         {
             (World world, Fighter player, List<Fighter> men) = Legion();
+            // (The enemy stand where they are, so many m before the front.)
+            List<Fighter> foes = world.Fighters.FindAll(fighter => fighter.Corner == "blue");
+            double front = men.Max(fighter => At(fighter)[0]), theirs = foes.Min(fighter => At(fighter)[0]);
+            foreach (Fighter foe in foes) Engine.Sim.PlaceFighter(foe, At(foe)[0] - theirs + front + enemy, At(foe)[1]);
+            var stand = new OrderedSet<double> { player.Id };
+            foreach (Fighter foe in foes) stand.Add(foe.Id);
+            void Run(double seconds) => Engine.Sim.Advance(world, seconds, (current, dt) =>
+            {
+                Hacs.Sim.AI.Think.ThinkAll(Ai, current, dt, stand);
+                foreach (Fighter still in current.Fighters) if (stand.Contains(still.Id)) { still.Move = 0; still.Strafe = 0; }
+            });
             Command command = Give(world, player, "fallback");
-            RunOrders(world, player, 2);
+            Run(2);
             Dictionary<Fighter, double[]> from = PlacesNow(men);
-            RunOrders(world, player, 5);
+            Run(5);
             (double[] middle, double spread) = Displacement(Hearing(men), from);
             double[] way = command.Heading;
             double back = -(middle[0] * way[0] + middle[1] * way[1]) / 5;
-            Assert.That(back > 0.2 && back < C.March.Advance / 2, "back at " + back + " m/s (the advance " + C.March.Advance + ")");
+            Assert.That(back, Is.GreaterThan(0.2), "it goes back (m/s)");
+            Assert.That(back, Is.LessThan(C.March.Advance * (near ? 0.8 : 1)), "slower than the advance (m/s)");
             Assert.That(spread < 0.4, "the shape kept: " + spread + " m");
+            Assert.That(Standing(world, "red"), Is.EqualTo("fallback"));
+            if (!near) return;
             // Still facing them: each man's facing within a right angle of the way to the enemy.
             List<Fighter> facing = Hearing(men).FindAll(fighter => Math.Cos(fighter.Yaw) * way[0] - Math.Sin(fighter.Yaw) * way[1] > 0);
             Assert.That(facing.Count >= Hearing(men).Count - 2, facing.Count + " of " + Hearing(men).Count + " facing the enemy");

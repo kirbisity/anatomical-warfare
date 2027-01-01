@@ -317,6 +317,7 @@ namespace Hacs.Sim.Physics
             world.SiegeLadders = Ladders.CreateLadders(world, arena);
             world.JsSet("siegeLadders");
             world.TimeLimit = options.TimeLimit;
+            world.HeldGround = options.HeldGround;
             world.JsSet("timeLimit");
             // Each side's starting formation, kept for the Original order (command.js).
             RecordStartPlaces(world);

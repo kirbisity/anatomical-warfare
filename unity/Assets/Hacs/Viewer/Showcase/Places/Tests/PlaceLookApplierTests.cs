@@ -223,15 +223,22 @@ namespace Hacs.Viewer.Showcase.Places.Tests
             Assert.That(_table, Is.Not.Null, "run PlaceLookBuilder.Build");
             var phone = _table.PhonePipeline as UniversalRenderPipelineAsset;
             Assert.That(phone, Is.Not.Null, "the table names the iPhone tier's URP asset");
-            Assert.That(phone.mainLightShadowmapResolution, Is.EqualTo(2048));
+            Assert.That(phone.mainLightShadowmapResolution, Is.EqualTo(4096));
             Assert.That(phone.shadowCascadeCount, Is.EqualTo(2));
             Assert.That(phone.msaaSampleCount, Is.EqualTo(1), "STP, not MSAA");
             Assert.That(phone.upscalingFilter, Is.EqualTo(UpscalingFilterSelection.STP));
             Assert.That(phone.renderScale, Is.LessThan(1f));
             var renderer = phone.rendererDataList[0] as UniversalRendererData;
             Assert.That(renderer, Is.Not.Null);
-            Assert.That(renderer.renderingMode, Is.EqualTo(RenderingMode.ForwardPlus));
-            foreach (ScriptableRendererFeature feature in renderer.rendererFeatures) Assert.That(feature is ScreenSpaceAmbientOcclusion, Is.False, "no SSAO at the iPhone tier");
+            Assert.That(renderer.renderingMode, Is.EqualTo(RenderingMode.Forward), "as the PC's: the showcase's shaders have no clustered variant, and under Forward+ their sun is 0");
+            // (URP's feature is there and on so that the iPhone build keeps its resources, which the PC's renderer in the scene asks for; the director turns it off and draws ShowcaseOcclusion)
+            Assert.That(Shader.Find("Hacs/Showcase/Occlusion"), Is.Not.Null, "the phone's own occlusion");
+            Assert.That(renderer.TryGetRendererFeature(out ScreenSpaceAmbientOcclusion ao), Is.True, "SSAO at the iPhone tier");
+            var settings = new UnityEditor.SerializedObject(ao).FindProperty("m_Settings");
+            Assert.That(ao.isActive, Is.True, "kept on in the asset: the build strips the resources of a feature that is off");
+            Assert.That(settings.FindPropertyRelative("Downsample").boolValue, Is.True);
+            Assert.That(settings.FindPropertyRelative("AfterOpaque").boolValue, Is.True);
+            Assert.That(settings.FindPropertyRelative("Source").intValue, Is.EqualTo(0));
             Assert.That(renderer.postProcessData, Is.Not.Null, "post effects on");
             // the tier picks it; the PC tier keeps the director's own
             var pc = ScriptableObject.CreateInstance<UniversalRenderPipelineAsset>();

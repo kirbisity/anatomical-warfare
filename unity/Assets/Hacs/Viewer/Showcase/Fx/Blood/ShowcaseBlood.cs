@@ -120,8 +120,6 @@ namespace Hacs.Viewer.Showcase.Blood
             global::Hacs.Viewer.Showcase.Fx.FxCost.Lap("blood stains");
             DrawPools();
             global::Hacs.Viewer.Showcase.Fx.FxCost.Lap("blood pools");
-            DrawMarks(eye);
-            global::Hacs.Viewer.Showcase.Fx.FxCost.Lap("blood marks");
             if (_log && frame != _logged)
             {
                 _logged = frame;
@@ -129,6 +127,15 @@ namespace Hacs.Viewer.Showcase.Blood
                 foreach (BloodSim.Pool pool in Player.Blood.Pools) if (pool.Active) { pools++; ml += pool.Ml; widest = Math.Max(widest, pool.Radius); if (_poolCell[pool.Slot] >= 0 && Shown(_pools[_poolCell[pool.Slot]])) shown++; }
                 Debug.Log($"[blood] frame {frame}: {Player.Blood.DropCount} drops, {Player.Blood.StainCount} stains, {pools} pools ({shown} drawn) of {ml:0} ml, widest r {widest:0.00} m");
             }
+        }
+
+        /// <summary>The marks of harm on the men as they have just been posed (<see cref="BattleViewer.AfterBodiesPosed"/>): on the skin drawn this frame, not on the fight's last whole one.</summary>
+        public void Marks(BodyRenderer bodies)
+        {
+            if (!On || Player == null) return;
+            global::Hacs.Viewer.Showcase.Fx.FxCost.Skip();
+            DrawMarks(bodies, _eyeNow);
+            global::Hacs.Viewer.Showcase.Fx.FxCost.Lap("blood marks");
         }
 
         private void Attach(IFrameSource source)
@@ -615,7 +622,7 @@ namespace Hacs.Viewer.Showcase.Blood
                 if (!due || (paintedOne && !back) || (back && backPainted >= BackPaintsAFrame)) continue;
                 paintedOne = true;
                 if (back) backPainted++;
-                double slopeX = 0, slopeZ = 0;
+                double slopeX = 0, slopeZ = 0, tilt = 0;
                 if (Player.Blood.Relief)
                 {
                     const double d = 0.08;
@@ -625,6 +632,7 @@ namespace Hacs.Viewer.Showcase.Blood
                     {
                         double len = Math.Sqrt(sx * sx + 4 * d * d + sz * sz);
                         slopeX = -sx / len; slopeZ = -sz / len;
+                        tilt = Math.Sqrt(sx * sx + sz * sz) / (2 * d);
                     }
                 }
                 double most = 0;
@@ -641,11 +649,20 @@ namespace Hacs.Viewer.Showcase.Blood
                 p.transform.SetPositionAndRotation(new Vector3((float)pool.X, (float)pool.Y + 0.25f, (float)SimDrawn.Z(pool.Z)), Quaternion.LookRotation(Vector3.down, Vector3.forward));
                 p.size = new Vector3((float)(2 * half), (float)(2 * half), 0.6f);
                 p.pivot = new Vector3(0, 0, 0.3f);
+                if (BloodLook.WetStain)
+                {
+                    // (the wet stain: a pool lies on the ground and on what lies in it, a hand's breadth deep, not over the whole of a man fallen across it. It was laid on
+                    // everything to a quarter metre over the ground, and the dead in it were red all over. Higher only by what the ground itself rises under the pool)
+                    float over = 0.05f + Mathf.Min(0.2f, (float)(half * tilt));
+                    p.transform.position = new Vector3((float)pool.X, (float)pool.Y + over, (float)SimDrawn.Z(pool.Z));
+                    p.size = new Vector3((float)(2 * half), (float)(2 * half), over + 0.35f);
+                    p.pivot = new Vector3(0, 0, (over + 0.35f) * 0.5f);
+                }
             }
             PoolsDrawn = drawn;
         }
 
-        private void DrawMarks(Vector3 eye)
+        private void DrawMarks(BodyRenderer bodies, Vector3 eye)
         {
             if (_markMaterial == null) return;
             int used = 0;
@@ -653,10 +670,10 @@ namespace Hacs.Viewer.Showcase.Blood
             {
                 BloodMarks marks = Player.Marks[man];
                 if (marks.Count == 0) continue;
-                BoneFrame[] frames = Player.Frames[man];
-                D3 pelvis = frames[Rig.Pelvis].Origin;
+                if (!bodies.SkinOf(man, out SkinPose skin)) continue;
+                D3 pelvis = skin.Frames[Rig.Pelvis].Origin;
                 if ((new Vector3((float)pelvis.X, (float)pelvis.Y, (float)SimDrawn.Z(pelvis.Z)) - eye).sqrMagnitude > MarksFar * MarksFar) continue;
-                marks.Pose(frames, Player.Time);
+                marks.Pose(skin, Player.Time);
                 for (int k = 0; k < marks.Posed && used < MostMarkDecals; k++)
                 {
                     int kind = (int)marks.B[k * 4 + 3];
@@ -683,6 +700,8 @@ namespace Hacs.Viewer.Showcase.Blood
                     p.uvScale = new Vector2(0.25f, 1f / BloodLook.DryLevels);
                     p.uvBias = new Vector2(column * 0.25f, BloodLook.LevelOf(1 - dry) / (float)BloodLook.DryLevels);
                     p.fadeFactor = Mathf.Clamp01(kind == BloodMarks.Wound ? Mathf.Max(0.6f, strength) : strength);
+                    // (the wet stain, off by default: rain and water wash it thin; a man soaked through keeps under half of a spatter and two thirds of a wound's stain)
+                    if (BloodLook.WetStain) p.fadeFactor *= 1f - (kind == BloodMarks.Wound ? 0.35f : 0.6f) * global::Hacs.Viewer.Showcase.Fx.WetBook.Soak;
                 }
             }
             for (int i = used; i < MostMarkDecals; i++) if (_marks[i] != null) Park(_marks[i]);

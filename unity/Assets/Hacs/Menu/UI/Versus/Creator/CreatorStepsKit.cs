@@ -12,41 +12,36 @@ namespace Hacs.Menu.UI
     // the whole armour roster with its slots, finishes, cloth colours and headgear.
     public sealed partial class VersusCreatorPanel
     {
-        private string _styleFaction;
-
         // ---- style ----
 
         private void DrawStyle()
         {
-            List<CreatorGroup> groups = _creator.StyleGroups();
-            if (groups.Count == 0) return;
-            if (groups.Find(g => g.Key == _styleFaction) == null)
-            {
-                string own = _creator.StyleFaction(_creator.Style);
-                _styleFaction = groups.Find(g => g.Key == own) != null ? own : groups[0].Key;
-            }
-            _body.Add(Heading(_strings.T("builder.faction")));
-            var words = new List<string>();
-            int shown = 0;
-            for (int i = 0; i < groups.Count; i++)
-            {
-                words.Add(_strings.Name(groups[i].Name) + " (" + groups[i].Choices.Count.ToString(CultureInfo.InvariantCulture) + ")");
-                if (groups[i].Key == _styleFaction) shown = i;
-            }
-            _body.Add(Drop("style-faction", words, shown, at => { _styleFaction = groups[at].Key; Draw(); }));
-            VisualElement styles = Row();
-            styles.style.marginTop = 8;
-            foreach (CreatorChoice choice in groups[shown].Choices) // js-for-of
-            {
-                string key = choice.Key;
-                styles.Add(Chip("style-" + key, _strings.Name(choice.Name), key == _creator.Style, () => { _creator.ChooseStyle(key); Draw(); }));
-            }
-            _body.Add(styles);
+            PickList styles = _creator.StylePicks();
+            _body.Add(new PickView(_strings, styles, _creator.Style, key => { _creator.ChooseStyle(key); Draw(); }, null, null, true));
         }
 
         // ---- arms ----
 
-        private string WeaponWord(CreatorChoice weapon) => weapon.Key == "none" ? Wiz("nothing") : _strings.Name(weapon.Name);
+        private static List<string> Keys(List<CreatorChoice> choices) => choices.ConvertAll(choice => choice.Key);
+
+        /// <summary>The weapons a slot may hold: a few as buttons side by side, more behind the two-step picker (class, then weapon).</summary>
+        private void AddWeapons(string name, List<string> offered, bool none, string now, Action<string> set)
+        {
+            PickList list = _creator.WeaponPicks(offered);
+            string Word(string key) => key == "none" ? Wiz("nothing") : list.Entry(key)?.Name(_strings) ?? key;
+            if (offered.Count > PickRule.Short)
+            {
+                _body.Add(PickField(name, _strings.T("roster.weapons.browse"), Word(now), list, now, set, none ? new[] { ("none", Wiz("nothing")) } : null));
+                return;
+            }
+            VisualElement row = Row();
+            foreach (string each in offered) // js-for-of
+            {
+                string key = each;
+                row.Add(Choice(name + "-" + key, Word(key), key == now, () => set(key)));
+            }
+            _body.Add(row);
+        }
 
         private void DrawArms()
         {
@@ -68,41 +63,19 @@ namespace Hacs.Menu.UI
             {
                 any = true;
                 if (arms.FirstStyles.Count <= 1) _body.Add(Heading(Wiz("first")));
-                _body.Add(Browse("browse-first", _strings.T("roster.weapons.browse"), () => _picker.Open(_strings.T("roster.weapons.browse"), _creator.Rosters.Weapons,
-                    card => _strings.Name(card.Name) + "  ·  " + _strings.T(card.KindKey), card => arms.FirstWeapons.Contains(card.Id), arms.FirstWeapon,
-                    card => { _creator.SetFirstWeapon(card.Key); Draw(); })));
+                AddWeapons("first-weapon", arms.FirstWeapons, false, arms.FirstWeapon, key => _creator.SetFirstWeapon(key));
             }
             if (arms.Seconds.Count > 0)
             {
                 any = true;
                 _body.Add(Heading(Wiz("second")));
-                VisualElement second = Row();
-                foreach (CreatorChoice weapon in arms.Seconds) // js-for-of
-                {
-                    string key = weapon.Key;
-                    second.Add(Choice("second-" + key, WeaponWord(weapon), key == arms.Second, () => _creator.SetSecond(key)));
-                }
-                _body.Add(second);
-                if (arms.Seconds.Count > 2)
-                {
-                    var kinds = new List<string>();
-                    foreach (CreatorChoice weapon in arms.Seconds) kinds.Add(weapon.Key); // js-for-of
-                    _body.Add(Browse("browse-second", _strings.T("roster.weapons.browse"), () => _picker.Open(_strings.T("roster.weapons.browse"), _creator.Rosters.Weapons,
-                        card => _strings.Name(card.Name) + "  ·  " + _strings.T(card.KindKey), card => kinds.Contains(card.Id), arms.Second,
-                        card => { _creator.SetSecond(card.Key); Draw(); })));
-                }
+                AddWeapons("second", Keys(arms.Seconds), true, arms.Second, key => _creator.SetSecond(key));
             }
             if (arms.Thirds.Count > 0)
             {
                 any = true;
                 _body.Add(Heading(Wiz("third")));
-                VisualElement third = Row();
-                foreach (CreatorChoice weapon in arms.Thirds) // js-for-of
-                {
-                    string key = weapon.Key;
-                    third.Add(Choice("third-" + key, WeaponWord(weapon), key == arms.Third, () => _creator.SetThird(key)));
-                }
-                _body.Add(third);
+                AddWeapons("third", Keys(arms.Thirds), true, arms.Third, key => _creator.SetThird(key));
             }
             if (!any) _body.Add(Note(Wiz("weaponsNone")));
         }
@@ -111,37 +84,27 @@ namespace Hacs.Menu.UI
 
         private string Kg(double kg) => CreatorWords.Of(_strings, "kg", "n", kg.ToString("0.0", CultureInfo.InvariantCulture));
 
-        /// <summary>The helms (or arm guards) of other kits as one list, by tier, lightest first: the set's own, none, then each with its tier and weight (menu.js helmPicker, armPicker).</summary>
-        private void AddSlot(string name, string heading, string own, string none, List<CreatorGroup> tiers, string now, Action<string> set)
+        /// <summary>The helms (or arm guards) of other kits: the set's own, none, then every people's (menu.js helmPicker, armPicker).</summary>
+        private void AddSlot(string name, string heading, string own, string none, PickList list, string now, Action<string> set)
         {
             _body.Add(Heading(heading));
-            var words = new List<string> { own, none };
-            var keys = new List<string> { "own", "none" };
-            foreach (CreatorGroup tier in tiers) // js-for-of
-                foreach (CreatorChoice choice in tier.Choices) // js-for-of
-                {
-                    words.Add(_strings.T("builder.tier." + tier.Key) + " · " + _strings.Name(choice.Name) + " (" + Kg(choice.Kg) + ")");
-                    keys.Add(choice.Key);
-                }
-            int at = keys.IndexOf(now);
-            _body.Add(Drop(name, words, at < 0 ? 0 : at, picked => { set(keys[picked]); Draw(); }));
+            PickEntry worn = list.Entry(now);
+            string word = now == "own" ? own : now == "none" ? none : worn == null ? now : worn.Name(_strings) + "  ·  " + worn.Detail(_strings);
+            _body.Add(PickField(name, heading, word, list, now, set, new[] { ("own", own), ("none", none) }));
         }
 
         private void DrawGear()
         {
             CreatorGear gear = _creator.Gear;
-            var worn = new Label(Wiz("wearing") + ": " + _strings.Name(gear.SetName)) { name = "gear-worn" };
-            worn.style.color = Gold;
-            worn.style.fontSize = 16;
-            worn.style.marginBottom = 4;
-            _body.Add(worn);
-            AddSlot("gear-helm", Wiz("helmet"), Wiz("helmet.own"), Wiz("helmet.none"), gear.Helms, gear.Helm, _creator.SetHelm);
-            if (gear.ArmSlotOpen) AddSlot("gear-arms", Wiz("arms"), Wiz("arms.own"), Wiz("arms.none"), gear.ArmGuards, gear.Arms, _creator.SetArmGuard);
-
-            // The sets themselves are picked on the armour roster, its filters by tier and people.
-            _body.Add(Browse("browse-armour", _strings.T("roster.armour.browse"), () => _picker.Open(_strings.T("roster.armour.browse"), _creator.Rosters.Armour,
-                card => _strings.Name(card.Name) + "  ·  " + _strings.T(card.TierKey) + (card.ShortWeightText != null ? "  ·  " + card.ShortWeightText : ""), card => true,
-                null, card => { _creator.WearSet(card.Kind, card.Key); Draw(); })));
+            // The set, from the armour roster.
+            _body.Add(Heading(_strings.T("menu.versus.armour")));
+            _body.Add(PickField("browse-armour", _strings.T("roster.armour.browse"), _strings.Name(gear.SetName), _creator.ArmourPicks(), gear.Kind + "/" + gear.Set, id =>
+            {
+                int cut = id.IndexOf('/');
+                _creator.WearSet(id.Substring(0, cut), id.Substring(cut + 1));
+            }));
+            AddSlot("gear-helm", Wiz("helmet"), Wiz("helmet.own"), Wiz("helmet.none"), _creator.HelmPicks(), gear.Helm, _creator.SetHelm);
+            if (gear.ArmSlotOpen) AddSlot("gear-arms", Wiz("arms"), Wiz("arms.own"), Wiz("arms.none"), _creator.ArmGuardPicks(), gear.Arms, _creator.SetArmGuard);
 
             // The finishes, the clothes' colours and the headgear: folded away under one line, so the step is the set, its slots and the roster.
             var more = new Foldout { name = "gear-more", text = Wiz("gearMore"), value = _gearMoreOpen };

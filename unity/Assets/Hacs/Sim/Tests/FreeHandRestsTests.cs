@@ -34,14 +34,18 @@ namespace Hacs.Sim.Tests
             World world = BodyDumpBench.Started(scene, 1, out ControlPlay play, out SimHost sim);
             long seen = 0, high = 0;
             string worst = "";
+            // (who was loading before the step: his mind may stop the loading in a step whose pose was asked while he still rammed, and the hand is on the gun again at the next; qiJiguang's man 32 at 4.48 s, one step)
+            var loading = new bool[world.Fighters.Count];
             while (world.Time < 6)
             {
+                for (int i = 0; i < loading.Length; i++) loading[i] = world.Fighters[i].Reloading == true;
                 SimStep.StepSim(play, world, sim.Command, sim.Orders.Orders, null, sim.Hooks);
-                foreach (Fighter man in world.Fighters)
+                for (int i = 0; i < world.Fighters.Count; i++)
                 {
+                    Fighter man = world.Fighters[i];
                     if (man.State != FighterStates.Up || man.Mount != null || man.Desired == null || man.Intent == null) continue;
                     if (man.Weapon == null || !man.Weapon.Held || man.Shield != null || (man.OffWeapon != null && man.OffWeapon.Held) || man.Net?.Held == true) continue;
-                    if (man.Punch != null || man.Defence != null || man.Clinch != null || man.Pickup != null || man.Pin != null || man.AimAt.HasValue || man.Reloading == true) continue;
+                    if (man.Punch != null || man.Defence != null || man.Clinch != null || man.Pickup != null || man.Pin != null || man.AimAt.HasValue || man.Reloading == true || (i < loading.Length && loading[i])) continue;
                     if (man.Intent.TwoHanded == true || man.RunPose > 0 || Arms.StyleOf(world.Tables, man.Style)?.OffGuard != null) continue;
                     int hand = man.Weapon.Off == "l" ? P.LHand : P.RHand;
                     if (man.Desired[hand] == null || man.Desired[P.Neck] == null) continue;

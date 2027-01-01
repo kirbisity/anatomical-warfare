@@ -5,7 +5,8 @@
 #define HACS_KIT_VERT_INCLUDED
 
 #define KIT_HEADER 6
-#define KIT_BADGE_SLOTS 8   // (KitMeshes.BadgeSlots: added to the colour a vertex takes where the badge is worn)
+#define KIT_BADGE_SLOTS 16   // (KitMeshes.BadgeSlots: added to the colour a vertex takes where the badge is worn)
+#define KIT_GILT_G 0.39     // (KitZone "gilt", its green: the vertex colour against it is the shade it stands in)
 #define KIT_FLUTTER 0.008   // m, a free edge's most
 
 // the wind every cloth takes (BodyRenderer sets it a frame, as HacsArmourSway.g.hlsl reads it)
@@ -57,6 +58,15 @@ float4 HacsKitColour(Attributes a)
     if (slot == 4) return float4(lerp(float3(0.52, 0.53, 0.55), a.color.rgb, _Bones[man].w), a.color.a);
     // (5: red lacquer, vermilion to a deep red by the man, his second row's w)
     if (slot == 5) return float4(a.color.rgb * lerp(float3(1.0, 1.0, 1.0), float3(0.24, 0.42, 0.62), _Bones[man + 1].w), a.color.a);
+    // (6: a harness's steel, bright, blued, blackened or russet by the man: his fourth colour against bright steel's; 7: its borders and rivets, gilt or filed bright: his sixth row's y, 0xRRGGBB)
+    if (slot == 6) return float4(a.color.rgb * _Bones[man + 3].rgb / float3(0.474, 0.503, 0.552), a.color.a);
+    if (slot == 7)
+    {
+        float hex = _Bones[man + 5].y;
+        float3 edge = pow(float3(floor(hex / 65536.0), floor(fmod(hex, 65536.0) / 256.0), fmod(hex, 256.0)) / 255.0, 2.2);
+        // (the zone's own gilt says only how much in shade it is)
+        return float4(edge * 1.12 * (a.color.g / KIT_GILT_G), a.color.a);
+    }
     return float4(a.color.rgb * _Bones[man + slot].rgb, a.color.a);
 }
 

@@ -230,6 +230,8 @@ namespace Hacs.Sim.Physics
                     fighter.Prev[@base + 2] = drop.Side * Js.Max(drop.Side * fighter.Prev[@base + 2], drop.At);
                 }
                 double floor = fighter.Radius[index] + (works != null ? FieldWorks.FloorFor(t.Config, works, fighter, index, fighter.X[@base], fighter.X[@base + 2]) : FloorUnder(t.Config, arena, fighter.X[@base + 2], 0, 0, world.Memo));
+                // (Moved out of a slope along its normal this substep: sliding on it, it has not landed, whatever the hair it is left under.)
+                bool slid = false;
                 // In a face of the works, not come down onto it from above, the part is put back out of its side, as a wall stops it.
                 if (works != null && fighter.X[@base + 1] < floor && fighter.Prev[@base + 1] < floor - 1e-4)
                 {
@@ -239,6 +241,24 @@ namespace Hacs.Sim.Physics
                         PushOutOfFace(fighter, @base, face);
                         floor = fighter.Radius[index] + FieldWorks.FloorFor(t.Config, works, fighter, index, fighter.X[@base], fighter.X[@base + 2]);
                     }
+                    // In a slope under a face's steepness, gone into it sideways: out along the slope's normal, its speed into the slope gone,
+                    // and none made. (On flat ground this is the lift below and nothing else: FieldWorks.OutOfSlope.)
+                    else if (works.Relief)
+                    {
+                        FieldWorks.OutOfSlope(works, fighter.X[@base], fighter.X[@base + 2], floor - fighter.X[@base + 1], out double dx, out double dy, out double dz);
+                        if (dx != 0 || dz != 0)
+                        {
+                            slid = true;
+                            double length = JsMath.Hypot(JsMath.Hypot(dx, dy), dz);
+                            double nx = dx / length, ny = dy / length, nz = dz / length;
+                            double vx = fighter.X[@base] - fighter.Prev[@base], vy = fighter.X[@base + 1] - fighter.Prev[@base + 1], vz = fighter.X[@base + 2] - fighter.Prev[@base + 2];
+                            double into = vx * nx + vy * ny + vz * nz;
+                            if (into < 0) { vx -= into * nx; vy -= into * ny; vz -= into * nz; }
+                            fighter.X[@base] += dx; fighter.X[@base + 1] += dy; fighter.X[@base + 2] += dz;
+                            fighter.Prev[@base] = fighter.X[@base] - vx; fighter.Prev[@base + 1] = fighter.X[@base + 1] - vy; fighter.Prev[@base + 2] = fighter.X[@base + 2] - vz;
+                            floor = fighter.Radius[index] + FieldWorks.FloorFor(t.Config, works, fighter, index, fighter.X[@base], fighter.X[@base + 2]);
+                        }
+                    }
                 }
                 if (index == P.Pelvis) { pelvisGround = floor - fighter.Radius[index]; pelvisDown = fighter.X[@base + 1] < floor; }
                 else if (index == P.Neck) { neckGround = floor - fighter.Radius[index]; neckDown = fighter.X[@base + 1] < floor; }
@@ -246,7 +266,7 @@ namespace Hacs.Sim.Physics
                 {
                     // Arriving this substep (it was clear of the floor): how fast it hit, the part's speed as it fell, not only how far it
                     // moved (a joint's correction can drag a light hand down centimetres at once). As on terrain.
-                    if (fighter.Prev[@base + 1] >= floor - 1e-4) GroundImpact(world, fighter, index, Js.Min((fighter.Prev[@base + 1] - fighter.X[@base + 1]) / h, W.Gravity * h - fighter.V[@base + 1]));
+                    if (!slid && fighter.Prev[@base + 1] >= floor - 1e-4) GroundImpact(world, fighter, index, Js.Min((fighter.Prev[@base + 1] - fighter.X[@base + 1]) / h, W.Gravity * h - fighter.V[@base + 1]));
                     fighter.X[@base + 1] = floor;
                     // Flesh on canvas does not bounce: the push out of the floor must not turn into upward speed.
                     fighter.Prev[@base + 1] = Js.Max(fighter.Prev[@base + 1], floor);

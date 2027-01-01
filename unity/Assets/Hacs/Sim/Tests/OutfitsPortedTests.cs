@@ -217,7 +217,7 @@ namespace Hacs.Sim.Tests
             GearTraits close = Gear(Wearing("knight", 3));
             Assert.That(Outfits.OutfitOf(T, Memo, Wearing("knight", 3)).SetKey, Is.EqualTo("closeHelmet"));
             Assert.That(Head(close).Blunt > Head(sallet).Blunt, Is.True);
-            Assert.That(close.ExtraMass > sallet.ExtraMass, Is.True);
+            Assert.That(close.Helmet.Mass > sallet.Helmet.Mass, Is.True);   // (the helmets: since 12-25 the harness under the sallet is the one of about 1480, weighed piece by piece, and heavier than the other)
             Assert.That(close.Helmet.Mass > sallet.Helmet.Mass, Is.True);
             // The trunk is the same harness.
             Assert.That(close.Protection.Pierce, Is.EqualTo(sallet.Protection.Pierce));

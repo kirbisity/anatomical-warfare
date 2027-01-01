@@ -208,7 +208,7 @@ Shader "Hacs/Showcase/Forest"
             // left every built thing black against the sky)
             #pragma multi_compile _ _ADDITIONAL_LIGHTS_VERTEX _ADDITIONAL_LIGHTS
             #pragma multi_compile_fragment _ _ADDITIONAL_LIGHT_SHADOWS
-            #pragma multi_compile _ _CLUSTER_LIGHT_LOOP   // (the phone renderer is Forward+)
+            #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
             #pragma multi_compile_local _ _HACS_CUT
             #include "FlameLights.hlsl"
 

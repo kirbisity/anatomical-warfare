@@ -101,7 +101,7 @@ namespace Hacs.Viewer.Showcase
             _doc = gameObject.GetComponent<UIDocument>() ?? gameObject.AddComponent<UIDocument>();
             // (a copy: the clip points it at a texture, and the asset is not to be changed by Play)
             _doc.panelSettings = HudPanelScale.Load(gameObject);   // (round 31: its scale kept by HudPanelScale, not asked of the screen every frame)
-            _doc.sortingOrder = 10;
+            _doc.panelSettings.sortingOrder = 10;   // (under the touch controls' panel, 11, and the battle screen's, 12)
             Build();
         }
 

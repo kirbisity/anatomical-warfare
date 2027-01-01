@@ -13,7 +13,7 @@ namespace Hacs.Viewer.Showcase.Editor
 {
     /// <summary>
     /// Shader variant stripping for the iPhone build (lane 6), after URP's own (which already drops what no URP asset of the build asks for). It drops the variants of
-    /// features the iPhone tier never draws whatever an asset says: SSAO (the tier has none), the soft shadows' low and high filters (the tier's is medium), the decals'
+    /// features the iPhone tier never draws whatever an asset says: SSAO read in the lit shaders (the tier's is laid over the opaque picture), the soft shadows' low and high filters (the tier's is medium), the decals'
     /// DBuffer (the blood's decals are screen space), light layers (off) and the rendering debugger. Only when the build's target is iOS. It counts what each shader
     /// had and kept, for the build report (<see cref="WriteStats"/>).
     /// </summary>

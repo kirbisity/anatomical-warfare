@@ -144,8 +144,8 @@ namespace Hacs.Content
                 }
                 List<BodyInputs> red = Join(
                     Company(french["foot"], Dealt(french, "foot", (style, harness, jupon) => c.FrenchKnight(random, style, false, harness, jupon))),
-                    Company(french["retinue"], style => c.FrenchFoot(random, style)),
-                    CompanyOf("crossbow", french["crossbow"], style => c.FrenchFoot(random, style)),
+                    Company(french["retinue"], style => c.FrenchFoot(random, style, "1415")),
+                    CompanyOf("crossbow", french["crossbow"], style => c.FrenchFoot(random, style, "1415")),
                     Company(french["horse"], Dealt(french, "horse", (style, harness, jupon) =>
                     {
                         // (Their horses: a chanfron and a trapper, the sets' own; the first of the company, `peytral` of it, a leather peytral besides. No full bard of steel is known before about
@@ -174,7 +174,7 @@ namespace Hacs.Content
                 DataNode french = cerignola["french"], spanish = cerignola["spanish"];
                 List<BodyInputs> red = Join(
                     CompanyOf("pike", french["swiss"], style => c.Pikeman(random, "swiss", style)),
-                    CompanyOf("crossbow", french["crossbow"], style => c.FrenchFoot(random, style)),
+                    CompanyOf("crossbow", french["crossbow"], style => c.FrenchFoot(random, style, "1503")),
                     CompanyOf("lance", french["gendarme"], style => c.FrenchKnight(random, style, true)));
                 List<BodyInputs> blue = Join(
                     CompanyOf("pike", spanish["pike"], style => c.Pikeman(random, "landsknecht", style)),

@@ -16,7 +16,8 @@ def build(kit):
     return Mesh.join([leg(kit, side, t) for side, t in ((1, 'l'), (-1, 'r'))]).named('trousers')
 
 
-def leg(kit, side, t):
+def leg(kit, side, t, full=FULL, droop=0.0):
+    """`full`: how far it stands off the leg, by the way down; `droop`: how far (m) its pouch hangs down over the band, to the outside and behind."""
     k = kit.k
     T, S = bare(kit, t + 'Thigh'), bare(kit, t + 'Shin')
     L = T.length
@@ -24,11 +25,13 @@ def leg(kit, side, t):
     az = np.arange(cols) * 2 * np.pi / cols                 # 0 the front, 90 out, 180 behind
     end = L / k + END
     y = np.array(kit.pick(np.concatenate([[-.12, -.06, 0, .06, .13, .20, .27, .32, .36, .395, .427, .452, .474, .492, .508, .518], [end]]), [-.10, .02, .24, .40, .478, end], [-.10, .24, .427, end]))
-    keys = np.array(FULL)
+    keys = np.array(full)
     front, back = keyed(keys[:, :2], y, True), keyed(keys[:, [0, 2]], y, True)
     g = []
     for i, h in enumerate(y):
         at = np.full(cols, h * k)
+        if droop:
+            at = at + droop * k * (.5 + .5 * np.cos(az - np.radians(128))) ** 1.4 * np.exp(-((h - .494) / .020) ** 2)
         c = np.cos(az)
         off = (front[i] + (back[i] - front[i]) * (.5 - .5 * c)) * k
         # loose folds, running down, drawn together at the foot

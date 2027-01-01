@@ -118,6 +118,8 @@ namespace Hacs.Viewer
         public const int Coarse = 2, Far = 2;
         private const double SkirtSteep = 2, SkirtInset = 0.05, SkirtLean = 0.7, SkirtCover = 0.015, SkirtLit = 0.08;
         private const double DropFrom = 0.08, DropTo = 0.12;
+        /// <summary>The under-jaw's lean below level where the skirt leaves the jaw line under the jaw's body (radians, 35 degrees): with the neck going down, an angle of about 125 degrees between them.</summary>
+        private const double UnderLean = 0.61;
         private const double EarRound0 = 0.15, EarRound1 = 0.4, EarRows0 = 0.3, EarRows1 = 0.8;
 
         /// <summary>mirrorShares: the whole lattice's shares round for a half's.</summary>
@@ -578,13 +580,23 @@ namespace Hacs.Viewer
                     double[] above = { final[aboveAt], final[aboveAt + 1], final[aboveAt + 2] };
                     JawPoint at = Polar(rim[0], rim[1], rim[2], out double rho, out double y, out double r);
                     double outX = rho > 1e-9 ? rim[0] / rho : 1, outZ = rho > 1e-9 ? rim[2] / rho : 0;
-                    double proud = Math.Abs(r - (at.Fill + at.Slope * (y - at.Y)));
+                    double proud = Math.Abs(r - (at.Fill - at.Inset + at.Slope * (y - at.Y)));
                     double y1 = Math.Min(at.Y, y) - Math.Min(DropTo, Math.Max(DropFrom, SkirtSteep * proud));
-                    double r1 = Math.Max(0, at.Fill + at.Slope * (y1 - at.Y) - HeadJaw.MarginAt(at) - SkirtInset);
+                    // (in by the under-jaw's inset: the skirt runs in under the jaw's body before it turns down into the neck)
+                    double r1 = Math.Max(0, at.Fill - at.Inset + at.Slope * (y1 - at.Y) - HeadJaw.MarginAt(at) - SkirtInset);
                     double[] end = { outX * r1 * radius, y1 * radius, outZ * r1 * radius };
                     double chord = JsMath.Hypot(end[0] - rim[0], end[1] - rim[1], end[2] - rim[2]);
                     double[] leave = { rim[0] - above[0], rim[1] - above[1], rim[2] - above[2] };
                     UnitOf(leave);
+                    // (under the jaw's body the skirt leaves the jaw line inward, as the jaw's underside does, UnderLean below level, not on down the cheek's wall:
+                    // by how much of the under-jaw's depth is there, so the chin's own underside, which has none, leaves as it did)
+                    double undercut = HeadJaw.UnderJaw > 0 ? Math.Min(1, at.Inset / HeadJaw.UnderJaw) : 0;
+                    if (undercut > 0)
+                    {
+                        double[] under = { -outX * Math.Cos(UnderLean), -Math.Sin(UnderLean), -outZ * Math.Cos(UnderLean) };
+                        for (int axis = 0; axis < 3; axis++) leave[axis] += (under[axis] - leave[axis]) * undercut;
+                        UnitOf(leave);
+                    }
                     double[] arrive = { (-at.Slope - SkirtLean) * outX, -1, (-at.Slope - SkirtLean) * outZ };
                     UnitOf(arrive);
                     double[] normal = { outX, -at.Slope, outZ };
@@ -729,7 +741,7 @@ namespace Hacs.Viewer
                     {
                         int at = (row * stride + column) * 3;
                         Landing l = landing[column];
-                        double outside = JsMath.Hypot(final[at], final[at + 2]) / radius - Course(l.At, final[at + 1] / radius);
+                        double outside = JsMath.Hypot(final[at], final[at + 2]) / radius - (Course(l.At, final[at + 1] / radius) - l.At.Inset);
                         double share = 1 - PhotoHead.Smooth(0, SkirtLit, outside);
                         double m0 = normals[at] * (1 - share) + l.Normal[0] * share;
                         double m1 = normals[at + 1] * (1 - share) + l.Normal[1] * share;

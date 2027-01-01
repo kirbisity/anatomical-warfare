@@ -6,6 +6,9 @@ namespace Hacs.Viewer.Showcase
     /// <summary>The touch controls' parts placed by <see cref="TouchLayout"/>.</summary>
     public enum TouchPart { Stick, Guard, Crawl, Lock, Jump, StepOut, Action, Art, Swap, Horse, Status, Strike0, Strike1, Strike2, Strike3, Strike4, Strike5 }
 
+    /// <summary>What of the battle screen (Player/Hud) a finger presses while the fight goes on, placed by <see cref="TouchLayout.Hud"/>.</summary>
+    public enum HudPart { Arms, Log, Pause, Conclude, Orders }
+
     /// <summary>
     /// mac/phone-controls: where the web puts each touch control (boxer.css .stick, .fight-button and the rest, fightui.css's Buttons layout and
     /// .step-button, and their media queries: an upright phone (max-width 520px, 380px), one on its side (max-height 480px, 400px), a short
@@ -85,7 +88,7 @@ namespace Hacs.Viewer.Showcase
                     at[TouchPart.Guard] = FromRight(18f, c + 62f, 76f);
                     at[TouchPart.Lock] = FromRight(82f, c + 18f, 64f);
                     at[TouchPart.Jump] = FromRight(28f, c + 146f, 56f);
-                    at[TouchPart.Action] = shortLand ? FromRight(96f, c + 140f, 60f) : FromRight(26f, c + 212f, 60f);
+                    at[TouchPart.Action] = shortSide ? FromRight(96f, c + 140f, 60f) : FromRight(26f, c + 212f, 60f);
                 }
                 else
                 {
@@ -143,13 +146,39 @@ namespace Hacs.Viewer.Showcase
                     at[TouchPart.Horse] = FromRight(kitRight - 2f, c + raise + 458f, Least);
                 }
             }
-            // (on its side, and wherever the web's place runs off the top: in the top bar at the right, under the safe area)
-            if (!at.ContainsKey(TouchPart.Swap) || at[TouchPart.Swap].yMin < safe.Top + 8f || at[TouchPart.Horse].yMin < safe.Top + 8f)
+            // (on its side, and wherever the web's place runs into the battle screen's own buttons at the top right, Hud: under those)
+            float under = HudRow(w, h) + Least + (shortSide ? 8f : 4f);
+            if (!at.ContainsKey(TouchPart.Swap) || at[TouchPart.Swap].yMin < safe.Top + under || at[TouchPart.Horse].yMin < safe.Top + under)
             {
-                at[TouchPart.Swap] = TopRight(60f, 10f, Least);
-                at[TouchPart.Horse] = TopRight(106f, 10f, Least);
+                at[TouchPart.Swap] = TopRight(shortSide ? 4f : 12f, under, Least);
+                at[TouchPart.Horse] = TopRight(shortSide ? 150f : 62f, under, Least);
             }
             return at;
+        }
+
+        /// <summary>The battle screen's upright layout: its bar spans the screen and the arms and the corner stand under it.</summary>
+        public static bool HudNarrow(float width, float height) => width < 640f || height > 480f && width < 1000f;
+
+        // (the row of the arms' cards and of the log's and the pause's buttons, from the safe area's top)
+        private static float HudRow(float width, float height) => HudNarrow(width, height) ? 84f : 10f;
+
+        /// <summary>
+        /// Where the battle screen's own buttons stand on a touch screen, in the same units and clear of every control above: the two are drawn on panels of their own and know
+        /// nothing of each other. <paramref name="arms"/>: how many cards he may command.
+        /// </summary>
+        public static Dictionary<HudPart, Rect> Hud(float width, float height, Insets safe, int arms = 4)
+        {
+            float row = safe.Top + HudRow(width, height), right = width - safe.Right - 12f, middle = (safe.Left + width - safe.Right) / 2f;
+            bool side = height <= 480f;
+            return new Dictionary<HudPart, Rect>
+            {
+                [HudPart.Arms] = new Rect(safe.Left + 12f, row, 64f * arms, Least),
+                [HudPart.Pause] = new Rect(right - Least, row, Least, Least),
+                [HudPart.Log] = new Rect(right - 2f * Least - 6f, row, Least, Least),
+                [HudPart.Conclude] = new Rect(middle - 66f, safe.Top + (side ? 120f : HudNarrow(width, height) ? 134f : 104f), 132f, Least),
+                // (on its side left of the middle: there the Buttons' Lock and Crawl come down to it)
+                [HudPart.Orders] = new Rect(side ? safe.Left + 240f : middle - 33f, height - safe.Bottom - 12f - 66f, 66f, 66f),
+            };
         }
 
         /// <summary>Where the look hint stands (boxer.css .zone-hints): under the clock, its top left corner; on its side, at the left over the status.</summary>

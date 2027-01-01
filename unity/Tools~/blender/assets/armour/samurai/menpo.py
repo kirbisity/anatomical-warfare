@@ -1,7 +1,10 @@
 """The menpo: an iron half mask from under the eyes to below the chin, with its nose, ribbed cheeks and open mouth; the twisted white cord that ties the helmet over it; and the throat
 guard's four laced rows, one stiff hinge under the chin, held off by the do."""
 import numpy as np
+import functools
+
 import hang
+import heads
 from core import B, Mesh, apply, keyed, smooth, unit
 from hang import Capsule
 from kabuto import one, place, scale, turnway
@@ -28,13 +31,46 @@ def face_at(kit, y, az, nose=False):
     return map_coordinates(keys, [np.atleast_1d(i), np.atleast_1d(a / np.pi * 8)], order=1, mode='nearest').reshape(np.shape(i)) * .1025
 
 
-def mask_at(kit, az, y):
+CLEAR = .0032, .0014              # the iron's outside over the skin of the Japanese men, whose it is, and of any of the five bases
+
+
+@functools.lru_cache(None)
+def least_of_all():
+    """How far out the iron must lie at the least (heights, angles, m), so that no man's lips, chin or nose come through it; a little smoothed."""
+    from scipy.ndimage import gaussian_filter
+    ys, az, top = heads.outline(('eastAsian', 'japanese-m1', 'japanese-m2', 'japanese-m3', 'japanese-m4'))
+    top = np.maximum(top + CLEAR[0], heads.outline()[2] + CLEAR[1])
+    return ys, az, np.maximum(top, gaussian_filter(top, (1.2, 1.2), mode=('nearest', 'mirror')))
+
+
+@functools.lru_cache(None)
+def stands_off(kit):
+    """How much farther out than its own form the mask lies about the mouth and the chin: a broad swell, on which its lines and its lips stay as they were cut. (The nose needs none: there it is
+    only laid over the longest of theirs.)"""
+    from scipy.ndimage import gaussian_filter
+    ys, az, top = least_of_all()
+    A, Y = np.meshgrid(az[:30], ys[ys < .0121])
+    t, f = edges(np.clip(A / r_(84), 0, 1))
+    share = ((Y < t + .003) & (Y > f - .003)) * smooth(-.054, -.062, Y)
+    off = np.zeros(A.shape)
+    for _ in range(60):                    # (let out a little at a time where it is still short, so it ends no farther out than it must)
+        r = np.linalg.norm(mask_at(kit, A, Y, off)[0][..., [0, 2]], axis=-1)
+        off = off + gaussian_filter(share * np.clip(top[:len(Y), :30] - r, 0, None), (2.2, 1.6), mode=('nearest', 'mirror'))
+    return ys, az, off
+
+
+def laid(table, a, y):
+    ys, az, t = table
+    return map_coordinates(t, np.stack([np.clip((y - ys[0]) / .002, 0, len(t) - 1), np.clip(a / az[1], 0, t.shape[1] - 1)]).reshape(2, -1), order=1, mode='nearest').reshape(np.shape(a))
+
+
+def mask_at(kit, az, y, off=None):
     """The mask's outside (head frame), and how far each place is from the mouth's middle (1 at its edge)."""
     az, y = np.broadcast_arrays(np.asarray(az, float), np.asarray(y, float))
     a = np.abs(az)
     # one smooth cheek and jaw: the outline eased
     r = np.mean([face_at(kit, y + d, np.clip(np.abs(a + e), 0, np.pi)) for d in (-.012, 0, .012) for e in (-.12, 0, .12)], 0)
-    r = np.maximum(r, face_at(kit, y, a)) + OFF
+    r = np.maximum(r, face_at(kit, y, a)) + OFF + (laid(stands_off(kit), a, y) if off is None else off)
     # (his own nose, whoever's is longest: no broader than a nose)
     least = face_at(kit, y, a) + (face_at(kit, y, 0 * a, True) - face_at(kit, y, 0 * a)) * np.exp(-(r * np.sin(a) / .0255) ** 4) + .0032
     z = r * np.sin(a)
@@ -54,8 +90,10 @@ def mask_at(kit, az, y):
     r = r + .0100 * g(0, .021, z) * g(-.101, .012, y) - .0035 * g(0, .026, z) * g(-.0885, .0045, y)
     # (over the longest nose among them)
     r = np.where(y > -.066, np.logaddexp(r * 600, least * 600) / 600, r)
-    # below the chin it turns in under the jaw
+    # below the chin it turns in under the jaw; and nowhere is it nearer than the greatest of the men's own faces
     r = r - .020 * smooth(-.108, -.126, y)
+    if off is None:
+        r = np.logaddexp(r * 900, (laid(least_of_all(), a, y) - .0004) * 900) / 900
     return np.stack([r * np.cos(az), y, r * np.sin(az)], -1), d
 
 
@@ -98,19 +136,25 @@ def mask(kit):
         return [m]
     # the mouth, cut out
     shell, _ = clip(m, mask_at(kit, A, Y)[1].ravel(), 1.0)
-    inside = Plate(kit, f, np.linspace(-1, 1, 13)[None] * r_(84), edges(np.linspace(-1, 1, 13))[0] * (1 - np.linspace(0, 1, 7)[:, None]) + edges(np.linspace(-1, 1, 13))[1] * np.linspace(0, 1, 7)[:, None], out, head, 'lacquer',
-                   step=(.01, .0012), relief=lambda a, y: np.full(np.shape(y), -.0062), bare=('top', 'foot', 'left', 'right')).parts[0]
+    # its lining, open round the mouth as the iron is: the man's own lips are behind it
+    c = np.radians([-84, -66, -48, -32, -20, 0, 20, 32, 48, 66, 84])
+    t2, f2 = edges(c / r_(84))
+    high, low = np.full(11, MOUTH + .0130), np.maximum(MOUTH - .0135, f2 + .004)
+    y = np.stack([t2, (t2 + high) / 2, high, low, (low + f2) / 2, f2])
+    inside = Plate(kit, f, np.repeat(c[None], 6, 0), y, out, head, 'lacquer', step=(.01, .0012), relief=lambda a, y: np.full(np.shape(y), -.0062), bare=('top', 'foot', 'left', 'right')).parts[0]
+    row, col = np.divmod(np.arange(len(inside.f)) // 2, 10)
+    inside = inside.keep(~((row == 2) & (col >= 4) & (col < 6)))
     inside.f = inside.f[:, ::-1]
     inside.side[:] = 1
     parts = [shell, inside]
     q = np.linspace(0, 2 * np.pi, 26, endpoint=False)
     z, y = .0338 * np.cos(q), .0109 * np.sin(q)
     y = MOUTH + y + .0055 * (z / .03) ** 2
-    p, nn = lay(f, np.arcsin(z / .1005), y, out, (.01, .0012))
+    a = np.arcsin(z / .1005)
+    for _ in range(4):
+        a = np.arcsin(z / np.linalg.norm(mask_at(kit, a, y)[0][:, [0, 2]], axis=1))
+    p, nn = lay(f, a, y, out, (.01, .0012))
     parts.append(border(tube(p + nn * .0004, .0021, one(kit, head, 26), 'lacquer', 4, True, up=nn)))
-    # dark within it
-    az, y = np.broadcast_arrays(r_(np.linspace(-23, 23, 7))[None], MOUTH + np.array([-.0098, .0160])[:, None])
-    parts += Plate(kit, f, az, y, out, head, 'steel_dark', step=(.01, .0012), relief=lambda a, y: np.full(np.shape(y), -.0052), bare=('top', 'foot', 'left', 'right')).parts
     # its rolled edge all round, the pegs the cord is held by, and the rivets of the nose's plate
     uu = np.linspace(-1, 1, 31)
     t2, f2 = edges(uu)
