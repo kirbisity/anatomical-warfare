@@ -3,14 +3,13 @@ using NUnit.Framework;
 
 namespace Hacs.Menu.Tests
 {
-    /// <summary>The brightness and the softer flashes (Comfort): what a step adds, what the test picture shows, what a wrong word does.</summary>
+    /// <summary>The brightness (Comfort): what a step adds, what the test picture shows, what a wrong word does.</summary>
     public sealed class ComfortTests
     {
         [TearDown]
         public void AsItWas()
         {
             Comfort.Take(PrefKeys.Brightness, "");
-            Comfort.Take(PrefKeys.SoftFlashes, "");
         }
 
         [Test]
@@ -26,12 +25,8 @@ namespace Hacs.Menu.Tests
         public void ASettingIsTakenByItsKey_AndAnotherLetBy()
         {
             Comfort.Take(PrefKeys.Brightness, "6");
-            Comfort.Take(PrefKeys.SoftFlashes, "on");
             Comfort.Take(PrefKeys.Quality, "low");
             Assert.That(Comfort.Stops, Is.EqualTo(0.6).Within(1e-12));
-            Assert.That(Comfort.Flash, Is.EqualTo(Comfort.SoftFlash));
-            Comfort.Take(PrefKeys.SoftFlashes, "off");
-            Assert.That(Comfort.Flash, Is.EqualTo(1));
         }
 
         [Test]

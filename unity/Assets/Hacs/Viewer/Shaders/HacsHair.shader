@@ -43,6 +43,7 @@ Shader "Hacs/Hair"
             #pragma multi_compile_fragment _ _ADDITIONAL_LIGHTS
             #include "../Showcase/Shaders/FlameLights.hlsl"
             #include "HacsHairStrands.hlsl"
+            #include "../Showcase/Shaders/HacsWet.hlsl"
 
             CBUFFER_START(UnityPerMaterial)
             float4 _HairColor, _GreyColor;
@@ -75,10 +76,12 @@ Shader "Hacs/Hair"
                 float cover = HairScalpCover(i.hair.xy, _Hairline, _Temple, _Sideburn, _HairNape, _Crown, _HairSeed);
                 float alpha, along, strand, shade, blur;
                 hhShowcase = 1.0;
+                // (wet and water: the rain's soak on his head, a beard a little after the crown: hair lies flatter, clumps, darkens and shines, HairWet)
+                hhWet = HacsWetTop(i.positionWS, i.hair.w > 6.5 ? 0.4 : 1.0);
                 HairStrands(float4(i.hair.xy, i.strandUv), i.hair.zw, i.color, cover, _HairSeed, alpha, along, strand, shade, blur);
                 float cut = HairCut(_Cutoff, blur);
                 clip(alpha - cut);
-                float3 albedo = HairAlbedo(_HairColor.rgb, _GreyColor.rgb, _HairGrey, strand, along, shade, i.hair.w, i.color.rgb, blur);
+                float3 albedo = HairWet(HairAlbedo(_HairColor.rgb, _GreyColor.rgb, _HairGrey, strand, along, shade, i.hair.w, i.color.rgb, blur));
                 Light light = GetMainLight(TransformWorldToShadowCoord(i.positionWS));
                 float3 N = normalize(i.normalWS);
                 // (round 20) each strand its own round normal across the mass (turned about the strand by its own number): a fibre catches the light
@@ -103,17 +106,17 @@ Shader "Hacs/Hair"
                 // (hair 2) bound hair's averaged sheen broken by its clumps too (HairSheen)
                 float specMask = HairSpecMask(i.hair.w, shade) * beardSheen * HairSheen(strand, blur, bound);
                 float3 T = normalize(i.strandWS);
-                float3 c = HairShade(albedo, N, T, light.direction, V, light.color * light.shadowAttenuation, ambient, occlusion, shift, _Spec1 * cardSpec.x, _Spec2 * cardSpec.y, specMask);
+                float3 c = HairShade(albedo, N, T, light.direction, V, light.color * light.shadowAttenuation, ambient, occlusion, shift, _Spec1 * cardSpec.x * HairWetShine(), _Spec2 * cardSpec.y * HairWetShine(), specMask);
                 // (hair 5) the sky's sheen on the strands (HairSkySheen), the ambient's light where their reflection looks up
                 float3 skyDir = HairSkyDir(N, T, V, shift);
-                c += HairSkySheen(albedo, N, skyDir, SampleSH(skyDir), occlusion, HairSkyOwn(strand, blur), _Spec1 * cardSpec.x, _Spec2 * cardSpec.y, specMask);
+                c += HairSkySheen(albedo, N, skyDir, SampleSH(skyDir), occlusion, HairSkyOwn(strand, blur), _Spec1 * cardSpec.x * HairWetShine(), _Spec2 * cardSpec.y * HairWetShine(), specMask);
             #if defined(_ADDITIONAL_LIGHTS)
                 // (hair 2) the two first lights that reach him (fires, torches: URP sorts them by what they give him) lit as the moon is, without the ambient again
                 uint fires = min(GetAdditionalLightsCount(), 2u);
                 for (uint k = 0u; k < fires; k++)
                 {
                     Light fire = GetAdditionalLight(k, i.positionWS, half4(1, 1, 1, 1));
-                    c += HairShade(albedo, N, T, fire.direction, V, fire.color * (fire.distanceAttenuation * fire.shadowAttenuation), float3(0, 0, 0), occlusion, shift, _Spec1 * cardSpec.x, _Spec2 * cardSpec.y, specMask);
+                    c += HairShade(albedo, N, T, fire.direction, V, fire.color * (fire.distanceAttenuation * fire.shadowAttenuation), float3(0, 0, 0), occlusion, shift, _Spec1 * cardSpec.x * HairWetShine(), _Spec2 * cardSpec.y * HairWetShine(), specMask);
                 }
             #endif
                 c = MixFog(c, i.fog);

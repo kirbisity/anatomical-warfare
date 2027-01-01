@@ -120,6 +120,52 @@ namespace Hacs.Menu.UI
         /// <summary>A click makes the man nearest, on the side picked, that side's general (a custom battle's).</summary>
         public bool Leader { get; set; }
 
+        /// <summary>While on, a click takes a man of the side picked among those chosen (or out of them), and a box takes in all it holds.</summary>
+        public bool Choosing { get; set; }
+
+        private readonly SortedSet<int> _chosen = new SortedSet<int>();
+        private string _chosenCorner;
+        private int _chosenCount;
+
+        /// <summary>The men chosen of the side picked, by their places on the sheet; none once men were put or taken away.</summary>
+        public IReadOnlyList<int> Chosen
+        {
+            get
+            {
+                if (_chosen.Count > 0 && (_chosenCorner != Corner || _chosenCount != _sheet.Count(Corner))) _chosen.Clear();
+                return new List<int>(_chosen);
+            }
+        }
+
+        /// <summary>The men chosen are others now.</summary>
+        public event Action ChosenChanged;
+
+        public void ChooseNone()
+        {
+            _chosen.Clear();
+            Redraw();
+            ChosenChanged?.Invoke();
+        }
+
+        private void ChooseAt(Vector2 a, Vector2 b, bool box)
+        {
+            if (Chosen.Count == 0) { _chosenCorner = Corner; _chosenCount = _sheet.Count(Corner); }
+            ToWorld(a, out double x0, out double z0);
+            ToWorld(b, out double x1, out double z1);
+            if (box)
+            {
+                IReadOnlyList<PlacedMan> men = _sheet.Men(Corner);
+                for (int i = 0; i < men.Count; i++)
+                    if (men[i].X >= Math.Min(x0, x1) && men[i].X <= Math.Max(x0, x1) && men[i].Z >= Math.Min(z0, z1) && men[i].Z <= Math.Max(z0, z1)) _chosen.Add(i);
+            }
+            else
+            {
+                int at = _sheet.ManAt(Corner, x1, z1, Math.Max(0.8, GrabPixels / Scale()));
+                if (at >= 0 && !_chosen.Remove(at)) _chosen.Add(at);
+            }
+            ChosenChanged?.Invoke();
+        }
+
         /// <summary>The words of a ground's label on the map (its side, "red" or "blue"), as the screen says them; null or empty: none.</summary>
         public Func<string, string> GroundWords { get; set; }
 
@@ -336,6 +382,7 @@ namespace Hacs.Menu.UI
             p.Stroke();
             float scale = Scale();
             var picked = Picked;
+            var several = new HashSet<int>(Chosen);
             foreach (string corner in Corners)
             {
                 Color colour = corner == "red" ? Red : Blue;
@@ -379,7 +426,7 @@ namespace Hacs.Menu.UI
                         p.Arc(where, radius * 0.4f, Angle.Degrees(0), Angle.Degrees(360));
                         p.Fill();
                     }
-                    bool chosen = picked.HasValue && picked.Value.Corner == corner && picked.Value.Index == at;
+                    bool chosen = picked.HasValue && picked.Value.Corner == corner && picked.Value.Index == at || corner == Corner && several.Contains(at);
                     if (chosen || at == played)
                     {
                         p.strokeColor = chosen ? Color.white : new Color(1f, 0.81f, 0.29f);
@@ -455,12 +502,12 @@ namespace Hacs.Menu.UI
             _pans = pans;
             _manCorner = null;
             _manIndex = -1;
-            if (!_pans && !Erase && !Leader && ManUnder(_from, out string corner, out int index))
+            if (!_pans && !Erase && !Leader && !Choosing && ManUnder(_from, out string corner, out int index))
             {
                 _manCorner = corner;
                 _manIndex = index;
             }
-            _dragging = !_pans && _manCorner == null && !Erase && !Leader && Unit != null;
+            _dragging = !_pans && _manCorner == null && !Erase && !Leader && (Unit != null || Choosing);
         }
 
         private void OnMove(PointerMoveEvent e)
@@ -552,6 +599,7 @@ namespace Hacs.Menu.UI
             if (acts)
             {
                 if (Erase) EraseAt(_to);
+                else if (Choosing) ChooseAt(_from, _to, _moved);
                 else if (Leader) LeaderAt(_to);
                 else if (_manCorner != null) TouchMan(_manCorner, _manIndex);
                 else if (was && Unit != null)

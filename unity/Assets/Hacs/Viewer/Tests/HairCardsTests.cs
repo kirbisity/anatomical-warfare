@@ -25,7 +25,7 @@ namespace Hacs.Viewer.Tests
         }
 
         private static HairMesh Hair(HeadGeometry g, FaceRecord r) =>
-            HairCards.Build(g, r.Cast.HairStyle, r.Cast.HairLength, r.Cast.FacialHair, HairCards.HelmOf(r), 7);
+            HairCards.Build(g, r.Cast.HairStyle, r.Cast.HairLength, r.Cast.FacialHair, HairCards.HelmOf(r), 7, helmKind: r.HelmKind);
 
         /// <summary>The share of the hair's points under the head's skin: more than a millimetre behind the nearest lattice point, along its normal.</summary>
         private static double Inside(HeadGeometry g, HairMesh hair)
@@ -103,6 +103,27 @@ namespace Hacs.Viewer.Tests
             Assert.Greater(plait.Count, 0, "the queue's plait");
             Assert.Less(plait.Min(p => p.y), -3.0f * (float)g.Radius, "it hangs down the back");
             Assert.Less(plait.Average(p => p.x), 0, "behind the head");
+        }
+
+        [Test]
+        public void ABand_PressesOnlyWhereItsKindWasMeasured()
+        {
+            // (hair 6) a band kind with no measured place (the llautu: a ring off the temples) presses nothing: its hair is a band's without the press,
+            // the same as a band of no kind; the hachimaki's presses the hair under it and its hanging cards come out below its lower edge
+            Assert.IsFalse(HairCards.BandPlaceOf("llautu", out _));
+            Assert.IsTrue(HairCards.BandPlaceOf("hachimaki", out _));
+            (HeadGeometry g, FaceRecord r) = Head(style: "long", helm: "llautu", flags: 0);
+            Assert.AreEqual(HairCards.Helm.Band, HairCards.HelmOf(r));
+            HairMesh llautu = HairCards.Build(g, "long", null, "none", HairCards.Helm.Band, 7, helmKind: "llautu");
+            HairMesh plain = HairCards.Build(g, "long", null, "none", HairCards.Helm.Band, 7);
+            HairMesh pressed = HairCards.Build(g, "long", null, "none", HairCards.Helm.Band, 7, helmKind: "hachimaki");
+            Assert.AreEqual(plain.Count, llautu.Count);
+            Assert.IsTrue(Enumerable.Range(0, plain.Count).All(v => plain.Points[v] == llautu.Points[v]), "no kind's place, no press");
+            Assert.IsFalse(Enumerable.Range(0, Math.Min(plain.Count, pressed.Count)).All(v => plain.Points[v] == pressed.Points[v]), "the hachimaki presses");
+            // where the hanging cards come out (their roots' highest point): under the hachimaki below its lower edge, under the llautu as before the press
+            double RootTop(HairMesh m) => Enumerable.Range(0, m.Count).Where(v => m.Uv2[v].y >= HairMesh.Card && m.Uv2[v].y <= HairMesh.CardWavy && m.Colours[v].a < 0.99f
+                && m.Uv[v].y < 0.01f).Min(v => HeadSurface.PolarOf(m.Points[v]));
+            Assert.Less(RootTop(llautu), RootTop(pressed) - 0.3, "the unmeasured band's hanging cards root where they did before the press");
         }
 
         [Test]

@@ -15,7 +15,7 @@ namespace Hacs.Menu.UI
     {
         private static readonly Color Gold = new Color(0.93f, 0.86f, 0.7f);
         private static readonly Color Dim = new Color(0.75f, 0.72f, 0.66f);
-        private static readonly Color On = new Color(0.93f, 0.86f, 0.7f, 0.25f);
+        private static readonly Color On = CreatorWidgets.On;
         private static readonly Color Off = new Color(0, 0, 0, 0.2f);
 
         private readonly Strings _strings;
@@ -58,6 +58,10 @@ namespace Hacs.Menu.UI
         }
 
         public VisualElement Root { get; }
+
+        /// <summary>The screen the armour picker opens over, and the sheets its pictures are in.</summary>
+        public VisualElement Host;
+        public PortraitSheets Portraits;
 
         /// <summary>The fighter as the corner now fights with him: the one handed in, with what was chosen for him.</summary>
         public FighterPick Pick { get; private set; }
@@ -124,14 +128,22 @@ namespace Hacs.Menu.UI
             else _mount.text = T("menu.versus.onFoot");
             _mount.tooltip = !view.CanRide ? T("menu.versus.noRide") : T("menu.versus.rideTitle");
             _mount.style.backgroundColor = view.Mounted ? On : Off;
+            _mount.style.color = view.Mounted ? CreatorWidgets.OnInk : Gold;
 
             _armourTitle.text = T("menu.versus.armour");
             _armours.Clear();
-            foreach (KitArmour option in view.Armours) // js-for-of
+            if (view.Armours.Count > PickRule.Short)
             {
-                KitArmour each = option;
-                _armours.Add(Chip("armour-" + each.Key, _strings.Name(each.Name), each.Is(view.Worn.Kind, view.Worn.Key), () => Wear(each)));
+                string now = view.Worn == null ? null : view.Worn.Kind + "/" + view.Worn.Key;
+                _armours.Add(PickSheet.Field("armour-pick", _strings.Name(view.Worn?.Name ?? ""), () => PickSheet.Open(Host ?? Root, _strings, T("menu.versus.armour"), _kits.ArmourPicks(view), now,
+                    id => Wear(view.Armours.Find(armour => armour.Kind + "/" + armour.Key == id)), Portraits)));
             }
+            else
+                foreach (KitArmour option in view.Armours) // js-for-of
+                {
+                    KitArmour each = option;
+                    _armours.Add(Chip("armour-" + each.Key, _strings.Name(each.Name), view.Worn != null && each.Is(view.Worn.Kind, view.Worn.Key), () => Wear(each)));
+                }
 
             // (a man with one way to fight has nothing to choose)
             _firstTitle.style.display = _firsts.style.display = view.Styles.Count > 0 ? DisplayStyle.Flex : DisplayStyle.None;
@@ -177,7 +189,7 @@ namespace Hacs.Menu.UI
             Button button = Small(name, pressed);
             button.text = text;
             button.style.backgroundColor = chosen ? On : Off;
-            button.style.color = chosen ? Gold : Dim;
+            button.style.color = chosen ? CreatorWidgets.OnInk : Dim;
             return button;
         }
 
@@ -188,6 +200,7 @@ namespace Hacs.Menu.UI
             button.clicked += pressed;
             button.style.backgroundColor = Off;
             button.style.color = Gold;
+            button.style.unityTextAlign = TextAnchor.MiddleCenter;
             button.style.fontSize = 13;
             button.style.paddingTop = button.style.paddingBottom = 4;
             button.style.paddingLeft = button.style.paddingRight = 10;
