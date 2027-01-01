@@ -55,6 +55,6 @@ for outfit, kit in re.findall(r'\{ "(\w+/[\w*]+)(?:@[\w\-]+)?", "([\w.\-]+)" \}'
 out = {"version": 1, "source": "Tools~/armour/helmet_heights.py, measured on the armour kits",
        "note": "How far the helmet's bowl, and the highest thing on it, stand over the crown of the man in it, in shares of his height. An outfit by kind and design (*: any other design of the kind).", "rows": rows}
 to = os.path.join(own, "StreamingAssets/Content/tables/helmetheights.json")
-open(to, "w", encoding="utf8", newline="\n").write(json.dumps(out, indent=1, ensure_ascii=False) + "\n")
+open(to, "w", encoding="utf8", newline="\n").write(json.dumps(out, indent=2, ensure_ascii=False) + "\n")
 for k, v in rows.items(): print(k, v)
 print("no kit file:", sorted(missing))

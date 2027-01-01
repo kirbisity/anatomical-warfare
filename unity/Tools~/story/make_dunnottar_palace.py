@@ -210,9 +210,11 @@ slab("cellar-roof", 214.8, 222, 24.2, 42, 49.0, 48.6, "slate"); hole("window", "
 dress(kind="bars", id="worn-bars", at=[222, 25.9], y=[KY + 0.3, KY + 2.3], width=1.2, facing=E, note="two bars shine where hands have worked them"); dress(kind="vault", id="cellar-vault", at=[218.1, 33.1], size=[4.6, 15.8], y=[KY, 48.6], spring=46.4, crown=48.5, axis="z", stone="rubble")
 # ---- The East Range: brewhouse and bakehouse, the Sergeant's room at its north end; the household's back way along the cellar to the kitchens ---------------------
 EX0, EX1, EZ0, EZ1 = 213.0, 222.0, -3.0, 24.2
-opening("east-court", "z", EZ0, EZ1, EX0, EX0 + T, QY, 49.6, [(4, 5.4, QY, QY + 2.1), (17, 18.2, QY, QY + 2.1), (9.5, 10.5, QY + 1.1, QY + 2.0), (12.5, 13.5, QY + 1.1, QY + 2.0)])
+# (its north end thin, beside the passage to the kitchen: a man needs 0.9 m between two walls, and the door and the wall's end left him 0.7)
+wall("east-court", EX0, EX0 + 0.45, 22.6, EZ1, QY, 49.6)
+opening("east-court", "z", EZ0, 22.6, EX0, EX0 + T, QY, 49.6, [(4, 5.4, QY, QY + 2.1), (17, 18.2, QY, QY + 2.1), (9.5, 10.5, QY + 1.1, QY + 2.0), (12.5, 13.5, QY + 1.1, QY + 2.0)])
 wall("east-sea", 221, EX1, EZ0, EZ1, KY, 49.6); wall("east-south", EX0, EX1, EZ0, EZ0 + T, QY, 49.6); slab("east-floor-edge", 220.4, 221, EZ0, EZ1, QY, KY, "rubble")
-opening("east-cross", "x", EX0 + T, 221, 15.2, 16.0, QY, 49.6, [(219.2, 220.4, QY, QY + 2.0)]); opening("east-north", "x", EX0, 214.8, EZ1, EZ1 + 1.0, QY, 49.6, [(213.4, 214.6, QY, QY + 2.0)])
+opening("east-cross", "x", EX0 + T, 221, 15.2, 16.0, QY, 49.6, [(219.2, 220.4, QY, QY + 2.0)]); opening("east-north", "x", EX0, 214.8, EZ1, EZ1 + 1.0, QY, 49.6, [(213.5, 214.7, QY, QY + 2.0)])
 slab("roof-floor-east", EX0, EX1, EZ0, EZ1, 50.0, 49.6, "slate"); roof("east-roof", EX0, EX1, EZ0, EZ1, 50.0, 53.4, "z", [(221.6, 10, 55.5), (221.6, 20, 55)])
 opening("back-way-west", "z", 25.2, 42, 212.2, 213.0, QY, 47.7, [(26, 27.2, QY, QY + 2.0)]); slab("back-way-roof", 212.2, 214.8, 25.2, 42, 48.0, 47.7, "slate")
 wall("back-way-corner", 211.2, 212.2, 41.0, 42, QY, 47.7)

@@ -107,7 +107,7 @@ namespace Hacs.Story
         }
 
         /// <summary>The run as a save's text, now.</summary>
-        public string Save() => new StorySave { Level = Level.Id, Facts = Facts, Place = Stage?.Place.Stamp, Minds = Stage?.Minds?.ToJson(Stage.World), World = Stage?.WorldJson() }.ToText();
+        public string Save() => new StorySave { Level = Level.Id, Facts = Facts, Place = Stage?.Place.Stamp, Bearings = Stage?.World == null ? null : Hacs.Sim.Engine.Fighter.BearingsOf(Stage.World), Minds = Stage?.Minds?.ToJson(Stage.World), World = Stage?.WorldJson() }.ToText();
 
         /// <summary>Every move there is now (StoryRules.Moves).</summary>
         public List<StoryMove> Moves() => Ended != null ? new List<StoryMove>() : StoryRules.Moves(Level, Facts);

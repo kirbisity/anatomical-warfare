@@ -282,8 +282,8 @@ DRESS.append(O(kind="bellcote", id="bellcote", at=[CX0 + 0.45, -8.5], y=[55.0, 5
 slab("chapel-loft", NX0, 183.6, NZ0, BZ0 + 0.0, 50, 49.8, "timber"); slab("chapel-loft", NX0, 182.6, BZ0, AZ0 - 0.3, 50, 49.8, "timber")
 slab("ringers-ledge", KW0, CX0, -12.0, -7.4, 50, 49.6, "dressed"); slab("ringers-sill", CX0, NX0, -9.1, -7.9, 50, 49.6, "dressed")
 wall("ringers-ledge-rail", KW0 - 0.4, KW0, -8.0, -7.4, 49.6, 51.1, "rubble"); wall("ringers-ledge-rail", KW0 - 0.4, CX0, -7.4, -7.0, 49.6, 51.1, "rubble")
-steps("loft-ladder", 183.6, -10.3, 185.4, -10.3, 50, 47, 0.9, rise=0.375, hang=0.3, stone="timber")
-LADDERS.append(O(link="wallwalk-chapel", foot=[185.4, -10.3, 47], head=[183.6, -10.3, 50]))
+steps("loft-ladder", 183.6, -10.3, 186.4, -10.3, 50, 47, 0.9, rise=0.375, hang=0.3, stone="timber")
+LADDERS.append(O(link="wallwalk-chapel", foot=[186.4, -10.3, 47], head=[183.6, -10.3, 50]))
 # the undercroft's walls are the rock round its void; its doors are gaps in that rock:
 #   west, from the stair's passage (x 185.6 to 186 is the void's own edge: open, z -9.5 to -8.3 only)
 slab("undercroft-west", UX0 - 0.4, UX0, BZ1, AZ1, 46.7, 0, "rubble")             # closes the well from the vault north of the passage
@@ -475,7 +475,7 @@ place["proof"] = O(
            O(link="keephall-keeproof", floor=49, points=[[94, -23], [98.0, -21], [98.05, -19.1], [90.0, -19.1], [90.0, -21], [97.5, -21], [98.05, -19.1], [90.0, -19.1], [90.0, -21], [97.5, -21], [98.05, -19.1], [90.0, -19.1], [88.75, -19.1], [88.75, -27.25], [99.25, -27.25], [99.25, -22.5]]),
            O(link="keephall-wallwalk", floor=49, points=[[94, -23], [97.25, -25.5], [97.25, -28.2], [97.25, -30], [97.25, -35.3], [120, -35.3]]),
            O(link="wallwalk-stables", floor=50, points=[[120, -35.3], [148.4, -35.3], [148.4, -33.9], [155.6, -33.9], [150, -25], [139, -25.5], [138.7, -29]]),
-           O(link="wallwalk-chapel", floor=50, points=[[148.4, -35.3], [179.7, -35.3], [179.7, -13], [179.45, -8.5], [181.5, -8.5], [183.0, -10.3], [185.8, -10.3], [188, -8.5]]),
+           O(link="wallwalk-chapel", floor=50, points=[[148.4, -35.3], [179.7, -35.3], [179.7, -13], [179.45, -8.5], [181.5, -8.5], [183.0, -10.3], [187.0, -10.3], [188, -8.5]]),
            O(link="ward-stables", points=[[104, 20], [104, -14], [113.95, -20], [113.95, -29]]),
            O(link="ward-priest", points=[[104, 20], [104, 28], [114, 30], [135, 28], [140.5, 9], [152, 8], [168.6, 0], [168.6, -4]]),
            O(link="priest-graveyard", floor=47.05, points=[[168.6, -4], [168.6, 0], [177.5, -0.5], [177.6, -16.3], [181.5, -16.3], [186, -20]]),

@@ -76,6 +76,8 @@ namespace Hacs.Player
             }
             Line("started: " + view.Story + ", in " + view.Area + ", bell " + view.Bell + "/" + view.Bells + ", light on him " + view.Lit.ToString("F2", CultureInfo.InvariantCulture));
             yield return Shot("story-00");
+            // (-hacsView NAME=ex,ey,ez,ax,ay,az[,fov]: the place from any eye, in its own plan's numbers as it is drawn: east, height, north)
+            yield return NamedViews("view");
             // (the frames of the story timed as a battle's are: uncapped, after 3 s of warm-up, and none while a still is taken)
             _noVsync = true;
             _frames.Clear();

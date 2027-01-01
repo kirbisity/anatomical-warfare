@@ -665,7 +665,10 @@ namespace Hacs.Sim.Physics
             // A face a foot can be put on (stepUp) is not a wall to him; in a jump's flight, only one his feet are nearly over (WORLD.jump.clear).
             JumpState jump = fighter.Jump != null ? Feet.JumpOf(fighter) : null;
             double stepUp = jump != null && jump.Phase == "air" ? config.World.Jump.Clear : spec.StepUp;
-            if (!Terrain.PushOut(config, terrain, at, radius, lift + spec.Sag, lift + spec.Sag + (fighter.Crawling == true && fighter.CrawlClear < spec.BodyHeight ? CrawlHeight(world, fighter, fighter.CrawlLow) - spec.Sag : spec.BodyHeight), stepUp, StandingOn(fighter) + spec.Sag, clearance)) return;
+            // (The faces are reckoned from the higher of his feet, as the walls are, not from where his body still hangs: with one foot up on a tread the next tread is a step to him. By his body's
+            // height alone a flight steeper than some 37 degrees held him at its foot, one leg up, for good.)
+            double stands = StandingOn(fighter) + spec.Sag;
+            if (!Terrain.PushOut(config, terrain, at, radius, stands, lift + spec.Sag + (fighter.Crawling == true && fighter.CrawlClear < spec.BodyHeight ? CrawlHeight(world, fighter, fighter.CrawlLow) - spec.Sag : spec.BodyHeight), stepUp, stands, clearance)) return;
             fighter.Root[0] = at[0];
             fighter.Root[1] = at[1];
             double into = fighter.RootVelocity[0] * terrain.Normal[0] + fighter.RootVelocity[1] * terrain.Normal[1];
