@@ -194,6 +194,13 @@ namespace Hacs.Viewer
                 Parts = new[] { "helmet.hoshi", "helmet.wide", "helmet.crest.tall" }.Concat(Great).Concat(new[] { "robe", "lArm.plain", "rSleeve.cloth", "trousers", "sash", "lLeg", "rLeg", "lFur", "rFur" }).ToArray() } },
             { "GreatArmour", GreatArmour("helmet.hoshi", "helmet.wide", "helmet.crest.tall", "helmet.mask") },
             { "GreatArmourSun", GreatArmour("helmet.hoshi", "helmet.wide", "helmet.crest.sun") },
+            // (the Brute of the iron club: the accepted harness in red lacquer, its crest off, his mask black, his helmet's hair grey)
+            { "SamuraiOni", new KitRecipe { File = Japan, Roles = new[] { "lace", "top", "#7a766f", "armor" }, Lift = 1.6f,
+                Parts = new[] { "helmet.bowl", "helmet.plume", "helmet.nape", "helmet.mask.black", "cuirass" }.Concat(Harness).ToArray() } },
+            // (the warrior monk, photographs 04 and 05: a white cloth wound to the eyes and round the neck, a sleeveless robe open before over a laced do-maru, white sleeves, beads)
+            { "WarriorMonk", new KitRecipe { File = Japan, Roles = new[] { "lace", "top", "#e4ddcc", "armor" }, Lift = 1.3f,
+                Parts = new[] { "helmet.hood", "do.maru", "do.straps", "do.cords", "mantle", "mantle.mBack", "mantle.mSideL", "mantle.mSideR", "beads", "lSleeve.wide", "rSleeve.wide", "maru.front", "maru.lFront", "maru.rFront", "maru.lSide", "maru.rSide",
+                    "lHand", "rHand", "lThighGuard", "rThighGuard", "lArm", "rArm", "lLeg", "rLeg", "sleeves", "trousers", "lBoot", "rBoot" } } },
             // (the wokou in a do-maru, 1540 to 1567: close laced, its own skirt, a short sleeve; sode on some, one iron hat among them)
             { "RaiderMaru", Raider(false) },
             { "RaiderMaruSode", Raider(false, "lShoulder", "rShoulder") },

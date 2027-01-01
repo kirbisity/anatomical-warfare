@@ -120,7 +120,7 @@ namespace Hacs.Viewer
             // (in every other battle, made by the player or by chance, as at Sekigahara and in Korea: russet under the pointed bowl, which has no crest)
             { "samuraiTosei/0", "SamuraiSuji" }, { "samuraiTosei/1", "SamuraiTosei-helmet.crest" }, { "samuraiTosei/2", "SamuraiTosei" }, { "samuraiTosei/3", "SamuraiZunari" }, { "samuraiTosei/4", "SamuraiAntlers" },
             // (the great armour, for the cards known by it: each in his own colours)
-            { "samurai/1@oyoroi", "GreatArmour" }, { "samurai/3@naginata", "GreatArmour" }, { "samurai/2@archer", "GreatArmourSun" }, { "oyoroi/0@tametomo", "GreatArcher" },
+            { "samurai/1@oyoroi", "GreatArmour" }, { "samurai/3@naginata", "GreatArmour" }, { "samurai/2@archer", "GreatArmourSun" }, { "oyoroi/0@tametomo", "GreatArcher" }, { "samuraiTosei/5", "SamuraiOni" }, { "sohei/0", "WarriorMonk" }, { "sohei/1", "WarriorMonk" }, { "sohei/2", "WarriorMonk" },
             // (the raiders in a do-maru)
             { "wokouArmoured/0", "RaiderMaru" }, { "wokouArmoured/1", "RaiderMaruSode" }, { "wokouArmoured/2", "RaiderMaruHat" }, { "wokouArmoured/3", "RaiderMaruSode" },
             // (the ashigaru, the same way as the rest of the foot: KitRecipes.Japan; what hangs on him by the weapon he has, KitRecipes.Armed)

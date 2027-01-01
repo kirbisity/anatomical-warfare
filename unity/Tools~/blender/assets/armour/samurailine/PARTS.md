@@ -22,6 +22,9 @@ The tosei gusoku accepted on 12-23 (`../samurai`) is taken in from its files as 
 | lGaiter | cloth gaiter, four splints before | 11 | ashigaru |
 | gear.box, gear.flask, gear.match | cartridge box, priming flask, hank of match | 19 | gunners, near only |
 | gear.rations | knotted bag of rice over the shoulder | no photograph | spearmen, bowmen |
+| helmet.hoshi, helmet.wide, do.oyoroi, oyoroi.*, lGreatSode, lFur | the great armour: riveted bowl, wide neck guard, printed leather before, four broad skirt panels, great shoulder boards, fur boots | 01, 02, 03 | Great-Bow Archer, Tiger of Kai, Glaive Maiden, Fan-Shooter |
+| helmet.mask.black | the accepted mask, black under a red bowl | owner's card | Kanabo Brute |
+| helmet.hood, mantle, mantle.*, lSleeve.wide, beads | white cloth wound to the eyes and round the neck as a cowl; a sleeveless robe open before over a do-maru; wide white sleeves; beads | 04, 05 | Warrior Monk |
 | helmet.zunari | plain head-shaped bowl, brow plate | 19 left, middle | samurai |
 | helmet.suji | bowl of 32 ridged plates | 07 | samurai |
 | helmet.neck | the accepted neck guard's shape in five lames, spaced lacing | 11, 19 | samurai |

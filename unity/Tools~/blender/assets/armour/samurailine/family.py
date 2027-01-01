@@ -84,7 +84,7 @@ OUTFITS = {
     'great.sun': ['helmet.hoshi', 'helmet.wide', 'helmet.crest.sun', 'do.oyoroi', 'do.straps', 'do.cords'] + GREAT + ['sleeves', 'trousers', 'sash'] + pair('ThighGuard', 'Arm', 'Hand', 'Leg', 'Boot'),
     'great.mask': ['helmet.hoshi', 'helmet.wide', 'helmet.crest.tall', 'helmet.mask', 'do.oyoroi', 'do.straps', 'do.cords'] + GREAT + ['sleeves', 'trousers', 'sash'] + pair('ThighGuard', 'Arm', 'Hand', 'Leg', 'Boot'),
     'brute': ['helmet.mask.black' if p == 'helmet.mask' else p for p in samurai_set.PARTS if p != 'helmet.crest'],
-    'monk': ['helmet.hood', 'do.maru', 'do.straps', 'do.cords', 'mantle', 'mantle.mBack', 'mantle.mSideL', 'mantle.mSideR', 'beads'] + pair('Sleeve.wide') + ['maru.' + p for p in PANELS] + ['sleeves', 'trousers'] + pair('ThighGuard', 'Arm', 'Hand', 'Leg', 'Boot'),
+    'monk': ['helmet.hood', 'do.maru', 'do.straps', 'do.cords', 'mantle', 'mantle.mBack', 'mantle.mSideL', 'mantle.mSideR', 'beads'] + pair('Sleeve.wide') + ['maru.' + p for p in PANELS if 'Back' not in p] + ['sleeves', 'trousers'] + pair('ThighGuard', 'Arm', 'Hand', 'Leg', 'Boot'),
     'tosei': samurai_set.PARTS,
     'nuinobe': ['helmet.suji', 'helmet.neck', 'helmet.crest.crescent', 'helmet.mask', 'do.nuinobe', 'do.straps', 'do.cords'] + HARNESS,
     'maru': ['helmet.suji', 'helmet.nape', 'do.maru', 'do.straps', 'do.cords'] + HARNESS,
