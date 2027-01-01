@@ -78,14 +78,31 @@ namespace Hacs.Sim.Physics
             Tables t = world.Tables;
             Fighter attacker = FighterAt(world, fighter.Defence?.From);
             Punch punch = attacker?.Punch;
-            if (punch == null) return null;
-            Weapon coming = punch.Spec.Path == "blade" ? Arms.BladeFor(attacker, punch.Spec) : null;
-            double[] threat = BlowRead(world, fighter, punch, coming != null && coming.Held
-                ? fighter.Vec.Add(fighter.Vec.Point(attacker.X, Fighters.ParticleIndex(t, coming.Main + "Hand")), fighter.Vec.Scale(coming.Dir, N(coming.Spec.Length) * 0.7))
-                : fighter.Vec.Point(attacker.X, Fighters.ParticleIndex(t, punch.Spec.Limb)));
+            double[] threat;
+            // (Shown a blow that did not come, his guard is where he saw it till he has read the next one: Feints.cs.)
+            if (attacker != null && Feints.TakenIn(world, fighter, punch))
+            {
+                punch = fighter.Shown;
+                threat = fighter.Vec.Add(fighter.BlowRead.Point, fighter.BlowRead.Off);
+            }
+            else
+            {
+                if (punch == null) return null;
+                threat = BlowRead(world, fighter, punch, ThreatOf(world, fighter, attacker, punch));
+            }
             if (threat == null) return null;
             double[] mine = punch.Zone == "head" ? fighter.Vec.Point(fighter.X, P.Head) : fighter.Vec.Lerp(fighter.Vec.Point(fighter.X, P.Pelvis), fighter.Vec.Point(fighter.X, P.Neck), 0.6);
             return new ComingBlow { Attacker = attacker, Punch = punch, Threat = threat, Mine = mine };
+        }
+
+        /// <summary>Where a man's blow is coming from (world): well up the blade of a weapon's stroke, else the limb itself. In `fighter`'s room.</summary>
+        internal static double[] ThreatOf(World world, Fighter fighter, Fighter attacker, Punch punch)
+        {
+            Tables t = world.Tables;
+            Weapon coming = punch.Spec.Path == "blade" ? Arms.BladeFor(attacker, punch.Spec) : null;
+            return coming != null && coming.Held
+                ? fighter.Vec.Add(fighter.Vec.Point(attacker.X, Fighters.ParticleIndex(t, coming.Main + "Hand")), fighter.Vec.Scale(coming.Dir, N(coming.Spec.Length) * 0.7))
+                : fighter.Vec.Point(attacker.X, Fighters.ParticleIndex(t, punch.Spec.Limb));
         }
 
         /// <summary>guardReading(fighter) (physics.js:1252): how well he reads a blow, 0 to 1 by his skill; null untrained.</summary>

@@ -36,6 +36,7 @@ namespace Hacs.Sim.Physics
                 fighter.GuardSince = world.Time;
                 Set(fighter, "guardFresh");
                 fighter.GuardFresh = world.Time - (fighter.GuardDownAt ?? double.NegativeInfinity) >= world.Tables.Config.World.Deflect.Spam;
+                Feints.GuardRaised(world, fighter);
             }
             else if (!up && fighter.GuardUp == true)
             {

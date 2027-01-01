@@ -44,6 +44,11 @@ namespace Hacs.Sim.Engine
         internal bool HandDrawnLeft;
         internal double[] HandDrawnBy;
 
+        /// <summary>The last stroke shown to him and given up, when, and where it was coming from (world): Physics/Feints.cs.</summary>
+        internal Punch Shown;
+        internal double ShownAt;
+        internal double[] ShownPoint;
+
         /// <summary>How far he has settled on one leg, 0 to 1: at ease and going nowhere (IntentFns.EaseRest). A man held on his way stands upright with his weapon carried, on both feet.</summary>
         internal double RestsLeg;
 

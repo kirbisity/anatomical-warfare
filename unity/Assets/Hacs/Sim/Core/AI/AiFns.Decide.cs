@@ -147,8 +147,7 @@ namespace Hacs.Sim.AI
                 else
                 {
                     fighter.AiFeint = null;
-                    fighter.Punch = null;
-                    fighter.JsSet("punch");
+                    Feints.GiveUp(world, fighter);
                     fighter.AiCombo = null;
                     fighter.JsSet("aiCombo");
                     fighter.Cooldown = 0;
