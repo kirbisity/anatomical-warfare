@@ -72,7 +72,7 @@ namespace Hacs.Game.Control
                 if (stroke != null)
                 {
                     bool windingUp = !stroke.Landed && stroke.Spec.Path != "aim" && stroke.Spec.Art != true && stroke.Spec.Couched == null && stroke.Finisher == null && stroke.T < (stroke.Spec.Windup ?? 0);
-                    if (windingUp) { fighter.Punch = null; fighter.OrderCombo = null; fighter.JsSet("orderCombo"); }
+                    if (windingUp) { Feints.GiveUp(world, fighter); fighter.OrderCombo = null; fighter.JsSet("orderCombo"); }
                     else orders.GuardOwed = world.Time;
                 }
             }
@@ -135,7 +135,7 @@ namespace Hacs.Game.Control
                     if (fighter.Committed > 0) break;
                     Evasion evasion = EvasionFor(k.Ai, world, fighter);
                     if (fighter.Punch == null) IntentFns.Perform(world, fighter, evasion.Name, evasion.Side, evasion.From);
-                    else if (evasion.Name == "stepBack") fighter.Punch = null;
+                    else if (evasion.Name == "stepBack") Feints.GiveUp(world, fighter);
                 }
             orders.Evasions = new List<double>();
             // Step out (its button, E): the whole-body evasion (physics.js startEvade).
