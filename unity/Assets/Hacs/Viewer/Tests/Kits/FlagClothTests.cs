@@ -52,6 +52,24 @@ namespace Hacs.Viewer.Tests
             Assert.That(most, Is.LessThan(1.12f), "no thread stretched by more than a tenth, and that for a moment");
         }
 
+        /// <summary>Washing over a rail, half frozen, in the light wind of Pyongyang's town (4 m/s with its gusts): its hem goes to and fro, its top stays on the rail.</summary>
+        [Test]
+        public void WashingOnARailMovesInTheWind()
+        {
+            var cloth = new FlagCloth(0.7f, 0.9f, 0, FlagHold.Bar, FlagStuff.Linen, 11, 9, 1);
+            float least = float.MaxValue, most = float.MinValue, off = 0;
+            // (the wind across the rail, a third of it along)
+            Run(cloth, 20, t => Upright(0, 1.1f), t => { FlagAir w = Wind(4, t, 0, 0.5f); return new FlagAir { X = w.X * 0.33f, Z = w.X * 0.94f, Frost = w.Frost, Time = t }; }, new FlagBodies { StaffRadius = 0, Ground = -10 }, 3, t =>
+            {
+                float hem = cloth.At[((cloth.Down - 1) * cloth.Across + cloth.Across / 2) * 3 + 2];
+                off = Math.Max(off, Math.Abs(cloth.At[2]) + Math.Abs(cloth.At[1] - 1.1f));
+                if (t > 4) { least = Math.Min(least, hem); most = Math.Max(most, hem); }
+            });
+            TestContext.Out.WriteLine("the hem's middle from " + least.ToString("0.00", CultureInfo.InvariantCulture) + " to " + most.ToString("0.00", CultureInfo.InvariantCulture) + " m off the rail's plumb");
+            Assert.That(off, Is.LessThan(0.01f), "on its rail");
+            Assert.That(most - least, Is.InRange(0.08f, 0.9f), "it moves, and does not stream like a flag");
+        }
+
         [Test]
         public void NoTwoFlagsMoveInStep()
         {

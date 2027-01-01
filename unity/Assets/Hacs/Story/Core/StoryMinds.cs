@@ -1173,7 +1173,11 @@ namespace Hacs.Story
             if (at == null) { if (mind.Takes) { mind.Takes = false; fighter.Driven = false; } return; }
             mind.Takes = true;
             fighter.Driven = true;
-            if (Flat(fighter, at) > 0.3) { Go(fighter, at, 1, false); return; }
+            // (where he stands already, if the blow reaches from there and nothing is between)
+            TerrainData ground = world.Arena.Terrain;
+            double knee = Terrain.FloorAt(ground, X(fighter), Z(fighter), Feet(fighter) + 0.5) + 0.45;
+            bool here = apart < TakesFrom + 0.15 && !Low(world, fighter, X(fighter), Z(fighter)) && !Terrain.RayBlocked(ground, new[] { X(fighter), Z(fighter) }, new[] { x, z }, knee, knee);
+            if (!here && Flat(fighter, at) > 0.3) { Go(fighter, at, 1, false); return; }
             Stand(fighter, Math.Atan2(-(z - Z(fighter)), x - X(fighter)));
             if (world.Time < mind.Blow) return;
             // (a blow and its breath: an estimate, the pace of a man who chops into a hole)

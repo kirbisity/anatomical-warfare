@@ -509,28 +509,14 @@ namespace Hacs.Viewer.Showcase.Places
                     TownFrame f = l.Along(at[0], 0, at[1], alongX);
                     foreach (double x in new[] { -h, 0, h }) l.M.Pole("log", f.P(x, 0, 0), f.P(x, y1, 0), 0.04, 0.035, 5, true);
                     foreach (double y in new[] { y1 - 0.05, y1 * 0.6 }) l.M.Pole("log", f.P(-h - 0.1, y, 0), f.P(h + 0.1, y, 0), 0.025, 0.025, 5, true);
-                    // (12-26, the coordinator: the washing a stiff board. Cloth now, hung over the lower rail by its top edge, in the place's wind and frost: HungFlags)
+                    // (12-26, the coordinator: the washing a stiff board. Cloth, hung over the lower rail by its top edge, in the place's wind and frost: HungWash)
                     for (int k = 0; k < 3; k++)
                     {
                         if (H(seed, k, 111) >= 0.7) continue;
                         double x = -h + 0.3 + (2 * h - 1.2) * k / 2, drop = 0.75 + 0.3 * H(seed, k, 113); string cloth = H(seed, k, 112) < 0.5 ? "palecloth" : "hemp";
-                        // (seen 12-26: the place's hung cloth, HungFlags, is not drawn in the story's ground, cause not found. Until it is: the cloth frozen as it hung,
-                        // a sheet sagging between its three pegs, in folds that deepen downward, its hem uneven and blown a little off the plumb; it does not move)
+                        // (its fold over the rail)
                         l.M.Box(cloth, f, x, x + 0.7, y1 * 0.6 - 0.03, y1 * 0.6 + 0.032, -0.032, 0.032, 0.9);
-                        const int across = 10, down = 6; double phase = 6.28 * H(seed, k, 114), lean = 0.05 + 0.08 * H(seed, k, 115);
-                        P3 At(int a, int b)
-                        {
-                            double u = a / (double)across, v = b / (double)down, span = u * 2 - Math.Floor(u * 2);
-                            double y = y1 * 0.6 - 0.02 - 0.045 * Math.Sin(Math.PI * span) * (1 - v * 0.5) - drop * v * (1 - 0.07 * Math.Sin(u * 7 + phase));
-                            return f.P(x + 0.7 * u + 0.02 * v * Math.Sin(u * 5 + phase), y, 0.034 + lean * v * v + 0.04 * v * Math.Sin(u * 9.4 + phase) + 0.012 * Math.Sin(u * 23 + phase * 2));
-                        }
-                        for (int a = 0; a < across; a++)
-                            for (int b = 0; b < down; b++)
-                            {
-                                P3 p00 = At(a, b), p10 = At(a + 1, b), p11 = At(a + 1, b + 1), p01 = At(a, b + 1), face = P3.Cross(p10 - p00, p01 - p00).Unit;
-                                l.M.Quad(cloth, p00, p10, p11, p01, face);
-                                l.M.Quad(cloth, p10, p00, p01, p11, -face);
-                            }
+                        l.M.Flags.Add(new TownMesh.Hung { Top = f.P(x, y1 * 0.6 - 0.02, 0.034), Out = f.Way(1, 0, 0), W = 0.7, H = drop, Line = true, Field = cloth, Stuff = "linen" });
                     }
                     break;
                 }
