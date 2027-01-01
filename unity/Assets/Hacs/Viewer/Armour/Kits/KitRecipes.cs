@@ -4,6 +4,9 @@ using System.Linq;
 
 namespace Hacs.Viewer
 {
+    /// <summary>How much of a head's hair what is on it covers, the closest last: a band; a hat (hair shows from under its brim); a cap close over the crown to the nape; a hood or mail to the shoulders.</summary>
+    public enum HeadCover : byte { None, Band, Hat, Cap, Hood }
+
     /// <summary>What a man wears out of a family's file: its parts by name, and whose colours its four tints are (KitShelf.RolesOf; "cloth*0.45": that role's in a share of its light).</summary>
     public sealed class KitRecipe
     {
@@ -256,6 +259,37 @@ namespace Hacs.Viewer
                 foreach (string part in group.SelectMany(c => c.Split('+')).Distinct()) if (part.Length > 0 && !his.Contains(part)) off.Add(part);
             }
             return off.Count == 0 ? null : off.ToArray();
+        }
+
+        /// <summary>
+        /// What the parts of a kit he wears cover of his head, the closest of them: the one place where a kit says so to the hair, whatever the kit. A part under "helmet."
+        /// not named here is a hat or a helmet over the crown. <paramref name="off"/>: the parts this man goes without (<see cref="LeftOff"/>).
+        /// </summary>
+        public static HeadCover OnHead(IEnumerable<string> parts, string[] off = null)
+        {
+            var most = HeadCover.None;
+            if (parts == null) return most;
+            foreach (string part in parts)
+            {
+                if (off != null && (Array.IndexOf(off, part) >= 0 || Array.Exists(off, o => part.StartsWith(o + ".", StringComparison.Ordinal)))) continue;
+                HeadCover cover = CoverOf(part);
+                if (cover > most) most = cover;
+            }
+            return most;
+        }
+
+        private static HeadCover CoverOf(string part)
+        {
+            if (part == "hat.band" || part == "helmet.band") return HeadCover.Band;
+            if (!part.StartsWith("helmet.", StringComparison.Ordinal)) return HeadCover.None;
+            switch (part.Substring(part.LastIndexOf('.') + 1))
+            {
+                case "hood": case "mail": case "aventail": return HeadCover.Hood;
+                case "linen": case "coif": return HeadCover.Cap;
+                // (what hangs from a helmet or stands on it covers no hair of itself)
+                case "plume": case "crest": case "pennant": case "mask": case "visor": case "nape": case "neck": case "lCheek": case "rCheek": case "lFold": case "rFold": return HeadCover.None;
+                default: return part.StartsWith("helmet.mon.", StringComparison.Ordinal) || part.StartsWith("helmet.crest.", StringComparison.Ordinal) ? HeadCover.None : HeadCover.Hat;
+            }
         }
 
         /// <summary>What a tint of his is multiplied by (1: as dyed); each of his garments its own.</summary>

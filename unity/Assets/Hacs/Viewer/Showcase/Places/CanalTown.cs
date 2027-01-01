@@ -353,7 +353,7 @@ namespace Hacs.Viewer.Showcase.Places
                         if (far && !set.FarTown) break;
                         TownFrame f = Front(s, s.Bottom.Value + 1);
                         double w = s.Size[0], d = s.Size[1];
-                        TownMesh m = merge.On(f.At.X, f.At.Z, far).Mesh;
+                        TownMesh m = far ? merge.On(f.At.X, f.At.Z, true).Mesh : merge.House(f.At.X, f.At.Z, 0.5 * Math.Sqrt(w * w + d * d), item.First).Mesh;
                         int detail = far ? 0 : Detail(f.At);
                         // (the plan's "left" gable is its front's local -x, which turning z over makes the +x end here)
                         int ends = (int)n[7], gables = (ends & 1) << 1 | ends >> 1;
@@ -364,7 +364,7 @@ namespace Hacs.Viewer.Showcase.Places
                             if (AcrossTheLane(f.At.X, f.At.Z, w))
                             {
                                 double end = f.At.X + w / 2;
-                                w = end - LaneEast; f = new TownFrame(new P3(end - w / 2, f.At.Y, f.At.Z), f.Yaw); m = merge.On(f.At.X, f.At.Z, far).Mesh; gables = 3;
+                                w = end - LaneEast; f = new TownFrame(new P3(end - w / 2, f.At.Y, f.At.Z), f.Yaw); gables = 3;
                             }
                             else if (Math.Abs(f.At.X + w / 2 - LaneWest) < 0.2) gables |= east ? 2 : 1;
                         }
@@ -374,8 +374,8 @@ namespace Hacs.Viewer.Showcase.Places
                         if (detail > 0) foreach (P3 p in Hung(item, f, w, d))
                             {
                                 // (on its iron arm out from the beam)
-                                Mesh(p).Pole(house.Timber, p - f.Way(0, 0, n[3] > 0 ? 1.0 : 0.5), p, 0.025, 0.02, 4);
-                                GiwaKit.RoundLantern(Mesh(p), new TownFrame(p, f.Yaw), 0.42, lamp, set.Lit > 0, detail);
+                                m.Pole(house.Timber, p - f.Way(0, 0, n[3] > 0 ? 1.0 : 0.5), p, 0.025, 0.02, 4);
+                                GiwaKit.RoundLantern(m, new TownFrame(p, f.Yaw), 0.42, lamp, set.Lit > 0, detail);
                             }
                         break;
                     }

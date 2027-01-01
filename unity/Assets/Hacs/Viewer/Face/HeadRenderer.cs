@@ -162,6 +162,7 @@ namespace Hacs.Viewer
                 FaceRecord face = body?.Face;
                 if (face == null || face.Cast == null || !bodies.Lofted(i)) continue;
                 FaceTint.Apply(info, face);
+                face.KitCover = KitShelf.CoverOf(info.Dress);
                 var man = new Man { Draws = true, Closed = face.Closed, Radius = body.Lengths[BodyRecord.HeadRadius] };
                 _men[i] = man;
                 if (man.Closed) continue;
@@ -174,6 +175,7 @@ namespace Hacs.Viewer
                     FaceRecord theirs = of.Body?.Face;
                     if (theirs?.Cast == null) { man.Draws = false; continue; }
                     FaceTint.Apply(of, theirs);
+                    theirs.KitCover = KitShelf.CoverOf(of.Dress);
                     if (!_pending.TryGetValue(template, out Pending pending))
                     {
                         _pending.Add(template, pending = new Pending { Of = of, Theirs = theirs });

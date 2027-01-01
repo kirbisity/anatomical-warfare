@@ -2157,6 +2157,7 @@ namespace Hacs.Viewer.Showcase
                     new Vector4(ap.SkyRed * hr, hg, ap.SkyBlue * hb, ap.AerialSky),
                     new Vector4(ap.Mist, ap.MistHeight, GroundAt(Vector3.zero) + ap.MistFloor, ap.AerialSkyRise));
             }
+            else if (viewer != null && camera == viewer.ViewCamera) ShowcaseAerial.NoSky();
             if (!_begun || viewer == null || camera != viewer.ViewCamera || _volumetric == null || !_volumetric.Ready || !Profile.Volumetric) return;
             ShowcaseLook l = LookHere(_lookHere3);
             ShowcaseAir air = l.Air;
