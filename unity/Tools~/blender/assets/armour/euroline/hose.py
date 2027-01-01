@@ -7,7 +7,7 @@ from shapes import Limb, face_out, sheet, tube
 COVERS = {t + 'Hose': [(t + 'Thigh', .10, 1.1, -180, 180, 'all'), (t + 'Shin', -.1, 1.02, -180, 180, 'all')] for t in 'lr'}
 
 
-def leg(kit, side, t):
+def leg(kit, side, t, more=0.0, bag=0.0):
     k = kit.k
     H, S = (Limb(kit.body, t + b, under=('skin',)) for b in ('Thigh', 'Shin'))
     long = kit.body.lengths['thigh'] / k
@@ -26,7 +26,7 @@ def leg(kit, side, t):
                 continue
             c = np.full(cols + 1, at * k)
             r = L.radius(c, az, wide=.014)
-            r = r * .72 + r.mean() * .28 + .0050 * k + kit.pick(0, .003, .004) - .016 * k * float(smooth(.17, .06, y))          # (drawn in at its top, far under every coat: its edge stood out of a jack behind)
+            r = r * .72 + r.mean() * .28 + (.0050 + more + bag * float(smooth(.17, .26, y) * smooth(long - .035, long - .10, y)) * (1 + .25 * np.cos(az * 9))) * k + kit.pick(0, .003, .004) - .016 * k * float(smooth(.17, .06, y))          # (drawn in at its top, far under every coat: its edge stood out of a jack behind)
             if kit.near:
                 bend = np.exp(-((e - .004) / .056) ** 2)          # (behind the knee it lies in folds that run up at the sides; over it, it has been knelt in and bags)
                 back = np.clip(.45 - np.cos(az), 0, 1.2)

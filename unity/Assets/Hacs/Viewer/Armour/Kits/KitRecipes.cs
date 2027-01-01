@@ -28,8 +28,9 @@ namespace Hacs.Viewer
         public float Lift;
 
         /// <summary>What of the man the kit leaves as the game has it, though its file brings its own ("bottom", "feet", "head"): a raider's loincloth, his bare legs and feet, the cloth on his head.
-        /// His arms are bare below a short sleeve then.</summary>
+        /// Where his legs are left, his arms are bare below a short sleeve too (<see cref="Bare"/>).</summary>
         public string[] Leaves;
+        public bool Bare => Leaves != null && Array.IndexOf(Leaves, "bottom") >= 0;
         /// <summary>A woman may be fitted with it too: a harness closed all round, nothing of her own clothes seen under it.</summary>
         public bool Women;
 
@@ -73,6 +74,9 @@ namespace Hacs.Viewer
             Legs = { "lHose", "rHose", "lShoe", "rShoe" }, LegsAndMore = { "lShoe", "rShoe", "lAnkleBoot", "rAnkleBoot", "lRoll", "rRoll", "lGarter", "rGarter", "lHose", "rHose" }, Quilted = { "quilt.collar", "lSleeve.quilt", "rSleeve.quilt" }, Under = { "quilt.collar", "lSleeve.under", "rSleeve.under" }, Kettle = { "helmet.kettle", "helmet.kettleLow", "helmet.hood", "helmet.coif" }, Sallet = { "helmet.sallet", "helmet.hood", "helmet.coif" }, SalletAndCap = { "helmet.sallet", "helmet.coif" }, KettleAndCape = { "helmet.kettle", "helmet.kettleLow", "helmet.coif" },
             Gear = { "purse", "knife", "belt", "hipBelt" }, Brigandine = { "brigandine", "brigandine.straps", "quilt.yoke", "quilt.hem" }, Jack = { "jack", "quilt.yoke" },
             Mail = { "mail.coat", "lMail.sleeve", "rMail.sleeve", "quilt.yoke" };
+
+        /// <summary>A breast and back over the quilted coat.</summary>
+        private static readonly string[] PlateOnQuilt = { "belt.low", "breast", "back", "fauld", "breast.straps", "quilt.laces", "quilt.skirt", "quilt.body", "quilt.collar" };
 
         /// <summary>His coat's cloth, his quilted coat's, leather, his hose.</summary>
         private static readonly string[] FootRoles = { "cloth", "top", "leather", "kit" };
@@ -182,6 +186,21 @@ namespace Hacs.Viewer
             { "JackPuffed", Foot(Sallet, Gear, Jack, new[] { "jack.laces", "quilt.collar", "lSleeve.puff", "rSleeve.puff" }, Legs) },
             { "JackMail", Foot(KettleAndCape, Gear, LegsAndMore, new[] { "mail.cape" }, Jack, new[] { "brigandine.straps" }, Quilted) },
             { "JackCape", Foot(KettleAndCape, Gear, LegsAndMore, new[] { "quilt.cape" }, Jack, new[] { "jack.laces" }, Quilted) },
+            // (the brothers of the orders, 1187 to 1291: the flat-topped helm, mail to wrist and foot, the cross sewn on the surcoat; BrotherPale: the coat parted in two colours)
+            { "Brother", Brother("surcoat.brother") },
+            { "BrotherPale", Brother("surcoat.pale") },
+            { "BrotherPlain", Brother("surcoat") },
+            // (1500 to 1530, each under his own hat or helmet: the landsknecht in the common breastplate over slashed cloth; the Spaniard in it over a doublet with sleeves of mail, or in a padded
+            // coat of cotton, escaupil)
+            { "Landsknecht", OwnHead(new KitRecipe { File = Euro, Roles = new[] { "cloth", "cloth", "cloth2", "lace" }, Weathered = 0.10f, Most = 1.08,
+                Parts = PlateOnQuilt.Concat(new[] { "lSleeve.slashed", "rSleeve.slashed", "lHose.slashed", "rHose.slashed", "lShoe", "rShoe" }).ToArray() }) },
+            { "Conquistador", OwnHead(new KitRecipe { File = Euro, Roles = new[] { "top", "top", "leather", "kit" }, Weathered = 0.16f, Most = 1.08,
+                Parts = PlateOnQuilt.Concat(new[] { "lMail.sleeve", "rMail.sleeve", "lSleeve.under", "rSleeve.under", "lHose", "rHose", "lAnkleBoot", "rAnkleBoot" }).ToArray() }) },
+            { "Escaupil", OwnHead(new KitRecipe { File = Euro, Roles = FootRoles, Weathered = 0.16f,
+                Parts = Jack.Concat(new[] { "jack.laces", "belt", "lAnkleBoot", "rAnkleBoot", "lHose", "rHose" }).Concat(Quilted).ToArray() }) },
+            // (Joan: the white harness of her years with the covered breast in her crimson, her head bare)
+            { "KnightMaid", Hers(new KitRecipe { File = Euro, Roles = new[] { "cloth", "top", "corner", "armor" }, Most = 1.10,
+                Parts = new[] { "lHand.k00", "rHand.k00", "lK00.spaudler", "rK00.spaudler", "lK00.arm", "rK00.arm", "lK00.leg", "rK00.leg", "lK00.sabaton", "rK00.sabaton", "k00.covered", "k00.covered.straps", "mail.skirt", "k00.mail", "mail.collar", "k00.sleeves" } }) },
             // ---- the Japanese
             { "AshigaruSpear", Ashigaru("helmet.jingasa", "gear.rations") },
             { "AshigaruGun", Ashigaru("helmet.jingasa", "gear.box", "gear.flask", "gear.match") },
@@ -216,6 +235,25 @@ namespace Hacs.Viewer
             File = Japan, Roles = AshigaruRoles, Weathered = 0.18f, Lift = 0.7f, Leaves = hat ? new[] { "bottom", "feet" } : new[] { "bottom", "feet", "head" },
             Parts = his.Concat(new[] { "do.maru", "do.straps", "do.cords", "maru.front", "maru.lFront", "maru.rFront", "maru.lSide", "maru.rSide", "maru.lBack", "maru.rBack", "robe", "sash.plain", "lSleeve.short", "rSleeve.short" }).ToArray(),
         };
+
+        private static KitRecipe Brother(string coat) => new KitRecipe
+        {
+            File = Euro, Roles = new[] { "cloth", "top", "leather", "cloth2" }, Weathered = 0.08f,
+            Parts = new[] { "helmet.great", "mail.cape", "belt.over", coat, "mail.coat", "quilt.yoke", "quilt.collar", "lMail.long", "rMail.long", "lMail.leg", "rMail.leg", "lShoe", "rShoe" },
+        };
+
+        /// <summary>On his head what the game gives him, or nothing.</summary>
+        private static KitRecipe OwnHead(KitRecipe recipe)
+        {
+            recipe.Leaves = new[] { "head" };
+            return recipe;
+        }
+
+        private static KitRecipe Hers(KitRecipe recipe)
+        {
+            recipe.Women = true;
+            return OwnHead(recipe);
+        }
 
         private static KitRecipe Finish(KitRecipe recipe)
         {
