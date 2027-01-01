@@ -60,6 +60,9 @@ namespace Hacs.Menu.Setup
 
         public CustomFactions Factions { get; }
 
+        /// <summary>The fighters of the desk's content (what the setup's fighter editor starts others from).</summary>
+        public VersusFighters Fighters => VersusFighters.Of(_content);
+
         /// <summary>A ground's name as the content gives it (its key where it has none).</summary>
         public string MapLabel(string key)
         {

@@ -17,10 +17,13 @@ namespace Hacs.Game.Host
     public sealed class MakerChoice
     {
         public readonly string Key, Name;
+        /// <summary>The people whose piece it is (a helm's, an arm guard's), or null.</summary>
+        public readonly string People;
         public readonly double Kg;
 
-        public MakerChoice(string key, string name, double kg = double.NaN)
+        public MakerChoice(string key, string name, double kg = double.NaN, string people = null)
         {
+            People = people;
             Key = key;
             Name = name;
             Kg = kg;
@@ -127,6 +130,9 @@ namespace Hacs.Game.Host
             SavedFighters.CarryOver(old, value);
             return value;
         }
+
+        /// <summary>The man written as every change here writes him, so that a change made is the only difference.</summary>
+        public SetupValue Written(SetupValue v) => Back(v, Man(v));
 
         /// <summary>A fighter's name as the creator holds it (inputs.name).</summary>
         public static string NameOf(SetupValue v) => v.TextOf("name") ?? "";
@@ -485,7 +491,7 @@ namespace Hacs.Game.Host
             for (int t = 0; t < tiers.Length; t++)
             {
                 var group = new MakerGroup(tiers[t].Tier, tiers[t].Tier);
-                for (int i = 0; i < tiers[t].Choices.Length; i++) group.Choices.Add(new MakerChoice(tiers[t].Choices[i].Key, tiers[t].Choices[i].Name, tiers[t].Choices[i].Kg));
+                for (int i = 0; i < tiers[t].Choices.Length; i++) group.Choices.Add(new MakerChoice(tiers[t].Choices[i].Key, tiers[t].Choices[i].Name, tiers[t].Choices[i].Kg, tiers[t].Choices[i].Faction));
                 into.Add(group);
             }
         }

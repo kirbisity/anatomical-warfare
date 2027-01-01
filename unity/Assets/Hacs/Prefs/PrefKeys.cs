@@ -53,6 +53,8 @@ namespace Hacs.Prefs
         public const string MotionBlur = Prefix + "motionBlur";
         public const string CameraBreath = Prefix + "cameraBreath";
         public const string CameraView = Prefix + "cameraView";
+        /// <summary>The lightning's flashes: "full" or "soft" (a quarter of their height). New here: nothing older to copy.</summary>
+        public const string Flashes = Prefix + "flashes";
         public const string FightControls = Prefix + "fightControls";
         /// <summary>Who wears simulated cloth: "off", "one" (the man played), "two" (and his opponent). New here: nothing older to copy.</summary>
         public const string Cloth = Prefix + "cloth";

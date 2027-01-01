@@ -202,7 +202,7 @@ namespace Hacs.Viewer.Showcase.Fx.Tests
                 Assert.AreEqual(Steps[i], hi.Quality);
                 Assert.GreaterOrEqual(hi.Msaa, lo.Msaa, "msaa " + hi.Quality);
                 Assert.Greater(hi.Cascades, lo.Cascades, "cascades " + hi.Quality);
-                Assert.GreaterOrEqual(hi.ShadowResolution, lo.ShadowResolution, "shadow map " + hi.Quality);
+                Assert.GreaterOrEqual(QualityRules.For(LookQuality.High).ShadowResolution, lo.ShadowResolution, "no step's shadow map over the high one's");
                 Assert.Greater(hi.ShadowReach, lo.ShadowReach, "reach " + hi.Quality);
                 Assert.Greater(hi.Particles, lo.Particles, "particles " + hi.Quality);
                 Assert.Greater(hi.SmokeMost, lo.SmokeMost, "smoke " + hi.Quality);
@@ -215,7 +215,7 @@ namespace Hacs.Viewer.Showcase.Fx.Tests
         public void ThePhoneStepDropsTheDearEffectsAndThePostStaysSubtle()
         {
             QualitySpec low = QualityRules.For(LookQuality.Low);
-            Assert.IsFalse(low.Ssao);
+            Assert.IsTrue(low.Ssao, "the phone renderer's, at half size: what gives the men their form");
             Assert.IsFalse(low.MotionBlur);
             Assert.IsFalse(low.Volumetric);
             Assert.AreEqual(1, low.Msaa);

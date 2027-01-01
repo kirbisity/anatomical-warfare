@@ -174,6 +174,11 @@ void HairStrands(float4 uv4, float2 uv2, float4 col, float scalpCover, float see
         // a card: clumps of strands that come together toward the tips (lane hair 2), each strand ending at its own length (a blunt cut's within a
         // few hundredths), the root faded into the cap (col.b: the root's share of the card), a solid core where the card is a mass (col.g over 0.5)
         float ragged = uv2.x;
+        // (hair 7) A hanging card (HairCards.Hang: vertex alpha under 0.99) has its own number (uv0.z), so its clumps are its own and not the same three on
+        // every card (under a hat they lined up round the nape, a comb of even teeth); each clump ends at its own length, a tenth or so either way, every
+        // strand within a fifth of it even in a blunt cut, and the ends thin out over a longer way. Other cards (a long beard's: number 0) as before.
+        float hang = step(col.a, 0.99);
+        seed += uv4.z * 61.7;
         float u = uv.x;
         along = uv.y;
         if (kind > 2.5) u += sin(uv.y * 17.0 + hhHash(float2(floor(uv.x * 4.0), seed)) * 6.28) * 0.035;
@@ -181,6 +186,8 @@ void HairStrands(float4 uv4, float2 uv2, float4 col, float scalpCover, float see
         float cu = u * clumps;
         float ci = floor(cu);
         float ch = hhHash(float2(ci, seed + 5.3));
+        float cut = hang * 0.14 * hhHash(float2(ci, seed + 7.7));
+        ragged = lerp(ragged, max(ragged, 0.22), hang);
         float gather = lerp(1.0, lerp(0.4, 0.62, ch), pow(saturate(along), 1.4));
         // (wet, pass 4: the clumps only a little tighter, so the gaps between them stay narrow and never show the light behind; wet reads darker)
         gather = lerp(gather, gather * 0.85, hhWet * hhStep(0.05, 0.3, along));
@@ -192,12 +199,16 @@ void HairStrands(float4 uv4, float2 uv2, float4 col, float scalpCover, float see
         float x = frac(sx);
         blur = hhStep(0.6, 2.5, fwidth(sx));
         float h = hhHash(float2(column, seed + 3.1));
-        float tip = 1.0 - ragged * lerp(h, sqrt(h), 0.5) * lerp(0.7, 1.0, ch) - 0.02;
+        float tip = 1.0 - ragged * lerp(h, sqrt(h), 0.5) * lerp(0.7, 1.0, ch) - 0.02 - cut;
         float edge = abs(uv.x - 0.5) * 2.0;
         float keep = step(hhHash(float2(column, seed + 9.7)) * 0.9, 1.0 - edge * edge);
-        float soft = saturate((tip - uv.y) * 14.0);
+        float fade = lerp(14.0, 7.0, hang);
+        float soft = saturate((tip - uv.y) * fade);
         float one = keep * hhStrand(x, lerp(0.95, 0.4, uv.y)) * soft;
-        float mean = saturate(lerp(1.3, 0.8, uv.y) * (1.0 - edge * edge * 0.7)) * soft;
+        // (hair 7: where a pixel holds many strands, a hanging card's clump thins as its strands end one by one, not at the one pixel's strand's end)
+        float longest = 1.0 - 0.02 - cut, shortest = longest - ragged * lerp(0.7, 1.0, ch);
+        float thinning = saturate((longest - uv.y) / (longest - shortest + 1.0 / fade));
+        float mean = saturate(lerp(1.3, 0.8, uv.y) * (1.0 - edge * edge * 0.7)) * lerp(soft, thinning, hang);
         float a = lerp(one, mean, blur) * inClump;
         // the core: a mass, solid inside, strands only at its edges
         float core = saturate(col.g * 2.0 - 1.0);
