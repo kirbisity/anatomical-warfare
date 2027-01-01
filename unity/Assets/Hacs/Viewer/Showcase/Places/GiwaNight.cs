@@ -64,7 +64,7 @@ namespace Hacs.Viewer.Showcase.Places
             // (no moon behind this smoke: at the night's exposure the light's glare in the sky was a blown white disc over the west wall; and the sky's fill is taken
             // over the roofs, not under them: taken in the room he wakes in, 2.5 m over its floor, it halved the whole picture, the lane seen through the door too,
             // some 15 s after the start)
-            ShowcaseDirector.NightGlareOff = 1f; ShowcaseDirector.ProbeOver = ProbeOver; ShowcaseDirector.ProbeMan = ProbeMan; global::Hacs.Viewer.FlagCloths.Frost = ClothFrost; ShowcaseDirector.NightSkyMost = SkyMost; ShowcaseDirector.NightSkyOver = SkyOver; ShowcaseDirector.NightCloudLow = CloudLow;
+            ShowcaseDirector.NightGlareOff = 1f; ShowcaseDirector.ProbeOver = ProbeOver; ShowcaseDirector.ProbeMan = ProbeMan; ShowcaseLeaves.None = true; global::Hacs.Viewer.FlagCloths.Frost = ClothFrost; ShowcaseDirector.NightSkyMost = SkyMost; ShowcaseDirector.NightSkyOver = SkyOver; ShowcaseDirector.NightCloudLow = CloudLow;
             PlaceLookApplier.KeyFixed = Key;
             // (the shared snow's flakes by night are three quarters of white, a town's lamps on them; here nothing lights them and they read as stars: dark, small and few, as ash)
             _flakes = new[] { WeatherFx.NightLight, WeatherFx.BigShare, WeatherFx.FarShare, WeatherFx.NearShare };
@@ -80,7 +80,7 @@ namespace Hacs.Viewer.Showcase.Places
             Leave = null; Walk = null;
             PlaceWeatherLook.Nights[Place] = PlaceWeatherLook.SiegeNight;
             PlaceHours.ClosedSky = false;
-            ShowcaseDirector.NightGlareOff = 0f; ShowcaseDirector.ProbeOver = 2.5f; ShowcaseDirector.ProbeMan = -1; global::Hacs.Viewer.FlagCloths.Frost = 0f; ShowcaseDirector.NightSkyMost = 0f; ShowcaseDirector.NightSkyOver = 0f; ShowcaseDirector.NightCloudLow = 0f;
+            ShowcaseDirector.NightGlareOff = 0f; ShowcaseDirector.ProbeOver = 2.5f; ShowcaseDirector.ProbeMan = -1; ShowcaseLeaves.None = false; global::Hacs.Viewer.FlagCloths.Frost = 0f; ShowcaseDirector.NightSkyMost = 0f; ShowcaseDirector.NightSkyOver = 0f; ShowcaseDirector.NightCloudLow = 0f;
             PlaceLookApplier.KeyFixed = null;
             TownPlan.Settings.Paths = null;
             if (_tracks != null) { GroundTracks.Shade = _tracks[0]; GroundTracks.Relief = _tracks[1]; GroundTracks.Cool = _tracks[2]; _tracks = null; }
