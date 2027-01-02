@@ -156,13 +156,17 @@ namespace Hacs.Viewer
             for (int f = 0; f < 4; f++)
             {
                 double w = HandForm.KnuckleAt(f);
-                Line(sheet.Lean, Path(Back, 0.08, w * 0.3 - 0.01, 0.55, w * 0.74, 0.97, w), 0.0023, 0.0013, T, T);
-                Swell(sheet.Lean, Back(1.0, w), 0.0062, 0.0068, 0.0017, T, T);
+                // (toward the hand's edge the sheet holds the knuckles closer: each as wide as its room to the next)
+                double room = double.MaxValue;
+                foreach (int next in new[] { f - 1, f + 1 }) if (next >= 0 && next < 4) room = Math.Min(room, Math.Abs(Back(1.0, HandForm.KnuckleAt(next)).X - Back(1.0, w).X) * T);
+                double head = Math.Min(0.0062, 0.3 * room);
+                Line(sheet.Lean, Path(Back, 0.08, w * 0.3 - 0.01, 0.55, w * 0.74, 0.97, w), Math.Min(0.0023, 0.13 * room), 0.0011, T, T);
+                Swell(sheet.Lean, Back(1.0, w), head, 0.0068, 0.0017, T, T);
                 Swell(sheet.Red, Back(1.0, w), 0.007, 0.008, 0.55, T, T);
                 if (f < 3)
                 {
                     double between = (w + HandForm.KnuckleAt(f + 1)) / 2;
-                    Line(sheet.Lean, Path(Back, 0.5, between * 0.72, 0.75, between * 0.87, 1.1, between), 0.0034, -0.0018, T, T, 0.25);
+                    Line(sheet.Lean, Path(Back, 0.5, between * 0.72, 0.75, between * 0.87, 1.1, between), Math.Min(0.0034, 0.17 * room), -0.0015, T, T, 0.4);
                 }
                 // (the skin gathered over the knuckle)
                 foreach ((double up, double spread, double deep) in new[] { (-0.03, 0.02, 0.6), (-0.012, 0.024, 1.0), (0.008, 0.024, 1.0), (0.026, 0.02, 0.6) })

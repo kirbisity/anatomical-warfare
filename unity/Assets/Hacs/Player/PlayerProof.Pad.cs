@@ -307,11 +307,10 @@ namespace Hacs.Player
 
         private IEnumerator EditedFoughtByPad()
         {
+            List<float> asked = AskedHeights(SheetOf(Floor));
             yield return Tap(GamepadButton.Start, 0.6f);
             yield return Playing();
-            _edited = RedHeights();
-            Note("tallest " + Mathf.Max(_edited).ToString("F2") + " m");
-            Expect(Mathf.Max(_edited) > 2f, "no red man has the height he was given");
+            Arrived(asked);
         }
 
         private IEnumerator EditedAgainByPad()

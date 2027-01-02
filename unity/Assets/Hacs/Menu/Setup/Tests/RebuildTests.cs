@@ -61,6 +61,8 @@ namespace Hacs.Menu.Setup.Tests
             Assert.That(faced, Is.EqualTo(new[] { 1 }));
             Assert.That(Change(again, "red", unit, new[] { 1 }, c => c.SetHeight(190)));
             Assert.That(SavedFighters.FaceOf(again.BuildOf("red", unit, new[] { 1 }).Saved.Inputs), Is.Not.Null, "another change leaves it");
+            bout = GameEntries.Create(GameEntry.Parse(again.Request(3).EntryJson()), 3, Content, null, 0);
+            Assert.That(bout.World.Fighters.Count(f => f.Corner == "red" && Math.Abs((double)f.Body.StatureM - 1.90) < 1e-9), Is.GreaterThan(0), "his height is his in the fight");
             Assert.That(Change(again, "red", unit, new[] { 1 }, c => c.DropFace()));
             Assert.That(SavedFighters.FaceOf(again.BuildOf("red", unit, new[] { 1 }).Saved.Inputs), Is.Null);
         }
