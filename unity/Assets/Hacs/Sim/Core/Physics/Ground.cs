@@ -122,9 +122,9 @@ namespace Hacs.Sim.Physics
                 }
             }
             // (Lifted a little each substep: who lies or creeps, rolled against a step. Who stands has his feet under him, and is set where his flesh is clear at once, as ever: lifted slowly, a
-            // man stood close by a wall hung in the floor's edge and was carried off across the yard.)
+            // man stood close by a wall hung in the floor's edge and was carried off across the yard. But nobody is set up at once into what hangs over him.)
             bool lies = fighter.State != FighterStates.Up || fighter.Crawling == true;
-            RestTrunk(world, fighter, h, friction, pelvisGround, neckGround, pelvisDown, neckDown, lies ? spec.Rise * h : double.PositiveInfinity);
+            RestTrunk(world, fighter, h, friction, pelvisGround, neckGround, pelvisDown, neckDown, spec.Rise * h, lies);
         }
 
         /// <summary>
@@ -133,7 +133,7 @@ namespace Hacs.Sim.Physics
         /// up he lies. Where a section reaches under the floor (the floor under the pelvis and the neck, even between them) its two ends are lifted
         /// by the least that clears it; no bounce, the floor's friction, and a part first met with the floor this way lands as one met by its ball.
         /// </summary>
-        private static void RestTrunk(World world, Fighter fighter, double h, double friction, double pelvisGround, double neckGround, bool pelvisDown, bool neckDown, double rise = double.PositiveInfinity)
+        private static void RestTrunk(World world, Fighter fighter, double h, double friction, double pelvisGround, double neckGround, bool pelvisDown, bool neckDown, double rise = double.PositiveInfinity, bool lies = false)
         {
             const int p3 = P.Pelvis * 3, n3 = P.Neck * 3;
             double[] x = fighter.X;
@@ -156,8 +156,8 @@ namespace Hacs.Sim.Physics
                 pelvisLift += share * (1 - u);
                 neckLift += share * u;
             }
-            if (pelvisLift > 0) LiftOntoFloor(world, fighter, P.Pelvis, pelvisLift, h, friction, pelvisDown, rise);
-            if (neckLift > 0) LiftOntoFloor(world, fighter, P.Neck, neckLift, h, friction, neckDown, rise);
+            if (pelvisLift > 0) LiftOntoFloor(world, fighter, P.Pelvis, pelvisLift, h, friction, pelvisDown, rise, lies);
+            if (neckLift > 0) LiftOntoFloor(world, fighter, P.Neck, neckLift, h, friction, neckDown, rise, lies);
         }
 
         /// <summary>How hard a body lying on the floor grips it, as a share of its weight: cloth and flesh on earth or boards.</summary>
@@ -181,13 +181,17 @@ namespace Hacs.Sim.Physics
         }
 
         // restTrunk: an end of the trunk lifted to where its flesh lies on the floor, as a part's ball is put on it (`met`: its ball already was, this substep).
-        private static void LiftOntoFloor(World world, Fighter fighter, int index, double lift, double h, double friction, bool met, double rise)
+        private static void LiftOntoFloor(World world, Fighter fighter, int index, double lift, double h, double friction, bool met, double rise, bool lies)
         {
             int @base = index * 3;
             double to = fighter.X[@base + 1] + lift;
             // (On terrain: rolled against a step it is lifted onto it a little each substep, as its ball is. At once, a man lying by a stone of 0.3 m was thrown 1.2 m up off it, head over heels.)
             bool landed = fighter.Prev[@base + 1] >= to - 1e-4;
-            if (lift > rise && !landed) to = fighter.X[@base + 1] + rise;
+            if (lift > rise && !landed)
+            {
+                TerrainData terrain = lies ? null : world.Arena?.Terrain;
+                if (lies || terrain != null && terrain.Overhead && to > Terrain.UndersideAt(terrain, fighter.X[@base], fighter.X[@base + 2], fighter.X[@base + 1], 0, 0) - fighter.Radius[index]) to = fighter.X[@base + 1] + rise;
+            }
             if (!met)
             {
                 if (landed) GroundImpact(world, fighter, index, Js.Min((fighter.Prev[@base + 1] - fighter.X[@base + 1]) / h, world.Tables.Config.World.Gravity * h - fighter.V[@base + 1]));
