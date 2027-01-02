@@ -31,10 +31,11 @@ namespace Hacs.Sim.Tests
                     for (; read < current.Events.Count; read++)
                     {
                         SimEvent e = current.Events[read];
-                        if (e.Kind != "grips" || e.Fighter != man.Id) continue;
+                        // (Bare-handed he goes to grips; with a dagger still at his belt he lets the long weapon fall and draws it.)
+                        if (e.Kind != "grips" && e.Kind != "disarmed" || e.Fighter != man.Id) continue;
                         fell++;
                         Assert.That(Apart(man, other), Is.LessThan(1.1), "how far off the man was (m), seed " + seed);
-                        if (!string.IsNullOrEmpty(man.Body.Gear.Sidearm)) Assert.That(man.SidearmDrawn, Is.True, "something is left at his belt");
+                        if (e.Kind == "grips" && !string.IsNullOrEmpty(man.Body.Gear.Sidearm)) Assert.That(man.SidearmDrawn, Is.True, "something is left at his belt");
                     }
                 });
             }
