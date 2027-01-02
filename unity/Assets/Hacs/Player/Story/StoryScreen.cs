@@ -128,6 +128,8 @@ namespace Hacs.Player
                 else if (StoryHost.Continued && (view.Remade || !hushed)) Note(view.Remade ? Say("say.older_night") : Ui("story.continued"), view.Remade ? 10f : 6f);
                 _bouts = view.Bouts;
                 _restAt = -1f; _restSent = false;
+                // (a night begun again, near where he fell even: the first picture again)
+                if (Hacs.Viewer.FollowCam.Now.Room != null) LiveGameFlow.Running?.Watch?.Pad.Follow.Reset();
                 _deaths = view.Deaths;
                 _downAt = -1f;
             }

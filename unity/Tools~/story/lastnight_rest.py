@@ -95,7 +95,6 @@ ENDS = [{"id": "slept", "at": ["untouched"], "needs": {"flags": ["slept"]},
 
 # ---- What this file asks of the others (printed at each making, until it is there) -------------------------------------------------------------------
 ASKS = [
-    "place: the bank (z 130 to 197) is styled ice with the river, so no print is left on it",
     "play: the cellar (hide1) is never searched ('not reached: m2r: hide1')",
 ]
 
@@ -146,7 +145,13 @@ def join(g):
     # (the third black samurai: the lane by the pavilion, past its breach, and the lane's end before its gate; he turns short of the alley)
     if "black3" in men: round_of("black3", [[33.0, 100.5], [33.0, 117.0], [33.0, 100.5], [46.0, 99.2]])
     # (the wall's walk: one over the wall way's middle, one at the wall's end over the ice)
-    if "wall1" in men: men["wall1"].update(post=[3.3, 4.5, 58.0], patrol=[[3.3, 58.0], [3.3, 100.0]])
+    # (the sentry on the wall's walk, z 58 to 100: on each pass he stands 20 s above the ladder and the two who tried it, turned to the wall's foot, and listens. Below, a man knows
+    # only that the steps overhead have stopped. A course of one man, as the play's black one has: a patrol cannot stand.)
+    if "wall1" in men:
+        men["wall1"].update(post=[3.3, 4.5, 58.0]); men["wall1"].pop("patrol", None)
+        stand = {"do": "listen", "at": [3.3, 79.0], "seconds": 20, "to": [10.0, 79.0]}
+        place["searches"].append({"id": "wall1", "men": ["wall1"], "after": 0, "courses": [[{"do": "pass", "at": [3.3, 58.0]}, {"do": "pass", "at": [3.3, 74.0]}, stand,
+                                                                                           {"do": "pass", "at": [3.3, 100.0]}, {"do": "pass", "at": [3.3, 84.0]}, stand]]})
     if "wall2" in men: men["wall2"].update(post=[7.6, 4.3, 170.5], patrol=[[7.6, 170.5], [10.4, 181.0]])
     dead = {"preset": "pyFather", "lies": "dead", "kind": "servant", "facing": 0.0}
     place["men"] += [dict(dead, id="ladder1", area="wallfoot", post=[6.3, 0.0, 78.2], name="A man of the quarter"), dict(dead, id="ladder2", area="wallfoot", post=[7.2, 0.0, 80.1], facing=1.9, name="A man of the quarter"),
@@ -158,12 +163,21 @@ def join(g):
 
     # -- the searches: the hiding place's neighbour first, then the hiding place (pair c: from its second course on); a waking begins the course anew (a rest does not stop it)
     course, searched = g["course"], g["searched"]
-    orders = {"c": [["m1a", "m1b", "m2h", "m2r"], ["m2h", "m2r", "m1b", "m1a"], ["m2h", "m1b", "m2r", "m1a"]], "f": [["r1", "r2", "r3"], ["r3", "r1", "r2"], ["r1", "r3", "r2"]]}
+    orders = {"c": [["m1a", "m1b", "m3r", "m2r", "m2h"], ["m1a", "m1b", "m3r", "m2h", "m2r"], ["m1a", "m1b", "m2h", "m3r", "m2r"]], "f": [["r1", "r2", "r3"], ["r3", "r1", "r2"], ["r1", "r3", "r2"]]}
     for s in place["searches"]:
         if s["id"] in orders: s["courses"] = [course([n for n in o if n in searched]) for o in orders[s["id"]]]
-        # (pair c begins the night at the far houses of its yards: begun at the cellar's house, it came onto that house's open veranda at about 245 s, just as a man from the drain does,
-        # with five seconds' warning between its walls. After a waking in the cellar it begins next door.)
+        # (pair c finishes one yard before the next: the west yard first, then the burnt house of M3, then the cellar's yard; so it crosses the lane at the drain once and does not go to and fro.
+        # After a waking in the cellar it begins in the west yard, next door.)
+        if s["id"] == "errand": continue     # (over by the time anybody has rested)
         s["wakes"] = {"hide1": 1 if s["id"] == "c" else 0, "hide2": 0}
+    # (from where he stands as the night begins to the first of his course, by a way: gone once)
+    land, posts = g["land"], {m["id"]: m["post"] for m in place["men"]}
+    for s in place["searches"]:
+        for c in s["courses"]:
+            if not c: continue
+            to, at = searched[c[0]]["in"][0] if isinstance(c[0], str) else c[0]["at"] if isinstance(c[0], dict) else c[0], posts[s["men"][0]]
+            way = land.way([at[0], at[2]], to, ya=at[1], near=0.9, round=30) if at[1] < 1 else None
+            if way: c[0:0] = [{"do": "pass", "at": p[:2], "once": True} for p in way[1:-1]]
 
     # -- the sounds that are no man: none reaches into the empty stretch
     kept = []

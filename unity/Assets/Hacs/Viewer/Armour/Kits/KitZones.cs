@@ -23,7 +23,7 @@ namespace Hacs.Viewer
         /// <summary>A soldier's iron: black from the forge, rubbed bright on its rims, rusted in patches where rain stands.</summary>
         public const int OldIron = 12;
         /// <summary>Poor cloth after a fire: hemp, black in patches with soot (its broad smears are in the kit's own points, <see cref="KitFile.Soot"/>), its threads rubbed pale, limp folds in it.</summary>
-        public const int Sooted = 18;
+        public const int Sooted = 19;
         /// <summary>The colour a stud takes: gilt, or white metal by the man.</summary>
         public const int StudTint = 4;
         /// <summary>The red of a soldier's lacquered hat: vermilion or a deep red, by the man; worn to the iron at its brim (its uv.y: metres from the edge).</summary>

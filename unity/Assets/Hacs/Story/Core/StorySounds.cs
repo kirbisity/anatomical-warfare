@@ -103,6 +103,26 @@ namespace Hacs.Story
         /// <summary>A man in armour who stands still on boards shifts his weight, and they give: how far that is heard (m, an estimate: less than a step on them), how long between two (s, least and most).</summary>
         private const double ShiftReach = 8, ShiftLeast = 3, ShiftMost = 6;
 
+        // (When each man next coughs, by his place among the men.)
+        private double[] _coughs;
+        /// <summary>How far a cough is heard (m): the minds' own number, StoryMindsConfig.Cough; 0: nobody coughs.</summary>
+        public double CoughReach;
+
+        // A man who stands on his feet at peace clears his throat at times drawn from the night's seed, wherever he is.
+        private void Coughs(World world, StoryPlace place)
+        {
+            if (!(CoughReach > 0)) return;
+            if (_coughs == null || _coughs.Length != place.Men.Count) _coughs = new double[place.Men.Count];
+            for (int i = 0; i < place.Men.Count && i + 1 < world.Fighters.Count; i++)
+            {
+                double[] every = place.Men[i].Coughs;
+                if (every == null) continue;
+                bool due = _coughs[i] > 0 && world.Time >= _coughs[i];
+                if (due && world.Fighters[i + 1].State == "up") Make(world, "talk", world.Fighters[i + 1], CoughReach);
+                if (due || _coughs[i] == 0) _coughs[i] = world.Time + every[0] + (every[1] - every[0]) * Draw();
+            }
+        }
+
         // Over the player it is by this, and his breath, that he knows where above him the man is.
         private void Shifts(World world, StoryPlace place)
         {
@@ -143,6 +163,7 @@ namespace Hacs.Story
         {
             Scrapes(world, place);
             Shifts(world, place);
+            Coughs(world, place);
             if (_next == null) return;
             for (int i = 0; i < _next.Length; i++)
             {

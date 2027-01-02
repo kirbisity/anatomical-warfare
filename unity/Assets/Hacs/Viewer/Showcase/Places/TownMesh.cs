@@ -76,6 +76,8 @@ namespace Hacs.Viewer.Showcase.Places
             public P3 Top, Out;
             public double W, H, Taper;
             public bool Bar;
+            /// <summary>(12-26) Hung over a line or rail by its top edge alone, no staff down its side: washing on a frame (<see cref="Out"/> the rail's way).</summary>
+            public bool Line;
             public string Field, Cross, Stuff;
             /// <summary>What is painted on it, or null: convex pieces (x y pairs in the cloth's fractions, x from the staff to the fly, y from the top down) each of a surface's colour, a later one over an earlier.</summary>
             public List<(double[] Ring, string Surface)> Pieces;

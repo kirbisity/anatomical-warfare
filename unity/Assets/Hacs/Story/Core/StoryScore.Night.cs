@@ -79,9 +79,8 @@ namespace Hacs.Story
 
         private readonly Dictionary<int, double> _spoke = new Dictionary<int, double>();
         private double _time;
-        private int _throats;
 
-        // Men's words are never made (the owner, 12-25). Until they are recorded, what is real of a man who speaks is heard in their place: first his throat, by turns a cough and a heavy breath;
+        // Men's words are never made (the owner, 12-25). Until they are recorded, what is real of a man who speaks is heard in their place: first his throat, a cough;
         // then his armour shifting as he goes on, and with some a foot set down. The black ones are breath in a mask and plates. He who sees the player draws his breath sharply, and his gear jerks round.
         private void Wordless(StorySound sound, StoryCue cue, List<StoryCue> into)
         {
@@ -97,7 +96,7 @@ namespace Hacs.Story
                 Real("lamellarstep", false, "armour", 0.34, -2, 0.95);
             }
             else if (masked) { if (first) Real("breath-mask", true, "breath", 0, 0, 1); Real("lamellarstep", false, "armour", first ? 0.5 : 0, -3, 0.75); }
-            else if (first) { if (_throats++ % 2 == 0) Real("cough", true, "cough", 0, 0, 1); else Real("breath-male-out", false, "breath", 0, -2, 0.9); }
+            else if (first) Real("cough", true, "cough", 0, 0, 1);
             else
             {
                 Real("lamellarstep", false, "armour", 0, -6, 0.85);

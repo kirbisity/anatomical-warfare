@@ -24,6 +24,9 @@ namespace Hacs.Story
         /// <summary>The most a sound loses to what is in the way: past it, it comes round by some other way (dB); less where both are under the open sky, for it goes over.</summary>
         public double Most = 30, MostOutside = 14;
 
+        /// <summary>A thing narrower than this both ways (a post, a pillar, m) takes nothing: a voice goes round it. 0: everything counts.</summary>
+        public double Posts;
+
         private readonly StoryPlace _place;
         private readonly List<double[]> _through = new List<double[]>();
 
@@ -56,6 +59,7 @@ namespace Hacs.Story
             {
                 SectionTerrain solid = _place.Ground[i];
                 if (solid.At == null || solid.Size == null) continue;
+                if (Posts > 0 && solid.Size.Length > 1 && solid.Size[0] < Posts && solid.Size[1] < Posts) continue;
                 double low = solid.Bottom ?? -100, high = solid.Kind == "ramp" ? Math.Max(solid.From ?? 0, solid.To ?? 0) : solid.Top ?? 0;
                 if (!Clip(from, to, solid.At, solid.Size, solid.Yaw, low, high, out double enter, out double leave)) continue;
                 bool wall = solid.Kind == "wall";

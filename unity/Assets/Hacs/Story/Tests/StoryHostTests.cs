@@ -154,6 +154,7 @@ namespace Hacs.Story.Tests
             Assert.That(again.Link.Current.Who, Is.EqualTo("daughter"));
             Assert.That(again.Link.Current.Choose, Is.Null, "nobody is asked twice");
             // Left in the middle of the night, by the pause: taken up again as her. (Asked on the card or in the black, nothing is kept.)
+            Tick(again, 150);
             again.Link.RequestLeft();
             Tick(again, 2);
             string left = again.Link.Current.Left;
@@ -401,6 +402,36 @@ namespace Hacs.Story.Tests
             Assert.That(played.Game.Run.Stage.Place.Men.FindAll(m => m.Preset == "dunnottarMatchlock").Count, Is.EqualTo(19), "the gunners are back at the gate and the loops");
             Assert.That(world.Fighters[0].X[P.Pelvis * 3 + 1], Is.EqualTo(48 + 0.95).Within(0.35), "he stands on the hill");
             for (int i = 1; i < world.Fighters.Count; i++) Assert.That(world.Fighters[i].State, Is.EqualTo(played.Game.Run.Stage.Place.Men[i - 1].LiesDead ? "out" : played.Game.Run.Stage.Place.Men[i - 1].Sleeps ? "down" : "up"), "man " + i);
+        }
+
+        // He dies with the key held, wakes in his bed, and the player lets it go and presses it anew: he sets out.
+        [Test]
+        public void AfterADeathAKeyPressedAnewTakesHimOutOfHisBed()
+        {
+            Played played = Start("lastnight");
+            Tick(played, 2);
+            played.Link.RequestWho("father");
+            Tick(played, 150);
+            Fighter Me() => played.Game.Run.Stage.World.Fighters[0];
+            double X() => Me().X[P.Pelvis * 3];
+            double x = X();
+            Tick(played, 60, "\"keys\":[{\"key\":\"w\",\"down\":true,\"t\":0}]");
+            TestContext.Out.WriteLine("press: the first time " + (X() - x).ToString("0.00") + " m");
+            Assert.That(X() - x, Is.GreaterThan(0.4), "the first press takes him out of his bed");
+            played.Game.WakeAfter = 0.5;
+            World night = played.Game.Run.Stage.World;
+            Hacs.Sim.Physics.Wounding.KnockOut(night, night.Fighters[0], new SimEvent { Time = night.Time, Kind = "cold", Attacker = -1, Effects = new List<string>() }, "froze to death", "killed");
+            Tick(played, 10);
+            Assert.That(played.Link.Current.Deaths, Is.EqualTo(1));
+            x = X();
+            Tick(played, 150);
+            TestContext.Out.WriteLine("press: the key still held from before the death " + (X() - x).ToString("0.00") + " m");
+            Tick(played, 5, "\"keys\":[{\"key\":\"w\",\"down\":false,\"t\":0}]");
+            x = X();
+            Tick(played, 60, "\"keys\":[{\"key\":\"w\",\"down\":true,\"t\":0}]");
+            TestContext.Out.WriteLine("press: pressed anew " + (X() - x).ToString("0.00") + " m, " + Me().State + (Me().Crawling == true ? " creeping" : ""));
+            Assert.That(played.Errors, Is.Empty);
+            Assert.That(Math.Abs(X() - x), Is.GreaterThan(0.4), "pressed anew it takes him out again");
         }
 
         [Test]

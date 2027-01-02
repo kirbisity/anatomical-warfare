@@ -83,6 +83,8 @@ namespace Hacs.Player
                     // (by squares of the ground, so that each piece is lit by the coals near it: TownMesh.Cut)
                     int piece = 0;
                     foreach (TownMesh cut in houses.Cut(HouseCell)) _kit.Lay("story " + part + " " + piece++, cut);
+                    // (the cut pieces carry no hung cloth: the washing on its frame, GiwaPlace rack)
+                    _kit.Hung.AddRange(houses.Flags);
                     _airs.Add(own);
                     continue;
                 }
@@ -246,6 +248,11 @@ namespace Hacs.Player
 
         /// <summary>A coal bed's light on what is near it, at its full glow (seen 12-25: at 4 the soot round it stayed black).</summary>
         public static float EmberLight = 26f;
+        /// <summary>The night sky's light come in by a window or a door (a place light shown "sky"), at lit 1: the red of the burning town's sky,
+        /// dim, on the floor and what lies near the opening. No lamp: without it a room with a red window is black beside it, since the
+        /// drawing has no light that comes in by openings (the first build, 12-25: the wake room was its window and nothing else).</summary>
+        public static float SkyLight = 30f;
+        public static Color SkyTint = new Color(1f, 0.46f, 0.32f);
         /// <summary>The width of the squares a story's houses are laid by, metres (a house and its yard).</summary>
         public const double HouseCell = 9;
 
@@ -302,17 +309,17 @@ namespace Hacs.Player
             {
                 var bare = new GameObject("story light " + index + " " + lamp.Show) { hideFlags = HideFlags.DontSave };
                 bare.transform.SetParent(transform, false);
-                bare.transform.localPosition = At(lamp.At[0], lamp.Show == "ember" ? Math.Max(0.25, floor - 0.35) : floor + 1.6, lamp.At[1]);
+                bare.transform.localPosition = At(lamp.At[0], lamp.Show == "ember" ? Math.Max(0.25, floor - 0.35) : lamp.Show == "sky" ? floor : floor + 1.6, lamp.At[1]);
                 Light glow = bare.AddComponent<Light>();
                 glow.type = LightType.Point;
                 // (sea: the night's light come in off the water, cold and still)
-                glow.color = lamp.Show == "ember" ? new Color(1f, 0.36f, 0.12f) : lamp.Show == "sea" ? new Color(0.35f, 0.75f, 0.65f) : new Color(1f, 0.8f, 0.5f);
+                glow.color = lamp.Show == "ember" ? new Color(1f, 0.36f, 0.12f) : lamp.Show == "sky" ? SkyTint : lamp.Show == "sea" ? new Color(0.35f, 0.75f, 0.65f) : new Color(1f, 0.8f, 0.5f);
                 glow.range = (float)lamp.Reach * (lamp.Show == "ember" ? 1.1f : 1f);
-                glow.intensity = (lamp.Show == "ember" ? EmberLight : 4f) * (float)lamp.Lit;
+                glow.intensity = (lamp.Show == "ember" ? EmberLight : lamp.Show == "sky" ? SkyLight : 4f) * (float)lamp.Lit;
                 glow.shadows = LightShadows.None;
                 // (coals breathe, they do not flicker)
                 if (lamp.Show == "ember" && _airs.Count > 0) { PlaceEmbers.Add(glow, index); return; }
-                if (lamp.Show == "sea") return;
+                if (lamp.Show == "sea" || lamp.Show == "sky") return;
                 _flames.Add(glow);
                 _bright.Add(glow.intensity);
                 return;
@@ -357,6 +364,27 @@ namespace Hacs.Player
         public static float TorchLight = 3.3f;
         /// <summary>The least a carried torch's light reaches on the screen, metres: from a dark room one sees where its bearer walks by the light on walls and snow before one sees him (lead, 12-25).</summary>
         public static float TorchReach = 6f;
+        /// <summary>
+        /// (lastnight-5, the coordinator: a torch held half a metre from the man one plays burnt the floor under him to pure white and his black hair blond.) The eye
+        /// closes for a fire at hand: a carried torch's light is no more than leaves a surface beside the played man, or the floor he is on, at this much after the
+        /// exposure (times its own colour: boards stay boards). A torch two metres off and more burns as it did. UNSEEN.
+        /// </summary>
+        public static float TorchNearMost = 2.2f;
+        private Hacs.Viewer.BattleViewer _viewer;
+
+        /// <summary>The most a carried torch at <paramref name="at"/> (world) may shine, for how near it is to the played man (man 0) and to the floor under him.</summary>
+        private float TorchMost(Vector3 at)
+        {
+            if (_viewer == null) _viewer = FindAnyObjectByType<Hacs.Viewer.BattleViewer>();
+            if (_viewer == null || _viewer.Drawn == null || _viewer.Drawn.FighterCount == 0) return float.MaxValue;
+            Vector3 pelvis = _viewer.Drawn.Particle(0, Hacs.Sim.P.Pelvis), head = _viewer.Drawn.Particle(0, Hacs.Sim.P.Head), foot = _viewer.Drawn.Particle(0, Hacs.Sim.P.LFoot);
+            float way = Mathf.Min((at - pelvis).magnitude, (at - head).magnitude, (at - foot).magnitude) - 0.15f;
+            // (the floor he is on, where the torch is over it within a few steps of him)
+            Vector2 flat = new Vector2(at.x - pelvis.x, at.z - pelvis.z);
+            if (flat.magnitude < 2.5f) way = Mathf.Min(way, Mathf.Abs(at.y - Mathf.Min(foot.y, pelvis.y)));
+            way = Mathf.Max(way, Hacs.Viewer.Showcase.Fx.FireRules.FlameSize);
+            return TorchNearMost * way * way * Mathf.Pow(2f, -Hacs.Viewer.Showcase.ShowcaseDirector.ExposureNow);
+        }
         /// <summary>How many of the carried lights cast shadows, the nearest the camera first: each is six views of every man near it.</summary>
         public static int CarriedShadows = 2;
 
@@ -455,7 +483,7 @@ namespace Hacs.Player
                 // (the light ends where the watch's eyes have it end: a torch of 6.5 m shows a floor at 6 and none at 8)
                 _lanterns[i].range = torch ? Mathf.Max((float)l[3] * 1.25f, TorchReach) : (float)l[3] * 1.25f;
                 _lanterns[i].color = torch ? new Color(1f, 0.5f, 0.17f) : new Color(1f, 0.78f, 0.46f);
-                _lanterns[i].intensity = torch ? TorchLight * (float)l[4] * Hacs.Viewer.Showcase.Fx.FireRules.Flicker(Time.time, i)
+                _lanterns[i].intensity = torch ? Mathf.Min(TorchLight * (float)l[4], TorchMost(transform.TransformPoint(at))) * Hacs.Viewer.Showcase.Fx.FireRules.Flicker(Time.time, i)
                     : 5f * (float)l[4] * (0.9f + 0.1f * Mathf.PerlinNoise(Time.time * 2.3f, i * 5.1f));
             }
             ShadowNearest(carried);

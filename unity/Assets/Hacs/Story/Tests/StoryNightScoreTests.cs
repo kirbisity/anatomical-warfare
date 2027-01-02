@@ -129,7 +129,7 @@ namespace Hacs.Story.Tests
             Assert.That(Say("talk", torch, 1), Is.EqualTo(new[] { "cough" }), "after a silence his throat");
             Assert.That(Say("talk", torch, 1.7)[0], Is.EqualTo("lamellarstep"), "then his armour");
             Assert.That(Say("talk", torch, 1.7)[0], Is.EqualTo("lamellarstep"));
-            Assert.That(Say("talk", torch, 5), Is.EqualTo(new[] { "breath-male-out" }), "by turns");
+            Assert.That(Say("talk", torch, 5), Is.EqualTo(new[] { "cough" }), "and after the next");
             Assert.That(Say("talk", black, 5), Is.EqualTo(new[] { "breath-mask", "lamellarstep" }), "the black one is a mask and plates");
             Assert.That(Say("shout", torch, 5), Is.EqualTo(new[] { "breath-male-in", "lamellarstep", "lamellarstep" }), "a sharp breath, and his gear jerked round");
             score.Spoken = set => set == "talk-ja";

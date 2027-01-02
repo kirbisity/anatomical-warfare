@@ -237,7 +237,7 @@ def yard(name, n=(), s=(), w=(), e=()):
 yard("N1", n=[(23.49, 25.19, "gate")], s=[(18.2, 19.1, "breach")], e=[(27.3, 28.9, "breach")])
 N1 = House("n1", "N1", "n", 17.4, 25.4, name="the family's house", rooms=[
     ("kitchen", 2.8, {"f": "door", "b": "hole", "p": "low", "things": [("hearth", 0.8, 2.6), ("brokenbar", 1.4, 0.1)]}),
-    ("room", 3.3, {"name": "room", "f": "door", "p": "gone", "roof": "slid", "hides": [("quilts", 0.3, 1.9, 2.2, 3.3, 0.5)], "things": [("chest", 2.7, 3.0), ("bedding", 1.6, 1.4), ("table", 2.4, 0.9, {"laid": True})]}),
+    ("room", 3.3, {"name": "room", "f": "door", "p": "gone", "roof": "slid", "hides": [("quilts", 0.15, 1.15, 2.4, 3.4, 0.5)], "things": [("chest", 2.7, 3.0), ("bedding", 0.95, 2.1), ("table", 2.4, 0.9, {"laid": True})]}),   # (12-25: the quilts in the south-west corner and his mat along x at plan (21.15, 28.7), he at its west end (20.75, 28.7), lane C's place; nearer the door he was found every night: stacked across the room they stood as a black block between the pillow's eye and the door)
     ("room", 3.5, {"name": "east", "burnt": True, "f": "gone", "e": "gap", "b": None, "things": [("loom", 1.2, 2.6, {"burnt": True})]}),
 ])
 # (the east room's wall to the yard is a gap one sees the lane through: line()'s burnt 'gap'.) The roof's north slope over the room one
@@ -249,12 +249,19 @@ _x0, _x1, _z0, _z1 = N1.X(2.8, 6.1, 0, MARU)
 _xs = 22.4
 ceiling("n1-slid-roof", _xs, _x1, _z0 - 0.5, _z1, FLOOR + UNDER, FLOOR + UNDER + 0.2)
 box("slab", "n1-door-step", 21.4, 22.3, _z0 - 0.4, _z0, 0, r(FLOOR / 2), "stone")
+# (between the eave, the beam, the veranda and the door's steps there was a pit half a metre wide and too deep to step out of: who came down off the veranda there stood in it for good, lane C, 12-26. What came down
+# with the slope fills it to a step's height: out by the door's steps, or up on the veranda)
+slab("n1-slid-heap", _xs - 0.05, _x1 - 0.1, _z0 - 0.5, _z0, -0.3, 0.43, "rubble")
+slab("n1-slid-heap2", _x1 + 0.2, _x1 + 1.3, _z0 - 0.5, _z0, -0.3, 0.43, "rubble")     # (and the same pit on the beam's other side)
 wall("n1-slid-eave", _xs, _x1 + 3.5, _z0 - 0.75, _z0 - 0.5, 0, FLOOR + 0.7, "burnt")     # the slid slope's foot in the yard: no way out north from under it
 wall("n1-beam-east", _x1 - 0.1, _x1 + 0.2, _z0 - 0.5, _z1, 0, FLOOR + 1.0, "burnt")
 _p = N1.X(6.1 - 0.25, 6.1 + 0.25, MARU + WALL + 0.3, N1.D - WALL - 0.3)
 ceiling("n1-beam-partition", *_p, FLOOR + UNDER, FLOOR + UNDER + 0.3)                             # the ridge beam lies across the way into the east room: under it on the belly    # the east end shut: the fallen ridge beam and what lies on it
 piece("slidroof", "n1-slid", at=[r((_xs + _x1 + 3.4) / 2), r(_z0 + 0.1)], size=[r(_x1 + 3.4 - _xs), 2.4], y=[0, EAVE], house="n1")
 piece("beam", "n1-ridge-beam", points=[[_x1 + 0.05, FLOOR + UNDER + 0.15, _z1 + 3.2], [_x1 + 0.05, FLOOR + UNDER + 0.15, _z1 + 0.3], [_x1 + 2.6, 0.5, _z0 - 0.3]], thick=0.24, glow=0.5, house="n1")
+# (the night sky's red come in by the room's door and lattice: a dim patch on the floor and the bedding, falling off; no lamp. The coordinator, 12-25)
+light("n1-room-sky", 21.85, 28.1, FLOOR + 1.7, 5.5, 0.07, show="sky")   # (lastnight-2, seen: at z 27.3 and 2 m up it hung half a metre from the lintel and burnt it and the right post out to white; the light on him where he lies is as before, 0.054)
+#   # (the north slope over this room has slid off: the sky's red comes in from above, over the door's half. Low and by the door (seen 12-25) it lit only what faced the door: floor, bedding and chest were black from the pillow)
 embers("n1-east-bed", *N1.mid(6.1, 9.6, MARU, N1.D), FLOOR + 0.25, [2.4, 2.0], reach=5.0, lit=0.5)
 embers("n1-maru-bed", _x1 + 0.8, _z0 + 0.5, FLOOR + 0.1, [1.2, 0.8], reach=3.0, lit=0.35, reek=0.5)
 piece("snowfall", "n1-east-snow", at=N1.mid(6.1, 9.6, MARU, N1.D), size=[3.5, 3.6], y=[FLOOR, RIDGE], house="n1")   # snow through the open roof onto warm ash: it melts, steams

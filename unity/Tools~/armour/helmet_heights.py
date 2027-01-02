@@ -7,7 +7,7 @@ Its room, for his own hands, hilt and shaft (Sim/Core/Body/HeadPiece.cs): two eg
 reaches before, behind, beside, over and under the head's middle (the crown less HEAD of his height, on the body's axis). The helmet is cut in bands of BAND of his height; the `egg` holds the bands of the
 common width, the `bulge` the run of bands about the widest one that stand out past WIDE times the median (a brim, a snouted visor, a sallet's tail, a flared neck guard; none: no bulge).
 The sight through it is not measured here (the kits' eye slits are painted, not cut): sightAcross, sightUp, sightDown written by hand in a row of the table are kept as they stand.
-Who wears which kit is read from Viewer/Render/KitShelf.cs and Viewer/Armour/Kits/KitRecipes.cs."""
+Who wears which kit is read from Viewer/Armour/Kits/KitWearers.Table.cs and Viewer/Armour/Kits/KitRecipes.cs."""
 import array, gzip, json, math, os, re, struct, sys
 here = os.path.dirname(os.path.abspath(__file__))
 own = os.path.join(here, "..", "..", "Assets")
@@ -74,13 +74,13 @@ def measured(name):
     return made
 
 
-shelf = open(os.path.join(assets, "Hacs/Viewer/Render/KitShelf.cs"), encoding="utf8").read()
+shelf = open(os.path.join(assets, "Hacs/Viewer/Armour/Kits/KitWearers.Table.cs"), encoding="utf8").read()
 recipes = open(os.path.join(assets, "Hacs/Viewer/Armour/Kits/KitRecipes.cs"), encoding="utf8").read()
 sets = {name: re.findall(r'"([^"]+)"', row) for name, row in re.findall(r'(\w+) = \{ ("[^}]*) \}', recipes)}
 rows, rooms = {}, {}
 to = os.path.join(own, "StreamingAssets/Content/tables/helmetheights.json")
 before = json.load(open(to, encoding="utf8"))["rows"] if os.path.exists(to) else {}
-for outfit, kit in re.findall(r'\{ "(\w+/[\w*]+)(?:@[\w\-]+)?", "([\w.\-]+)" \}', shelf[shelf.index("Wearers = new"):shelf.index("};", shelf.index("Wearers = new"))]):
+for outfit, kit in re.findall(r'\{ "(\w+/[\w*]+)(?:@[\w\-]+)?", "([\w.\-]+)" \}', shelf[shelf.index("Table = new"):shelf.index("};", shelf.index("Table = new"))]):
     line = re.search(r'\{ "' + re.escape(kit) + r'", ((?:.*\n){1,2})', recipes)
     if line:
         text = line[1] if "KitRecipe {" in line[1] else line[1].split("\n")[0]

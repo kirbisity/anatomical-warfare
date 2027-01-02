@@ -92,6 +92,31 @@ namespace Hacs.Viewer.Showcase.Places.Tests
             }
         }
 
+        /// <summary>
+        /// Seen in lastnight-5: a rafter of the slid roof drawn through the body of who crouches in its corner. Nothing is drawn in the room a man has there by the solids (the roof's slab
+        /// is 2.05 up over x 22.4-23.5, z 24.9-26.6): from a hand over the floor he can be on, the veranda's 0.85, to under the slab.
+        /// </summary>
+        [Test]
+        public void NothingIsDrawnThroughAManUnderTheSlidRoof()
+        {
+            TownMesh mesh = Built(z => -z);
+            var through = new List<string>();
+            foreach (KeyValuePair<string, TownMesh.Part> part in mesh.Parts)
+                for (int i = 0; i + 2 < part.Value.Indices.Count; i += 3)
+                {
+                    P3 a = part.Value.Positions[part.Value.Indices[i]], b = part.Value.Positions[part.Value.Indices[i + 1]], c = part.Value.Positions[part.Value.Indices[i + 2]];
+                    for (int u = 0; u <= 8; u++)
+                        for (int v = 0; v <= 8 - u; v++)
+                        {
+                            P3 p = a + (b - a) * (u / 8.0) + (c - a) * (v / 8.0);
+                            if (p.X < 22.45 || p.X > 23.4 || -p.Z < 25.45 || -p.Z > 26.5 || p.Y < 1.0 || p.Y > 2.0) continue;
+                            through.Add(part.Key + " " + p.X.ToString("0.00") + "," + (-p.Z).ToString("0.00") + "/" + p.Y.ToString("0.00"));
+                            u = 9; break;
+                        }
+                }
+            Assert.That(through, Is.Empty, string.Join(" | ", through.Take(20)));
+        }
+
         [Test]
         public void TheWallsALightIsToComeThroughHaveGaps()
         {

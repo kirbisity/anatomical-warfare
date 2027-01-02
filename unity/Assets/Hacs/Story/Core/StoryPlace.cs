@@ -92,6 +92,8 @@ namespace Hacs.Story
         public bool Sleeps;
         /// <summary>He follows the player's prints in the snow, from this many seconds after the night begins (StoryTracks); null: he does not.</summary>
         public double? Tracks;
+        /// <summary>He coughs now and then, standing in the cold: between two of them, at least and at most (s); null: he does not.</summary>
+        public double[] Coughs;
         /// <summary>He lies there dead from the night's beginning (`lies`: "dead"): no mind, no deed of anybody's.</summary>
         public bool LiesDead;
         /// <summary>What he works at is heard (`work`: a smith's hammer); null: nothing is.</summary>
@@ -244,6 +246,8 @@ namespace Hacs.Story
         public readonly List<KeyValuePair<StoryBox, double>> Warm = new List<KeyValuePair<StoryBox, double>>();
         /// <summary>Where the garrison has trodden the snow so hard that no one man's print shows (the place's `trodden`: boxes; StoryPrints).</summary>
         public readonly List<StoryBox> Trodden = new List<StoryBox>();
+        /// <summary>What is soft and stops nobody (quilts in a heap), but fills the picture of an eye put into it or right behind it: the camera keeps out of these as of a wall (StoryEye).</summary>
+        public readonly List<StoryBox> Soft = new List<StoryBox>();
         /// <summary>Whether a foot set down at that height leaves a print there: in the snow of the open ground, and not on any floor laid over it, nor where it is trodden hard.</summary>
         public bool KeepsPrint(double x, double z, double y)
         {
@@ -369,6 +373,7 @@ namespace Hacs.Story
             if (root.Has("start") && root["start"].Has("low")) place.StartLow = root["start"]["low"].Bool();
             if (root.Has("warm")) for (int i = 0; i < root["warm"].Count; i++) place.Warm.Add(new KeyValuePair<StoryBox, double>(Box(root["warm"][i]), root["warm"][i]["air"].Number()));
             if (root.Has("trodden")) for (int i = 0; i < root["trodden"].Count; i++) place.Trodden.Add(Box(root["trodden"][i]));
+            if (root.Has("soft")) for (int i = 0; i < root["soft"].Count; i++) place.Soft.Add(Box(root["soft"][i]));
             if (root.Has("smoke")) for (int i = 0; i < root["smoke"].Count; i++) place.Smoke.Add(StorySmoke.Of(root["smoke"][i]));
             if (root.Has("men"))
                 for (int i = 0; i < root["men"].Count; i++)
@@ -388,6 +393,7 @@ namespace Hacs.Story
                     if (m.Has("work")) man.Work = StoryWork.Of(m["work"]);
                     if (m.Has("sleeps")) man.Sleeps = m["sleeps"].Bool();
                     if (m.Has("tracks")) man.Tracks = m["tracks"].Number();
+                    if (m.Has("coughs")) man.Coughs = Numbers(m["coughs"]);
                     if (m.Has("name")) man.Name = m["name"].Text();
                     if (m.Has("freed")) { man.Freed = m["freed"]["outfit"][0].Text(); man.FreedDesign = (int)m["freed"]["outfit"][1].Number(); man.FreedName = m["freed"].Has("name") ? m["freed"]["name"].Text() : null; }
                     if (m.Has("hours"))

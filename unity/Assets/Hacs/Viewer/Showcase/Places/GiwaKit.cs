@@ -11,6 +11,8 @@ namespace Hacs.Viewer.Showcase.Places
     {
         /// <summary>The snow lying (0: a bare town, 0.45: thin and broken, tile rows and joints showing through, 1: deep).</summary>
         public double Snow = 0.45;
+        /// <summary>(12-26, The Last Night) The snow on a wall's little roof as one uneven rope along its ridge, broken here and there, not as plates between the tile rows.</summary>
+        public bool SnowRope;
         /// <summary>(pass 3) How much more of it lies on the roofs than on the ground's things (times <see cref="Snow"/>; over 0.75 the tile rows are under it too).</summary>
         public double RoofSnow = 1;
         /// <summary>The roof: its height a metre of half span, how hollow its slope is (0 straight), the corners' lift and their reach outward (m), the eaves past the wall (m),

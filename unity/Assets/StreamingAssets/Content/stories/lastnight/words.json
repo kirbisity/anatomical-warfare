@@ -115,6 +115,10 @@
    "en": "A blade killed you.",
    "zh": "你死在刀刃之下。"
   },
+  "say.death.struck": {
+   "en": "A soldier threw you down. You did not get up again.",
+   "zh": "你被士兵打倒，再也没有起来。"
+  },
   "say.death.river": {
    "en": "You drowned in the river.",
    "zh": "你淹死在江里。"
@@ -126,6 +130,18 @@
   "say.death.fire": {
    "en": "The fire killed you.",
    "zh": "你被火烧死了。"
+  },
+  "say.older_night": {
+   "en": "This night has changed since you left it. You wake where you last rested, with what you carried.",
+   "zh": "你离开之后，这一夜已经变了。你在上次歇脚的地方醒来，身上的东西还在。"
+  },
+  "teach.go": {
+   "en": "W A S D: crawl.   {key}: get up.",
+   "zh": "W A S D：爬行。   {key}：起身。"
+  },
+  "teach.go.pad": {
+   "en": "Left stick: crawl.   View: get up.",
+   "zh": "左摇杆：爬行。   View 键：起身。"
   },
   "teach.still": {
    "en": "Lie still.",
@@ -146,6 +162,14 @@
   "teach.soft.pad": {
    "en": "Push the stick a little to walk softly.",
    "zh": "轻推摇杆，放轻脚步。"
+  },
+  "teach.creep": {
+   "en": "{key}: creep.",
+   "zh": "{key}：伏下爬行。"
+  },
+  "teach.creep.pad": {
+   "en": "View: creep.",
+   "zh": "View 键：伏下爬行。"
   },
   "teach.up": {
    "en": "{key}: get up, or go down again.",

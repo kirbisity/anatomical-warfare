@@ -686,7 +686,9 @@ namespace Hacs.Viewer.Showcase.Places
         {
             Shader shader = Shader.Find("Hacs/Showcase/Forest");
             MergeLow();
-            if (Hung.Count > 0) HungFlags.Hang(parent, Hung);
+            var flags = new List<TownMesh.Hung>();
+            for (int i = 0; i < Hung.Count; i++) if (Hung[i].Line) HungWash.Hang(parent, Hung[i], MaterialOf(Hung[i].Field, shader), i + 1); else flags.Add(Hung[i]);
+            if (flags.Count > 0) HungFlags.Hang(parent, flags);
             int built = 0;
             foreach (Piece piece in Pieces)
             {
@@ -821,7 +823,7 @@ namespace Hacs.Viewer.Showcase.Places
         }
 
         /// <summary>(12-25) The coals' glow times this, set before the kit is built: a night's finish may ask for more or less of it.</summary>
-        public static float EmberGain = 0.2f;
+        public static float EmberGain = 0.084f;   // (0.2 under the burnt night at its old exposure, a stop and a quarter lower)
 
         /// <summary>A surface drawn in a material of the caller's own, who keeps it (ScotsCrag: a story's rock).</summary>
         public void Use(string surface, Material material) { if (material != null) _materials[surface] = material; }

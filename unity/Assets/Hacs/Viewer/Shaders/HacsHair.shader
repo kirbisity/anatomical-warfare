@@ -81,7 +81,9 @@ Shader "Hacs/Hair"
                 HairStrands(float4(i.hair.xy, i.strandUv), i.hair.zw, i.color, cover, _HairSeed, alpha, along, strand, shade, blur);
                 float cut = HairCut(_Cutoff, blur);
                 clip(alpha - cut);
-                float3 albedo = HairWet(HairAlbedo(_HairColor.rgb, _GreyColor.rgb, _HairGrey, strand, along, shade, i.hair.w, i.color.rgb, blur));
+                float3 albedo = HairAlbedo(_HairColor.rgb, _GreyColor.rgb, _HairGrey, strand, along, shade, i.hair.w, i.color.rgb, blur);
+                if (i.hair.w < 4.5 || i.hair.w > 5.5) albedo = HairSoot(albedo, strand, blur);   // (not a band or a pin, kind 5: the vertex's own colour)
+                albedo = HairWet(albedo);
                 Light light = GetMainLight(TransformWorldToShadowCoord(i.positionWS));
                 float3 N = normalize(i.normalWS);
                 // (round 20) each strand its own round normal across the mass (turned about the strand by its own number): a fibre catches the light
@@ -104,7 +106,7 @@ Shader "Hacs/Hair"
                 // (round 21) a dense beard's averaged sheen is broken and dimmer: the even band across it read as a glossy black plate
                 float beardSheen = lerp(1.0, lerp(1.0, 0.35 + 0.5 * strand, blur), beardShell);
                 // (hair 2) bound hair's averaged sheen broken by its clumps too (HairSheen)
-                float specMask = HairSpecMask(i.hair.w, shade) * beardSheen * HairSheen(strand, blur, bound);
+                float specMask = HairSpecMask(i.hair.w, shade) * beardSheen * HairSheen(strand, blur, bound) * lerp(1.0, 0.4, HairSootShare(strand, blur));   // (sooty hair is dull)
                 float3 T = normalize(i.strandWS);
                 float3 c = HairShade(albedo, N, T, light.direction, V, light.color * light.shadowAttenuation, ambient, occlusion, shift, _Spec1 * cardSpec.x * HairWetShine(), _Spec2 * cardSpec.y * HairWetShine(), specMask);
                 // (hair 5) the sky's sheen on the strands (HairSkySheen), the ambient's light where their reflection looks up

@@ -382,7 +382,7 @@ namespace Hacs.Sim.Physics
                 double stands = L.Ankle + L.Shank + L.Thigh;
                 intent.Dip = (stands - shape.Hips) / H - (intent.Stance?.Crouch ?? world.Tables.Pose.Pose.Crouch);
                 intent.Lean = shape.Lean - (intent.Stance?.Lean ?? world.Tables.Pose.Pose.ForwardLean);
-                SetHand(intent, "headOffset", fighter.Vec.Of(low * L.NeckToHead * 0.92, shape.HeadUp - L.NeckToHead, 0));
+                SetHand(intent, "headOffset", fighter.Vec.Of(low * L.NeckToHead * 0.92, shape.HeadUp - L.NeckToHead, fighter.CrawlLooks * low * L.NeckToHead * 0.45));
             }
             intent.Twist = 0;
             intent.TwoHanded = false;

@@ -1090,6 +1090,12 @@ namespace Hacs.Viewer.Showcase
         /// when the fight has moved 2 m, and make its picture the ambient light: the nine spherical harmonics of its cube, as a light probe is, eased in.
         /// </summary>
         public const float LiveProbeMove = 6f;
+        /// <summary>How high over the ground at the fight the probe stands: 2.5 m, over the men's heads. A place whose men walk under roofs sets more and puts 2.5 back
+        /// (The Last Night: taken in a room, the whole picture's fill was the room's).</summary>
+        public static float ProbeOver = 2.5f;
+        /// <summary>(12-26, The Last Night) The man the probe follows (-1, every place's: the middle of all the men). A story's player among patrols far off: the middle
+        /// of them all wandered with the patrols, and the fill of the room he stood in changed by itself some fifteen seconds in.</summary>
+        public static int ProbeMan = -1;
         private int _probeId, _probeWait;
         private bool _probeTaken;
         private float _probeTime;
@@ -1110,7 +1116,7 @@ namespace Hacs.Viewer.Showcase
                 return;
             }
             _probeAge++;
-            var want = new Vector3(centre.x, GroundAt(centre) + 2.5f, centre.z);
+            var want = new Vector3(centre.x, GroundAt(centre) + ProbeOver, centre.z);
             // (slice V1, 60 fps: the six faces of the wood taken in one frame cost 110 to 140 ms, every 45 frames: the live game's long frame every 0.9 s (LS7's p99 of 112 ms).
             // A game played or watched live takes the probe when the bout opens (under the loading cover), then only when the fight has moved LiveProbeMove from where it
             // was taken (the wood's light does not change with the clock), and then a face a frame (URP's time slicing: each face is still a frame of 26 to 37 ms, the
@@ -1166,11 +1172,21 @@ namespace Hacs.Viewer.Showcase
         public static float NightFloorKnob = 1f, NightFillKnob = 1f, NightAerial = 1f, NightFogGain = 1f;
         /// <summary>A night's fog in its own sky's horizon colour (off: the page's ring, as before 12-25). NOT SEEN YET; the Edo mansion's night to be checked with it.</summary>
         public static bool NightFogOfSky = true;
+        /// <summary>(12-26, The Last Night) By night the most light the open sky and the haze looked through may have, in the sky's own units before the exposure
+        /// (HacsSkyEnv.shader uHacsNightMost): 0, every place's, no cap. A closed night with a strong light low in it sets one, so that no hole in its cloud stands white.</summary>
+        public static float NightSkyMost = 0f;
+        /// <summary>(12-26, The Last Night; UNSEEN) Under that cap: the share of it kept overhead (0, every place's: all), the height (sine) that share is reached by, and
+        /// the share of the clouds' colour near the horizon taken from the night's low hue (HacsSkyEnv.shader uHacsNightFall): a town burning under its own smoke.</summary>
+        public static float NightSkyOver = 0f, NightSkyOverAt = 0.64f, NightCloudLow = 0f;
         /// <summary>(12-25, the coordinator: the camera stood in the wood's edge at Agincourt's end, half the picture dark leaf; Pavia's hedge the same) Plants at
         /// the lens fade out, soft and dithered (Forest.shader NearCut: trees, bushes, large leaves, at every place; their shadows stay): gone under LeafNear m
         /// of the eye's depth, whole from LeafNearOver m beyond it, so from 2.5 m. The old way: -hacsKnob ShowcaseDirector.LeafNear=0,ShowcaseDirector.LeafNearOver=0.
         /// Seen once at 1 to 1.5 m from inside Pavia's hedge (pale ghosts of the leaves in the fade's band, the lens not cleared); at these values UNSEEN.</summary>
         public static float LeafNear = 2.5f, LeafNearOver = 0.3f;   // (seen live 12-25 evening at Pavia, the lens 1 m before the hedge: 1.5 and 1 left it a dark wall with dotted leaves on top; 2.5 and 0.3 opened it and the men behind stood in the picture)
+        /// <summary>(12-25, The Last Night: a blown white disc behind the cloud in its burnt night's west) By night the share of the light's glare in the sky and of
+        /// the clouds' lining toward it that is taken away (HacsSkyEnv.shader uHacsSkyGlareOff): 0, every place's, all of it kept; 1, none. A place's own night
+        /// sets it and puts 0 back when it goes. The moon's disc and the stars are not touched by it (the moon's own values are), nor is any day.</summary>
+        public static float NightGlareOff = 0f;
         private bool NightNow => Shown != null && (Places.PlaceLookApplier.Resolve(Shown)?.Data?.Night ?? false);
         private float NightFill => NightNow ? Places.PlaceDress.For(Shown).NightFill * NightFillKnob : 1f;
         private float FinishFill => OpenAir && Places.PlaceLookApplier.WeatherLook(Shown) is Places.PlaceWeatherLook f ? f.FillGain * NightFill * (Places.PlaceLookApplier.Resolve(Shown)?.Data?.WeatherName == "mist" ? f.MistFill : 1f) : 1f;
@@ -1753,7 +1769,10 @@ namespace Hacs.Viewer.Showcase
             // that meter, blew Carrhae's sand to white. Its own stop down)
             float bare = _stage == null && !OpenAir && string.IsNullOrEmpty(Shown) ? BareExposure : 0f;
             _switchAdjust.postExposure.Override(_exposureBase + _meter + _key + bare + (_stage == null ? 0f : Places.PlaceDress.For(_stage.Key).Indoor ? HallExposure : StageExposure));
+            Shader.SetGlobalFloat("uHacsSkyGlareOff", Mathf.Clamp01(NightGlareOff));
             float made = _switchAdjust.postExposure.value;   // (what the lamps, the leaves and the skin are held to: the picture as it is made)
+            Shader.SetGlobalFloat("uHacsNightMost", Mathf.Max(0f, NightSkyMost));
+            Shader.SetGlobalVector("uHacsNightFall", new Vector4(Mathf.Clamp01(NightSkyOver), NightSkyOverAt, Mathf.Clamp01(NightCloudLow), 0f));
             Shader.SetGlobalVector("_HacsLeafNear", new Vector4(LeafNear, LeafNearOver, 0f, 0f));
             ExposureNow = made;
             Shader.SetGlobalVector("_HacsSkinRoll", new Vector4(SkinKnee, SkinMost, 0f, 0f) * (SkinAsBefore ? 0f : Mathf.Pow(2f, -made)));
@@ -2327,7 +2346,8 @@ namespace Hacs.Viewer.Showcase
                 Vector3 among = Vector3.zero; int men = 0;
                 // (a live duel: the men still in it or not, so a man put out does not move the probe to the other, a take of six long frames at the knockout)
                 for (int i = 0; i < v.Drawn.FighterCount; i++) if (Live != null || FrameFlags.State(v.Drawn.Flags[i]) != FrameFlags.Out) { among += v.Drawn.Particle(i, P.Pelvis); men++; }
-                if (men > 0) FollowProbe(among / men);
+                if (ProbeMan >= 0 && ProbeMan < v.Drawn.FighterCount) FollowProbe(v.Drawn.Particle(ProbeMan, P.Pelvis));
+                else if (men > 0) FollowProbe(among / men);
             }
             global::Hacs.Viewer.Showcase.Fx.FxCost.Lap("probe");
             // (FX-B: the blood and the marks of harm, from the record and its wounds file)

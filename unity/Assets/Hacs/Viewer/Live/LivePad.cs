@@ -78,6 +78,7 @@ namespace Hacs.Viewer
             Player = player;
             Keys.Clear();
             Follow.Reset();
+            FollowCam.WithinHim = false;
             Placed = false;
         }
 
@@ -90,6 +91,7 @@ namespace Hacs.Viewer
             Keys.Forget();
             Keys.Play(player >= 0 ? player : (int?)null, wake);
             Follow.Reset();
+            FollowCam.WithinHim = false;
             Placed = false;
         }
 
@@ -145,29 +147,88 @@ namespace Hacs.Viewer
         /// </summary>
         public void StepOn(FollowCam.Input input, double now, double dt)
         {
+            // (a story's man put somewhere new, as a waking after a death does: his camera begins there anew, with the first picture where it has one)
+            if (FollowCam.Now.Room != null && _wasMe != null && CameraArm.Hypot(input.Me[0] - _wasMe[0], 0, input.Me[2] - _wasMe[2]) > CutJump) Follow.Reset();
+            _wasMe = (double[])input.Me.Clone();
             Orbit = Follow.Update(input, now, dt);
             AboveGround();
             // (camerarig.js update: a cut, a look point that jumped more than CUT m since the frame before (a man put somewhere new, a respawn, a hand-off to the next
             // man of his side), starts the arm where it should be, not where it was: the walls round the last man left no deficit or turn on the next)
-            if (Cuts(Orbit.Target)) Arm.Reset();
+            bool cut = Cuts(Orbit.Target);
+            if (cut) Arm.Reset();
             double[] eye = FollowCam.OrbitCamera(Orbit.Target, Orbit.Yaw, Orbit.Pitch, Orbit.Distance);
+            FollowCam.Stand stand = FollowCam.Now;
+            if (stand.Room != null) { InRoom(stand, eye, cut, dt); return; }
+            FollowCam.WithinHim = false;
             // then clear of the scenery (camerarig.js update): pulled in along its line, round a corner or up and over, from the man's chest; the player's own turn only shortens
             CameraArm.Result arm = Arm.Solve(new CameraArm.Input { Target = Orbit.Target, Subject = Orbit.Subject, Yaw = Orbit.Yaw, Pitch = Orbit.Pitch, Distance = Orbit.Distance }, World, dt, Follow.WasManual || FollowCam.Now.OnlyNearer);
             eye = arm.Position;
             Pulled = arm.Pulled;
             Room = arm.Distance / Math.Max(1e-6, arm.Distance + arm.Pulled);
+            Stood(eye, Orbit.Target);
+        }
+
+        private void Stood(double[] eye, double[] at)
+        {
             _eyeX = eye[0]; _eyeZ = Hacs.Sim.SimSpace.Plan(eye[2]);
-            _atX = Orbit.Target[0]; _atZ = Hacs.Sim.SimSpace.Plan(Orbit.Target[2]);
+            _atX = at[0]; _atZ = Hacs.Sim.SimSpace.Plan(at[2]);
             Eye = new Vector3((float)eye[0], (float)eye[1], (float)-eye[2]);
-            Target = new Vector3((float)Orbit.Target[0], (float)Orbit.Target[1], (float)-Orbit.Target[2]);
+            Target = new Vector3((float)at[0], (float)at[1], (float)-at[2]);
             Placed = true;
             _hasView = true;
+        }
+
+        // The eye kept in his room (Stand.Room): moved where there is room, and looking the way it was to look; before he first moves, the composed first picture, and then from it into his own.
+        private void InRoom(FollowCam.Stand stand, double[] wanted, bool cut, double dt)
+        {
+            double[] at = Orbit.Target, eye = stand.Room.Stand(Orbit.Subject, wanted, cut, dt) ?? wanted;
+            double[] way = Way(wanted, at);
+            Pulled = CameraArm.Hypot(eye[0] - wanted[0], eye[1] - wanted[1], eye[2] - wanted[2]);
+            Room = 1;
+            if (stand.FirstEye != null && stand.FirstAim != null)
+            {
+                _firstShare = Follow.AtFirst ? 1 : Math.Max(0, _firstShare - dt / Math.Max(0.01, stand.FirstSeconds));
+                if (_firstShare > 0)
+                {
+                    double share = _firstShare * _firstShare * (3 - 2 * _firstShare);
+                    double[] first = Way(stand.FirstEye, stand.FirstAim);
+                    for (int k = 0; k < 3; k++) { eye[k] += (stand.FirstEye[k] - eye[k]) * share; way[k] += (first[k] - way[k]) * share; }
+                    if (share < 1) eye = stand.Room.Held(Orbit.Subject, eye);
+                }
+            }
+            FollowCam.WithinHim = stand.Room.Within(eye);
+            Tilt(way, eye, _firstShare > 0 || FollowCam.WithinHim, dt);
+            Stood(eye, new[] { eye[0] + way[0] * 2, eye[1] + way[1] * 2, eye[2] + way[2] * 2 });
+        }
+
+        private double _firstShare, _tilt;
+
+        // Close over him, where a corner has left it no other place, it looks down as far as he needs to be in the picture's lower part, and no farther: he is to know where he is. (rad; the picture is 50 degrees high.)
+        private const double InPicture = 20 * Math.PI / 180, TiltMost = 70 * Math.PI / 180, TiltRate = 4;
+        private void Tilt(double[] way, double[] eye, bool none, double dt)
+        {
+            double[] to = Way(eye, Orbit.Subject);
+            double angle = Math.Acos(Math.Max(-1, Math.Min(1, way[0] * to[0] + way[1] * to[1] + way[2] * to[2])));
+            double wanted = none || to[1] > way[1] ? 0 : Math.Max(0, Math.Min(TiltMost, angle - InPicture));
+            // (a shoulder's breadth to the side is no reason to look down)
+            if (wanted < 0.06) wanted = 0;
+            _tilt += (wanted - _tilt) * (1 - Math.Exp(-Math.Max(0, dt) * TiltRate));
+            if (_tilt < 1e-4) return;
+            double flat = Math.Max(1e-6, Math.Sqrt(way[0] * way[0] + way[2] * way[2])), pitch = Math.Atan2(way[1], flat) - _tilt;
+            double x = way[0] / flat, z = way[2] / flat;
+            way[0] = x * Math.Cos(pitch); way[1] = Math.Sin(pitch); way[2] = z * Math.Cos(pitch);
+        }
+
+        private static double[] Way(double[] from, double[] to)
+        {
+            double x = to[0] - from[0], y = to[1] - from[1], z = to[2] - from[2], length = Math.Max(1e-6, CameraArm.Hypot(x, y, z));
+            return new[] { x / length, y / length, z / length };
         }
 
         /// <summary>camerarig.js CUT (m): a look point further than this from where it was a frame before has been put somewhere (no man moves 2 m in a frame).</summary>
         public const double CutJump = 2;
 
-        private double[] _lastAt;
+        private double[] _lastAt, _wasMe;
 
         // camerarig.js update's `jumped`: the look point moved more than CutJump m since the last step (the first step is no cut: the arm is not ready yet)
         private bool Cuts(double[] at)
