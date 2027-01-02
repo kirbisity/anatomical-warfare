@@ -29,7 +29,8 @@ namespace Hacs.Sim.AI
         {
             if (!RisingIsStruck || fighter.Punch != null || fighter.Cooldown > 0 || fighter.Mount != null) return false;
             Fighter nearest = null;
-            double within = world.Tables.Config.World.LowStrike.Within;
+            // (From as far as the low blow's own step in carries him to it: he stands off a man on the floor just past its reach.)
+            double within = world.Tables.Config.World.LowStrike.Lost - 0.1;
             for (int i = 0; i < world.Fighters.Count; i++)
             {
                 Fighter man = world.Fighters[i];
@@ -52,18 +53,19 @@ namespace Hacs.Sim.AI
         }
 
         /// <summary>
-        /// He is getting up with an enemy's blow coming at him. Seen a reaction's time, he makes up his mind once for each, as readily as he covers up on his feet: his hands still on the floor, he drops flat
+        /// He is getting up, or lies there awake, with an enemy's blow coming at him or an enemy coming down on him to finish him. Seen a reaction's time, he makes up his mind once for each, as readily as he covers up on his feet: his hands still on the floor, he drops flat
         /// and rolls away from the man; on one knee or standing up from it, he puts up his guard, his hands off the knee he pressed on.
         /// </summary>
         private static void LooksToHimselfRising(AiData d, World world, Fighter fighter)
         {
-            if (!RisingFair(world) || !GettingUp(fighter)) return;
+            bool lies = Rising.LiesAwake(fighter);
+            if (!RisingFair(world) || !lies && !GettingUp(fighter)) return;
             Fighter striker = null;
             for (int i = 0; i < world.Fighters.Count && striker == null; i++)
             {
                 Fighter other = world.Fighters[i];
                 if (other.Corner == fighter.Corner || other.State != "up") continue;
-                if (other.Punch != null ? other.Punch.Target == fighter.Id && !other.Punch.Landed : !other.LowStrike.IsNullish && ((LowStrikeState)other.LowStrike.Object).Target == fighter.Id) striker = other;
+                if (other.Punch != null ? other.Punch.Target == fighter.Id && !other.Punch.Landed : !other.LowStrike.IsNullish && ((LowStrikeState)other.LowStrike.Object).Target == fighter.Id || other.Finisher != null && other.Finisher.Target == fighter.Id) striker = other;
             }
             if (striker == null)
             {

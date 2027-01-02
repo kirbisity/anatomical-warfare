@@ -19,7 +19,7 @@ namespace Hacs.Sim.Tests.Bench
 {
     /// <summary>
     /// The man played, knocked down with one enemy or three on their feet about him: how often he is up again, after how long, what is struck at him meanwhile, how often he dies there. Once with a hand
-    /// that does nothing, once with one that holds his guard and rolls away (the step out) every half second. HACS_SEEDS (20); a line a setting to HACS_BENCH_OUT.
+    /// that does nothing, once with one that holds his guard and rolls away (the step out) a quarter of a second after an enemy comes at him. HACS_SEEDS (20); a line a setting to HACS_BENCH_OUT.
     /// </summary>
     [Explicit("a measurement: run by name")]
     public class RisingBench
@@ -59,7 +59,10 @@ namespace Hacs.Sim.Tests.Bench
                 if (looksToHimself && me.State != "up")
                 {
                     orders.Guard = true;
-                    if (w.Time - pressed > 0.5) { pressed = w.Time; orders.StepOut = true; }
+                    // (A person's: he sees someone begin to come down on him or strike, and presses a quarter of a second after.)
+                    bool coming = w.Fighters.Any(f => f.Corner != me.Corner && f.State == "up" && (f.Punch?.Target == me.Id || f.Finisher?.Target == me.Id || !f.LowStrike.IsNullish));
+                    if (!coming) pressed = w.Time;
+                    else if (w.Time - pressed > 0.25) { pressed = w.Time + 0.5; orders.StepOut = true; }
                 }
                 ControlFns.DirectFighter(play, w, me, orders, dt);
                 if (read > w.Events.Count) read = 0;
@@ -96,7 +99,7 @@ namespace Hacs.Sim.Tests.Bench
             int seeds = int.TryParse(Environment.GetEnvironmentVariable("HACS_SEEDS"), out int n) ? n : 20;
             var settings = (from kit in new[] { "plate", "samurai", "mingSpear" } from foes in new[] { 0, 1, 3 } from hand in new[] { false, true } select (kit, foes, hand)).ToArray();
             var lines = new string[settings.Length];
-            Parallel.For(0, settings.Length, new ParallelOptions { MaxDegreeOfParallelism = 4 }, i =>
+            Parallel.For(0, settings.Length, new ParallelOptions { MaxDegreeOfParallelism = 1 }, i =>
             {
                 (string kit, int foes, bool hand) = settings[i];
                 Got[] all = Enumerable.Range(1, seeds).Select(seed => Down(kit, foes, hand, seed)).ToArray();

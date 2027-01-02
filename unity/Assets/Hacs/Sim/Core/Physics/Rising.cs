@@ -437,6 +437,14 @@ namespace Hacs.Sim.Physics
         /// <summary>Whether he is up as far as one knee: his hands off the floor, free for his guard.</summary>
         internal static bool OnHisKnee(Fighter fighter) => fighter.State == FighterStates.Rising && fighter.DiveRoll == null && (fighter.Rise?.Stage == "kneel" || fighter.Rise?.Stage == "stand");
 
+        /// <summary>Lying on the floor awake and come to rest from his fall, whole enough to turn over.</summary>
+        internal static bool LiesAwake(Fighter fighter) => fighter.State == FighterStates.Down && !JsValueRead.Truthy(fighter.Fainted) && fighter.Crawling != true && fighter.Yielded == null && fighter.Dormant != true
+            && JsMath.Hypot(fighter.V[P.Pelvis * 3], fighter.V[P.Pelvis * 3 + 1], fighter.V[P.Pelvis * 3 + 2]) < 0.5;
+
+        /// <summary>The breath a roll over the floor costs him: an evasion's, by the weight he has on him.</summary>
+        private static double RollCost(World world, Fighter fighter) =>
+            world.Tables.Config.World.Overdraft.DefenceCost / fighter.Body.Aerobic.Value * fighter.Body.MassKg.Value / fighter.Body.BodyMassKg.Value;
+
         /// <summary>He wards as he gets up: his arms go where his guard has them, over his hips as they are now, and press on no knee.</summary>
         private static bool Wards(Fighter fighter) => fighter.Defence != null && OnHisKnee(fighter);
 
@@ -446,9 +454,17 @@ namespace Hacs.Sim.Physics
         /// </summary>
         internal static bool RollAway(World world, Fighter fighter, double[] from)
         {
+            // (Lying there, he need not first be getting up: he turns over with what the fall has left him.)
+            bool lies = LiesAwake(fighter);
+            if (lies && (fighter.Netted != null || RootsFeetPlaceholders.PinnedBy(world, fighter).Count > 0 || fighter.Stamina < RollCost(world, fighter))) return false;
+            if (lies)
+            {
+                fighter.State = FighterStates.Rising;
+                BeginRise(world, fighter);
+            }
             if (fighter.State != FighterStates.Rising || fighter.DiveRoll != null || fighter.Rise == null || OnHisKnee(fighter) || fighter.RollsRound != 0 || fighter.Netted != null || RootsFeetPlaceholders.PinnedBy(world, fighter).Count > 0) return false;
             BodyModel body = fighter.Body;
-            double cost = world.Tables.Config.World.Overdraft.DefenceCost / body.Aerobic.Value * body.MassKg.Value / body.BodyMassKg.Value;
+            double cost = RollCost(world, fighter);
             if (fighter.Stamina < cost) return false;
             IntentFns.DrawStamina(world, fighter, cost);
             double elapsed = fighter.Rise.Elapsed;
