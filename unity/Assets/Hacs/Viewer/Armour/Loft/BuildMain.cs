@@ -35,6 +35,8 @@ namespace Hacs.Viewer
         public RagsPlain Tear;
         /// <summary>The modelled kit he wears (KitShelf; null: none): what it brings is taken out of <see cref="Look"/>, and <see cref="Worn"/> is his look with it.</summary>
         public KitSet Kit;
+        /// <summary>The parts of it he goes without (KitShelf.LessOf).</summary>
+        public string[] KitOff;
         public DressValue Worn;
     }
 
@@ -467,6 +469,8 @@ namespace Hacs.Viewer
                     PaintFunc colour = painted ?? (Js2.Truthy(paint.Get("rows")) && !Js2.Truthy(paint.Get("mon")) ? RolePaint(paint.Get("rows")[0].Text) : PaintFor(paint, armor));
                     Loft(mesh, rings, sides, paint: colour, inflate: inflate, capStart: overShoulder, capEnd: false, bones: bones, shape: shape, uv: ArmourDetail.TileUv(rings, inflate, tile), holes: frontOnly);
                     if (Js2.Truthy(paint.Get("lames"))) LamesOn(mesh, rings, inflate, paint.Get("lames").Number, boned);
+                    // (Unity: a foot soldier's short skirt of steel, its rows left unpainted where it wears a tile, was one smooth sheet: lame over lame, as the harness's fauld is)
+                    else if (lamesSkirt) LamesOn(mesh, rings, inflate, LOFT.Get("fauld").Get("lames").Number, boned);
                     if (material == "steel" && Includes(tables.Get("ARMOUR_EDGES").Get(armorKind), slot)) HarnessEdgesOn(mesh, rings, inflate, sides, boned);
                     return;
                 }

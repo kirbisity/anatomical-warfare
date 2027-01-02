@@ -37,6 +37,8 @@ namespace Hacs.Content
         public double SideCap, TotalCap;
         /// <summary>`level.cast()`: each side's men as the battle makes them (the source's takes no random; neither does this).</summary>
         public CastSides Cast() => Level.Cast(null);
+        /// <summary>A side's men as the battle makes them, every edit and build laid on, before the side's colours (Unity's own: the setup's editor starts from them).</summary>
+        public Func<string, List<BodyInputs>> Made;
     }
 
     public sealed class CustomBattles
@@ -269,8 +271,28 @@ namespace Hacs.Content
         {
             var list = new List<DataNode>();
             DataNode ground = MapNamed(map);
-            if (ground == null || !ground.Has("weathers")) return list;
+            if (ground == null) return list;
+            if (!ground.Has("weathers"))
+            {
+                // (Unity's own, 12-25, the coordinator's word: weather a setting of every place. These grounds of the page's have none; here each has a dry day,
+                // the first and so the default, which is the ground as it was, and a rain)
+                if (Array.IndexOf(DryOrRain, map) >= 0) list.AddRange(_dryOrRain ??= MadeDryOrRain());
+                return list;
+            }
             for (int i = 0; i < ground["weathers"].Count; i++) list.Add(ground["weathers"][i]);
+            return list;
+        }
+
+        /// <summary>The page's grounds Unity gives a dry day and a rain (the canal town and Pyongyang have their own weathers).</summary>
+        public string[] DryOrRain { get; } = { "meadow", "agincourt", "coastFort", "pearlRiver" };
+        /// <summary>The weather whose battle is fought under the simulation's rain rule (`rules.rain`: a matchlock misfires at its rainy rate), on every ground that has it.</summary>
+        public const string RainKey = "rain";
+        private List<DataNode> _dryOrRain;
+        private static List<DataNode> MadeDryOrRain()
+        {
+            DataNode made = Data.ParseJson("[{\"key\":\"dry\",\"label\":\"Dry\",\"icon\":\"cloud\"},{\"key\":\"rain\",\"label\":\"Showers\",\"icon\":\"rain\"}]", "Unity's own: a dry day and a rain");
+            var list = new List<DataNode>();
+            for (int i = 0; i < made.Count; i++) list.Add(made[i]);
             return list;
         }
 
@@ -541,6 +563,14 @@ namespace Hacs.Content
                 LevelPlain weather = battle["weather"].IsNullish ? LevelPlain.From(map["weathers"][0]["key"]) : battle["weather"];
                 entries.Add(("weather", LevelPlain.Object(("town", LevelPlain.Object(("name", weather))))));
             }
+            // (Unity's own, 12-25: a ground of DryOrRain says the weather picked on it as the others do, its dry day too (the menu's tests: the weather chosen is
+            // the bout's). A name only: nothing in the simulation reads it, so a dry battle is fought as before; a battle with no weather says none, as before)
+            else if (battle["weather"].Kind == LevelPlain.Kinds.String && CustomWeathersOf(PropertyKey(battle["map"])).Count > 0)
+                entries.Add(("weather", LevelPlain.Object(("town", LevelPlain.Object(("name", battle["weather"]))))));
+            // (Unity's own, 12-25, the coordinator's word: a custom battle's rain is the simulation's rain, the rule the battle cards set: wet matches. Until
+            // now the weather was a name only the picture read, the canal town's Showers too. No mud, no sight: the simulation knows neither from the weather)
+            if (battle["weather"].Kind == LevelPlain.Kinds.String && battle["weather"].Text() == RainKey && CustomWeathersOf(PropertyKey(battle["map"])).Count > 0)
+                entries.Add(("rules", LevelPlain.Object(("rain", LevelPlain.Of(true)))));
             entries.Add(("camera", LevelPlain.From(map["camera"])));
             entries.Add(("formation", LevelPlain.Object(("red", CustomOrder(map["arena"])), ("blue", CustomOrder(map["arena"])))));
             var sideNames = new List<(string, LevelPlain)>();
@@ -599,6 +629,13 @@ namespace Hacs.Content
                 for (int i = 0; i < men[corner].Count; i++) made.Add(MadeMan(corner, men[corner][i], i));
                 LevelPlain edits = battle["sides"][corner]["edits"];
                 for (int k = 0; k < edits.Keys.Count && edits.Kind == LevelPlain.Kinds.Object; k++) made = _editor.ApplyUnitEdit(made, edits.Keys[k], EditOf(edits[edits.Keys[k]]), KeyOf);
+                // (Unity's own: what the player changed of a unit, then of a man of it, each laid over the man as made)
+                for (int i = 0; i < made.Count; i++)
+                {
+                    LevelPlain unit = men[corner][i]["unit"];
+                    LevelPlain ofUnit = edits.Kind == LevelPlain.Kinds.Object && unit.Kind == LevelPlain.Kinds.String ? edits[unit.Text()][ManBuild.Key] : null;
+                    made[i] = ManBuild.Over(ManBuild.Over(made[i], ofUnit), men[corner][i][ManBuild.Key]);
+                }
                 return made;
             }
             // Each side in its faction's colours (armythemes.js), the blue in its alternate where the two would look alike.
@@ -637,7 +674,7 @@ namespace Hacs.Content
                 ArmyFlag red = FlagOf("red"), blue = FlagOf("blue");
                 return red != null && red == blue ? _themes.ThemedSides(sides, themes) : _themes.Flagged(_themes.ThemedSides(sides, themes), red, blue);
             };
-            return new CustomLevel { Level = level, SideCap = side, TotalCap = total };
+            return new CustomLevel { Level = level, SideCap = side, TotalCap = total, Made = MadeSide };
         }
 
         /// <summary>A unit's edit as applyUnitEdit reads it: `fed` and `women` numbers (any other value is no number), `armour` `{ kind, key }`.</summary>
@@ -678,6 +715,9 @@ namespace Hacs.Content
         /// <summary>:352 unitShare(value, [least, most]): a finite number held to its bounds, else undefined (null).</summary>
         private static double? UnitShare(LevelPlain value, double least = 0, double most = 1) => Finite(value) ? Js.Max(least, Js.Min(most, value.Number())) : (double?)null;
 
+        /// <summary>A unit's or a man's own build, kept where it is one this game can make.</summary>
+        private LevelPlain BuildOf(LevelPlain of) => ManBuild.Settled(of[ManBuild.Key], style => _t.Moves.Styles.ContainsKey(style), kit => JsObj.At(_t.Outfits.Outfits, kit) != null);
+
         /// <summary>:355 settledEdits(edits): a side's unit edits kept to what the editor can set.</summary>
         private LevelPlain SettledEdits(LevelPlain edits)
         {
@@ -698,6 +738,7 @@ namespace Hacs.Content
                 if (fed != null) one.Add(("fed", LevelPlain.Of(fed.Value)));
                 if (kit) one.Add(("armour", LevelPlain.Object(("kind", LevelPlain.Of(kind)), ("key", armour["key"]))));
                 if (women != null) one.Add(("women", LevelPlain.Of(women.Value)));
+                if (BuildOf(edit) is LevelPlain build) one.Add((ManBuild.Key, build));
                 if (one.Count > 0) kept.Add((unit, LevelPlain.Object(one.ToArray())));
             }
             return LevelPlain.Object(kept.ToArray());
@@ -813,6 +854,7 @@ namespace Hacs.Content
                     var entry = new List<(string, LevelPlain)> { ("unit", man["unit"]), ("at", Point(placed[i])) };
                     if (man["leads"].Kind == LevelPlain.Kinds.Bool && man["leads"].Bool()) entry.Add(("leads", LevelPlain.Of(true)));
                     if (IsPlainInputs(man["inputs"])) entry.Add(("inputs", man["inputs"]));
+                    if (BuildOf(man) is LevelPlain build) entry.Add((ManBuild.Key, build));
                     men.Add(LevelPlain.Object(entry.ToArray()));
                 }
                 keptFrom[corner] = from;

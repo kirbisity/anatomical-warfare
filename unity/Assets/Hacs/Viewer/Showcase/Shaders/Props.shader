@@ -50,6 +50,8 @@ Shader "Hacs/Showcase/Props"
                 s.metallic = saturate(i.uv.y);
                 s.smoothness = saturate(i.uv.x) * 0.93;
                 s.coat = s.metallic > 0.5 ? 0.5 : 0;
+                // (a banner's cloth, staves, straps: they drink the rain; only what is polished past them sheds it)
+                s.drink = s.metallic > 0.5 ? 0 : 1 - smoothstep(0.62, 0.75, s.smoothness);
                 if (_Coils > 0)
                 {
                     // rattan coiled round and round from the middle and sewn, six canes bound across it (HacsPropsCoil.shader, the first pipeline's)

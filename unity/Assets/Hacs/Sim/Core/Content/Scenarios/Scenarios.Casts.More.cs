@@ -144,8 +144,8 @@ namespace Hacs.Content
                 }
                 List<BodyInputs> red = Join(
                     Company(french["foot"], Dealt(french, "foot", (style, harness, jupon) => c.FrenchKnight(random, style, false, harness, jupon))),
-                    Company(french["retinue"], style => c.FrenchFoot(random, style)),
-                    CompanyOf("crossbow", french["crossbow"], style => c.FrenchFoot(random, style)),
+                    Company(french["retinue"], style => c.FrenchFoot(random, style, "1415")),
+                    CompanyOf("crossbow", french["crossbow"], style => c.FrenchFoot(random, style, "1415")),
                     Company(french["horse"], Dealt(french, "horse", (style, harness, jupon) =>
                     {
                         // (Their horses: a chanfron and a trapper, the sets' own; the first of the company, `peytral` of it, a leather peytral besides. No full bard of steel is known before about
@@ -174,7 +174,7 @@ namespace Hacs.Content
                 DataNode french = cerignola["french"], spanish = cerignola["spanish"];
                 List<BodyInputs> red = Join(
                     CompanyOf("pike", french["swiss"], style => c.Pikeman(random, "swiss", style)),
-                    CompanyOf("crossbow", french["crossbow"], style => c.FrenchFoot(random, style)),
+                    CompanyOf("crossbow", french["crossbow"], style => c.FrenchFoot(random, style, "1503")),
                     CompanyOf("lance", french["gendarme"], style => c.FrenchKnight(random, style, true)));
                 List<BodyInputs> blue = Join(
                     CompanyOf("pike", spanish["pike"], style => c.Pikeman(random, "landsknecht", style)),
@@ -255,7 +255,14 @@ namespace Hacs.Content
             DataNode tumu = _d["TUMU"];
             _levelCasts["tumu"] = random =>
             {
-                List<BodyInputs> ming = Ranks(tumu["ming"], (style, rank) => c.MingSoldier(random, style, rank, "ming"), "horse");
+                // (every second regular in the laced iron coat of the old pattern, TUMU.laced: an inference, its grounds and its gaps in the note there. Given him after he is made, so no draw of the cast moves)
+                DataNode laced = tumu["laced"];
+                int regulars = 0;
+                List<BodyInputs> ming = Ranks(tumu["ming"], (style, rank) =>
+                {
+                    BodyInputs man = c.MingSoldier(random, style, rank, "ming");
+                    return rank == "brigandine" && ++regulars % (int)laced["every"].Number() == 0 ? c.With(man, ("outfit", BodyOutfit.JsWith(man.Outfit, ("design", laced["design"].Number())))) : man;
+                }, "horse");
                 ming[0] = c.With(c.MingCommander(ming[0]), ("name", "Zhu Qizhen, the Zhengtong Emperor"), ("age", 21.0), ("leads", true));
                 ming[1] = c.With(ming[1], ("name", "Wang Zhen"), ("age", 49.0));
                 ming[2] = c.With(ming[2], ("name", "Fan Zhong"));

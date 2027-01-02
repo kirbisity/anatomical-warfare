@@ -91,6 +91,9 @@ namespace Hacs.Game.Host
         public bool Wake;
         /// <summary>For the proof's walks alone (`json.proofFell`; no key, order or screen of the game makes it): this man is put out of the fight now, so that what follows a general's fall can be shown at will.</summary>
         public int? ProofFell;
+        /// <summary>For the proof's walks alone (`json.proofStill`, as proofFell): the field is taken to have been quiet for its minute already, by the standstill's own clock on the world, so that
+        /// what the game shows then, and what Conclude does, can be seen at will. Nothing else is set: the reading, the button and the verdict are the game's own.</summary>
+        public bool ProofStill;
         public PadView View;
         public List<PadKey> Keys = new List<PadKey>();
         public bool Blur;
@@ -114,6 +117,7 @@ namespace Hacs.Game.Host
                 tick.Wake = !play.IsNull && play.Has("wake") && Truthy(play["wake"]);
             }
             if (json.Has("proofFell") && !json["proofFell"].IsNull) tick.ProofFell = json["proofFell"].Int();
+            tick.ProofStill = json.Has("proofStill") && Truthy(json["proofStill"]);
             if (json.Has("view") && Truthy(json["view"]))
             {
                 DataNode v = json["view"];
@@ -167,6 +171,7 @@ namespace Hacs.Game.Host
         /// <summary>What each action that threw said (livesim's error packets), in order.</summary>
         public readonly List<string> Errors = new List<string>();
         public double Accumulator;
+        private double _speedAsked = 1;
         /// <summary>The steps the bout has taken.</summary>
         public int Steps;
         /// <summary>simworker.js host.throttle: the phone bench's slower processor, a factor on the budget's time (1: none).</summary>
@@ -315,6 +320,11 @@ namespace Hacs.Game.Host
             }
             PatchCommand(tick.Command);
             Orders.Patch(tick.Orders);
+            if (tick.ProofStill && World.Verdict == null)
+            {
+                World.StandSince = World.Time - BattleEndSpec.StandFor;
+                World.StandLook = World.Time;
+            }
             for (int i = 0; i < tick.Actions.Count; i++) Act(tick.Actions[i]);
             if (tick.ProofFell is int fell && fell >= 0 && fell < World.Fighters.Count && World.Fighters[fell].State != "out")
                 Wounding.KnockOut(World, World.Fighters[fell], new SimEvent { Time = World.Time, Kind = "hit", Defender = fell, Effects = new List<string>() }, "put down by the proof", "knockout");
@@ -343,7 +353,12 @@ namespace Hacs.Game.Host
             if (FaceOff > 0 && Command.Player != null)
                 for (int i = 0; i < tick.Keys.Count; i++) if (tick.Keys[i].Down) FaceOff = 0;
             double asked = Js.Min(HostSpec.MostOwed, Js.Max(0, tick.Dt * tick.Speed));
-            Accumulator += asked;
+            // (this port's: at four times the speed a tick may owe more steps than it may take, and the rest piled up, so that a pause or slow motion was heard only once the pile
+            // was worked off. A pause, or a speed under a fast one, drops it, and it never grows past what one tick may owe.
+            // The short slow motion as a blow lands is no such change: at the fight's own pace what is owed is still paid, or a hit on a lagging machine would skip.)
+            if (tick.Speed <= 0 || _speedAsked > 1 && tick.Speed < _speedAsked) Accumulator = Js.Min(Accumulator, SimStep.Step * 0.999);
+            _speedAsked = tick.Speed;
+            Accumulator = Js.Min(Accumulator + asked, HostSpec.MostOwed);
             int due = (int)Js.Min(HostSpec.MostSteps, Math.Floor(Accumulator / SimStep.Step));
             int steps = 0;
             bool cut = false;

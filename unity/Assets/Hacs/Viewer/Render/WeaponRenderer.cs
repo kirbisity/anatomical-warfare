@@ -22,6 +22,10 @@ namespace Hacs.Viewer
         private InstanceBatch _arrowBatch, _cordBatch;
         private int[] _weaponMesh = System.Array.Empty<int>(), _shieldMesh = System.Array.Empty<int>();
         private Color32[] _weaponTint = System.Array.Empty<Color32>(), _shieldTint = System.Array.Empty<Color32>();
+        // (the standards whose cloth is cloth: FlagCloths; the frame the men's weapons were last added from)
+        private readonly FlagCloths _flags;
+        private FlagCloths.Kind[] _flagKind = System.Array.Empty<FlagCloths.Kind>();
+        private FrameBuffer _frame;
 
         public const string GlassShader = "Hacs/PropsGlass", CoilShader = "Hacs/PropsCoil";
 
@@ -31,6 +35,7 @@ namespace Hacs.Viewer
             _meshes = meshes;
             _material = material;
             _shadows = castShadows;
+            _flags = material != null ? new FlagCloths(material, castShadows) : null;
             _batches = new InstanceBatch[meshes.Count];
             _glassBatches = new InstanceBatch[meshes.Count];
             // (the clear parts, a riot shield's board; where the shader is not there they are drawn in the props' own material)
@@ -61,23 +66,17 @@ namespace Hacs.Viewer
         {
             // (a live fight's tables grow: Hattin's lost shields named a kind past the first table, and the frame broke off there)
             bool same = ReferenceEquals(_source, source);
-            if (same && source.Weapons.Count == _weaponMesh.Length && source.Shields.Count == _shieldMesh.Length) return;
+            if (same && source.Weapons.Count == _bound && source.Shields.Count == _shieldMesh.Length) return;
             _source = source;
             if (!same) _bore = System.Array.Empty<int>();
             var weapons = source.Weapons;
+            // (the source's own count: the loose ones' places past it, LooseEntry, are no growth of its tables)
+            _bound = weapons.Count;
             _weaponMesh = new int[weapons.Count];
             _weaponTint = new Color32[weapons.Count];
-            for (int i = 0; i < weapons.Count; i++)
-            {
-                int at = _meshes.IndexOf(weapons[i].Kind, false);
-                // (a kind the page draws nothing for, the turret rifle: its rod stays)
-                _weaponMesh[i] = at >= 0 && _meshes.File.Entries[at].Vertices > 0 ? at : -1;
-                // (an army's own flag, known by its cloth's colour: ArmyFlags)
-                Color32 cloth = weapons[i].Colour;
-                Hacs.Content.ArmyFlag flag = cloth.a > 0 && System.Array.IndexOf(StandardCloths.Kinds, weapons[i].Kind) >= 0 ? ArmyFlagCloths.Of(cloth) : null;
-                if (flag != null && _weaponMesh[i] >= 0) _weaponMesh[i] = _meshes.FlagAt(at, flag);
-                _weaponTint[i] = weapons[i].Colour.a > 0 ? weapons[i].Colour : new Color32(255, 255, 255, 255);
-            }
+            _flagKind = new FlagCloths.Kind[weapons.Count];
+            _looseAt.Clear();
+            for (int i = 0; i < weapons.Count; i++) Entry(i, weapons[i].Kind, weapons[i].Colour);
             var shields = source.Shields;
             _shieldMesh = new int[shields.Count];
             _shieldTint = new Color32[shields.Count];
@@ -96,17 +95,54 @@ namespace Hacs.Viewer
             (_sheaths ??= new Sheaths(_material, _shadows)).Bind(source);
         }
 
+        // (a weapon of this kind and colour at place i of the tables: its mesh, its tint, and a standard's cloth; its picture read now, while the battle loads)
+        private void Entry(int i, string kind, Color32 cloth)
+        {
+            int at = _meshes.IndexOf(kind, false);
+            // (a kind the page draws nothing for, the turret rifle: its rod stays)
+            _weaponMesh[i] = at >= 0 && _meshes.File.Entries[at].Vertices > 0 ? at : -1;
+            // (an army's own flag, known by its cloth's colour: ArmyFlags)
+            bool standard = System.Array.IndexOf(StandardCloths.Kinds, kind) >= 0;
+            Hacs.Content.ArmyFlag flag = cloth.a > 0 && standard ? ArmyFlagCloths.Of(cloth) : null;
+            if (flag != null && _weaponMesh[i] >= 0) _weaponMesh[i] = _meshes.FlagAt(at, flag);
+            _flagKind[i] = _flags != null && _weaponMesh[i] >= 0 && standard ? _flags.KindOf(_weaponMesh[i], _meshes.Standard(at), flag?.Name, flag?.Stuff) : null;
+            if (_flagKind[i] != null) _flags.Warm(_flagKind[i]);
+            _weaponTint[i] = cloth.a > 0 ? cloth : new Color32(255, 255, 255, 255);
+        }
+
+        // (a loose weapon of a colour no held weapon has, as the worn standard a fallen leader shed: a place of its own past the source's, made the first time it
+        // is seen, so it lies in its own side's cloth and never in the first of its kind's)
+        private readonly Dictionary<string, int> _looseAt = new Dictionary<string, int>();
+        private int _bound = -1;
+        private int LooseEntry(string kind, string colour)
+        {
+            string key = kind + "|" + colour;
+            if (_looseAt.TryGetValue(key, out int at)) return at;
+            if (!ColorUtility.TryParseHtmlString(colour, out Color parsed)) { _looseAt[key] = -1; return -1; }
+            at = _weaponMesh.Length;
+            System.Array.Resize(ref _weaponMesh, at + 1);
+            System.Array.Resize(ref _weaponTint, at + 1);
+            System.Array.Resize(ref _flagKind, at + 1);
+            Color32 cloth = parsed;
+            cloth.a = 255;
+            Entry(at, kind, cloth);
+            _looseAt[key] = at;
+            return at;
+        }
+
         public void Begin()
         {
             Instances = 0;
             Calls = 0;
             for (int i = 0; i < _used.Count; i++) _used[i].ResetStats();
+            _flags?.Begin();
         }
 
         /// <summary>Add fighter <paramref name="i"/>'s weapons and shield of the frame (all that have a mesh); false for none of them drawn.</summary>
         public void Add(FrameBuffer f, int i)
         {
             _sheaths?.Add(_source, f, i, Eye, _used);
+            _frame = f;
             byte flags = f.Flags[i];
             if (FrameFlags.HasMain(flags)) { AddWeapon(f.MainKind[i], f.MainArms, i); AddDrawnBow(f, i); }
             if (FrameFlags.HasOff(flags)) AddWeapon(f.OffKind[i], f.OffArms, i);
@@ -164,6 +200,9 @@ namespace Hacs.Viewer
             if (_meshes.Coil(_shieldMesh[at]) != null) CoilBatch(_shieldMesh[at]).Add(matrix, _shieldTint[at]);
         }
 
+        /// <summary>The battle is over: every flag's cloth and mesh freed.</summary>
+        public void Free() => _flags?.Free();
+
         /// <summary>Add the weapons standing in wounds (the source's latest): drawn as a held one is, in its kind's batch.</summary>
         public void AddLoose(IFrameSource source)
         {
@@ -172,8 +211,17 @@ namespace Hacs.Viewer
             for (int n = 0; n < loose.Count; n++)
             {
                 if (loose[n].Shield > 0) { AddLying(loose[n]); continue; }
-                for (int k = 0; k < weapons.Count; k++)
-                    if (weapons[k].Kind == loose[n].Kind && (loose[n].Colour == null || weapons[k].Colour.a == 0 || ("#" + ColorUtility.ToHtmlStringRGB(weapons[k].Colour)).Equals(loose[n].Colour, System.StringComparison.OrdinalIgnoreCase))) { AddWeapon(k, loose[n].Arms, 0, false); break; }
+                // (a loose one of a colour no held weapon has, as a worn standard shed by a fallen leader, is drawn, and in its own colour: LooseEntry)
+                int first = -1, hit = -1;
+                for (int k = 0; k < weapons.Count && hit < 0; k++)
+                {
+                    if (weapons[k].Kind != loose[n].Kind) continue;
+                    if (first < 0) first = k;
+                    if (loose[n].Colour == null || weapons[k].Colour.a == 0 || ("#" + ColorUtility.ToHtmlStringRGB(weapons[k].Colour)).Equals(loose[n].Colour, System.StringComparison.OrdinalIgnoreCase)) hit = k;
+                }
+                // (no held weapon of its colour: its own side's cloth all the same; a colour that cannot be read: the first of its kind)
+                if (hit < 0 && first >= 0) { hit = LooseEntry(loose[n].Kind, loose[n].Colour); if (hit < 0) hit = first; }
+                if (hit >= 0) AddWeapon(hit, loose[n].Arms, 0, false);
             }
             AddArrows(source);
         }
@@ -255,6 +303,15 @@ namespace Hacs.Viewer
         {
             if (!HasWeaponMesh(kind)) return;
             if (!WeaponPlacement.Weapon(arms, i * 9, out Matrix4x4 matrix)) return;
+            // (a standard's cloth is cloth: its staff drawn bare here, the cloth by FlagCloths; one that lies has no bearer)
+            FlagCloths.Kind soft = FlagCloths.On && _flags != null && kind < _flagKind.Length ? _flagKind[kind] : null;
+            if (soft != null && held) FlagCloths.Lean(ref matrix);
+            if (soft != null && _flags.Put(soft, kind, matrix, _weaponTint[kind], held ? _frame : null, held ? i : -1, _source.Arena != null ? _source.Arena.GroundY : 0f))
+            {
+                if (soft.Batch == null) { soft.Batch = new InstanceBatch(_flags.Staff(soft), _material, _shadows); _used.Add(soft.Batch); }
+                soft.Batch.Add(matrix, _weaponTint[kind]);
+                return;
+            }
             Batch(_weaponMesh[kind]).Add(matrix, _weaponTint[kind]);
             // (a Scots soldier's sword has its basket: BasketHilt)
             if (!held || _source.Weapons[kind].Kind != BasketHilt.Sword || i >= _source.FighterCount || !BasketHilt.Wears(_source.Fighter(i).Dress)) return;
@@ -275,6 +332,7 @@ namespace Hacs.Viewer
                 Instances += batch.Drawn;
                 Calls += batch.Calls;
             }
+            _flags?.End(_frame, Eye);
         }
 
         private InstanceBatch GlassBatch(int mesh)

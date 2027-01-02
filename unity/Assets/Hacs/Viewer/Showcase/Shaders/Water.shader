@@ -15,6 +15,11 @@
 //   - (the meadow's variants: Agincourt) a puddle: standing water a few centimetres deep over mud. Its shore wanders (_ShoreNoise: the bed taken a little higher and
 //     lower by a fine noise, so the sheet's straight cuts through the mud's mesh do not show); a sheet laid over level ground gives its own depth (_BankDepth: uv2.x,
 //     m); and under rain (_HacsRain, the weather's fall) rings spread from the drops (_Rings: any water's, 0 for every water that does not ask).
+//   - (2027, the storm) standing rain (_Pool: a puddle, a pool, the flags'): laid in layers over its bed, a dark wet rim of mud, the thin muddy water that lets the
+//     ground through, and the sky at a low angle only. The sky it mirrors is the one the picture shows: the raw dome and the probe are far brighter low down than
+//     what ShowcaseAerial makes of them after this is drawn (the storm's pools were sheets of pale paper under a dark sky), so the same wash is laid on it here
+//     (_HacsAirSky, _HacsAirSkyTint: ShowcaseAerial's own numbers) and nothing in it is brighter than that air. Its shore is read per pixel from a smoothed map of
+//     its depth (_PoolMap), bent by noise: no mesh's corner shows.
 //   _HacsWind (the place's wind, Hacs/Showcase/Forest's): xz its way, y the clock (s), w its strength.
 Shader "Hacs/Showcase/Water"
 {
@@ -43,12 +48,19 @@ Shader "Hacs/Showcase/Water"
         _ScumColour ("Scum colour", Color) = (0.2, 0.27, 0.08, 1)
         _ShoreNoise ("Puddle: the shore's wander (m of water; 0: none)", Float) = 0
         _BankDepth ("Puddle: uv2.x is the water's depth (m) (0: not)", Float) = 0
+        _Pool ("Standing rain (0: not)", Float) = 0
+        _PoolMap ("Pool: its depth by the ground (_PoolDeep m a unit, under 0 dry)", 2D) = "black" {}
+        _PoolBox ("Pool map: xy its corner (m), z 1 / its width, w its texels (0: no map)", Vector) = (0, 0, 0, 0)
+        _PoolDeep ("Pool: metres of water a unit of the map", Float) = 0.5
+        _PoolRim ("Pool: the wet mud's rim (m of depth under the shore)", Float) = 0
+        _PoolBias ("Pool: the sheet's depth offset", Float) = 0
         _Rings ("Rain rings (times the weather's rain; 0: none)", Float) = 0
         _SeaWind ("Sea: the wind (0 calm .. 1 storm)", Float) = 0.2
         _SeaWay ("Sea: the wind's way (xy: world x, z)", Vector) = (0.8, 0.6, 0, 0)
         _SeaFoam ("Sea: foam colour", Color) = (0.86, 0.9, 0.9, 1)
         _SeaCaps ("Sea: whitecaps", Float) = 1
         _SeaSurf ("Sea: depth the shore's lace lies over (m)", Float) = 0.5
+        _SeaFine ("Sea: how far from its middle the sheet's corners stand close (m)", Float) = 0
         _SeaGlitter ("Sea: the sun's road", Float) = 1
         _SeaRough ("Sea: the far water's mean slope", Float) = 1
         _SeaSky ("Sea: the sky's hue in the body (0 grey .. 1 the sky's)", Float) = 0.5
@@ -64,6 +76,7 @@ Shader "Hacs/Showcase/Water"
             Blend SrcAlpha OneMinusSrcAlpha
             ZWrite Off
             Cull Back
+            Offset [_PoolBias], [_PoolBias]
 
             HLSLPROGRAM
             #pragma target 4.5
@@ -73,11 +86,14 @@ Shader "Hacs/Showcase/Water"
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             #pragma multi_compile_fog
             #pragma multi_compile_instancing
-            #pragma multi_compile_local_fragment _ _SEA
-            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #pragma multi_compile_local _ _SEA
+            #include "Assets/Hacs/Viewer/Showcase/Shaders/HacsUrpEnv.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareOpaqueTexture.hlsl"
+            #if !defined(_SEA)
+            #include "Assets/Hacs/Viewer/Showcase/Shaders/HacsUrpAir.g.hlsl"
+            #endif
 
             CBUFFER_START(UnityPerMaterial)
             half4 _Shallow;
@@ -106,16 +122,29 @@ Shader "Hacs/Showcase/Water"
             half _SeaWind;
             half _SeaCaps;
             float _SeaSurf;
+            float _SeaFine;
             half _SeaGlitter;
             half _SeaRough;
             half _SeaSky;
             half _ShoreNoise;
             half _BankDepth;
             half _Rings;
+            half _Pool;
+            float4 _PoolBox;
+            float _PoolDeep;
+            float _PoolRim;
+            float _PoolBias;
             CBUFFER_END
+            TEXTURE2D(_PoolMap); SAMPLER(sampler_PoolMap);
+            float4 _HacsAirSky;      // ShowcaseAerial's own: x the share of sun on the air, y how fast the wash falls off upward, z the air's light, w 1 while its pass is drawn
+            float4 _HacsAirSkyTint;  // rgb its tint, w the wash at the horizon
             float _HacsMirror;
             float _HacsRain;
             float4 _HacsWind;
+
+            #if defined(_SEA)
+            #include "HacsFoam.hlsl"
+            #endif
 
             struct Attributes { float4 positionOS : POSITION; float2 uv : TEXCOORD0; float2 bank : TEXCOORD1; UNITY_VERTEX_INPUT_INSTANCE_ID };
             struct Varyings
@@ -133,6 +162,15 @@ Shader "Hacs/Showcase/Water"
                 Varyings o;
                 UNITY_SETUP_INSTANCE_ID(input);
                 o.positionWS = TransformObjectToWorld(input.positionOS.xyz);
+                #if defined(_SEA)
+                // (the sheet itself rises with the crests: looked along from the shore a wave is first a dark ridge before the lighter sea behind it. Only where
+                // the sheet's corners stand close (PlaceSea: 2 m apart within SeaFine of its middle); the still level is the sea's for men, boats and the tide)
+                if (_SeaMapAt.w > 0.5)
+                {
+                    float fine = 1.0 - smoothstep(_SeaFine * 0.75, _SeaFine, max(abs(input.positionOS.x), abs(input.positionOS.z)));
+                    if (fine > 0.0) o.positionWS.y += SeaWaveAt(o.positionWS.xz).lift * fine;
+                }
+                #endif
                 o.positionCS = TransformWorldToHClip(o.positionWS);
                 o.uv = input.uv;
                 o.screen = ComputeScreenPos(o.positionCS);
@@ -199,9 +237,39 @@ Shader "Hacs/Showcase/Water"
                 return s;
             }
 
-            // the frame's own colour where the ray from p along r (unit) first meets what the depth texture holds; a: how far it is to be believed (0: no hit, or off the frame)
-            half4 MirrorOf(float3 p, half3 r, float2 pixel)
+            // the pool's map at p (m), smoothed (a cubic B-spline over its texels in four taps: its corners and creases gone), in metres of water
+            float PoolAt(float2 p)
             {
+                float2 at = (p - _PoolBox.xy) * _PoolBox.z * _PoolBox.w - 0.5;
+                float2 i = floor(at), f = at - i, g = 1.0 - f;
+                float2 w0 = g * g * g / 6.0, w1 = (4.0 - 6.0 * f * f + 3.0 * f * f * f) / 6.0, w3 = f * f * f / 6.0, w2 = 1.0 - w0 - w1 - w3;
+                float2 s0 = w0 + w1, s1 = w2 + w3;
+                float2 a = (i - 0.5 + w1 / s0) / _PoolBox.w, b = (i + 1.5 + w3 / s1) / _PoolBox.w;
+                float v = (SAMPLE_TEXTURE2D_LOD(_PoolMap, sampler_PoolMap, a, 0).r * s0.x + SAMPLE_TEXTURE2D_LOD(_PoolMap, sampler_PoolMap, float2(b.x, a.y), 0).r * s1.x) * s0.y
+                        + (SAMPLE_TEXTURE2D_LOD(_PoolMap, sampler_PoolMap, float2(a.x, b.y), 0).r * s0.x + SAMPLE_TEXTURE2D_LOD(_PoolMap, sampler_PoolMap, b, 0).r * s1.x) * s1.y;
+                return v * _PoolDeep;
+            }
+
+            #if !defined(_SEA)
+            // the sky along r as the finished picture shows it: the raw one washed toward the air's light as ShowcaseAerial does, and no brighter than that air
+            half3 SkyShown(float3 r, half3 raw)
+            {
+                if (_HacsAirSky.w < 0.5) return raw;
+                HacsUrpAirBegin();
+                float3 dir = HacsDirJs(r);
+                dir.y = max(dir.y, 0.0);
+                float share = uEnvShade.w >= 0.0 ? uEnvShade.w : _HacsAirSky.x;
+                float3 air = envAirlightIn(dir, share) * _HacsAirSkyTint.rgb * _HacsAirSky.z;
+                float most = dot(air, float3(0.2126, 0.7152, 0.0722)), has = dot(raw, half3(0.2126, 0.7152, 0.0722));
+                raw *= has > most ? most / has : 1.0;
+                return half3(lerp(raw, air, saturate(_HacsAirSkyTint.w * exp(-dir.y * (_HacsAirSky.y > 0.0 ? _HacsAirSky.y : 12.0)))));
+            }
+            #endif
+
+            // the frame's own colour where the ray from p along r (unit) first meets what the depth texture holds; a: how far it is to be believed (0: no hit, or off the frame); bare: 1 where it met nothing but the sky
+            half4 MirrorOf(float3 p, half3 r, float2 pixel, out half bare)
+            {
+                bare = 1.0h;
                 // (steps growing by 1.4 from 0.3 m to about 130 m, each begun at a pixel's own offset so the steps do not band)
                 float jitter = frac(52.9829189 * frac(dot(pixel, float2(0.06711056, 0.00583715))));
                 float t0 = 0.0, t1 = 0.3 * (1.0 + _MirrorJitter * jitter);
@@ -241,7 +309,7 @@ Shader "Hacs/Showcase/Water"
                         #endif
                         float s3 = LinearEyeDepth(SampleSceneDepth(a3), _ZBufferParams);
                         // (a thing nearer the eye than the ray, a man on the quay before the far bank's water, is not what the ray met: go on)
-                        if (c2.w - s3 < 0.6 + 0.08 * c2.w) { uv = a3; found = 1.0; break; }
+                        if (c2.w - s3 < 0.6 + 0.08 * c2.w) { uv = a3; found = 1.0; bare = 0.0h; break; }
                     }
                     // (a pool before the camera drew a grid of dots where a man stood over it: steps that grow from the first pass clean over him, and each
                     // pixel's own first step met him or not. _MirrorEven: so many even steps first, where a man's width is a step or less, growing only after)
@@ -269,8 +337,23 @@ Shader "Hacs/Showcase/Water"
                 // (straight down: the view's depth over the eye's depth along the view, so a grazing look does not read deep where the water is shallow)
                 float down = along * saturate(v.y * 1.2 + 0.08);
                 // (a puddle: a sheet over level ground carries its own depth; its shore wanders by a fine noise)
-                if (_BankDepth > 0.0) down = min(down, max(input.bank, 0.0));
-                if (_ShoreNoise > 0.0)
+                float deepAt = down;
+                if (_Pool > 0.0)
+                {
+                    // (the bed's fine relief: clods and heel marks stand out of the thin water or hold it, at a pace's, a boot's and a clod's size)
+                    float far = saturate(1.0 - length(fwidth(positionWS.xz)) * 3.0);
+                    float3 n0 = NoiseD(positionWS.xz * 1.3 + 2.9), n1 = NoiseD(positionWS.xz * 4.1 + 7.0), n2 = NoiseD(positionWS.xz * 13.0);
+                    if (_PoolBox.w > 0.5)
+                    {
+                        float2 bend = float2(NoiseD(positionWS.xz * 0.9 + 21.0).x, NoiseD(positionWS.xz * 0.9 + 53.0).x) - 0.5;
+                        deepAt = PoolAt(positionWS.xz + bend * 0.7 + (n1.yz + 0.5 * n2.yz) * (0.05 * far));
+                    }
+                    else deepAt = sceneRaw == UNITY_RAW_FAR_CLIP_VALUE ? _Clear : down;
+                    deepAt += ((n0.x - 0.5) * 0.9 + (n1.x - 0.5) * 0.7 + (n2.x - 0.5) * (0.45 * far)) * _ShoreNoise;
+                    down = max(0.0, deepAt);
+                }
+                else if (_BankDepth > 0.0) down = min(down, max(input.bank, 0.0));
+                if (_Pool <= 0.0 && _ShoreNoise > 0.0)
                     down = max(0.0, down + (NoiseD(positionWS.xz * 3.1 + 7.0).x * 0.65 + NoiseD(positionWS.xz * 9.7).x * 0.35 - 0.5) * _ShoreNoise);
 
                 // ripples, calmer far away (their wavelength well under a pixel there: they would only shimmer)
@@ -291,7 +374,10 @@ Shader "Hacs/Showcase/Water"
                 float3 swellPatch = NoiseD(positionWS.xz * 0.023 + 9.1);
                 float2 seaWayB = normalize(seaWay + float2(-seaWay.y, seaWay.x) * 0.7);
                 half chopMix = saturate(swellPatch.x * 1.6 - 0.3);
-                slope = lerp(Slope(positionWS.xz, t, seaWay, _Flow.xy), Slope(positionWS.xz * 1.17 + 31.0, t, seaWayB, _Flow.xy), chopMix) * (_Ripple * (0.75 + 1.3 * seaWind) * (0.12 + 0.88 * calm));
+                // (from above the trains' crossings showed as a weave, the same everywhere: each train's ground bent by a broad noise of its own, the second at another scale)
+                float2 bendA = float2(FoamNoise(positionWS.xz * 0.043 + 2.3), FoamNoise(positionWS.xz * 0.043 + 13.7)) * 7.0;
+                float2 bendB = float2(FoamNoise(positionWS.xz * 0.071 + 31.1), FoamNoise(positionWS.xz * 0.071 + 5.9)) * 5.0;
+                slope = lerp(Slope(positionWS.xz + bendA, t, seaWay, _Flow.xy), Slope(positionWS.xz * 1.37 + 31.0 + bendB, t, seaWayB, _Flow.xy), chopMix) * (_Ripple * (0.75 + 1.3 * seaWind) * (0.12 + 0.88 * calm));
                 float swellK = 6.2831853 / max(_RippleScale * 5.0, 0.5);
                 float2 swellWay = normalize(seaWay + float2(0.3, -0.2));
                 // (pass 2: two pure waves drew the wide view in even stripes. Their crests bent and broken by a broad noise, each train strong in patches, and
@@ -305,6 +391,10 @@ Shader "Hacs/Showcase/Water"
                 slope += swellWay2 * (cos(swellAt2) * (0.02 + 0.11 * seaWind) * (1.65 - 1.3 * swellPatch.x) * swellSeen);
                 // (the far water's slopes, under a pixel there, in the mean)
                 half seaSigma = (0.07 + 0.2 * seaWind) * _SeaRough;
+                // the breakers: the crest's own slope (a face that stands toward the eye mirrors little and shows its dark body: the ridge)
+                SeaWave sea = SeaWaveAt(positionWS.xz);
+                slope += sea.slope;
+                half gloom = SeaGloom();
                 #endif
                 half rain = _Rings * _HacsRain;
                 if (rain > 0.001) slope += Rings(positionWS.xz, t) * (rain * 0.5 * calm);
@@ -326,6 +416,10 @@ Shader "Hacs/Showcase/Water"
                 // (no brighter than the sky's own light: a probe drawn of a bright sky (or the sun in it) made the river a bright blue ribbon even looked at from above)
                 half rl = dot(reflection, half3(0.2126, 0.7152, 0.0722)), most = sl * 1.2 + 0.02;
                 reflection *= rl > most ? most / rl : 1.0h;
+                #if defined(_SEA)
+                // (under a storm's deck the water mirrors the deck's own grey, whatever the probe holds)
+                reflection = lerp(reflection, SeaDeck(), gloom * 0.85);
+                #endif
                 half nv = saturate(dot(n, v));
                 #if defined(_SEA)
                 nv = max(nv, seaSigma);
@@ -333,6 +427,9 @@ Shader "Hacs/Showcase/Water"
                 half fresnel = 0.02 + 0.98 * pow(1.0 - nv, 5.0);
                 fresnel *= _Reflect;
                 half mirror = _Mirror * _HacsMirror;
+                #if !defined(_SEA)
+                if (_Pool > 0.0) reflection = SkyShown(r, reflection);
+                #endif
                 #if defined(_SEA)
                 mirror *= saturate(1.0 - 1.6 * seaWind);
                 #endif
@@ -342,7 +439,11 @@ Shader "Hacs/Showcase/Water"
                     half3 nm = normalize(half3(-slope.x * 0.35, 1.0, -slope.y * 0.35));
                     half3 rm = reflect(-v, nm);
                     rm.y = max(rm.y, 0.02);
-                    half4 seen = MirrorOf(positionWS + half3(0, 0.02, 0), normalize(rm), input.positionCS.xy);
+                    half bare;
+                    half4 seen = MirrorOf(positionWS + half3(0, 0.02, 0), normalize(rm), input.positionCS.xy, bare);
+                    #if !defined(_SEA)
+                    if (_Pool > 0.0 && bare > 0.5h) seen.rgb = SkyShown(normalize(rm), seen.rgb);
+                    #endif
                     // (rain on flags mirrored the frame's bare sky at its full light: a white sheet looked along, pale paper from above. _MirrorMost: held as the probe's is)
                     half ml = dot(seen.rgb, half3(0.2126, 0.7152, 0.0722)), mm = most * _MirrorMost;
                     if (_MirrorMost > 0.0 && ml > mm) seen.rgb *= mm / ml;
@@ -359,12 +460,14 @@ Shader "Hacs/Showcase/Water"
                 #if defined(_SEA)
                 // (a sea under a wind is steel: its green and blue greyed as the wind rises, the pictures' storm water against their calm harbour's)
                 body = lerp(body, dot(body, half3(0.333, 0.333, 0.333)) * half3(0.8, 0.98, 1.05), 0.55 * saturate(_SeaWind));
+                // (and under a deck slate with a little green, matt: no blue is left in it, whichever coast)
+                body = lerp(body, dot(body, half3(0.333, 0.333, 0.333)) * half3(0.63, 0.72, 0.67), 0.8 * gloom);
                 #endif
                 // (the sky's light on the body taken grey: the blue of an evening sky's ambient, times a dark body, read as a bright blue ribbon from high up; the
                 // water's own colour is the body's, the sky's colour comes in by the reflection alone)
                 half3 ambient = SampleSH(half3(0, 1, 0));
                 #if defined(_SEA)
-                ambient = lerp(dot(ambient, half3(0.2126, 0.7152, 0.0722)).xxx, ambient, saturate(_SeaSky));
+                ambient = lerp(dot(ambient, half3(0.2126, 0.7152, 0.0722)).xxx, ambient, saturate(_SeaSky) * (1.0 - gloom));
                 #else
                 ambient = lerp(ambient, dot(ambient, half3(0.2126, 0.7152, 0.0722)).xxx, 0.8);
                 #endif
@@ -372,6 +475,8 @@ Shader "Hacs/Showcase/Water"
                 #if defined(_SEA)
                 // (the light that comes back up through a wave's face: the shallow colour on the steep water, more in a wind)
                 lit += _Shallow.rgb * (ambient + sun.color * (0.5 * shade)) * (saturate(length(slope) * 1.6) * (0.12 + 0.06 * seaWind));
+                // (and through the thin top of a crest that has not broken: green)
+                lit += half3(0.10, 0.34, 0.25) * (ambient + sun.color * (0.5 * shade)) * (saturate(length(sea.slope) * 2.2) * sea.face * (1.0 - sea.coming) * 0.9);
                 #endif
                 if (_Scum > 0.0)
                 {
@@ -397,45 +502,73 @@ Shader "Hacs/Showcase/Water"
                 half road = pow(saturate(dot(normalize(half3(n.x * 0.3, 1.0, n.z * 0.3)), h)), 12.0 + 40.0 * (1.0 - seaWind)) * 0.5;
                 spec += lerp(road, sparkle, near) * _SeaGlitter * shade * saturate(sun.direction.y * 6.0 + 0.3);
 
-                // the foam: whitecaps in streaks along the wind, and lace where the water is thin (a shore, a rock, a hull)
+                // the foam (HacsFoam.hlsl): a net, never a sheet of white. Behind the breakers by its age (the roll, the lace that opens, the lanes); whitecaps
+                // far along the wind on open water; a thin lace where the water is thin (a shore, a rock, a hull: a line there, no skirt)
                 float2 along2 = float2(dot(positionWS.xz, seaWay), dot(positionWS.xz, float2(-seaWay.y, seaWay.x)));
                 along2.x -= t * (1.0 + 2.0 * seaWind);
-                float streak = NoiseD(along2 * float2(0.045, 0.37)).x;
-                float lump = NoiseD(along2 * 0.17 + 7.3).x;
-                float fine = NoiseD(positionWS.xz * 2.3 + t * 0.2).x;
-                float capAt = lerp(0.9, 0.5, seaWind);
-                // (the broken water's reach, and in it the foam marbled in fine streaks along the wind: one threshold on the broad noise drew solid white shards metres across)
-                float reach = smoothstep(capAt, capAt + 0.25, streak * 0.5 + lump * 0.5);
-                float marble = NoiseD(along2 * float2(0.55, 2.1) + 3.7).x * 0.6 + fine * 0.4;
-                half caps = reach * smoothstep(0.5, 0.78, marble + reach * 0.3) * 0.85 * saturate(seaWind * 3.0 - 0.3) * _SeaCaps;
-                // (far off the caps are under a pixel: their mean)
-                half capsSeen = saturate(1.0 - footprint / 1.2);
-                caps = lerp(saturate(seaWind * 3.0 - 0.3) * _SeaCaps * 0.5 * (0.5 - capAt * 0.5), caps, capsSeen);
-                half lace = 0.0;
+                float broad = FoamNoise(along2 * float2(0.045, 0.19)) * 0.9 + FoamNoise(along2 * float2(0.12, 0.31) + float2(7.3, 2.0)) * 0.5;
+                float capAt = lerp(0.75, 0.25, seaWind);
+                half capsFull = smoothstep(capAt, capAt + 0.45, broad) * saturate(seaWind * 3.0 - 0.3) * 0.45 * _SeaCaps;
+                float3 aged = SeaFoamAge(sea);
+                half edge = 0.0;
                 if (sceneRaw != UNITY_RAW_FAR_CLIP_VALUE)
                 {
                     float over = max(_SeaSurf * (0.5 + 1.6 * seaWind), 0.01);
                     float thin = 1.0 - saturate(down / over);
-                    float surge = 0.5 + 0.5 * sin(t * 0.9 + NoiseD(positionWS.xz * 0.07).x * 12.0);
-                    float web = NoiseD(positionWS.xz * 1.4 + t * float2(0.3, -0.2)).x * 0.6 + fine * 0.4;
-                    // (torn by its web: on the depth alone it lay in white patches cut straight along the bed's facets)
-                    lace = saturate(thin * 1.3) * smoothstep(0.34, 0.62, web + thin * 0.3 * surge) * 0.9;
-                    // (pass 2: and a bright line at the water's very edge, coming and going with the surge)
-                    lace = max(lace, smoothstep(0.72, 0.95, thin) * smoothstep(0.25, 0.5, web + 0.3 * surge) * 0.85);
+                    edge = thin * sqrt(thin) * (0.3 + 0.15 * seaWind);
+                    // (the breakers' foam thins toward the sand)
+                    aged.x *= lerp(0.6, 1.0, saturate(down / 0.4));
                 }
-                half foam = saturate(max(caps, lace));
-                half3 foamLit = _SeaFoam.rgb * (SampleSH(half3(0, 1, 0)) + sun.color * (saturate(sun.direction.y * 0.8 + 0.2) * shade));
+                half fullness = max(max(aged.x, capsFull), edge);
+                half foam = 0.0;
+                // (far off the net is under a pixel: its mean)
+                half netSeen = saturate(1.0 - footprint / 1.5);
+                if (fullness > 0.01)
+                {
+                    float2 lies = positionWS.xz - seaWay * (t * 0.3);
+                    float net = FoamLace(lies, seaWay, 1.0 + 0.5 * seaWind, t * 0.25, fullness, 2.2);
+                    // (near the eye and near the shore a finer net, a hand's width)
+                    half fineSeen = saturate(1.0 - footprint / 0.12) * saturate(1.5 - sea.depth);
+                    if (fineSeen > 0.01) net = lerp(net, max(net * 0.6, FoamLace(lies, seaWay, 1.0 + 0.5 * seaWind, t * 0.25, fullness, 0.45)), fineSeen);
+                    foam = lerp(fullness * 0.6, net, netSeen);
+                    // (the roll itself: closed white)
+                    foam = saturate(max(foam, saturate(aged.y * 1.6 - 0.45))) * 0.94;
+                }
+                // (air in the water beside and behind the breaking: milky green in the net's holes)
+                half3 daylight = ambient + sun.color * (saturate(sun.direction.y * 0.8 + 0.2) * shade);
+                lit = lerp(lit, half3(0.40, 0.52, 0.47) * daylight, 0.6 * aged.z);
+                half3 foamLit = FoamLight(_SeaFoam.rgb, SampleSH(half3(0, 1, 0)) + sun.color * (saturate(sun.direction.y * 0.8 + 0.2) * shade));
                 lit = lerp(lit, foamLit, foam);
-                fresnel *= 1.0 - foam;
-                spec *= 1.0 - foam;
+                fresnel *= (1.0 - foam) * (1.0 - 0.5 * aged.z);
+                spec *= (1.0 - foam) * (1.0 - 0.6 * gloom);
                 #endif
                 half3 colour = lerp(lit, reflection, fresnel) + sun.color * spec;
+                #if !defined(_SEA)
+                if (_Pool > 0.0)
+                {
+                    // (standing rain in its layers over the bed the frame holds: the mud dark with wet round and under it, then the water's own thin colour, then the sky)
+                    float soft = max(_Shore, fwidth(deepAt));
+                    half cover = half(smoothstep(0.0, soft, deepAt));
+                    half damp = _PoolRim > 0.0 ? half(0.75 * smoothstep(-_PoolRim, 0.0, deepAt)) : 0.45h * cover;
+                    half murk = cover * (_MinAlpha + (1.0 - _MinAlpha) * (1.0 - exp(-down / max(_Clear, 0.001))));
+                    half sheen = saturate(fresnel) * cover;
+                    half3 c = _Shallow.rgb * (0.3 * (ambient + sun.color * (saturate(sun.direction.y) * 0.6 * shade))) * damp;
+                    half a = damp;
+                    c = lerp(c, lit, murk); a = lerp(a, 1.0h, murk);
+                    c = lerp(c, reflection, sheen); a = lerp(a, 1.0h, sheen);
+                    c += sun.color * (spec * cover);
+                    clip(a - 0.004);
+                    return half4(MixFog(c / a, input.fog), a);
+                }
+                #endif
 
                 // the opacity: thin water lets the bed through, then the shore fades the edge out
                 half alpha = lerp(_MinAlpha, 1.0, saturate(down / max(_Clear, 0.01)));
                 alpha = max(alpha, fresnel);
                 #if defined(_SEA)
                 alpha = max(alpha, foam);
+                // (a sea under a storm, and water full of air, hide their bed)
+                alpha = max(alpha, max(0.9 * gloom, 0.8 * aged.z) * saturate(down / 0.3));
                 // (the lace lies up to the water's very edge: the shore's fade over a quarter of its depth)
                 alpha *= saturate(down / max(_Shore * 0.25, 0.001));
                 #else

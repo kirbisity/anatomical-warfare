@@ -165,6 +165,11 @@ struct HacsSurf
     half3 thinTint;
     half  eye;          // 1 on an open eye: its paint as dark as it is, a wet mirror's few per cent and no more
     half  wet;          // (skin) where the look's sweat lies: 1 everywhere unless the surface says less (a bare body's oil comes in patches)
+    half  drink;        // (wet) 1: woven cloth or bare wood, whatever its baked gloss says (a banner's 0.6 read as hide and hardly darkened in rain); 0: HacsWet judges by the gloss
+    half  satin;        // (skin) a bare body's own shine, 0 to 1: more on what stands out, none in a hollow
+    half  hollow;       // (skin) how deep between the muscles or bones a point lies
+    half3 glossWS;      // (skin) the normal its shine goes by: the surface's, sharper than the light scattered under it shows
+    half3 broadWS;      // (skin) the body's normal without the anatomy
 };
 
 // The shaders written out of a parity shader's own surface function (Face, Helm, Armour) keep its text: these give it the names it had under Unity's surface shaders.

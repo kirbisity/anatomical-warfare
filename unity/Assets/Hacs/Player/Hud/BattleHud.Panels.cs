@@ -1,6 +1,7 @@
 using Hacs.Game.Host;
 using Hacs.Menu;
 using Hacs.Menu.UI;
+using Hacs.Prefs;
 using Hacs.Viewer;
 using Hacs.Viewer.Showcase;
 using UnityEngine;
@@ -12,7 +13,10 @@ namespace Hacs.Player
     public sealed partial class BattleHud
     {
         private VisualElement _pause, _end, _result, _tally;
-        private Label _pausedAt, _pauseTitle, _endWhen, _endTitle, _endWhy, _endBest;
+        private VisualElement _felled;
+        private readonly Label[] _felledLines = new Label[2];
+        private Button _lesson, _harder;
+        private Label _endFate, _endTip, _pausedAt, _pauseTitle, _endWhen, _endTitle, _endWhy, _endBest;
         private Button _setup, _justWatch, _pauseConclude, _pauseSkip, _pauseResult;
         private CourseChart _chart;
         private VisualElement _battleFoot, _duelFoot;
@@ -74,16 +78,26 @@ namespace Hacs.Player
             _end.name = "end";
             _result = HudKit.Box(_end, "result plate", true);
             _endWhen = HudKit.Text(_result, "muted");
+            _endFate = HudKit.Text(_result, "name fate");
             _endTitle = HudKit.Text(_result, "name title");
             _endWhy = HudKit.Text(_result, "why");
+            _endTip = HudKit.Text(_result, "tip");
             _chart = new CourseChart();
             _result.Add(_chart);
             _tally = HudKit.Box(_result, "");
+            _felled = HudKit.Box(_result, "felled");
+            HudKit.Text(_felled, "muted", W("felled.title"));
+            _felledLines[0] = HudKit.Text(_felled, "soft");
+            _felledLines[1] = HudKit.Text(_felled, "soft");
             VisualElement foot = HudKit.Box(_result, "foot");
             _endBest = HudKit.Text(foot, "muted");
             _battleFoot = HudKit.Box(foot, "row");
             HudKit.Press(_battleFoot, "battle-watch", W("hud.watchOn"), () => ResultClosed = true).Pad(PadMarks.Back);
             HudKit.Press(_battleFoot, "battle-menu", W("menu"), Menu);
+            _lesson = HudKit.Press(_battleFoot, "battle-lesson", W("nextArms"), () => { if (LiveGameFlow.Running != null) LiveGameFlow.Running.Replace(GameRequest.Tutorial(NewcomerPath.Arms)); });
+            _harder = HudKit.Press(_battleFoot, "battle-harder", W("nextHarder"), () => { if (LiveGameFlow.Running != null) LiveGameFlow.Running.Replace(MenuRouter.OfferedBattle(NewcomerPath.HarderBattle, LiveLaunch.Catalog, LiveLaunch.Words)); });
+            HudKit.Show(_lesson, false);
+            HudKit.Show(_harder, false);
             HudKit.Press(_battleFoot, "battle-again", W("hud.fightAgain"), Again, "primary");
             _duelFoot = HudKit.Box(foot, "row");
             HudKit.Press(_duelFoot, "hud-banner-menu", W("menu"), Menu).Pad(PadMarks.Back);
@@ -115,13 +129,14 @@ namespace Hacs.Player
             foreach (DisplaySetting setting in DisplaySettings.All)
             {
                 DisplaySetting each = setting;
-                var values = new string[each.Values.Count];
-                var names = new string[values.Length];
-                for (int i = 0; i < values.Length; i++) { values[i] = each.Values[i]; names[i] = words.T(DisplaySettings.NameKey(each, values[i])); }
                 string held = PlayerPrefs.GetString(each.PrefKey, "");
+                var values = new System.Collections.Generic.List<string>(DisplaySettings.Offered(each, Application.isMobilePlatform, held)).ToArray();
+                var names = new string[values.Length];
+                for (int i = 0; i < values.Length; i++) names[i] = words.T(DisplaySettings.NameKey(each, values[i]));
                 VisualElement row = KeySettingsRows.Choice(_lang, "row-" + each.Id, each.TitleKey, values, names, each.Has(held) ? held : each.Fallback, v =>
                 {
                     if (each == DisplaySettings.Controls && _touch != null) _touch.Choose(v); else PlayerPrefs.SetString(each.PrefKey, v);
+                    if (each == DisplaySettings.Quality && v == "auto") PlayerPrefs.DeleteKey(PrefKeys.QualityAuto);
                 });
                 row.Q<Label>(className: "row-title").text = words.T(each.TitleKey).ToUpperInvariant();
                 _sideBody.Add(row);
@@ -161,7 +176,7 @@ namespace Hacs.Player
                 HudKit.Show(_setup, LiveHud.InSandbox);
                 HudKit.Show(_justWatch, watch.Played && !over && !Lessons);
                 HudKit.Show(_pauseResult, over && ResultClosed);
-                HudKit.Show(_pauseConclude, bout.Hud.VerdictPending && bout.Status.Winner == 0 && !over);
+                HudKit.Show(_pauseConclude, _mayEnd);
                 HudKit.Show(_pauseSkip, Lessons && !over);
             }
             bool show = over && !ResultClosed && !_pauseOpen;
@@ -174,7 +189,47 @@ namespace Hacs.Player
             HudKit.Show(_duelFoot, !battle);
             HudKit.Show(_chart, battle && !Low);
             HudKit.Show(_tally, battle);
+            string leftFelled = battle ? FelledWords.Line(_lang, _leftName, _left) : null, rightFelled = battle ? FelledWords.Line(_lang, _rightName, _right) : null;
+            HudKit.Show(_felled, !Low && (leftFelled ?? rightFelled) != null);
+            HudKit.Set(_felledLines[0], leftFelled ?? "");
+            HudKit.Set(_felledLines[1], rightFelled ?? "");
+            HudKit.Show(_felledLines[0], leftFelled != null);
+            HudKit.Show(_felledLines[1], rightFelled != null);
             if (battle) DrawBattleEnd(watch, r); else DrawDuelEnd(bout, r);
+            Fate(watch, r, battle);
+            if (!_counted) Count(watch, battle);
+            HudKit.Show(_harder, _offersHarder);
+            HudKit.Show(_lesson, _offersLesson);
+        }
+
+        // (this bout's end is counted once, whatever draws the panel again: the language switched, the screen built anew)
+        private bool _counted, _offersHarder, _offersLesson;
+
+        /// <summary>A battle fought to its end: to a newcomer a harder one is offered; that one fought, the second lesson, which the menu has besides.</summary>
+        private void Count(LiveWatch watch, bool battle)
+        {
+            _counted = true;
+            GameRequest asked = GameSession.Current.Request;
+            NewcomerPath path = MenuRouter.Newcomer;
+            if (!battle || !watch.Played || asked == null || path.Offered == null || asked.Mode != GameModeKeys.Battle && asked.Mode != GameModeKeys.Custom) return;
+            path.Fight(asked.Mode == GameModeKeys.Battle ? asked.Key : null);
+            PlayerPrefs.Save();
+            _offersHarder = path.Offered == NewcomerPath.HarderBattle;
+            _offersLesson = path.Offered == null && !path.Done(NewcomerPath.Arms);
+        }
+
+        /// <summary>To a man who fought: won or lost, in a word; and to one who lost, the one thing that would have helped, while he has not learnt it.</summary>
+        private void Fate(LiveWatch watch, BattleReading r, bool battle)
+        {
+            bool told = watch.Played && r != null && r.Over && r.Winner != "draw", won = told && r.Winner == r.Corner;
+            HudKit.Show(_endFate, told);
+            string tip = !told || won || Lessons ? null : battle ? _ordered || !_couldOrder ? null : "tip.orders" : _learnt != null && _learnt.Knows("guard") && _learnt.Knows("stepOut") ? null : "tip.guard";
+            HudKit.Show(_endTip, tip != null);
+            if (tip != null) HudKit.Set(_endTip, Hands(W(tip)));
+            if (!told) return;
+            HudKit.Set(_endFate, W(won ? "hud.won" : "hud.lost").ToUpperInvariant());
+            _endFate.EnableInClassList("gold", won);
+            _endFate.EnableInClassList("bad", !won);
         }
 
         private string Title()
@@ -183,6 +238,9 @@ namespace Hacs.Player
             string title = request?.Title;
             // (a battle card by its own name, in the language now in force: its request may carry only its key)
             if (request != null && request.Mode == GameModeKeys.Battle && request.Key != null && LiveLaunch.Catalog != null && LiveLaunch.Catalog.Battles.TryGetValue(request.Key, out Battle card)) title = card.Title;
+            // (a custom battle and the sandbox have no card: named by the menu's own words, in the language now in force)
+            if (request != null && request.Mode == GameModeKeys.Custom) return N("Custom Battle");
+            if (request != null && request.Mode == GameModeKeys.Sandbox) return W("menu.home.sandbox.title");
             return string.IsNullOrEmpty(title) ? W("paused") : N(title);
         }
 
@@ -195,7 +253,7 @@ namespace Hacs.Player
             // (played: the player's own victory in gold)
             _endTitle.EnableInClassList("gold", watch.Played && winner == 0);
             HudKit.Show(_endWhy, true);
-            HudKit.Set(_endWhy, _course.Why(_lang, _leftName, _rightName, winner, r.How));
+            HudKit.Set(_endWhy, _course.Why(_lang, _leftName, _rightName, winner, r.How, r.HeldGround != null && r.HeldGround == r.Winner));
             _chart.Set(_course, _leftRed, m => W("moment." + m.Kind).Replace("{side}", m.Side == 0 ? _leftName : _rightName));
             _tally.Clear();
             VisualElement head = HudKit.Box(_tally, "tally head");

@@ -20,6 +20,7 @@ namespace Hacs.Player
 
         private static readonly string[] RedUnits = { "commons.rebel.pitchfork", "lords.foot.spear", "england.archer.longbow", "commons.rebel.spear", "commons.rebel.bow", "england.archer.shortSword" };
         private static readonly string[] BlueUnits = { "west.ashigaru.yari", "east.ashigaru.yari", "west.ashigaru.matchlock", "west.ashigaru.archerYumi", "west.ashigaru.naginata", "east.ashigaru.matchlock" };
+        private static readonly string[] LacedUnits = { "koxinga.lamellar.swordShield", "koxinga.lamellar.spear", "koxinga.brigandine.spear" };
         private static readonly string[] Gladiators = { "murmillo", "secutor", "retiarius" };
 
         /// <summary>The request for a key, or null where the key is not one made here (a battle card's key: the caller asks for that).</summary>
@@ -38,6 +39,8 @@ namespace Hacs.Player
             string place = null;
             int at = key?.IndexOf('@') ?? -1;
             if (at > 0) { place = key.Substring(at + 1); key = key.Substring(0, at); }
+            // ("lamellarN": N men, Koxinga's lamellar and brigandine foot against the Japanese: the lamellar men are in no level's army)
+            if (TryCount(key, "lamellar", out int laced)) return GameRequest.Custom(CustomFile(Math.Min(laced, CustomCap) / 2, place ?? "field", 0, double.PositiveInfinity, double.PositiveInfinity, "ming", LacedUnits, "ironManBlade"), seed: 1, playAs: -1);
             if (TryCount(key, "custom", out int men)) return GameRequest.Custom(CustomFile(Math.Min(men, CustomCap) / 2, place ?? "field"), seed: 1, playAs: -1);
             // (final rounds: "versus-RED-BLUE", a Deadliest Warrior pair by their kinds ("versus-plate-tosei"), watched, in the Colosseum unless a place is asked:
             // the arena's look judged on the mode's own pair)
@@ -80,10 +83,10 @@ namespace Hacs.Player
         }
 
         /// <summary>The same with the sides about x = <paramref name="middle"/>, no man past <paramref name="back"/> m from it nor <paramref name="wide"/> m to the side: as many as fit.</summary>
-        private static string CustomFile(int perSide, string map, double middle, double back, double wide)
+        private static string CustomFile(int perSide, string map, double middle, double back, double wide, string faction = "england", string[] units = null, string general = "plate@england")
         {
-            var o = new StringBuilder("{\"version\":1,\"map\":\"" + map + "\",\"weather\":null,\"factions\":{\"red\":\"england\",\"blue\":\"japanese\"},\"allies\":{\"red\":[],\"blue\":[]},\"sides\":{");
-            Side(o, "red", perSide, -1, RedUnits, "plate@england", middle, back, wide);
+            var o = new StringBuilder("{\"version\":1,\"map\":\"" + map + "\",\"weather\":null,\"factions\":{\"red\":\"" + faction + "\",\"blue\":\"japanese\"},\"allies\":{\"red\":[],\"blue\":[]},\"sides\":{");
+            Side(o, "red", perSide, -1, units ?? RedUnits, general, middle, back, wide);
             o.Append(',');
             Side(o, "blue", perSide, 1, BlueUnits, "nanban", middle, back, wide);
             return o.Append("},\"lead\":{\"corner\":\"red\",\"index\":0},\"rolls\":0,\"tier\":0.5,\"budgetScale\":1}").ToString();

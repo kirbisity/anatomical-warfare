@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Hacs.Prefs;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -22,9 +23,12 @@ namespace Hacs.Menu.UI
         private readonly List<Label> _kickers = new List<Label>();
         private readonly List<(VisualElement Card, VisualElement Wrapper, VisualElement Thumb, Button Info)> _cards = new List<(VisualElement, VisualElement, VisualElement, Button)>();
         private float _width, _height;
+        // (the battle a newcomer is offered, null once he has fought one)
+        private readonly string _firstBattle;
 
-        public WarScreen(VisualTreeAsset layout, Strings strings, MenuCatalog catalog, War war, IReadOnlyDictionary<string, Texture2D> images)
+        public WarScreen(VisualTreeAsset layout, Strings strings, MenuCatalog catalog, War war, IReadOnlyDictionary<string, Texture2D> images, string firstBattle = null)
         {
+            _firstBattle = firstBattle;
             _strings = strings;
             _catalog = catalog;
             _war = war;
@@ -125,6 +129,15 @@ namespace Hacs.Menu.UI
             var name = new Label(title);
             name.AddToClassList("name");
             words.Add(name);
+            if (battle.Key == _firstBattle)
+            {
+                var first = new Label(HudWords.Of(_strings.Lang, battle.Key == NewcomerPath.HarderBattle ? "battle.harder" : "battle.first")) { name = "first-battle", pickingMode = PickingMode.Ignore };
+                first.AddToClassList("note");
+                first.style.color = new Color(0.847f, 0.698f, 0.369f);
+                first.style.marginTop = 2;
+                words.Add(first);
+                card.Pad(PadMarks.First);
+            }
             card.Add(words);
             card.Add(Shadows.HoverBar());
             wrapper.Add(card);

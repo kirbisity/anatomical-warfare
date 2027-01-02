@@ -51,6 +51,83 @@ namespace Hacs.Viewer
 
         private static bool Tinted(WeaponMeshFile.Entry e, int v) => e.Rgba[v * 4 + 3] == 255;
 
+        /// <summary>The cloth of a standard's entry: its rectangle (the canvas' box) and where its plane stands (x); false for an entry without one.</summary>
+        public static bool ClothOf(WeaponMeshFile.Entry e, out Canvas canvas, out float x)
+        {
+            canvas = default; x = 0;
+            if (e.Kind != 0 || e.Vertices == 0 || Array.IndexOf(Kinds, e.Key) < 0) return false;
+            float z0 = float.MaxValue, z1 = float.MinValue, y0 = float.MaxValue, y1 = float.MinValue;
+            int cloth = 0;
+            for (int v = 0; v < e.Vertices; v++)
+            {
+                if (!Tinted(e, v)) continue;
+                cloth++;
+                x += e.Positions[v * 3];
+                z0 = Math.Min(z0, e.Positions[v * 3 + 2]); z1 = Math.Max(z1, e.Positions[v * 3 + 2]);
+                y0 = Math.Min(y0, e.Positions[v * 3 + 1]); y1 = Math.Max(y1, e.Positions[v * 3 + 1]);
+            }
+            if (cloth < 3 || z1 - z0 < 0.05f || y1 - y0 < 0.05f) return false;
+            x /= cloth;
+            canvas = new Canvas(z0, z1, y0, y1);
+            return true;
+        }
+
+        /// <summary>The entry without its cloth: staff, point and bar (the cloth is drawn as cloth: <see cref="FlagCloths"/>).</summary>
+        public static WeaponMeshFile.Entry Bare(WeaponMeshFile.Entry e)
+        {
+            var kept = new List<int>(e.Indices.Length);
+            for (int t = 0; t + 2 < e.Indices.Length; t += 3)
+            {
+                if (Tinted(e, e.Indices[t]) && Tinted(e, e.Indices[t + 1]) && Tinted(e, e.Indices[t + 2])) continue;
+                kept.Add(e.Indices[t]); kept.Add(e.Indices[t + 1]); kept.Add(e.Indices[t + 2]);
+            }
+            return new WeaponMeshFile.Entry
+            {
+                Key = e.Key, Kind = e.Kind, DefaultTint = e.DefaultTint, Vertices = e.Vertices, Positions = e.Positions, Normals = e.Normals, Rgba = e.Rgba, Smooth = e.Smooth, Metal = e.Metal,
+                Indices = kept.ToArray(),
+            };
+        }
+
+        /// <summary>
+        /// What is drawn of the entry's cloth, as pieces that bend with it (<see cref="FlagSurface"/>, cut along a grid of <paramref name="across"/> by
+        /// <paramref name="down"/> lines): its own ground as the bake has it (any outline) on both faces, and the painting <see cref="Paint"/> lays on it, a hair
+        /// proud. <paramref name="face"/>: +1 where the cloth's own normal (FlagCloth.Normal) looks the mesh's +x way, -1 where the other. Null for an entry without a cloth.
+        /// </summary>
+        public static FlagSurface Soft(WeaponMeshFile.Entry e, string flag, float face, int across, int down)
+        {
+            if (!ClothOf(e, out Canvas c, out _)) return null;
+            var surface = new FlagSurface(across, down);
+            var ring = new List<float>(64);
+            const float Half = 0.0005f;
+            // the ground: every triangle of the cloth that lies in its plane (not its rim), on the face it looks from; a bake with one face only gets the other too
+            bool front = false, back = false;
+            for (int pass = 0; pass < 2; pass++)
+                for (int t = 0; t + 2 < e.Indices.Length; t += 3)
+                {
+                    int a = e.Indices[t], b = e.Indices[t + 1], d = e.Indices[t + 2];
+                    if (!Tinted(e, a) || !Tinted(e, b) || !Tinted(e, d)) continue;
+                    float nx = e.Normals[a * 3] + e.Normals[b * 3] + e.Normals[d * 3];
+                    if (Math.Abs(nx) < 1.5f) continue;
+                    if (pass == 0) { if (nx > 0) front = true; else back = true; continue; }
+                    ring.Clear();
+                    foreach (int v in new[] { a, b, d }) { ring.Add((c.Z1 - e.Positions[v * 3 + 2]) / c.W); ring.Add((c.Y1 - e.Positions[v * 3 + 1]) / c.H); }
+                    uint colour = e.Rgba[a * 4] | (uint)e.Rgba[a * 4 + 1] << 8 | (uint)e.Rgba[a * 4 + 2] << 16 | 255u << 24;
+                    float side = nx > 0 ? 1 : -1;
+                    surface.Add(ring, colour, side * face * Half);
+                    if (!(front && back)) surface.Add(ring, colour, -side * face * Half);
+                }
+            foreach (float side in new[] { 1f, -1f })
+                foreach (Shape shape in ShapesOf(flag == null ? e.Key : flag.StartsWith("plain") ? "plain" : ArmyFlagCloths.Paints(flag) ? flag : e.Key, c, side > 0 == Hacs.Sim.SimSpace.True))
+                {
+                    ring.Clear();
+                    for (int p = 0; p < shape.Points.Count; p++) { ring.Add((c.Z1 - shape.Points[p].x) / c.W); ring.Add((c.Y1 - shape.Points[p].y) / c.H); }
+                    Color32 paint = shape.Colour;
+                    surface.Add(ring, paint.r | (uint)paint.g << 8 | (uint)paint.b << 16, side * face * (Half + Lift + shape.Layer * 0.0012f));
+                }
+            surface.Seal();
+            return surface;
+        }
+
         /// <summary>A convex piece of the painting, in the cloth's (z, y).</summary>
         public readonly struct Shape
         {

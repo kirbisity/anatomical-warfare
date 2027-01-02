@@ -142,34 +142,28 @@ namespace Hacs.Viewer
 
         /// <summary>
         /// The straw hat: the pad ring it rests by drawn in on the head (a hand wider than it, it stood out before the forehead as a black slab), and its stitches near the straw's own colour,
-        /// a hairline each: dark, a few metres off they broke up into rows of holes.
+        /// a hairline each: dark, a few metres off they broke up into rows of holes. Its chin cords are cut out into a piece of their own, laid on each man's own head
+        /// by the fit (<see cref="ChinCord.Split"/>); <paramref name="radius"/> the head it was baked on.
         /// </summary>
-        public static void Straw(HelmetPiece p)
+        public static void Straw(HelmetPiece p, double radius = 0)
         {
+            float wide = 0;
+            for (int v = 0; v < p.Vertices; v++) wide = Mathf.Max(wide, Horizontal(p, v));
             for (int v = 0; v < p.Vertices; v++)
             {
                 byte r = p.Rgba[v * 4], g = p.Rgba[v * 4 + 1];
                 if (r == 42 && g == 36) { p.Positions[v * 3] *= 0.78f; p.Positions[v * 3 + 2] *= 0.7f; }
-                else if (r == 124 && g == 104) { p.Rgba[v * 4] = 178; p.Rgba[v * 4 + 1] = 149; p.Rgba[v * 4 + 2] = 92; }
-                else if (r == 216 && g == 208) Cord(p.Positions, v * 3);
+                else if (r == 124 && g == 104) { p.Rgba[v * 4] = 122; p.Rgba[v * 4 + 1] = 106; p.Rgba[v * 4 + 2] = 78; }
+                else if (r > 170 && g > 140 && p.Rgba[v * 4 + 2] < 140)
+                {
+                    // (weathered: sun and rain take the yellow out of it; greyer and darker in patches, the crown and the rim the most handled)
+                    float x = X(p, v), z = Z(p, v), far = Horizontal(p, v) / Mathf.Max(0.01f, wide), round = Mathf.Atan2(z, x);
+                    float worn = 0.90f + 0.10f * Mathf.Sin(round * 3 + far * 5) * Mathf.Sin(round * 7 - far * 9 + 1.3f) - 0.16f * Mathf.Clamp01((far - 0.88f) / 0.12f) - 0.10f * Mathf.Clamp01((0.22f - far) / 0.22f);
+                    p.Rgba[v * 4] = (byte)(156 * worn); p.Rgba[v * 4 + 1] = (byte)(139 * worn); p.Rgba[v * 4 + 2] = (byte)(106 * worn);
+                }
             }
             p.Exact = null;
-        }
-
-        // (by a point's height on the cord as made: how much lower, and how much further out, it goes)
-        private static readonly float[] CordAt = { -0.113f, -0.105f, -0.094f, -0.083f, -0.070f, -0.055f, -0.038f, -0.021f, 0f }, CordDown = { 0.022f, 0.022f, 0.026f, 0.024f, 0.020f, 0.015f, 0.010f, 0.004f, 0f },
-            CordOut = { 0f, 0.001f, 0.005f, 0.009f, 0.009f, 0.008f, 0.005f, 0.002f, 0f };
-
-        /// <summary>A point of the hat's chin cord, down outside the jaw and knotted under the chin: it was made for a narrower one, ran into his cheeks and ended there.</summary>
-        private static void Cord(float[] at, int v)
-        {
-            float y = at[v + 1];
-            if (y >= 0f) return;
-            int k = 1;
-            while (k < CordAt.Length - 1 && CordAt[k] < y) k++;
-            float share = Mathf.Clamp01((y - CordAt[k - 1]) / (CordAt[k] - CordAt[k - 1]));
-            at[v + 1] = y - Mathf.Lerp(CordDown[k - 1], CordDown[k], share);
-            at[v + 2] += Mathf.Clamp(at[v + 2] / 0.01f, -1f, 1f) * Mathf.Lerp(CordOut[k - 1], CordOut[k], share);
+            ChinCord.Split(p, radius > 0 ? radius : 0.098);
         }
 
         /// <summary>Whether piece <paramref name="index"/> of the looks takes a finish.</summary>
@@ -194,7 +188,7 @@ namespace Hacs.Viewer
             {
                 if (Riot(look) && first) RiotShell(looks, p);
                 else if (piece.FitKind == "hachimaki") HeadBand(piece);
-                else if (piece.FitKind == "kasa") Straw(piece);
+                else if (piece.FitKind == "kasa") Straw(piece, looks.RadiusOf(LookOf(piece.Key, piece.Group)));
                 else if (YongHelmet(look) && first) { Yong(looks, p); MingDrawn[piece.Key] = "yong"; }
                 else if (Douli(look) && first) { DouliShell(looks, p); MingDrawn[piece.Key] = "douli"; }
                 else if (MingWrap(look) && first) { HeadWrap.Shell(looks, p, MingHead(look).Color); MingDrawn[piece.Key] = "wrap"; }

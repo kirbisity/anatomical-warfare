@@ -19,16 +19,33 @@
   <ItemGroup>
     <Compile Include="Records.cs" />
     <Compile Include="FootOnTheGroundTests.cs" />
+    <Compile Include="SkinReliefTests.cs" />
+    <Compile Include="HandSkinTests.cs" />
+    <Compile Include="..\Assets\Hacs\Viewer\Kit\HandSkin.cs" Link="Kit\HandSkin.cs" />
+    <Compile Include="..\Assets\Hacs\Viewer\Kit\HandForm.cs" Link="Kit\HandForm.cs" />
+    <Compile Include="..\Assets\Hacs\Viewer\Kit\Footwear.cs" Link="Kit\Footwear.cs" />
+    <Compile Include="..\Assets\Hacs\Viewer\Armour\Loft\SkinRelief.cs" Link="Loft\SkinRelief.cs" />
+    <Compile Include="..\Assets\Hacs\Viewer\Armour\Loft\SkinCoords.cs" Link="Loft\SkinCoords.cs" />
+    <Compile Include="..\Assets\Hacs\Viewer\Armour\Loft\BuildSculpt.cs" Link="Loft\BuildSculpt.cs" />
+    <Compile Include="..\Assets\Hacs\Viewer\Armour\Loft\FitFinishTables.g.cs" Link="Loft\FitFinishTables.g.cs" />
+    <Compile Include="LoadStepsTests.cs" />
+    <Compile Include="..\Assets\Hacs\Viewer\Render\LoadSteps.cs" Link="Render\LoadSteps.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Audio\Core\*.cs" Link="Audio\%(Filename)%(Extension)" />
     <Compile Include="..\Assets\Hacs\Viewer\Tests\SoundMemoryTests.cs" Link="Tests\SoundMemoryTests.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Armour\Kits\*.cs" Link="Kits\%(Filename)%(Extension)" />
     <Compile Include="..\Assets\Hacs\Viewer\Tests\Kits\*.cs" Link="Tests\%(Filename)%(Extension)" />
     <Compile Include="..\Assets\Hacs\Viewer\Cloth\ClothGarment.cs" Link="Cloth\ClothGarment.cs" />
+    <Compile Include="..\Assets\Hacs\Viewer\Cloth\FlagCloth.cs" Link="Cloth\FlagCloth.cs" />
+    <Compile Include="..\Assets\Hacs\Viewer\Cloth\FlagSurface.cs" Link="Cloth\FlagSurface.cs" />
+    <Compile Include="..\Assets\Hacs\Viewer\Cloth\FlagField.cs" Link="Cloth\FlagField.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Body\CloseMen.cs" Link="Body\CloseMen.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Body\D3.cs" Link="Body\D3.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Body\Rig.cs" Link="Body\Rig.cs" />
+    <Compile Include="..\Assets\Hacs\Viewer\Head\HelmetPlacement.cs" Link="Head\HelmetPlacement.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Body\FootRoll.cs" Link="Body\FootRoll.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Body\Skinning.cs" Link="Body\Skinning.cs" />
+    <Compile Include="..\Assets\Hacs\Viewer\Body\SkinAnchor.cs" Link="Body\SkinAnchor.cs" />
+    <Compile Include="..\Assets\Hacs\Viewer\Body\LoftBody.cs" Link="Body\LoftBody.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Body\BodyRecord.cs" Link="Body\BodyRecord.cs" />
   </ItemGroup>
 

@@ -13,18 +13,49 @@ namespace Hacs.Sim.Engine
         /// </summary>
         internal bool MarchesAtEase;
 
+        /// <summary>The man he means to close with and wrestle, by id; NaN: none (AiFns.GoesToGrips).</summary>
+        internal double ClosesOn = double.NaN;
+
+        /// <summary>A shooter with nothing left to shoot has left his place in the ranks for the fight beside it, and when he looks again whether to (AiFns.JoinsTheFight).</summary>
+        internal bool Joins;
+        internal double JoinsLookAt = double.NegativeInfinity;
+
+        /// <summary>
+        /// The place ([x, z]) an order sends him to while his think fights the enemy who is on him: his feet go there, his hands are the fight's (CommandFns.KeepWay). Said by ObeyOrder, taken by
+        /// KeepPlace after the same think.
+        /// </summary>
+        internal double[] WayTo;
+
+        /// <summary>The serial of the order whose place he has come to and not left since (CommandFns.HasCome); NaN: none.</summary>
+        internal double CameUnder = double.NaN;
+
         /// <summary>
         /// How far he stands at ease, 0 (his guard's stance) to 1: a man on his feet with nothing to do and no foe near (IntentFns.EaseRest); and how far off the nearest foe is as
         /// his guard has it (m: from where that man will be by the time a guard is up; 0: he is not to let it down), noted by IntentFns.RunCarry each step.
         /// </summary>
         internal double Rest, ClearFor;
+        /// <summary>Whether he is settling to his ease this step (<see cref="Rest"/> rising), not waking from it: IntentFns.EaseRest.</summary>
+        internal bool Settling;
+
+        /// <summary>How far he has settled on one leg, 0 to 1: at ease and going nowhere (IntentFns.EaseRest). A man held on his way stands upright with his weapon carried, on both feet.</summary>
+        internal double RestsLeg;
+
+        /// <summary>A man begins as he has been standing: with no foe near, at ease from his first step, not coming down from a guard nobody asked of him. 0: no step yet; 1: his hands have begun (IntentFns.RunCarry); 2: his stance too (IntentFns.EaseRest).</summary>
+        internal byte Began;
 
         /// <summary>How far he runs with his long weapon sloped in the one hand, 0 (in both, as a charge has it) to 1: a run with no foe near (IntentFns.EaseSlope).</summary>
         internal double Slopes;
+        /// <summary>Which of the two he is at (<see cref="Slopes"/> goes there).</summary>
+        internal bool Sloping;
+
+        /// <summary>What his own muscles pushed each elbow and hand with this substep, over what holds it up (kg m/s, by particle: Motors.Integrate); none while they are limp. Read by Solver.MoveApart.</summary>
+        internal readonly double[] ArmPush = new double[P.Count * 3];
 
         // How far under his standing height his hips were last asked to be (m), and how far his trunk to lean over them (rad): IntentFns.HipsAtLegSpeed moves
         // both at his legs' speed. NaN: not yet asked.
         internal double HipsDrop = double.NaN, HipsLean = double.NaN;
+        // (How high his floor was when the stage of getting up he is in began, m: its points are heights over that floor, Physics/Rising.cs Fallen. NaN: none.)
+        internal double RiseFloor = double.NaN;
 
         /// <summary>He has no footing and swims (a stage's water, Game/Level/StageWade.cs, sets it each step; nobody in a battle): his arms stroke (IntentFns.SwimPose).</summary>
         internal bool Swims;

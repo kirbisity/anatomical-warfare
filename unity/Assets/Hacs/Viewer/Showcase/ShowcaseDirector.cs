@@ -77,6 +77,9 @@ namespace Hacs.Viewer.Showcase
         private global::Hacs.Viewer.Showcase.Fx.FireFx _fire;
         private Places.PlaceDressing _firePlace;
         private global::Hacs.Viewer.Showcase.Fx.SplashFx _splash;
+        /// <summary>The men's wetness and the water's answer to them (the wet-and-water lane: Fx/Wet).</summary>
+        public global::Hacs.Viewer.Showcase.Fx.WetBook Wet => _wet;
+        private global::Hacs.Viewer.Showcase.Fx.WetBook _wet;
         private global::Hacs.Viewer.Showcase.Fx.HitFx _hits;
         private int _torchesWanted;
         private float _lyingSnow;   // (the snow on the place's ground, 0..1: how bright a flame may burn there)
@@ -88,10 +91,13 @@ namespace Hacs.Viewer.Showcase
         // (F2: the profile's tone curve and its exposure, saturation and contrast over the look's own)
         private Tonemapping _switchTone;
         private ColorAdjustments _switchAdjust;
+        /// <summary>The picture's exposure as last set (stops): what is drawn over the scene in the scene's light (the rings at the men's feet) takes it off again.</summary>
+        public static float ExposureNow { get; private set; }
         private ShowcaseVolumetric _volumetric;
         private ShowcaseShafts _shafts;
         private ShowcaseBeams _beams;
         private ShowcaseAerial _aerial;
+        private ShowcaseOcclusion _occlusion;
         private ShowcaseLeaves _leaves;
         public ShowcaseLeaves Leaves => _leaves;
         private readonly System.Collections.Generic.List<Light> _torches = new System.Collections.Generic.List<Light>();
@@ -174,7 +180,7 @@ namespace Hacs.Viewer.Showcase
             if (at >= 0) QualitySettings.SetQualityLevel(at, true);
             // (lane 5: the player's quality step, read again for each showcase; Low draws with the iPhone's URP asset and caps)
             global::Hacs.Viewer.Showcase.Fx.ShowcaseQuality.Choice = global::Hacs.Viewer.Showcase.Fx.ShowcaseQuality.Choose();
-            if (global::Hacs.Viewer.Showcase.Fx.ShowcaseQuality.Choice.Quality == global::Hacs.Viewer.Showcase.Fx.LookQuality.Low) Places.PlaceLookApplier.Tier = Places.PlaceTier.Phone;
+            Places.PlaceLookApplier.TierForPicture(global::Hacs.Viewer.Showcase.Fx.ShowcaseQuality.Choice.Quality == global::Hacs.Viewer.Showcase.Fx.LookQuality.Low);
             // (L0: the tier's URP asset, the iPhone's when the tier is the phone's)
             if (pipeline != null) QualitySettings.renderPipeline = Places.PlaceLookApplier.PipelineFor(pipeline);
             // (lane 5, round 5: the recorded shaders and pipeline states made now, at the scene's build, not in the first frames that draw them)
@@ -189,8 +195,9 @@ namespace Hacs.Viewer.Showcase
             Hacs.Viewer.Env.Plants.PlantField.TreesCast = true;
             _hacsLookBefore = Shader.GetGlobalFloat(Hacs.Viewer.Env.EnvGlobals.HacsLook);
             RenderPipelineManager.beginContextRendering += OnBeginRendering;
-            viewer.Opened += OnOpened;
+            viewer.Dressing = OpenedSteps;
             viewer.AfterCameraPlaced = Place;
+            viewer.AfterBodiesPosed = v => BloodFx?.Marks(v.Bodies);
             var camera = viewer.ViewCamera;
             if (camera != null)
             {
@@ -241,11 +248,13 @@ namespace Hacs.Viewer.Showcase
             _volumetric = new ShowcaseVolumetric(volumetricShader != null ? volumetricShader : Shader.Find("Hacs/Showcase/Volumetric"));
             _shafts = new ShowcaseShafts();
             _aerial = new ShowcaseAerial();
+            _occlusion = new ShowcaseOcclusion();
             _quality = new global::Hacs.Viewer.Showcase.Fx.ShowcaseQuality(transform);
             _smoke = new global::Hacs.Viewer.Showcase.Fx.GunSmoke(transform);
             _weather = new global::Hacs.Viewer.Showcase.Fx.WeatherFx(transform);
             _fire = new global::Hacs.Viewer.Showcase.Fx.FireFx(transform);
             _splash = new global::Hacs.Viewer.Showcase.Fx.SplashFx(transform);
+            _wet = new global::Hacs.Viewer.Showcase.Fx.WetBook(transform);
             _hits = new global::Hacs.Viewer.Showcase.Fx.HitFx(transform);
             global::Hacs.Viewer.Showcase.Fx.ImpactFx.Water = _splash;
             RenderPipelineManager.beginCameraRendering += OnBeginCamera;
@@ -264,6 +273,8 @@ namespace Hacs.Viewer.Showcase
             ShaderLookup.Override = null;
             Shader.SetGlobalFloat(Hacs.Viewer.Env.EnvGlobals.HacsLook, _hacsLookBefore);
             Shader.SetGlobalVector("_HacsAirTone", Vector4.zero);
+            Shader.SetGlobalVector(AirCoolId, Vector4.zero);
+            Shader.SetGlobalVector(SkyFlashId, Vector4.zero);   // (the hunt, 12-25: a battle left in a flash left the next sky lit)
             Hacs.Viewer.Env.Plants.PlantField.TreesCast = false;
             RenderPipelineManager.beginContextRendering -= OnBeginRendering;
             RenderPipelineManager.beginCameraRendering -= OnBeginCamera;
@@ -271,8 +282,9 @@ namespace Hacs.Viewer.Showcase
             _shafts?.Destroy(); _shafts = null;
             _beams?.Destroy(); _beams = null;
             _aerial?.Destroy(); _aerial = null;
+            _occlusion?.Destroy(); _occlusion = null;
             _leaves?.Destroy(); _leaves = null;
-            if (rendererData != null) foreach (var feature in rendererData.rendererFeatures) if (feature is ScreenSpaceAmbientOcclusion) feature.SetActive(true);
+            if (DrawingRenderer is UniversalRendererData drawn) foreach (var feature in drawn.rendererFeatures) if (feature is ScreenSpaceAmbientOcclusion) feature.SetActive(true);
             _dust?.Destroy(); _dust = null;
             _smoke?.Destroy(); _smoke = null;
             _weather?.Destroy(); _weather = null;
@@ -280,6 +292,7 @@ namespace Hacs.Viewer.Showcase
             if (global::Hacs.Viewer.Showcase.Fx.ImpactFx.Water == _splash) global::Hacs.Viewer.Showcase.Fx.ImpactFx.Water = null;
             _fire?.Destroy(); _fire = null; _firePlace = null;
             _splash?.Destroy(); _splash = null;
+            _wet?.Destroy(); _wet = null;
             _hits?.Destroy(); _hits = null;
             _quality?.Destroy(); _quality = null;
             if (_camps != null) { Hacs.Viewer.Showcase.Camps.SengokuCamps.Destroy(_camps); _camps = null; _campWind = null; }
@@ -317,8 +330,9 @@ namespace Hacs.Viewer.Showcase
             if (_switchVolume != null) { if (Application.isPlaying) Destroy(_switchVolume.gameObject); else DestroyImmediate(_switchVolume.gameObject); }
             if (viewer != null)
             {
-                viewer.Opened -= OnOpened;
+                viewer.Dressing = null;
                 viewer.AfterCameraPlaced = null;
+                viewer.AfterBodiesPosed = null;
             }
             if (_dofVolume != null) { if (Application.isPlaying) Destroy(_dofVolume.gameObject); else DestroyImmediate(_dofVolume.gameObject); }
             if (_qualityBefore >= 0) QualitySettings.SetQualityLevel(_qualityBefore, true);
@@ -468,7 +482,7 @@ namespace Hacs.Viewer.Showcase
 
         /// <summary>The stage for the place now open: stood when the place or its floor changes, taken down for a place drawn otherwise. The viewer's own floor (its slab and
         /// the field's box, the Arena's flat boxes at or under the ground) is hidden under it; the arena's recorded features (walls, domes) stay.</summary>
-        private void StandStage(BattleViewer v)
+        private System.Collections.IEnumerator StageSteps(BattleViewer v)
         {
             var arena = v.Source?.Arena;
             string key = arena != null ? ShowcaseLooks.PlaceOf(v.Source) : null;
@@ -483,13 +497,14 @@ namespace Hacs.Viewer.Showcase
             {
                 if (_stage != null && _stage.OpenAir && !OpenAir) _stage.LightAir(sun);
                 HideFloor(v, want);
-                return;
+                yield break;
             }
             _stage?.Dispose(); _stage = null; _floorOn = null;
             _stageMade = made;
             HideFloor(v, false);
-            if (!want) return;
-            _stage = Places.PlaceStage.Stand(key, arena.HalfX, arena.HalfZ, v.ViewCamera, sun, transform);
+            if (!want) yield break;
+            // (the stage is ours from its first piece on: a load left off half way is taken down like a whole one)
+            yield return Places.PlaceStage.StandSteps(made => _stage = made, key, arena.HalfX, arena.HalfZ, v.ViewCamera, sun, transform);
             _floorOn = _stage?.Terrain;
             HideFloor(v, true);
             Debug.Log("[showcase] place stage " + key + ": " + (_stage.Dressing != null ? _stage.Dressing.Summary : "no dressing"));
@@ -572,6 +587,15 @@ namespace Hacs.Viewer.Showcase
         /// <summary>Read the kept values and, over them, <paramref name="over"/> (the live loop's look.json), and put them on: the profile, the wood, the look.</summary>
         public void Retune(string over = null)
         {
+            Tune(over);
+            if (!_begun) return;
+            if (viewer != null && viewer.Source != null) StandPlace(viewer);
+            ApplyLook();
+        }
+
+        // (the values alone, nothing stood by them yet)
+        private void Tune(string over)
+        {
             ShowcaseTuning.Clear();
             _over = over;
             _tunedFile = TuningFileFor(viewer != null ? ShowcaseLooks.PlaceOf(viewer.Source) : null);
@@ -588,9 +612,6 @@ namespace Hacs.Viewer.Showcase
             ColosseumLook = new Hacs.Viewer.Showcase.Colosseum.ColosseumLook();
             ShowcaseTuning.Apply("colosseum", ColosseumLook);
             ShowcaseLooks.Tune = (look, spec) => { if (look == ShowcaseLooks.Mist || look == ShowcaseLooks.Dust) ShowcaseTuning.Apply("look", spec); };
-            if (!_begun) return;
-            if (viewer != null && viewer.Source != null) StandPlace(viewer);
-            ApplyLook();
         }
 
         /// <summary>
@@ -610,16 +631,32 @@ namespace Hacs.Viewer.Showcase
         /// last stood, what that one stood is taken down first (DW-STANDS: fights played one after another must not keep a place's dressing into the next), whichever
         /// way the fight opened (the same-place fast path, or the retune a different kept look file takes). A same-place open keeps what stands unless its numbers changed.
         /// </summary>
-        private void StandPlace(BattleViewer v)
+        private void StandPlace(BattleViewer v) => LoadSteps.Drain(PlaceSteps(v));
+
+        private System.Collections.IEnumerator PlaceSteps(BattleViewer v)
         {
             string key = ShowcaseLooks.PlaceOf(v.Source);
             if (key != _placeStood) { TakeDownPlace(v); _placeStood = key; }
+            long lap = LoadLap.Now;
             StandCamps(v);
+            LoadLap.Add("stands: camps", lap);
+            yield return "stands: camps";
+            lap = LoadLap.Now;
             StandForest(v);
+            LoadLap.Add("stands: forest", lap);
+            yield return "stands: forest";
+            lap = LoadLap.Now;
             StandColosseum(v);
-            StandStage(v);
+            LoadLap.Add("stands: colosseum", lap);
+            yield return "stands: colosseum";
+            lap = LoadLap.Now;
+            yield return StageSteps(v);
+            lap = LoadLap.Add("stands: stage, all", lap);
             StandWorks(v);
+            lap = LoadLap.Add("stands: works", lap);
             StandRingCrowd(v);
+            LoadLap.Add("stands: ring crowd", lap);
+            yield return "stands: works and ring crowd";
         }
 
         /// <summary>Stand the open fight's place as an open does (the dressing only, no look): the seam the EditMode test drives, a fight at a time.</summary>
@@ -761,7 +798,7 @@ namespace Hacs.Viewer.Showcase
             TintCamps();
         }
 
-        private void OnOpened(BattleViewer v)
+        private System.Collections.IEnumerator OpenedSteps(BattleViewer v)
         {
             if (_beginMs >= 0)
             {
@@ -769,23 +806,26 @@ namespace Hacs.Viewer.Showcase
                 LoadLap.AddMs("showcase begun: shaders and states warmed (FxWarm)", _warmMs);
                 _beginMs = -1;
             }
-            using (LoadLap.Time("showcase opened")) OpenShowcase(v);
+            yield return ShowcaseSteps(v);
             LoadLap.Done ??= split => Debug.Log("[load] the viewer's load split " + split);
             LoadLap.FirstFrames(3);
         }
 
-        private void OpenShowcase(BattleViewer v)
+        private System.Collections.IEnumerator ShowcaseSteps(BattleViewer v)
         {
             long t = LoadLap.Now;
             // (C1: a place with its own kept look: its file read as it opens)
-            if (TuningFileFor(ShowcaseLooks.PlaceOf(v.Source)) != _tunedFile) { Retune(_over); t = LoadLap.Add("showcase opened: place look retuned", t); _snapShot = true; PrepareImpacts(v); LoadLap.Add("showcase opened: impacts prepared", t); return; }
-            StandPlace(v);
-            t = LoadLap.Add("showcase opened: stands (camps, forest, colosseum, stage, ring crowd)", t);
+            bool other = TuningFileFor(ShowcaseLooks.PlaceOf(v.Source)) != _tunedFile;
+            if (other) { Tune(_over); LoadLap.Add("showcase opened: place look retuned", t); yield return "the place's kept look read"; t = LoadLap.Now; }
+            yield return PlaceSteps(v);
+            LoadLap.Add("showcase opened: stands (camps, forest, colosseum, stage, ring crowd)", t);
+            t = LoadLap.Now;
             ApplyLook();
             t = LoadLap.Add("showcase opened: look applied", t);
             _snapShot = true;
             PrepareImpacts(v);
             LoadLap.Add("showcase opened: impacts prepared", t);
+            yield return "the look and the impacts";
         }
 
         /// <summary>
@@ -902,6 +942,13 @@ namespace Hacs.Viewer.Showcase
             {
                 global::Hacs.Viewer.Showcase.Fx.WeatherPlan weather = global::Hacs.Viewer.Showcase.Fx.WeatherFx.PlanFor(Shown);
                 _weather.Set(weather);
+                // (12-25: the one weather's storm: a place under the asked "storm" (the rainstorm) has its course, seeded)
+                _flashOn = false;
+                Places.StormCourse.Soften = CameraPrefs.Flash();   // (the Settings screen's choice: soft is a glow in the cloud)
+                _storm = StormOn && OpenAir && Shown != null && Places.PlaceLookApplier.Resolve(Shown)?.Data?.WeatherName == "rainstorm"
+                    ? new Places.StormCourse(StormSeed != 0 ? StormSeed : StormSeedOf(Shown), StormLength, StormLeast) : null;
+                // (the men's wetness starts again with the weather: opened as that weather leaves them)
+                _wet?.Clear();
                 // (next17: not where the men are hazed as the page hazes them (PlaceLookResolver.HazedAsThePage): that density is the page's own for the weather's
                 // visibility, the rain's or snow's thickening in it already; times the fall's gain again, Sanyuanli's rain stood at 0.011 against the page's 0.0061 and
                 // its high view was a grey wall where the page's shows the field, the paddies and the village)
@@ -1001,6 +1048,7 @@ namespace Hacs.Viewer.Showcase
             Shader.SetGlobalVector("_HacsSkyGlow", new Vector4(l.SkyGlow.r, l.SkyGlow.g, l.SkyGlow.b, Mathf.Max(1f, l.SkyGlowTight)));
             Shader.SetGlobalVector("_HacsSkySunDir", new Vector4(toSun.x, toSun.y, toSun.z, l.SkyCloud));
             // (the land's airlight is the dome's sky too: the far ridges in the page's units drew as a cream wall under the director's exposure)
+            Shader.SetGlobalVector(AirCoolId, AirCoolNow());
             Color airTone = Color.Lerp(Color.white, l.AirTone, l.AirTone.a) * domeGain;
             Shader.SetGlobalVector("_HacsAirTone", domeGain != 1f ? new Vector4(airTone.r, airTone.g, airTone.b, 1f) : (Vector4)l.AirTone);
             _ambientHave = false;
@@ -1118,6 +1166,11 @@ namespace Hacs.Viewer.Showcase
         public static float NightFloorKnob = 1f, NightFillKnob = 1f, NightAerial = 1f, NightFogGain = 1f;
         /// <summary>A night's fog in its own sky's horizon colour (off: the page's ring, as before 12-25). NOT SEEN YET; the Edo mansion's night to be checked with it.</summary>
         public static bool NightFogOfSky = true;
+        /// <summary>(12-25, the coordinator: the camera stood in the wood's edge at Agincourt's end, half the picture dark leaf; Pavia's hedge the same) Plants at
+        /// the lens fade out, soft and dithered (Forest.shader NearCut: trees, bushes, large leaves, at every place; their shadows stay): gone under LeafNear m
+        /// of the eye's depth, whole from LeafNearOver m beyond it, so from 2.5 m. The old way: -hacsKnob ShowcaseDirector.LeafNear=0,ShowcaseDirector.LeafNearOver=0.
+        /// Seen once at 1 to 1.5 m from inside Pavia's hedge (pale ghosts of the leaves in the fade's band, the lens not cleared); at these values UNSEEN.</summary>
+        public static float LeafNear = 2.5f, LeafNearOver = 0.3f;   // (seen live 12-25 evening at Pavia, the lens 1 m before the hedge: 1.5 and 1 left it a dark wall with dotted leaves on top; 2.5 and 0.3 opened it and the men behind stood in the picture)
         private bool NightNow => Shown != null && (Places.PlaceLookApplier.Resolve(Shown)?.Data?.Night ?? false);
         private float NightFill => NightNow ? Places.PlaceDress.For(Shown).NightFill * NightFillKnob : 1f;
         private float FinishFill => OpenAir && Places.PlaceLookApplier.WeatherLook(Shown) is Places.PlaceWeatherLook f ? f.FillGain * NightFill * (Places.PlaceLookApplier.Resolve(Shown)?.Data?.WeatherName == "mist" ? f.MistFill : 1f) : 1f;
@@ -1392,6 +1445,23 @@ namespace Hacs.Viewer.Showcase
 
         private double _sunOverSky, _pageDirect;
         private Color _pageSunTint, _pageHorizon, _pageRing;
+        private static readonly int AirCoolId = Shader.PropertyToID("uHacsAirCool");
+
+        /// <summary>The air's white-blue here (uHacsAirCool: rgb the hue, a how far), of the weather by day in the open air; none by night.</summary>
+        private Vector4 AirCoolNow()
+        {
+            float far = !OpenAir || NightNow || Shown == null ? 0f : Mathf.Clamp01((float)Places.WeatherPresets.AirCool(Places.PlaceLookApplier.Resolve(Shown)?.Data?.WeatherName) * ShowcaseAerial.Cool);
+            double[] hue = Places.WeatherPresets.AirCoolHue;
+            return new Vector4((float)hue[0], (float)hue[1], (float)hue[2], far);
+        }
+
+        /// <summary>A fog's colour as envAirCool has the air away from the sun.</summary>
+        private Color Cooled(Color sky)
+        {
+            Vector4 cool = AirCoolNow();
+            float luma = Luma(sky);
+            return Color.Lerp(sky, new Color(cool.x * luma, cool.y * luma, cool.z * luma, sky.a), cool.w);
+        }
         private float _domeGain = 1f;
         // (12-21, next16) the men's fog as the look gives it (the page's exponential-squared density) and the place's haze height (m; 0: none known)
         private float _fogSquared;
@@ -1451,6 +1521,11 @@ namespace Hacs.Viewer.Showcase
             Shader.SetGlobalVector(SkyMapDId, new Vector4(drift.x, drift.y, finish.SkyMapHeight, finish.SkyMapCycle));
         }
 
+        private static float _nightDome;
+        private static bool _nightDomeHooked;
+        private static void NightDomeFor(ScriptableRenderContext context, Camera camera) =>
+            Shader.SetGlobalFloat("uHacsNightDome", camera.cameraType == CameraType.Reflection ? 0f : _nightDome);
+
         private static void SetSkyFinish(Places.PlaceWeatherLook finish, Places.PlaceWeatherLook kit = null)
         {
             Shader.SetGlobalVector(SkyTintId, finish != null ? new Vector4(finish.SkyRed, 1f, finish.SkyBlue, 1f) : Vector4.one);
@@ -1458,6 +1533,11 @@ namespace Hacs.Viewer.Showcase
             Color high = night ? Places.PlaceGround.Hex(finish.NightZenith).linear : Color.black, low = night ? Places.PlaceGround.Hex(finish.NightHorizon).linear : Color.black;
             Shader.SetGlobalVector(NightHighId, new Vector4(high.r, high.g, high.b, night ? finish.NightFloor : 0f));
             Shader.SetGlobalVector(NightLowId, new Vector4(low.r, low.g, low.b, night ? 1f : 0f));
+            // (the dim is the picture's, not the light's: the probe that gives the land its fill and the exposure its key takes the dome undimmed. Seen 12-25: dimmed
+            // in the probe too, the key went up 1.3 stops and the moonlit grass bleached)
+            _nightDome = finish != null ? finish.NightDome : 0f;
+            Shader.SetGlobalFloat("uHacsNightDome", _nightDome);
+            if (!_nightDomeHooked) { RenderPipelineManager.beginCameraRendering += NightDomeFor; _nightDomeHooked = true; }
             Shader.SetGlobalVector(BreakId, new Vector4(finish != null ? finish.Break : 0f, finish != null ? finish.DeckGap : 1f, finish != null ? finish.DeckSoft : 0f, finish != null ? finish.DeckVolume : 0f));
             Places.PlaceWeatherLook blades = finish ?? kit;
             Shader.SetGlobalFloat(BladeCalmId, blades != null ? blades.BladeCalm : 0f);
@@ -1498,7 +1578,7 @@ namespace Hacs.Viewer.Showcase
                     _pageDirect = (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) * Math.Max(0, air.Sun[1]);
                     double peak = Math.Max(c[0], Math.Max(c[1], Math.Max(c[2], 1e-6)));
                     _pageSunTint = new Color((float)(c[0] / peak), (float)(c[1] / peak), (float)(c[2] / peak), 1f);
-                    _pageHorizon = new Color((float)air.Horizon[0], (float)air.Horizon[1], (float)air.Horizon[2], 1f);
+                    _pageHorizon = Cooled(new Color((float)air.Horizon[0], (float)air.Horizon[1], (float)air.Horizon[2], 1f));
                     // (next18: the page's sky a few degrees over the horizon, the mean all the way round: the haze's colour as its far hills take it, blue-grey under the
                     // meadow's cloud, where the horizon toward the low sun (Horizon) is a warm cream and fogged the far land beige)
                     var ring = new double[3]; double rr = 0, rg = 0, rb = 0;
@@ -1508,7 +1588,7 @@ namespace Hacs.Viewer.Showcase
                         Hacs.Viewer.Env.EnvAir.SkyAt(air, Math.Cos(a) * 0.9986, 0.0523, Math.Sin(a) * 0.9986, ring);
                         rr += ring[0] / 24; rg += ring[1] / 24; rb += ring[2] / 24;
                     }
-                    _pageRing = new Color((float)rr, (float)rg, (float)rb, 1f);
+                    _pageRing = Cooled(new Color((float)rr, (float)rg, (float)rb, 1f));
                     _pageFill = PageFill(air, data.Day.MeterSky ?? 1);
                     _pageFillHave = true;
                 }
@@ -1657,7 +1737,13 @@ namespace Hacs.Viewer.Showcase
             if (Places.PlaceLookApplier.WeatherLook(Shown) is Places.PlaceWeatherLook finish) want *= finish.Meter;
             _meter = snap ? want : Mathf.Lerp(_meter, want, 0.06f);
             // (L0: a place lit otherwise than its family's root is exposed for its own light, incident metering; 0 at a root)
-            _key = Places.PlaceLookApplier.KeyFor(_look, Shown, LevelLight);
+            float keyLight = LevelLight;
+            if (Places.PlaceLookApplier.WeatherLook(Shown) is Places.PlaceWeatherLook keyed && keyLight > 0f)
+            {
+                if (keyed.KeyLightLeast > 0f) keyLight = Mathf.Max(keyLight, keyed.KeyLightLeast);
+                if (keyed.KeyLightMost > 0f) keyLight = Mathf.Min(keyLight, keyed.KeyLightMost);
+            }
+            _key = Places.PlaceLookApplier.KeyFor(_look, Shown, keyLight);
             // (final, the shared hours: an asked hour darker or lighter than the place's tuned day as the page shows its ground: PlaceHours.LightOf; 0 at its own hour)
             if (OpenAir && Places.PlaceLookApplier.Resolve(Shown) is Places.ResolvedLook hourAt) _key += (float)hourAt.Hour.Stops;
             // (lane 4: a stood place's Terrain and dressing are lit albedo under the URP sun and sky, where the families' grades were set on the viewer's darker
@@ -1667,6 +1753,8 @@ namespace Hacs.Viewer.Showcase
             // that meter, blew Carrhae's sand to white. Its own stop down)
             float bare = _stage == null && !OpenAir && string.IsNullOrEmpty(Shown) ? BareExposure : 0f;
             _switchAdjust.postExposure.Override(_exposureBase + _meter + _key + bare + (_stage == null ? 0f : Places.PlaceDress.For(_stage.Key).Indoor ? HallExposure : StageExposure));
+            Shader.SetGlobalVector("_HacsLeafNear", new Vector4(LeafNear, LeafNearOver, 0f, 0f));
+            ExposureNow = _switchAdjust.postExposure.value;
             Shader.SetGlobalVector("_HacsSkinRoll", new Vector4(SkinKnee, SkinMost, 0f, 0f) * (SkinAsBefore ? 0f : Mathf.Pow(2f, -_switchAdjust.postExposure.value)));
             _stage?.Dressing?.HoldLamps(_switchAdjust.postExposure.value, _lyingSnow);
             // (the sun's glint is drawn at the sun: far along its way from the camera. Parented to the sun's object alone it sat at the world's middle, the pale disc of F1 and F2)
@@ -1682,9 +1770,112 @@ namespace Hacs.Viewer.Showcase
             global::Hacs.Viewer.Showcase.Fx.FxCost.Bytes("render: director context");
         }
 
+        // ---- the storm (owner, 12-25: the shared weather system's storm; Places.StormCourse its seeded course)
+
+        /// <summary>The storm on (off: the asked storm is the even rainstorm it was); a seed for it (0: the place's own, <see cref="StormSeedOf"/>; a story sets its own),
+        /// its length (s) and its strength outside its height.</summary>
+        public static bool StormOn = true;
+        public static int StormSeed = 0;
+        public static double StormLength = 300, StormLeast = 0.5;
+        /// <summary>A full flash's light in the key light's units, the height it strikes from (degrees), its colour. TO TUNE LIVE: first values, not seen.</summary>
+        public static float SkyFlashGain = 0.6f;   // (seen 12-25 at 1.2: the lit cloud near white by night)
+        private static readonly int SkyFlashId = Shader.PropertyToID("uHacsSkyFlash");
+        public static float FlashGain = 1.6f, FlashHeight = 38f, FlashRed = 0.82f, FlashGreen = 0.88f, FlashBlue = 1f;
+        /// <summary>For tuning live only: a held flash of this strength (0: the course's own) from this bearing (rad).</summary>
+        public static float FlashTest = 0f, FlashTestBearing = 0f;
+        private Places.StormCourse _storm;
+        private bool _flashOn;
+        private float _flashIntensity;
+        private Quaternion _flashTurn;
+        private Color _flashColour;
+        /// <summary>The storm over the shown place now, or null (a story's rules read its Light and Loud at the fight's time).</summary>
+        public Places.StormCourse Storm => _storm;
+        /// <summary>
+        /// (12-25, for the wet-and-water work) How hard it rains on the shown place at the fight's time <paramref name="seconds"/>, 0..1: the weather's rain share,
+        /// in a storm times its strength now (lulls and squalls); 0 under snow, ash or a dry sky.
+        /// </summary>
+        public float RainNow(double seconds)
+        {
+            if (_weather == null || _weather.Plan.Fall != global::Hacs.Viewer.Showcase.Fx.FallKind.Rain) return 0f;
+            float share = Mathf.Clamp01(_weather.Plan.Share);
+            return _storm == null ? share : share * Mathf.Lerp(global::Hacs.Viewer.Showcase.Fx.WeatherFx.StormRainLeast, 1f, (float)_storm.Strength(seconds));
+        }
+
+        /// <summary>(12-25, for the wet-and-water work) How wet the shown place's ground is, 0..1: its own wet (a rained-on place's, a weather preset's) or the rain
+        /// falling on it, the greater. The storm's course does not dry it in a lull.</summary>
+        public float GroundWet
+        {
+            get
+            {
+                var data = Shown != null ? Places.PlaceLookApplier.Resolve(Shown)?.Data : null;
+                float rain = _weather != null && _weather.Plan.Fall == global::Hacs.Viewer.Showcase.Fx.FallKind.Rain ? Mathf.Clamp01(_weather.Plan.Share) : 0f;
+                return Mathf.Clamp01(Mathf.Max(data != null ? (float)data.Wet : 0f, rain));
+            }
+        }
+
+        /// <summary>A place's own storm seed: the same storm each time there.</summary>
+        public static int StormSeedOf(string place)
+        {
+            int h = 17;
+            foreach (char c in place ?? "") h = unchecked(h * 31 + c);
+            return (h & 0x7fffffff) | 1;
+        }
+
+        /// <summary>
+        /// The lightning at the fight's time: for a flash's second the key light (the storm's sun is behind its deck) strikes from the flash's side at its
+        /// strength, in a cold white, so the men and the land are lit from one side with the key light's own shadows; then it is put back as it was. One light:
+        /// URP draws shadows for one directional light only.
+        /// </summary>
+        /// <summary>The thunder: a strike's loudness at no distance, and the distance (m) that halves it.</summary>
+        public static float ThunderGain = 1f, ThunderHalf = 1500f;
+        private double _thunderAt = double.NaN;
+
+        private void Lightning(double seconds)
+        {
+            if (sun == null || !_begun) { Shader.SetGlobalVector(SkyFlashId, Vector4.zero); return; }
+            // (the thunder after its flash by the strike's distance; a jump in the time, a still or a waking, claps nothing)
+            if (_storm != null && seconds > _thunderAt && seconds - _thunderAt < 1.0)
+                for (int i = 0; i < _storm.Strikes.Count; i++)
+                {
+                    // (the hunt, 12-25: StormCourse.Heard is an iterator, an object each frame of a storm; the same window read from the list)
+                    Places.StormCourse.Strike k = _storm.Strikes[i];
+                    if (!(k.Heard > _thunderAt && k.Heard <= seconds)) continue;
+                    Camera ear = Camera.main; Vector3 right = ear != null ? ear.transform.right : Vector3.right;
+                    float pan = right.x * Mathf.Cos((float)k.Bearing) - right.z * Mathf.Sin((float)k.Bearing);
+                    Hacs.Viewer.Audio.HacsAudio.Thunder(k.Distance > 2500, (float)(k.Power * ThunderGain / (1.0 + k.Distance / ThunderHalf)), pan);
+                }
+            _thunderAt = seconds;
+            double light = 0, bearing = 0, sky = 0;
+            bool flash = _storm != null && _storm.Flash(seconds, out light, out bearing, out sky) && light * FlashGain * Mathf.Pow(2f, -(_switchAdjust != null ? _switchAdjust.postExposure.value : 0f)) > _sunIntensity;
+            if (FlashTest > 0f && _storm != null) { flash = true; light = FlashTest; bearing = FlashTestBearing; sky = FlashTest; }
+            // (the cloud answers every strike, the far ones too, which light no ground: the sky first, then the land)
+            float lens = Mathf.Pow(2f, -(_switchAdjust != null ? _switchAdjust.postExposure.value : 0f));
+            Shader.SetGlobalVector(SkyFlashId, sky > 0 ? new Vector4(Mathf.Cos((float)bearing), 0f, -Mathf.Sin((float)bearing), (float)sky * SkyFlashGain * lens) : Vector4.zero);
+            if (flash)
+            {
+                if (!_flashOn) { _flashTurn = sun.transform.rotation; _flashColour = sun.color; _flashOn = true; }
+                // (seen live 12-25: a flash of one strength was a bright day on the meadow and burnt Agincourt's night to white: the night's exposure is stops over the
+                // day's. The flash's height is what the lens sees: its light over the frame's exposure)
+                _flashIntensity = (float)light * FlashGain * Mathf.Pow(2f, -(_switchAdjust != null ? _switchAdjust.postExposure.value : 0f));
+                float rise = FlashHeight * Mathf.Deg2Rad;
+                // (the strike's bearing is from +x toward the JS's +z, Unity's -z: the light comes from it)
+                var from = new Vector3(Mathf.Cos((float)bearing) * Mathf.Cos(rise), Mathf.Sin(rise), -Mathf.Sin((float)bearing) * Mathf.Cos(rise));
+                sun.transform.rotation = Quaternion.LookRotation(-from);
+                sun.color = new Color(FlashRed, FlashGreen, FlashBlue, 1f);
+                sun.intensity = _flashIntensity;
+            }
+            else if (_flashOn)
+            {
+                _flashOn = false;
+                sun.transform.rotation = _flashTurn;
+                sun.color = _flashColour;
+                sun.intensity = _sunIntensity;
+            }
+        }
+
         private void BeginRendering(ScriptableRenderContext context, System.Collections.Generic.List<Camera> cameras)
         {
-            if (sun != null && _begun) sun.intensity = _sunIntensity;
+            if (sun != null && _begun) sun.intensity = _flashOn ? _flashIntensity : _sunIntensity;
             // (F3: the steel the official look's, polished: the armour and helmets read it)
             if (_begun) Shader.SetGlobalFloat(Hacs.Viewer.Env.EnvGlobals.HacsLook, Profile.Polished ? 1f : _hacsLookBefore);
         }
@@ -1749,9 +1940,11 @@ namespace Hacs.Viewer.Showcase
             Shader.SetGlobalVector("_HacsLacquer", p.Lacquer);
             if (sun != null) sun.shadows = p.SoftShadows ? LightShadows.Soft : LightShadows.Hard;
             Places.PlaceWeatherLook finishAo = OpenAir ? Places.PlaceLookApplier.GroundKit(Shown) : null;
-            if (rendererData != null) foreach (var feature in rendererData.rendererFeatures) if (feature is ScreenSpaceAmbientOcclusion ssao)
+            // (the renderer in force, the tier's own. The phone's has the feature only for the build's sake (URP's resources, which the PC's renderer that the scene names asks
+            // for as it loads): what it draws is ShowcaseOcclusion's)
+            if (DrawingRenderer is UniversalRendererData drawing) foreach (var feature in drawing.rendererFeatures) if (feature is ScreenSpaceAmbientOcclusion ssao)
             {
-                feature.SetActive(p.Ssao && !caps.NoSsao);
+                feature.SetActive(p.Ssao && !caps.NoSsao && Places.PlaceLookApplier.Tier != Places.PlaceTier.Phone);
                 SetAo(ssao, finishAo != null && finishAo.Ao >= 0f ? finishAo.Ao : p.Ao, finishAo != null && finishAo.AoRadius > 0f ? finishAo.AoRadius : p.AoRadius);
             }
             ApplyGrade();
@@ -1789,7 +1982,7 @@ namespace Hacs.Viewer.Showcase
             EnsureFlare();
             if (_flare != null) _flare.SetActive(p.Flare && l.SunElevation < 40f && _torchesWanted == 0);
             // (lane 5: the quality step's renderer, shadows and post over the look's)
-            _quality?.Apply(p, new[] { _tuneVolume != null ? _tuneVolume.sharedProfile : null, LookProfile(_look) }, sun, rendererData);
+            _quality?.Apply(p, new[] { _tuneVolume != null ? _tuneVolume.sharedProfile : null, LookProfile(_look) }, sun, DrawingRenderer);
         }
 
         private Volume _finishVolume;
@@ -1837,7 +2030,8 @@ namespace Hacs.Viewer.Showcase
             profile.TryGet(out ShadowsMidtonesHighlights smh);
             smh.active = f.ShadowsCool != 0f || f.HighlightsWarm != 0f;
             smh.shadows.Override(new Vector4(1f - f.ShadowsCool * 0.5f, 1f - f.ShadowsCool * 0.2f, 1f + f.ShadowsCool, 0f));
-            smh.highlights.Override(new Vector4(1f + f.HighlightsWarm, 1f + f.HighlightsWarm * 0.4f, 1f - f.HighlightsWarm * 0.6f, 0f));
+            float warm = f.HighlightsWarm * (Profile.Volumetric ? 1f : f.WarmUnveiled);
+            smh.highlights.Override(new Vector4(1f + warm, 1f + warm * 0.4f, 1f - warm * 0.6f, 0f));
             profile.TryGet(out WhiteBalance wb);
             wb.active = f.OwnBalance;
             wb.temperature.Override(f.Temperature);
@@ -1863,6 +2057,18 @@ namespace Hacs.Viewer.Showcase
         private static System.Reflection.FieldInfo _aoSettings, _aoIntensity;
         private static System.Reflection.FieldInfo _aoRadius;
         private static float _aoRadiusOwn = -1f;
+        /// <summary>The phone's occlusion (ShowcaseOcclusion) as a share of the finish's strength (-hacsKnob ShowcaseDirector.PhoneAo=0: none).</summary>
+        public static float PhoneAo = 0.8f;
+
+        /// <summary>The renderer the pipeline in force draws with: the tier's (the phone's has features of its own), else the director's.</summary>
+        private UniversalRendererData DrawingRenderer
+        {
+            get
+            {
+                if (QualitySettings.renderPipeline is UniversalRenderPipelineAsset urp && urp.rendererDataList.Length > 0 && urp.rendererDataList[0] is UniversalRendererData data) return data;
+                return rendererData;
+            }
+        }
 
         private static void SetAo(ScreenSpaceAmbientOcclusion ssao, float intensity, float radius = 0f)
         {
@@ -1893,6 +2099,7 @@ namespace Hacs.Viewer.Showcase
             Places.PlaceLookApplier.Grade(_look, Shown, ref exposure, ref contrast, ref saturation, ref filter);
             _exposureBase = exposure + Profile.Exposure;
             _switchAdjust.postExposure.Override(_exposureBase + _meter + _key);
+            ExposureNow = _switchAdjust.postExposure.value;
             // (12-21: and where the fill is balanced to the page's sky (SunOverSky) the page's colour: the kept look's contrast (30, in the log) and ACES spread each
             // channel's distance from the grey about twice as far as the page's own curve (post.js: a contrast of 1.28), so the page's grey steppe at Tumu drew ochre
             // (saturation 0.31 against the page's 0.17) and Canton's grass and Sanyuanli's a richer green than the page's (0.82 and 0.74 against 0.75 and 0.52))
@@ -1931,16 +2138,27 @@ namespace Hacs.Viewer.Showcase
             if (_begun && viewer != null && camera == viewer.ViewCamera && _shafts != null && _shafts.Ready && OpenAir
                 && Places.PlaceLookApplier.WeatherLook(Shown) is Places.PlaceWeatherLook rays && rays.ScreenShafts > 0f)
                 _shafts.Enqueue(camera, sun, rays.ScreenShafts, RenderSettings.fogColor.linear);
-            // (live3: the land's aerial perspective, where the weather's finish asks for it)
-            if (_begun && viewer != null && camera == viewer.ViewCamera && _aerial != null && _aerial.Ready && OpenAir
-                && Places.PlaceLookApplier.GroundKit(Shown) is Places.PlaceWeatherLook ap && ap.Aerial > 0f)
+            // (the phone's occlusion, its own; a PC at a Low picture draws with the phone's renderer and keeps none, as it was)
+            if (_begun && viewer != null && camera == viewer.ViewCamera && _occlusion != null && _occlusion.Ready && Profile.Ssao && Places.PlaceLookApplier.Tier == Places.PlaceTier.Phone
+                && !Places.PlaceLookApplier.LoweredForPicture && !Places.PlaceLookApplier.CapsFor(Shown).NoSsao)
             {
+                Places.PlaceWeatherLook shade = OpenAir ? Places.PlaceLookApplier.GroundKit(Shown) : null;
+                _occlusion.Enqueue(camera, (shade != null && shade.Ao >= 0f ? shade.Ao : Profile.Ao) * PhoneAo, shade != null && shade.AoRadius > 0f ? shade.AoRadius : ShowcaseOcclusion.RadiusMost);
+            }
+            // (live3: the land's aerial perspective, where the weather's finish asks for it)
+            // (12-26: and in every open air by day, at least the weather's own (WeatherPresets.AirTaken): what the finish's haze and the fog leave missing of it. The pass
+            // is over the finished picture, so trees, grass, water, horses and men all stand in the same air whatever shader drew them)
+            if (_begun && viewer != null && camera == viewer.ViewCamera && _aerial != null && _aerial.Ready && OpenAir)
+            {
+                Places.PlaceWeatherLook ap = Places.PlaceLookApplier.GroundKit(Shown) ?? Places.PlaceWeatherLook.Kit;
+                float hazeGain = AerialGain(ap);
                 float hr = 1f, hg = 1f, hb = 1f;
                 ap.HazeColour(ref hr, ref hg, ref hb);
-                _aerial.Enqueue(camera, new Vector4(ap.Aerial, ap.AerialAir, ap.AerialLight * (NightNow && !Places.PlaceWeatherLook.IsNight(ap) ? NightAerial : 1f), ap.AerialShare),
+                _aerial.Enqueue(camera, new Vector4(hazeGain, ap.AerialAir, ap.AerialLight * (NightNow && !Places.PlaceWeatherLook.IsNight(ap) ? NightAerial : 1f), ap.AerialShare),
                     new Vector4(ap.SkyRed * hr, hg, ap.SkyBlue * hb, ap.AerialSky),
                     new Vector4(ap.Mist, ap.MistHeight, GroundAt(Vector3.zero) + ap.MistFloor, ap.AerialSkyRise));
             }
+            else if (viewer != null && camera == viewer.ViewCamera) ShowcaseAerial.NoSky();
             if (!_begun || viewer == null || camera != viewer.ViewCamera || _volumetric == null || !_volumetric.Ready || !Profile.Volumetric) return;
             ShowcaseLook l = LookHere(_lookHere3);
             ShowcaseAir air = l.Air;
@@ -2046,7 +2264,11 @@ namespace Hacs.Viewer.Showcase
             PlaceAll(v);
             // (once the frame's own camera is placed, the chase's, a shot's or a held one: before it the lens is still the viewer's default, and the snow fell round that one,
             // its near flakes a patch of fine dots half a field off)
+            _weather?.Storm(_storm != null ? (float)_storm.Strength(v.Playback.Time) : -1f);
+            // (the shore's: the sea rises with the storm's gusts)
+            Places.PlaceSea.Squall = _storm != null ? (float)_storm.Strength(v.Playback.Time) : -1f;
             _weather?.Update(v.Playback.Time, v.ViewCamera);
+            Lightning(v.Playback.Time);
             _lens = v.ViewCamera.transform.position;
             _lensWay = v.ViewCamera.transform.forward;
         }
@@ -2088,6 +2310,8 @@ namespace Hacs.Viewer.Showcase
             _dust?.Update(v);
             global::Hacs.Viewer.Showcase.Fx.FxCost.Lap("dust");
             _leaves?.Update(v, v.ViewCamera, GroundAtFn);
+            // (a fallen standard's cloth lies on the drawn ground)
+            global::Hacs.Viewer.FlagCloths.Ground = GroundAtFn;
             global::Hacs.Viewer.Showcase.Fx.FxCost.Lap("leaves");
             _forest?.Draw(v.Playback.Time, ForestLook);
             global::Hacs.Viewer.Showcase.Fx.FxCost.Lap("forest");
@@ -2161,6 +2385,13 @@ namespace Hacs.Viewer.Showcase
             }
             global::Hacs.Viewer.Showcase.Fx.FxCost.Lap("fire");
             if (_splash != null) { _splash.Particles = global::Hacs.Viewer.Showcase.Fx.ShowcaseQuality.Particles; _splash.Update(v.Playback.Time, v.Drawn, GroundAtFn); }
+            // (wet and water: every man's wetness by the weather's rain, the place's water and its fires, read only; drips, wading and wet prints near the camera)
+            if (_wet != null)
+            {
+                bool falls = _weather != null && _weather.On;
+                _wet.Update(v.Drawn, (float)v.Playback.Time, v.ViewCamera, GroundAtFn, falls && _weather.Plan.Fall == global::Hacs.Viewer.Showcase.Fx.FallKind.Snow ? _weather.Plan.Share : 0f,
+                    Shader.GetGlobalVector(global::Hacs.Viewer.Env.EnvGlobals.Wet).x, _weather != null ? Mathf.Clamp01(_weather.Plan.AirSpeed / 12f) : 0f, _torches, v.Bodies, _splash, global::Hacs.Viewer.Showcase.Fx.ShowcaseQuality.Particles, Live != null && Holding ? HoldEye : (Vector3?)null);
+            }
             global::Hacs.Viewer.Showcase.Fx.FxCost.Lap("water");
             if (_hits != null) { _hits.Particles = global::Hacs.Viewer.Showcase.Fx.ShowcaseQuality.Particles; _hits.Update(v.Source, v.Playback.Time); }
             global::Hacs.Viewer.Showcase.Fx.FxCost.Lap("hits");
@@ -2746,6 +2977,21 @@ namespace Hacs.Viewer.Showcase
         private Vector4 _hazeSet = new Vector4(-1, -1, -1, -1);
 
         /// <summary>
+        /// The aerial pass's gain on the open air's haze here: the finish's own (<paramref name="finish"/>; none where the place has only the shared kit's stand-in, a root),
+        /// raised by day until haze, clear air and Unity's fog together take the weather's least (WeatherPresets.AirMissing). A night, and a place whose haze is
+        /// thicker, keep what they were tuned to.
+        /// </summary>
+        private float AerialGain(Places.PlaceWeatherLook finish)
+        {
+            float own = Places.PlaceLookApplier.GroundKit(Shown) != null ? Mathf.Max(0f, finish.Aerial) : 0f;
+            Vector4 haze = Shader.GetGlobalVector(Hacs.Viewer.Env.EnvGlobals.Haze), clear = Shader.GetGlobalVector(Hacs.Viewer.Env.EnvGlobals.Rayleigh);
+            if (NightNow || haze.y <= 1e-9f) return own;
+            float fog = !RenderSettings.fog ? 0f : RenderSettings.fogMode == FogMode.Exponential ? RenderSettings.fogDensity : 0f;
+            float has = own * haze.y + clear.y * finish.AerialAir + fog;
+            return own + (float)Places.WeatherPresets.AirMissing(Places.PlaceLookApplier.Resolve(Shown)?.Data?.WeatherName, has, ShowcaseAerial.Air) / haze.y;
+        }
+
+        /// <summary>
         /// A place's own haze gain (PlaceDress.HazeGain) over the open air the viewer stood for a place it draws without a stage (the wood): PlaceStage puts it on
         /// for the places it stands, and the wood's went without it. Put on once over each air the viewer sets (the haze as this left it is not scaled again).
         /// </summary>
@@ -2969,6 +3215,7 @@ namespace Hacs.Viewer.Showcase
             if (_weather != null) _weather.On = on;
             if (_fire != null) _fire.On = on;
             if (_splash != null) _splash.On = on;
+            global::Hacs.Viewer.Showcase.Fx.WetBook.On = on;
             if (_hits != null) _hits.On = on;
             if (_sparks != null) _sparks.On = on;
             if (BloodFx != null) BloodFx.On = on;
@@ -3158,6 +3405,9 @@ namespace Hacs.Viewer.Showcase
                 // (a duel's weather and hour are picked beside its place, Deadliest Warrior's, as a custom battle's are)
                 bool duel = w.Shown?.Key != null && w.Shown.Key.StartsWith("versus", System.StringComparison.Ordinal);
                 Places.PlaceLookApplier.WeatherKey = w.Shown?.WeatherKey ?? (duel ? global::Hacs.Prefs.BattleSky.WeatherFor(w.Shown.PlaceKey) : null);
+                // (12-25: a custom battle seen in the shared weather's storm, picked beside its own weather: the picture and the sound only)
+                if (w.Shown?.Key != null && w.Shown.Key.StartsWith("custom", System.StringComparison.Ordinal) && global::Hacs.Prefs.BattleSky.StormFor(w.Shown.PlaceKey))
+                    Places.PlaceLookApplier.WeatherKey = global::Hacs.Prefs.BattleSky.StormKey;
                 Places.PlaceLookApplier.Level = Places.PlaceLookApplier.LevelOfBout(w.Shown?.Key);
                 // (12-22: a custom battle's hour, picked beside its weather in the menu; every other battle's its own)
                 Places.PlaceLookApplier.HourKey = duel || w.Shown?.Key != null && w.Shown.Key.StartsWith("custom", System.StringComparison.Ordinal) ? global::Hacs.Prefs.BattleSky.HourFor(w.Shown.PlaceKey) : null;
@@ -3423,10 +3673,201 @@ namespace Hacs.Viewer.Showcase
                 Vector3 back = camera.transform.position - Live.Pad.Target;
                 float far = back.magnitude, kept = Mathf.Clamp(far, MouseCamera.PlayNearest, MouseCamera.PlayFarthest);
                 if (far > 1e-3f && kept != far) camera.transform.position = Live.Pad.Target + back * (kept / far);
+                // (12-25: the man played out, or the battle over: the same rise as a watched battle's)
+                FrameBuffer frame = v.Drawn;
+                int me = Live.Pad.Player;
+                if (frame != null && me >= 0 && me < frame.FighterCount)
+                {
+                    bool over = Live.Shown != null && Live.Shown.Banner != null;
+                    Vector3 eye = camera.transform.position, aim = Live.Pad.Target;
+                    // (the player leading the camera himself at the end keeps it)
+                    bool led = over && Live.Pad.Follow.WasManual;
+                    Rise(frame, me, frame.Particle(me, P.Pelvis), !led && (FrameFlags.State(frame.Flags[me]) == FrameFlags.Out || over), over && !led, false, Time.unscaledDeltaTime, ref eye, ref aim);
+                    if (_rise > 0f && _riseStep > 0) { camera.transform.position = eye; camera.transform.LookAt(aim, Vector3.up); }
+                }
             }
             if (_dofVolume != null) _dofVolume.weight = 0f;
             Meter(camera, _snapShot);
             _snapShot = false;
+        }
+
+        // ---- 12-25: the camera rises when the man followed is down for good, and at the battle's end
+
+        /// <summary>The rise (the follow cameras, watched and played): seconds it takes, the first stand back from and above where he lies (m), the most it climbs, and how tall a man on his feet counts (a rider's head).</summary>
+        public static float RiseSeconds = 2.2f, RiseBack = 4.5f, RiseUp = 3.4f, RiseMost = 15f, RiseManTall = 2.5f;
+        /// <summary>The climb at the battle's end, which is made whatever stands in the line (the end card stands over this picture while it is read): seconds, slower than a fall's.</summary>
+        public static float RiseEndSeconds = 4.5f;
+        /// <summary>Off: the follow cameras stay where the page's rule leaves them (where he lies).</summary>
+        public static bool RiseOn = true;
+        /// <summary>How far the camera has risen (0: the follow camera's own place; 1: the risen one), for a proof's log.</summary>
+        public float Risen => _rise;
+        private float _rise;
+        private int _riseStep;
+        private object _riseBout;
+        private float _riseDown;
+        /// <summary>Seconds off his feet (crawling, kneeling) after which the man followed is taken as fallen for the rise.</summary>
+        public static float RiseDownAfter = 1f;
+        /// <summary>How far below the ground on both sides of him (m, 5 m off) a man stands to count as in a ditch: taken as the fallen are.</summary>
+        public static float RiseManDeep = 1.7f;
+        /// <summary>The day decided (a defeat called, the verdict): the camera high over where the most men still stand turns this many degrees a second.</summary>
+        public static float RiseTurn = 4f;
+        private bool _riseField;
+        private float _riseFieldAge;
+        private Vector3 _riseFieldAt, _riseFieldWant, _riseBack;
+        private bool _riseHave;
+        private Vector3 _riseEye, _riseAim;
+        private readonly System.Collections.Generic.List<Vector4> _riseMen = new System.Collections.Generic.List<Vector4>();
+
+        // Whether the line from an eye to what it looks at is open: the place's solids, the ground (a ditch's sides, a bank) and the men (to their heads when up, low when
+        // down), all but the last stretch before the look point, where the men looked at stand.
+        private bool RiseClear(Vector3 eye, Vector3 aim)
+        {
+            Vector3 d = aim - eye;
+            float length = d.magnitude;
+            if (length < 0.5f) return false;
+            float open = Mathf.Max(0.3f, 1f - 3.2f / length);
+            ICameraWorld world = Live?.Pad.World;
+            if (world != null && Sight(world, eye, eye + d * open) < 0.98f) return false;
+            const int n = 14;
+            for (int k = 0; k <= n; k++)
+            {
+                Vector3 q = eye + d * (open * k / n);
+                if (q.y < GroundAt(q) + (k == 0 ? 0.5f : 0.25f)) return false;
+                for (int i = 0; i < _riseMen.Count; i++)
+                {
+                    Vector4 m = _riseMen[i];
+                    float dx = q.x - m.x, dz = q.z - m.z;
+                    if (q.y < m.w && dx * dx + dz * dz < 0.49f) return false;
+                }
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// The follow camera's eye and look point taken up when the man it follows is out, or the battle over: it stays where it is if nothing stands between it and him;
+        /// otherwise it goes back and up, the least that leaves the line open (the place's solids, the ground, men and riders), looking between where he lies and the men
+        /// still on their feet about him. Height first on the way up, so it leaves a ditch before it moves back; it comes down again when it follows a man on his feet.
+        /// </summary>
+        private void Rise(FrameBuffer frame, int man, Vector3 lies, bool want, bool ended, bool field, float dt, ref Vector3 eye, ref Vector3 aim)
+        {
+            // (a new bout, "Fight again" too, opens with the camera down: the last one's rise is not carried into it; and a battle only: a story's camera is its own)
+            object bout = Live?.Shown;
+            if (!ReferenceEquals(bout, _riseBout)) { _riseBout = bout; _rise = 0f; _riseHave = false; _riseStep = 0; _riseDown = 0f; _riseField = false; }
+            string key = Live?.Shown?.Key;
+            bool battle = IsBattleCard(key) || key != null && (key.StartsWith("custom", StringComparison.Ordinal) || key.StartsWith("versus", StringComparison.Ordinal));
+            if (!RiseOn || !battle || frame == null) { _rise = 0f; _riseHave = false; _riseStep = 0; return; }
+            // (seen at Cerignola 12-25: the next man followed crawled along the ditch's bottom, not out, and the camera came down to him behind a horse's belly. A man
+            // who stays off his feet this long is taken as the fallen are)
+            _riseDown = man >= 0 && man < frame.FighterCount && FrameFlags.State(frame.Flags[man]) != FrameFlags.Up ? _riseDown + dt : 0f;
+            want |= _riseDown > RiseDownAfter;
+            if (!field) _riseField = false;
+            if (field)
+            {
+                // (the day decided: nobody is followed any more. The camera stays high over the place where the most men still stand, found twice a second among a
+                // sample of them, and turns slowly about it)
+                want = true; ended = true;
+                _riseFieldAge += dt;
+                if (!_riseField || _riseFieldAge > 0.5f)
+                {
+                    _riseFieldAge = 0f;
+                    int n = frame.FighterCount, stride = Mathf.Max(1, n / 48), most = -1;
+                    Vector3 best = lies;
+                    for (int c = 0; c < n; c += stride)
+                    {
+                        if (FrameFlags.State(frame.Flags[c]) != FrameFlags.Up) continue;
+                        Vector3 p = frame.Particle(c, P.Pelvis), sum = Vector3.zero; int near = 0;
+                        for (int i = 0; i < n; i++)
+                        {
+                            if (FrameFlags.State(frame.Flags[i]) != FrameFlags.Up) continue;
+                            Vector3 q = frame.Particle(i, P.Pelvis);
+                            float dx = q.x - p.x, dz = q.z - p.z;
+                            if (dx * dx + dz * dz < 12f * 12f) { sum += q; near++; }
+                        }
+                        if (near > most) { most = near; best = sum / near; }
+                    }
+                    _riseFieldWant = best;
+                    if (!_riseField)
+                    {
+                        _riseField = true; _riseFieldAt = lies;
+                        Vector3 b = Flat(eye - lies);
+                        _riseBack = b.sqrMagnitude > 0.04f ? b.normalized : Vector3.back;
+                    }
+                }
+                _riseFieldAt = Vector3.Lerp(_riseFieldAt, _riseFieldWant, 1f - Mathf.Exp(-0.7f * Mathf.Max(0f, dt)));
+                _riseBack = Quaternion.AngleAxis(RiseTurn * dt, Vector3.up) * _riseBack;
+                lies = _riseFieldAt; man = -1;
+            }
+            else if (!want)
+            {
+                // (a man on his feet at the bottom of a ditch: the ground higher than a man on both sides of him, on any of four axes)
+                float g0 = GroundAt(lies);
+                for (int a = 0; a < 4 && !want; a++)
+                {
+                    Vector3 off = Quaternion.AngleAxis(45f * a, Vector3.up) * Vector3.right * 5f;
+                    want = Mathf.Min(GroundAt(lies + off), GroundAt(lies - off)) - g0 > RiseManDeep;
+                }
+            }
+            _rise = Mathf.Clamp01(_rise + (want ? dt : -dt) / Mathf.Max(0.1f, ended && _riseStep <= 1 ? RiseEndSeconds : RiseSeconds));
+            if (_rise <= 0f) { _riseHave = false; _riseStep = 0; return; }
+            if (want || !_riseHave)
+            {
+                // (the men near: x, z, and the height they stand to; the men up about him, for the look point)
+                _riseMen.Clear();
+                Vector3 up = Vector3.zero; int ups = 0;
+                for (int i = 0; i < frame.FighterCount; i++)
+                {
+                    if (i == man) continue;
+                    Vector3 p = frame.Particle(i, P.Pelvis);
+                    float dx = p.x - lies.x, dz = p.z - lies.z, apart = dx * dx + dz * dz;
+                    if (apart > 30f * 30f) continue;
+                    bool stands = FrameFlags.State(frame.Flags[i]) == FrameFlags.Up;
+                    _riseMen.Add(new Vector4(p.x, p.y, p.z, stands ? GroundAt(p) + RiseManTall : p.y + 0.45f));
+                    if (stands && apart < 18f * 18f) { up += p; ups++; }
+                }
+                float ground = GroundAt(lies);
+                Vector3 at = new Vector3(lies.x, ground + 1.0f, lies.z);
+                if (ups > 0 && !field)
+                {
+                    Vector3 to = Flat(up / ups - lies);
+                    at += Vector3.ClampMagnitude(to * 0.5f, 7f);
+                    at.y = GroundAt(at) + 1.0f;
+                }
+                Vector3 back = Flat(eye - at);
+                back = field ? _riseBack : back.sqrMagnitude > 0.04f ? back.normalized : Vector3.back;
+                Vector3 Stand(int k)
+                {
+                    Vector3 p = at + back * (RiseBack + 0.5f * (k - 1));
+                    p.y = Mathf.Max(ground + RiseUp + 1.4f * (k - 1), GroundAt(p) + RiseManTall + 0.4f);
+                    return p;
+                }
+                int most = 1 + Mathf.Max(0, Mathf.CeilToInt((RiseMost - RiseUp) / 1.4f));
+                // (never down again while it holds: a camera that sank whenever a man stepped out of the line would bob)
+                int step = _riseStep;
+                // (it stops under what is overhead: a roof, eaves, the Colosseum's arcades. A stand is taken only if the way up to it from the one below, or from the
+                // camera's own place, is open of the place's solids; under a ceiling it stays where it is, though the line is shut)
+                ICameraWorld solid = Live?.Pad.World;
+                bool Way(Vector3 from, Vector3 to) => solid == null || Sight(solid, from, to) > 0.98f;
+                // (the battle over: always the climb, the field and those who hold it in the picture)
+                if (step == 0 && (ended || !RiseClear(eye, aim)) && Way(eye, Stand(1))) step = 1;
+                while (step > 0 && step < most && !RiseClear(Stand(step), at) && Way(Stand(step), Stand(step + 1))) step++;
+                _riseStep = step;
+                Vector3 wantEye = step == 0 ? eye : Stand(step), wantAim = step == 0 ? aim : at;
+                if (!_riseHave) { _riseEye = wantEye; _riseAim = wantAim; _riseHave = true; }
+                else
+                {
+                    float near = 1f - Mathf.Exp(-3f * Mathf.Max(0f, dt));
+                    _riseEye = Vector3.Lerp(_riseEye, wantEye, near);
+                    _riseAim = Vector3.Lerp(_riseAim, wantAim, near);
+                }
+            }
+            if (_riseStep == 0) return;
+            // (height first: out of the ditch and over the heads, then back)
+            float t = _rise, flat = t * t * (3f - 2f * t), high = 1f - (1f - t) * (1f - t) * (1f - t);
+            Vector3 e = Vector3.Lerp(eye, _riseEye, flat);
+            e.y = Mathf.Lerp(eye.y, _riseEye.y, high);
+            e.y = Mathf.Max(e.y, GroundAt(e) + 0.4f);
+            eye = e;
+            aim = Vector3.Lerp(aim, _riseAim, flat);
         }
 
         // ---- 12-20 (the owner): a battle card opens behind the general
@@ -3516,13 +3957,15 @@ namespace Hacs.Viewer.Showcase
             }
             float dt = v.Playback.Playing ? Time.unscaledDeltaTime : 0f;
             int state = FrameFlags.State(frame.Flags[_chaseMan]);
+            // (12-25: the day decided, a defeat called or the verdict given: the camera passes to nobody any more, it stays high over the field: Rise)
+            bool decided = bout.Banner != null || bout.Hud != null && bout.Hud.VerdictPending;
             // (main.js keepHandOff: the man followed falls; his death is seen HAND_OFF.faint s, the camera where he lies; then it stands behind the
             //  nearest man of his side still up, and again at each later fall; with nobody left to wake as it stays where he lies)
             if (state != FrameFlags.Out) _chaseOut = -1;
             else
             {
                 _chaseOut = _chaseOut < 0 ? 0 : _chaseOut + dt;
-                if (_chaseOut >= HandOffFaint)
+                if (_chaseOut >= HandOffFaint && !decided)
                 {
                     int next = HandOffTarget(frame, _chaseMan, i => bout.Fighter(i).Corner, i => bout.Hud != null && bout.Hud.IsGeneral(i));
                     if (next >= 0)
@@ -3581,6 +4024,9 @@ namespace Hacs.Viewer.Showcase
                     chaseAim = Vector3.Lerp(chaseAim, new Vector3((float)to.X, (float)to.Y, (float)to.Z), open);
                 }
             }
+            // (12-25: the man followed out, or the battle over: the camera rises until nothing stands between it and the field)
+            bool battleOver = bout.Banner != null;
+            Rise(frame, _chaseMan, me, state == FrameFlags.Out || battleOver, battleOver, decided, battleOver ? Time.unscaledDeltaTime : dt, ref chaseEye, ref chaseAim);
             camera.transform.position = chaseEye;
             camera.transform.LookAt(chaseAim, Vector3.up);
             camera.fieldOfView = LivePad.Fov;
@@ -3690,6 +4136,7 @@ namespace Hacs.Viewer.Showcase
                 _padDrag += new Vector2(pad.x, pad.y);
                 return new MouseCamera.Pointer { View = pad.x != 0f || pad.y != 0f, Position = _padDrag, Wheel = pad.z };
             }
+            if (ReadGlass(out MouseCamera.Pointer glass)) return glass;
             var mouse = UnityEngine.InputSystem.Mouse.current;
             if (mouse == null) return default;
             var keys = UnityEngine.InputSystem.Keyboard.current;
@@ -3710,6 +4157,43 @@ namespace Hacs.Viewer.Showcase
         }
 
         private bool _pressSeen, _hudPress;
+
+        // (the fingers on the glass, each with whether it came down on the HUD, whose it then is until it lifts)
+        private readonly System.Collections.Generic.Dictionary<int, bool> _fingers = new System.Collections.Generic.Dictionary<int, bool>();
+        private bool _glassHeld;
+        private Vector2 _glassAt;
+
+        /// <summary>
+        /// The fingers as the watching camera's pointer (main.js's canvas takes a finger as it takes the mouse): one drags or taps, two pinch. False with no finger
+        /// on the glass, and while he plays, when the touch controls have them (LiveTouch). The lift is given once, where the finger was, for the tap.
+        /// </summary>
+        private bool ReadGlass(out MouseCamera.Pointer pointer)
+        {
+            pointer = default;
+            var screen = UnityEngine.InputSystem.Touchscreen.current;
+            if (screen == null || Live != null && Live.Played) { _fingers.Clear(); _glassHeld = false; return false; }
+            int down = 0, ours = 0;
+            Vector2 first = default, second = default;
+            var touches = screen.touches;
+            for (int i = 0; i < touches.Count; i++)
+            {
+                var touch = touches[i];
+                if (!touch.isInProgress) continue;
+                down++;
+                int id = touch.touchId.ReadValue();
+                if (!_fingers.TryGetValue(id, out bool hud)) _fingers[id] = hud = OverHud(touch.startPosition.ReadValue());
+                if (hud) continue;
+                ours++;
+                if (ours == 1) first = touch.position.ReadValue(); else if (ours == 2) second = touch.position.ReadValue();
+            }
+            if (down == 0) _fingers.Clear();
+            if (ours == 0 && !_glassHeld) return down > 0;
+            _mouse.PagePixel = Mathf.Max(1e-3f, HudPanelScale.WebScale(Screen.dpi, HudPanelScale.Phone));
+            if (ours > 0) _glassAt = first;
+            _glassHeld = ours > 0;
+            pointer = new MouseCamera.Pointer { Down = ours > 0, Position = _glassAt, Apart = ours >= 2 ? Mathf.Max(1f, (second - first).magnitude) : 0f };
+            return true;
+        }
 
         /// <summary>Round 21: whether a screen point (pixels, y up) is over one of the HUD's own elements.</summary>
         private bool OverHud(Vector2 at) => OverUi(new Vector2(at.x, Screen.height - at.y));

@@ -68,7 +68,7 @@ namespace Hacs.Viewer
         {
             FaceCast cast = record.Cast;
             return HairCards.Build(g, cast.HairStyle, cast.HairLength, cast.FacialHair, HairCards.HelmOf(record), (int)(cast.Detail[0] * 1000) + 7,
-                cast.FaceId == null || !cast.FaceId.StartsWith("japanese", StringComparison.Ordinal));
+                cast.FaceId == null || !cast.FaceId.StartsWith("japanese", StringComparison.Ordinal), record.HelmKind);
         }
 
         /// <summary>His hair from its cards (<see cref="HairCardsOf"/>): null when he has none to draw.</summary>
@@ -167,6 +167,7 @@ namespace Hacs.Viewer
             if (off) head.Covered = head.Hair;
             head.Hair = off ? head.Uncovered : head.Covered;
             head.Bared = off;
+            if ((head.Tuck != null || head.Neck != null) && head.Points != null) head.Mesh.SetVertices(Tucked(head), 0, head.Points.Length);
             FollowFace(head.Hair, head.Points);
         }
 

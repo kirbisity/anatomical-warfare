@@ -20,7 +20,17 @@ namespace Hacs.Viewer.Showcase.Places
         public static PlaceTier Tier
         {
             get => _tier ??= TierFromCommandLine();
-            set { _tier = value; Forget(); }
+            set { _tier = value; LoweredForPicture = false; Forget(); }
+        }
+
+        /// <summary>The phone's tier is in force only because the picture is set to Low on a PC: no phone, and taken back when a scene begins at another picture.</summary>
+        public static bool LoweredForPicture { get; private set; }
+
+        /// <summary>At a scene's beginning: a Low picture draws at the phone's tier, any other at the tier there was.</summary>
+        public static void TierForPicture(bool low)
+        {
+            if (low && Tier != PlaceTier.Phone) { Tier = PlaceTier.Phone; LoweredForPicture = true; }
+            else if (!low && LoweredForPicture) Tier = PlaceTier.Pc;
         }
 
         /// <summary>A level whose weather its place is shown under (a SCENARIOS key; null: each place under its own weather). The contact sheet and a level's loader set it.</summary>
@@ -422,7 +432,8 @@ namespace Hacs.Viewer.Showcase.Places
             if (r == null || r.Data == null || r.Data.Source != PlaceSource.OpenAir || r.IsRoot) return null;
             // (next19: a dry ground (a place planned in the Dust family: the steppe's gravel and sand) under a clear or dusty sky takes the steppe's finish; an open-air
             // night the blue hour's)
-            return PlaceHours.Lamped(PlaceWeatherLook.For(r.Key, r.Data.WeatherName, r.OwnWeather, r.Planned == PlaceFamilies.Dust, r.Data.Night, (PlaceHours.Hour ?? _hourKey) != null), r);
+            return PlaceHours.Lamped(PlaceWeatherLook.ForLevel(PlaceWeatherLook.For(r.Key, r.Data.WeatherName, r.OwnWeather, r.Planned == PlaceFamilies.Dust, r.Data.Night, (PlaceHours.Hour ?? _hourKey) != null),
+                r.Data.Night ? null : Level), r);
         }
 
         /// <summary>

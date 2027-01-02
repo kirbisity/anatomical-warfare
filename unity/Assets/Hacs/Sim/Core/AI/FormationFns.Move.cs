@@ -78,7 +78,8 @@ namespace Hacs.Sim.AI
                 double charge = formation.Drill.Charge ?? double.NaN;
                 bool charging = charge != 0 && !double.IsNaN(charge) && gap < charge;
                 // The testudo while they come on under the missiles, opened for the charge (or at contact).
-                formation.Testudo = formation.Drill.Testudo == true && !charging && gap > spec.Contact;
+                // (Unity's own: falling back they keep the order they are in. As the gap opened past the charge the ranks closed up for the testudo, and the front men went back half as fast again as the line.)
+                if (CommandFns.StandingOrder(world, corner, "foot") != "fallback") formation.Testudo = formation.Drill.Testudo == true && !charging && gap > spec.Contact;
                 double closeTo = formation.Testudo == true ? spec.Testudo.Close : 1;
                 formation.Close = (formation.Close ?? 1) + (closeTo - (formation.Close ?? 1)) * Js.Min(1, spec.Testudo.Ease * dt);
                 if (formation.Drill.Advance && gap > spec.Contact && (charging || lag < spec.Dressed))

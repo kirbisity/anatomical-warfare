@@ -40,16 +40,18 @@ Shader "Hacs/Hair"
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile_fragment _ _SHADOWS_SOFT
             #pragma multi_compile_fog
+            #pragma multi_compile_fragment _ _ADDITIONAL_LIGHTS
             #include "../Showcase/Shaders/FlameLights.hlsl"
             #include "HacsHairStrands.hlsl"
+            #include "../Showcase/Shaders/HacsWet.hlsl"
 
             CBUFFER_START(UnityPerMaterial)
             float4 _HairColor, _GreyColor;
             float _HairGrey, _HairSeed, _Hairline, _Temple, _Sideburn, _HairNape, _HairDensity, _Crown, _Age, _Cutoff, _Spec1, _Spec2, _Volume;
             CBUFFER_END
 
-            struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float4 tangentOS : TANGENT; float2 uv : TEXCOORD0; float2 uv2 : TEXCOORD1; float4 color : COLOR; UNITY_VERTEX_INPUT_INSTANCE_ID };
-            struct Varyings { float4 positionCS : SV_POSITION; float4 hair : TEXCOORD0; float4 color : TEXCOORD1; float3 positionWS : TEXCOORD2; float3 normalWS : TEXCOORD3; float3 strandWS : TEXCOORD4; float fog : TEXCOORD5; };
+            struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float4 tangentOS : TANGENT; float4 uv : TEXCOORD0; float2 uv2 : TEXCOORD1; float4 color : COLOR; UNITY_VERTEX_INPUT_INSTANCE_ID };
+            struct Varyings { float4 positionCS : SV_POSITION; float4 hair : TEXCOORD0; float4 color : TEXCOORD1; float3 positionWS : TEXCOORD2; float3 normalWS : TEXCOORD3; float3 strandWS : TEXCOORD4; float fog : TEXCOORD5; float2 strandUv : TEXCOORD6; };
 
             Varyings vert(Attributes v)
             {
@@ -62,7 +64,8 @@ Shader "Hacs/Hair"
                 o.positionCS = TransformWorldToHClip(o.positionWS);
                 o.normalWS = TransformObjectToWorldNormal(v.normalOS);
                 o.strandWS = TransformObjectToWorldDir(v.tangentOS.xyz);
-                o.hair = float4(v.uv, v.uv2);
+                o.hair = float4(v.uv.xy, v.uv2);
+                o.strandUv = v.uv.zw;
                 o.color = v.color;
                 o.fog = ComputeFogFactor(o.positionCS.z);
                 return o;
@@ -73,10 +76,12 @@ Shader "Hacs/Hair"
                 float cover = HairScalpCover(i.hair.xy, _Hairline, _Temple, _Sideburn, _HairNape, _Crown, _HairSeed);
                 float alpha, along, strand, shade, blur;
                 hhShowcase = 1.0;
-                HairStrands(i.hair.xy, i.hair.zw, i.color, cover, _HairSeed, alpha, along, strand, shade, blur);
+                // (wet and water: the rain's soak on his head, a beard a little after the crown: hair lies flatter, clumps, darkens and shines, HairWet)
+                hhWet = HacsWetTop(i.positionWS, i.hair.w > 6.5 ? 0.4 : 1.0);
+                HairStrands(float4(i.hair.xy, i.strandUv), i.hair.zw, i.color, cover, _HairSeed, alpha, along, strand, shade, blur);
                 float cut = HairCut(_Cutoff, blur);
                 clip(alpha - cut);
-                float3 albedo = HairAlbedo(_HairColor.rgb, _GreyColor.rgb, _HairGrey, strand, along, shade, i.hair.w, i.color.rgb, blur);
+                float3 albedo = HairWet(HairAlbedo(_HairColor.rgb, _GreyColor.rgb, _HairGrey, strand, along, shade, i.hair.w, i.color.rgb, blur));
                 Light light = GetMainLight(TransformWorldToShadowCoord(i.positionWS));
                 float3 N = normalize(i.normalWS);
                 // (round 20) each strand its own round normal across the mass (turned about the strand by its own number): a fibre catches the light
@@ -84,15 +89,36 @@ Shader "Hacs/Hair"
                 float3 across = cross(normalize(i.strandWS), N);
                 // (a beard's averaged pixels keep half of it, turned by their clump: a moustache seen edge-on is tufts, not a plate)
                 float beardShell = i.hair.w > 6.5 ? 1.0 : 0.0;
-                if (dot(across, across) > 1e-4) N = normalize(N + normalize(across) * (strand - 0.5) * 1.1 * (1.0 - blur * lerp(1.0, 0.5, beardShell)));
+                // (hair 2: and bound hair's averaged pixels keep half, turned by its clump, as a beard's: the cap's one even shine broken into clumps)
+                float bound = HairBound(float4(i.hair.xy, i.strandUv), i.hair.w);
+                // (hair 4) a hanging card: its strands' lean, its highlight capped by the hair's darkness, its ring's depth
+                float hang = HairHangCard(i.hair.w, i.color.a);
+                if (dot(across, across) > 1e-4) N = normalize(N + normalize(across) * (strand - 0.5) * 1.1 * (1.0 - blur * lerp(1.0, 0.5, max(beardShell, bound))));
                 // (and the near-black of the looks' hair is darker than any hair: black hair's albedo is a few percent, its sheen is what shows)
                 if (i.hair.w < 4.5 || i.hair.w > 5.5) albedo = max(albedo, float3(0.016, 0.012, 0.010) * shade);
                 float3 V = normalize(GetWorldSpaceViewDir(i.positionWS));
                 float3 ambient = SampleSH(N);
-                float occlusion = i.hair.w < 1.5 || i.hair.w > 6.5 ? lerp(lerp(0.55, 1.0, i.hair.z), 0.85, blur) : 1.0;
+                float occlusion = (i.hair.w < 1.5 || i.hair.w > 6.5 ? lerp(lerp(0.55, 1.0, i.hair.z), 0.85, blur) : 1.0) * HairCardOcclusion(hang, i.color.a, strand, blur);
+                float shift = HairShift(hang, strand, along, blur) + HairCapShift(float4(i.hair.xy, i.strandUv), i.hair.w, strand);
+                float2 cardSpec = HairCardSpec(hang, albedo, shade, blur) * HairCapSpec(float4(i.hair.xy, i.strandUv), i.hair.w, albedo, shade);
                 // (round 21) a dense beard's averaged sheen is broken and dimmer: the even band across it read as a glossy black plate
                 float beardSheen = lerp(1.0, lerp(1.0, 0.35 + 0.5 * strand, blur), beardShell);
-                float3 c = HairShade(albedo, N, normalize(i.strandWS), light.direction, V, light.color * light.shadowAttenuation, ambient, occlusion, (strand - 0.5) * 0.2, _Spec1, _Spec2, HairSpecMask(i.hair.w, shade) * beardSheen);
+                // (hair 2) bound hair's averaged sheen broken by its clumps too (HairSheen)
+                float specMask = HairSpecMask(i.hair.w, shade) * beardSheen * HairSheen(strand, blur, bound);
+                float3 T = normalize(i.strandWS);
+                float3 c = HairShade(albedo, N, T, light.direction, V, light.color * light.shadowAttenuation, ambient, occlusion, shift, _Spec1 * cardSpec.x * HairWetShine(), _Spec2 * cardSpec.y * HairWetShine(), specMask);
+                // (hair 5) the sky's sheen on the strands (HairSkySheen), the ambient's light where their reflection looks up
+                float3 skyDir = HairSkyDir(N, T, V, shift);
+                c += HairSkySheen(albedo, N, skyDir, SampleSH(skyDir), occlusion, HairSkyOwn(strand, blur), _Spec1 * cardSpec.x * HairWetShine(), _Spec2 * cardSpec.y * HairWetShine(), specMask);
+            #if defined(_ADDITIONAL_LIGHTS)
+                // (hair 2) the two first lights that reach him (fires, torches: URP sorts them by what they give him) lit as the moon is, without the ambient again
+                uint fires = min(GetAdditionalLightsCount(), 2u);
+                for (uint k = 0u; k < fires; k++)
+                {
+                    Light fire = GetAdditionalLight(k, i.positionWS, half4(1, 1, 1, 1));
+                    c += HairShade(albedo, N, T, fire.direction, V, fire.color * (fire.distanceAttenuation * fire.shadowAttenuation), float3(0, 0, 0), occlusion, shift, _Spec1 * cardSpec.x * HairWetShine(), _Spec2 * cardSpec.y * HairWetShine(), specMask);
+                }
+            #endif
                 c = MixFog(c, i.fog);
                 return half4(c, saturate((alpha - cut) / (1.0 - cut) + lerp(0.3, 0.0, blur)));
             }
@@ -118,8 +144,8 @@ Shader "Hacs/Hair"
             CBUFFER_END
             float3 _LightDirection;
 
-            struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float2 uv : TEXCOORD0; float2 uv2 : TEXCOORD1; float4 color : COLOR; UNITY_VERTEX_INPUT_INSTANCE_ID };
-            struct Varyings { float4 positionCS : SV_POSITION; float4 hair : TEXCOORD0; float4 color : TEXCOORD1; };
+            struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float4 uv : TEXCOORD0; float2 uv2 : TEXCOORD1; float4 color : COLOR; UNITY_VERTEX_INPUT_INSTANCE_ID };
+            struct Varyings { float4 positionCS : SV_POSITION; float4 hair : TEXCOORD0; float4 color : TEXCOORD1; float2 strandUv : TEXCOORD2; };
 
             Varyings vert(Attributes v)
             {
@@ -134,7 +160,8 @@ Shader "Hacs/Hair"
                 #else
                 o.positionCS.z = max(o.positionCS.z, UNITY_NEAR_CLIP_VALUE);
                 #endif
-                o.hair = float4(v.uv, v.uv2);
+                o.hair = float4(v.uv.xy, v.uv2);
+                o.strandUv = v.uv.zw;
                 o.color = v.color;
                 return o;
             }
@@ -143,7 +170,7 @@ Shader "Hacs/Hair"
             {
                 float cover = HairScalpCover(i.hair.xy, _Hairline, _Temple, _Sideburn, _HairNape, _Crown, _HairSeed);
                 float alpha, along, strand, shade, blur;
-                HairStrands(i.hair.xy, i.hair.zw, i.color, cover, _HairSeed, alpha, along, strand, shade, blur);
+                HairStrands(float4(i.hair.xy, i.strandUv), i.hair.zw, i.color, cover, _HairSeed, alpha, along, strand, shade, blur);
                 clip(alpha - 0.5);
                 return 0;
             }
@@ -169,8 +196,8 @@ Shader "Hacs/Hair"
             float _HairGrey, _HairSeed, _Hairline, _Temple, _Sideburn, _HairNape, _HairDensity, _Crown, _Age, _Cutoff, _Spec1, _Spec2, _Volume;
             CBUFFER_END
 
-            struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float2 uv : TEXCOORD0; float2 uv2 : TEXCOORD1; float4 color : COLOR; UNITY_VERTEX_INPUT_INSTANCE_ID };
-            struct Varyings { float4 positionCS : SV_POSITION; float4 hair : TEXCOORD0; float4 color : TEXCOORD1; };
+            struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float4 uv : TEXCOORD0; float2 uv2 : TEXCOORD1; float4 color : COLOR; UNITY_VERTEX_INPUT_INSTANCE_ID };
+            struct Varyings { float4 positionCS : SV_POSITION; float4 hair : TEXCOORD0; float4 color : TEXCOORD1; float2 strandUv : TEXCOORD2; };
 
             Varyings vert(Attributes v)
             {
@@ -179,7 +206,8 @@ Shader "Hacs/Hair"
                 if (v.uv2.y < 1.5) v.positionOS.xyz += normalize(v.normalOS) * (0.02 * _Volume * v.uv2.x * v.uv2.x);
                 float3 ws = TransformObjectToWorld(v.positionOS.xyz);
                 o.positionCS = TransformWorldToHClip(ws);
-                o.hair = float4(v.uv, v.uv2);
+                o.hair = float4(v.uv.xy, v.uv2);
+                o.strandUv = v.uv.zw;
                 o.color = v.color;
                 return o;
             }
@@ -188,7 +216,7 @@ Shader "Hacs/Hair"
             {
                 float cover = HairScalpCover(i.hair.xy, _Hairline, _Temple, _Sideburn, _HairNape, _Crown, _HairSeed);
                 float alpha, along, strand, shade, blur;
-                HairStrands(i.hair.xy, i.hair.zw, i.color, cover, _HairSeed, alpha, along, strand, shade, blur);
+                HairStrands(float4(i.hair.xy, i.strandUv), i.hair.zw, i.color, cover, _HairSeed, alpha, along, strand, shade, blur);
                 clip(alpha - 0.5);
                 return i.positionCS.z;
             }
@@ -212,8 +240,8 @@ Shader "Hacs/Hair"
             float _HairGrey, _HairSeed, _Hairline, _Temple, _Sideburn, _HairNape, _HairDensity, _Crown, _Age, _Cutoff, _Spec1, _Spec2, _Volume;
             CBUFFER_END
 
-            struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float2 uv : TEXCOORD0; float2 uv2 : TEXCOORD1; float4 color : COLOR; UNITY_VERTEX_INPUT_INSTANCE_ID };
-            struct Varyings { float4 positionCS : SV_POSITION; float4 hair : TEXCOORD0; float4 color : TEXCOORD1; float3 normalWS : TEXCOORD2; };
+            struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float4 uv : TEXCOORD0; float2 uv2 : TEXCOORD1; float4 color : COLOR; UNITY_VERTEX_INPUT_INSTANCE_ID };
+            struct Varyings { float4 positionCS : SV_POSITION; float4 hair : TEXCOORD0; float4 color : TEXCOORD1; float3 normalWS : TEXCOORD2; float2 strandUv : TEXCOORD3; };
 
             Varyings vert(Attributes v)
             {
@@ -224,7 +252,8 @@ Shader "Hacs/Hair"
                 float3 nws = TransformObjectToWorldNormal(v.normalOS);
                 o.positionCS = TransformWorldToHClip(ws);
                 o.normalWS = nws;
-                o.hair = float4(v.uv, v.uv2);
+                o.hair = float4(v.uv.xy, v.uv2);
+                o.strandUv = v.uv.zw;
                 o.color = v.color;
                 return o;
             }
@@ -233,7 +262,7 @@ Shader "Hacs/Hair"
             {
                 float cover = HairScalpCover(i.hair.xy, _Hairline, _Temple, _Sideburn, _HairNape, _Crown, _HairSeed);
                 float alpha, along, strand, shade, blur;
-                HairStrands(i.hair.xy, i.hair.zw, i.color, cover, _HairSeed, alpha, along, strand, shade, blur);
+                HairStrands(float4(i.hair.xy, i.strandUv), i.hair.zw, i.color, cover, _HairSeed, alpha, along, strand, shade, blur);
                 clip(alpha - 0.5);
                 return half4(NormalizeNormalPerPixel(i.normalWS), 0);
             }
@@ -267,6 +296,8 @@ Shader "Hacs/Hair"
             half Occlusion;
             half Shift;
             half SpecMask;
+            half2 CardSpec;
+            half SkyOwn;
         };
 
         struct Input
@@ -275,12 +306,14 @@ Shader "Hacs/Hair"
             float4 color : COLOR;
             float3 strand;
             float3 worldPos;
+            float2 strandUv;
         };
 
         void vert(inout appdata_full v, out Input o)
         {
             UNITY_INITIALIZE_OUTPUT(Input, o);
             o.hair = float4(v.texcoord.xy, v.texcoord1.xy);
+            o.strandUv = v.texcoord.zw;
             o.strand = UnityObjectToWorldDir(v.tangent.xyz);
         }
 
@@ -289,7 +322,13 @@ Shader "Hacs/Hair"
         half4 LightingHacsHair(SurfaceOutputHair s, half3 viewDir, UnityGI gi)
         {
             hhWet = saturate(uEnvWet.x);
-            float3 c = HairShade(s.Albedo, s.Normal, normalize(s.Strand), gi.light.dir, viewDir, gi.light.color, gi.indirect.diffuse, s.Occlusion, s.Shift, _Spec1 * HairWetShine(), _Spec2 * HairWetShine(), s.SpecMask);
+            float3 c = HairShade(s.Albedo, s.Normal, normalize(s.Strand), gi.light.dir, viewDir, gi.light.color, gi.indirect.diffuse, s.Occlusion, s.Shift, _Spec1 * HairWetShine() * s.CardSpec.x, _Spec2 * HairWetShine() * s.CardSpec.y, s.SpecMask);
+        #if defined(UNITY_PASS_FORWARDBASE)
+            // (hair 5) the sky's sheen on the strands, once (the base pass): the place's probe in the official look, the ambient's harmonics else
+            float3 skyDir = HairSkyDir(s.Normal, normalize(s.Strand), viewDir, s.Shift);
+            float3 sky = uHacsLook > 0.5 ? HacsProbeIrradiance(skyDir) / UNITY_PI : ShadeSH9(float4(skyDir, 1.0));
+            c += HairSkySheen(s.Albedo, s.Normal, skyDir, sky, s.Occlusion, s.SkyOwn, _Spec1 * HairWetShine() * s.CardSpec.x, _Spec2 * HairWetShine() * s.CardSpec.y, s.SpecMask);
+        #endif
             return half4(c, s.Alpha);
         }
 
@@ -305,15 +344,18 @@ Shader "Hacs/Hair"
             hhWet = saturate(uEnvWet.x);
             float cover = HairScalpCover(IN.hair.xy, _Hairline, _Temple, _Sideburn, _HairNape, _Crown, _HairSeed);
             float alpha, along, strand, shade, blur;
-            HairStrands(IN.hair.xy, IN.hair.zw, IN.color, cover, _HairSeed, alpha, along, strand, shade, blur);
+            HairStrands(float4(IN.hair.xy, IN.strandUv), IN.hair.zw, IN.color, cover, _HairSeed, alpha, along, strand, shade, blur);
             float cut = HairCut(_Cutoff, blur);
             clip(alpha - cut);
             o.Albedo = HairWet(HairAlbedo(_HairColor.rgb, _GreyColor.rgb, _HairGrey, strand, along, shade, IN.hair.w, IN.color.rgb, blur));
             o.Strand = IN.strand;
             // (lane hair 2: far off the layers' own shade is averaged, so a shell reads the tone the painted scalp under it has)
-            o.Occlusion = IN.hair.w < 1.5 || IN.hair.w > 6.5 ? lerp(lerp(0.55, 1.0, IN.hair.z), 0.85, blur) : 1.0;
-            o.Shift = (strand - 0.5) * 0.2;
-            o.SpecMask = HairSpecMask(IN.hair.w, shade);
+            float hang = HairHangCard(IN.hair.w, IN.color.a);
+            o.Occlusion = (IN.hair.w < 1.5 || IN.hair.w > 6.5 ? lerp(lerp(0.55, 1.0, IN.hair.z), 0.85, blur) : 1.0) * HairCardOcclusion(hang, IN.color.a, strand, blur);
+            o.Shift = HairShift(hang, strand, along, blur);
+            o.CardSpec = HairCardSpec(hang, o.Albedo, shade, blur);
+            o.SkyOwn = HairSkyOwn(strand, blur);
+            o.SpecMask = HairSpecMask(IN.hair.w, shade) * HairSheen(strand, blur, HairBound(float4(IN.hair.xy, IN.strandUv), IN.hair.w));
             o.Emission = 0;
             o.Alpha = saturate((alpha - cut) / (1.0 - cut) + lerp(0.3, 0.0, blur));
         }

@@ -170,7 +170,7 @@ namespace Hacs.Sim.AI
         {
             AiPanic spec = d.Ai.Ai.Panic;
             Tables t = world.Tables;
-            double outmatched = Js.Max(0, -nerve);
+            double outmatched = Outmatched(d, fighter, nerve, opponent);
             double dread = opponent != null ? WeaponDread(d, fighter, opponent) : 0;
             Leader leader = null;
             if (world.Leaders != null) world.Leaders.TryGetValue(fighter.Corner, out leader);
@@ -180,7 +180,10 @@ namespace Hacs.Sim.AI
             double broken = BrokenArms(t, fighter) * spec.BrokenArm + legs * spec.BrokenLeg + Maiming.MaimFear(t, new MaimShockOf(fighter), world.Time);
             // (The field round him read afresh, or, by a man the player does not see deciding, as he last looked round: AI.perceive.)
             double[] field = FieldFelt(d, world, fighter);
-            double felt = spec.Outmatched * outmatched + spec.Armed * dread + spec.Hurt * HurtShare(d, t, fighter) + shaken + broken;
+            // (Unity's own: the enemy before him felt once, as the man (outmatched) or as the knot he comes with (standing), whichever is the worse; they were added, so a knight
+            // among knights was feared twice over. His own men stronger about him steady him as before.)
+            double enemy = spec.Outmatched * outmatched - Js.Min(spec.Outmatched * outmatched, Js.Max(0, field[2]));
+            double felt = enemy + spec.Armed * dread + spec.Hurt * HurtShare(d, t, fighter) + shaken + broken;
             for (int k = 0; k < field.Length; k += 1) felt += field[k];
             // How outmatched he is multiplies the rest, a little less before a blow has landed.
             double blows = Js.Min(1, (fighter.AiFelt?.Count ?? 0) / spec.Proven);
@@ -248,9 +251,25 @@ namespace Hacs.Sim.AI
             terms[4] = general;
             terms[5] = shock;
             terms[6] = volley;
+            FallOnce(d, world, fighter, terms);
             kept.At = world.Time;
             fighter.FieldFear = kept;
             return terms;
+        }
+
+        /// <summary>
+        /// The same fall felt once (Unity's own). The source reads one man's death four ways and adds them: his side's share down (losses), what went of it in the last
+        /// seconds (shock), the exchange, and the fallen he sees round him; so four men dead of thirty were most of a breaking fear in every man of the side at the same
+        /// moment, wherever he stood, and it went all at once. Here the news weighs as its worst reading, whichever that is for him, and the enemy's falls hearten him as their best.
+        /// </summary>
+        private static void FallOnce(AiData d, World world, Fighter fighter, double[] terms)
+        {
+            Side side = SideOf(world, fighter.Corner);
+            if (side == null || side.Men < d.Ai.Ai.Rout.MinSide) return;
+            double tally = TallyFear(d, side), near = KillingFear(d, world, fighter), exchange = terms[3];
+            terms[0] -= LossesFear(d, side) + ShockOfLosses(d, side);
+            terms[1] -= near;
+            terms[3] = Js.Max(tally, Js.Max(near, exchange)) + Js.Min(0, Js.Min(near, exchange));
         }
 
         // ---- ai.js:3958 feelFear --------------------------------------------------------------------------------------------------------
@@ -305,7 +324,7 @@ namespace Hacs.Sim.AI
                 fighter.Fear = Js.Max(fighter.Fear.Value, target);
             }
             // Adrenaline holds him from breaking: easily in an even fight, hardly against a much deadlier man.
-            double mismatch = Js.Min(1, Js.Max(0, -nerve) + (opponent != null ? WeaponDread(d, fighter, opponent) : 0));
+            double mismatch = Js.Min(1, Outmatched(d, fighter, nerve, opponent) + (opponent != null ? WeaponDread(d, fighter, opponent) : 0));
             bool held = fighter.Adrenaline.Value > spec.AdrenalineHolds + (d.Ai.Ai.Adrenaline.HoldsOutmatched - spec.AdrenalineHolds) * mismatch;
             double shaky = Js.Max(spec.BreakAtLeast, spec.BreakAt - spec.BrokeBefore * (fighter.Panics ?? 0));
             double breakAt = shaky + (1 - shaky) * d.Ai.Ai.Morale.BreakLater * DisciplineOf(world, fighter);
@@ -351,6 +370,8 @@ namespace Hacs.Sim.AI
             fighter.CalmFor = fighter.Fear < spec.CalmAt ? (fighter.CalmFor ?? 0) + dt : 0;
             if (held || fighter.CalmFor > spec.CalmSeconds)
             {
+                // (Fear put him on his knees and it is gone: he gets up, or, his legs not having it yet, tries again in a while, broken till then.)
+                if (CrawlsAfraid(d, world, fighter) && (world.Time < (JsValueRead.Number(fighter.CrawlRetryAt) ?? 0) || !Timers.RetryFromKnees(world, fighter))) return;
                 fighter.Panicked = false;
                 world.Events.Add(new SimEvent { Time = world.Time, Kind = "rally", Fighter = fighter.Id, Effects = new List<string> { held ? "adrenaline: fights on" : "steadies" } });
             }

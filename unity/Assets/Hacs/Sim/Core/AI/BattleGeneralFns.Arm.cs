@@ -116,7 +116,7 @@ namespace Hacs.Sim.AI
         }
 
         /// <summary>battlegeneral.js:177 addGuards: a custom battle's guards: new men (guardInputs, of `retainer`), each at his own place round him (guardSlot), facing as he does.</summary>
-        private static List<Fighter> AddGuards(AiData d, World world, Fighter general, double count, Func<BodyInputs, double, BodyInputs> retainer, Func<BodyInputs, BodyInputs, bool> noBetterKit)
+        private static List<Fighter> AddGuards(AiData d, World world, Fighter general, double count, Func<BodyInputs, double, BodyInputs> retainer, Func<BodyInputs, BodyInputs, bool> noBetterKit, bool borne = false)
         {
             double[] at = general.Mount != null ? general.Mount.At : SpotOf(general);
             double yaw = general.Mount != null ? general.Mount.Yaw : general.Yaw;
@@ -134,12 +134,19 @@ namespace Hacs.Sim.AI
             {
                 BodyInputs inputs = made[index];
                 inputs.Name = FreshName(world, inputs.Name);
-                Fighter guard = Revive.JoinWorld(world, inputs, general.Corner, GuardSlot(d, at, yaw, index, ring), general.Yaw);
+                Fighter guard = Revive.JoinWorld(world, inputs, general.Corner, GuardSlot(d, at, yaw, GuardPlace(index, borne), ring), general.Yaw);
                 guard.GuardRing = ring;
                 guards.Add(guard);
             }
             return guards;
         }
+
+        /// <summary>
+        /// The `index`th guard's place round his general (guardSlot's index). Where a man bears the flag beside him (Unity's own), that man's place
+        /// (Worlds.BearerPlace) is his alone: the guards from it on stand one place further. A side of 160 men has five guards, as many as the ring
+        /// has bearings, and the fifth was sent to the bearer's spot.
+        /// </summary>
+        internal static double GuardPlace(int index, bool borne) => borne && index >= Worlds.BearerPlace ? index + 1 : index;
 
         // ---- battlegeneral.js:197 armGenerals ------------------------------------------------------------------------------------------------
 
@@ -174,6 +181,7 @@ namespace Hacs.Sim.AI
                 }
                 if (general == null) continue;
                 world.Commanders[corner] = general.Id;
+                bool borne = false;
                 if (world.Generals != null && world.Generals.TryGetValue(corner, out General named) && named != null)
                 {
                     named.Id = general.Id;
@@ -184,13 +192,14 @@ namespace Hacs.Sim.AI
                         OutOfTheRanks(world, bearer);
                         bearer.GuardOf = general.Id;
                         bearer.GuardIndex = Worlds.BearerPlace;
+                        borne = true;
                     }
                 }
                 Bump(d, world, general);
                 // (`guards`: a level's own count for a side, the battle tutorial's two retainers; else guardCount.)
                 double count = counts != null && counts.TryGetValue(corner, out double given) ? given : GuardCount(d, side.Count);
                 if (count == 0 || double.IsNaN(count)) continue;
-                List<Fighter> guards = custom ? AddGuards(d, world, general, count, retainer, noBetterKit) : DrawGuards(world, general, count, noBetterKit);
+                List<Fighter> guards = custom ? AddGuards(d, world, general, count, retainer, noBetterKit, borne) : DrawGuards(world, general, count, noBetterKit);
                 // (Each his own place round him, guardSlot: a set battle's guards, drawn from the nearest men, walk to theirs.)
                 double ring;
                 if (guards.Count > 0 && guards[0].GuardRing != null) ring = guards[0].GuardRing.Value;
@@ -204,7 +213,7 @@ namespace Hacs.Sim.AI
                 for (int index = 0; index < guards.Count; index++)
                 {
                     guards[index].GuardOf = general.Id;
-                    guards[index].GuardIndex = index;
+                    guards[index].GuardIndex = GuardPlace(index, borne);
                     guards[index].GuardRing = ring;
                 }
                 // (The flag's bearer at the same distance as they are.)

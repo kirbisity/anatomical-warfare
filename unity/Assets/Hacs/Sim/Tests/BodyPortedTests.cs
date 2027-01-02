@@ -254,13 +254,14 @@ namespace Hacs.Sim.Tests
         private static BodyInputs Wearing(string preset, string kind) => With(Preset(preset), ("outfit", Kit(kind, 0)));
 
         [Test]
-        public void ArmourIsRealWeightRiotGearAdds11PercentPlate27Point5AndTheManInsideIsTheSameMan()
+        public void ArmourIsRealWeightRiotGearAdds11PercentPlate30Point4AndTheManInsideIsTheSameMan()
         {
             BodyModel plain = Build(Wearing("heavy", "casual"));
             BodyModel swat = Build(Wearing("heavy", "swat"));
             BodyModel knight = Build(Wearing("heavy", "knight"));
             Assert.That(Math.Abs(swat.MassKg.Value / plain.MassKg.Value - 1.11) < 0.01, Is.True);
-            Assert.That(Math.Abs(knight.MassKg.Value / plain.MassKg.Value - 1.275) < 0.01, Is.True);
+            // (the Gothic harness of about 1480 weighed piece by piece, 12-25: 22.8 kg with its sallet on a man of 75; the web gave every knight 27.5 percent)
+            Assert.That(Math.Abs(knight.MassKg.Value / plain.MassKg.Value - 1.304) < 0.01, Is.True);
             Assert.That(knight.BodyMassKg, Is.EqualTo(plain.MassKg));
             double sum = 0;
             for (int i = 0; i < knight.Masses.Length; i++) sum += knight.Masses[i];

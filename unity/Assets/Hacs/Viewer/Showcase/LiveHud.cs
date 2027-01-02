@@ -101,7 +101,7 @@ namespace Hacs.Viewer.Showcase
             _doc = gameObject.GetComponent<UIDocument>() ?? gameObject.AddComponent<UIDocument>();
             // (a copy: the clip points it at a texture, and the asset is not to be changed by Play)
             _doc.panelSettings = HudPanelScale.Load(gameObject);   // (round 31: its scale kept by HudPanelScale, not asked of the screen every frame)
-            _doc.sortingOrder = 10;
+            _doc.panelSettings.sortingOrder = 10;   // (under the touch controls' panel, 11, and the battle screen's, 12)
             Build();
         }
 
@@ -213,9 +213,7 @@ namespace Hacs.Viewer.Showcase
             _again = again;
 
             _loading = Add(_root, "loading");
-            var loadingText = new Label(W("loadingDuel").ToUpperInvariant());
-            loadingText.AddToClassList("loading-text");
-            _loading.Add(loadingText);
+            // (only a dark ground till the first picture stands: what is loading, the player's own card says, Player/LoadingCard.cs)
             Show(_loading, false);
 
             _controls = Add(_root, "controls");

@@ -89,6 +89,9 @@ namespace Hacs.Sim.Physics
         private static Stride With(StrideRoom room, Stride spec, double seconds, double lead) =>
             room.Of(seconds, spec.Overlap, spec.Rest, lead, spec.Threshold, spec.Lift, spec.Walk);
 
+        /// <summary>How far he waits at ease on his two feet, going nowhere (<see cref="Fighter.Rest"/>): 0 in his guard, moving or told to move.</summary>
+        internal static double StandsAtEase(Fighter fighter) => fighter.Move == 0 && (fighter.Strafe ?? 0) == 0 && fighter.Running != true && fighter.Crawling != true ? Js.Max(0, Js.Min(1, fighter.Rest)) : 0;
+
         /// <summary>updateFeet(world, fighter, dt) (:4139): feet stay planted while the stance drifts, then step to catch up, one at a time.</summary>
         public static void UpdateFeet(World world, Fighter fighter, double dt)
         {
@@ -693,6 +696,13 @@ namespace Hacs.Sim.Physics
             if (!(fighter.State == FighterStates.Up && fighter.Mount == null && fighter.Crawling != true && fighter.Pin == null && !RootsFeetPlaceholders.OnKnees(fighter)))
             {
                 fighter.Air = false;
+                // (A man getting up keeps the floor he lies on, unless it is gone from under him: moved to over a drop, he has the floor that is there,
+                // and the points of his getting up go down with it: Physics/Rising.cs Fallen.)
+                if (fighter.State == FighterStates.Rising)
+                {
+                    double below = Terrain.FloorAt(terrain, fighter.X[pelvis], fighter.X[pelvis + 2], fighter.X[pelvis + 1] + spec.StepUp);
+                    if (below > double.NegativeInfinity && below < lift - spec.Airborne) fighter.Lift = below;
+                }
                 if (fighter.State != FighterStates.Rising)
                 {
                     double under = Terrain.FloorAt(terrain, fighter.X[pelvis], fighter.X[pelvis + 2], fighter.X[pelvis + 1] + spec.StepUp);
@@ -764,7 +774,9 @@ namespace Hacs.Sim.Physics
                     if (foot.Lifted != true) foot.Planted = new[] { fighter.X[index * 3], fighter.Desired[index][1], fighter.X[index * 3 + 2] };
                 }
             }
-            else now = lift + (lowest - spec.Sag - lift) * Js.Min(1, dt * spec.LiftRate);
+            // (The stance is held `sag` under the lower foot's floor: the give of bent knees over uneven ground, for a man in his guard or going. One who waits at ease and goes nowhere stands
+            // on straight legs, his stance on the floor itself: with the sag every waiting man in the game stood with his knees at 137 degrees where his pose asked 174.)
+            else now = lift + (lowest - spec.Sag * (1 - StandsAtEase(fighter)) - lift) * Js.Min(1, dt * spec.LiftRate);
             fighter.Lift = now;
             for (int k = 0; k < 2; k += 1)
             {

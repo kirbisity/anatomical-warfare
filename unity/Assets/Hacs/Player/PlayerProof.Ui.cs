@@ -55,11 +55,16 @@ namespace Hacs.Player
             path == "film" ? WalkFilm() : path == "quiet" ? WalkQuiet() : path == "pick" ? WalkPick() : path.StartsWith("portrait-", StringComparison.Ordinal) ? WalkPortrait(path.Substring(9)) : path == "uipad" ? WalkPad() : path == "uiduel" ? WalkUiDuel() : path == "uifall" ? WalkUiFall() : path == "uicost" ? WalkUiCost()
             : path.StartsWith("uiorders-", StringComparison.Ordinal) ? WalkUiOrders(path.Substring(9))
             : path.StartsWith("uihands-", StringComparison.Ordinal) ? WalkUiHands(path.Substring(8))
+            : path.StartsWith("uimouse-", StringComparison.Ordinal) ? WalkUiMouse(path.Substring(8))
+            : path.StartsWith("uistill-", StringComparison.Ordinal) ? WalkUiStill(path.Substring(8))
+            : path.StartsWith("uitouch-", StringComparison.Ordinal) ? WalkUiTouch(path.Substring(8))
             : path.StartsWith("uiphone-", StringComparison.Ordinal) ? WalkUiPhone(path.Substring(8))
             : path.StartsWith("ui-", StringComparison.Ordinal) ? WalkUi(path.Substring(3))
             : path.StartsWith("men-", StringComparison.Ordinal) ? WalkMen(path.Substring(4))
+            : path.StartsWith("generals-", StringComparison.Ordinal) ? WalkGenerals(path.Substring(9))
             : path.StartsWith("blood-", StringComparison.Ordinal) ? WalkBlood(path.Substring(6))
-            : path == "cards" ? WalkCards() : null;
+            : path == "away" ? WalkAway() : path == "failstart" ? WalkFailedStart() : path.StartsWith("loadesc-", StringComparison.Ordinal) ? WalkLoadEsc(path.Substring("loadesc-".Length))
+            : path.StartsWith("loading-", StringComparison.Ordinal) ? WalkLoading(path.Substring("loading-".Length)) : path == "zhall" ? WalkChineseAll() : path.StartsWith("marks-", StringComparison.Ordinal) ? WalkMarks(path.Substring(6)) : path == "cards" ? WalkCards() : null;
 
         private IEnumerator WalkUi(string key)
         {
@@ -79,6 +84,7 @@ namespace Hacs.Player
             yield return Step("photo mode", Do(() => { Hud.PauseOpen = false; Hud.Photo = true; }, 0.8f), "13-photo");
             yield return Step("fought to its end", ToEnd(), "14-end");
             yield return Step("the end in Chinese", Do(() => Speak(Lang.Zh), 1.2f), "15-end-zh");
+            yield return Step("no side's name left in English", Do(() => { Note(Hud.SidesNamed); Expect(!System.Text.RegularExpressions.Regex.IsMatch(Hud.SidesNamed, "[A-Za-z]"), "a side is named in English"); }, 0.1f), null);
             Speak(Lang.En);
             yield return Home();
         }

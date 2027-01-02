@@ -21,6 +21,7 @@
                         <ui:VisualElement class="switch">
                             <ui:Button name="part-yard" class="part"><ui:Label class="part-label" /></ui:Button>
                             <ui:Button name="part-battle" class="part"><ui:Label class="part-label" /></ui:Button>
+                            <ui:Button name="part-arms" class="part"><ui:Label class="part-label" /></ui:Button>
                         </ui:VisualElement>
                         <ui:Button name="start" class="start"><ui:Label class="start-label" /></ui:Button>
                     </ui:VisualElement>

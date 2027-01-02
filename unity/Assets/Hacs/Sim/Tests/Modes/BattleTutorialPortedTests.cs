@@ -129,11 +129,9 @@ namespace Hacs.Sim.Tests
             Assert.That(run.Done, Is.False, "fall back and hold without an advance first");
             run.Observe(Quiet("advance", 3, advanced: 0.4), Tick);
             run.Observe(Quiet("fallback", 4), Tick);
-            Assert.That(run.Progress.FellBack, Is.False, "an advance of a step is not an advance");
-            run.Observe(Quiet("advance", 5, advanced: 1.6), Tick);
-            run.Observe(Quiet("fallback", 6), Tick);
+            Assert.That(run.Progress.FellBack, Is.True, "this port: an order given counts, however far the line has gone (the web wanted a metre)");
             Assert.That(run.Done, Is.False, "not halted yet");
-            run.Observe(Quiet("hold", 7), Tick);
+            run.Observe(Quiet("hold", 5), Tick);
             Assert.That(run.Done, Is.True);
         }
 
@@ -276,6 +274,19 @@ namespace Hacs.Sim.Tests
             Assert.That(seen.Strikes.Count, Is.EqualTo(2));
             Assert.That((seen.Strikes[0].ByGeneral, seen.Strikes[0].ByGuard, seen.Strikes[0].Rear), Is.EqualTo((true, false, true)));
             Assert.That(seen.Strikes[1].ByGuard, Is.True);
+        }
+
+        [Test]
+        public void TheCharge_IsDoneWhenNobodyOfTheirsHasFoughtForAWhile_ThoughAManStillCrawls()
+        {
+            BattleRun run = At("charge");
+            for (int i = 0; i < 60 * 9; i++) run.Observe(Quiet(standing: 0, enemyLeft: 1), Tick);
+            Assert.That(run.Done, Is.False, "time to ride the broken down");
+            run.Observe(Quiet(standing: 0.1, enemyLeft: 2), Tick);
+            for (int i = 0; i < 60 * 9; i++) run.Observe(Quiet(standing: 0, enemyLeft: 1), Tick);
+            Assert.That(run.Done, Is.False, "one of them rallied: counted anew");
+            for (int i = 0; i < 90; i++) run.Observe(Quiet(standing: 0, enemyLeft: 1), Tick);
+            Assert.That(run.Done, Is.True);
         }
 
         [Test]

@@ -19,6 +19,7 @@ import facing
 import hat
 import helmets
 import jacket
+import lamellar
 import lattice
 import limbs
 import long_coat
@@ -27,6 +28,7 @@ import officer_rivets
 import qing
 import scarf
 import waist
+import yong
 from core import BONES, Mesh, load_bodies, nearest_on
 from drape import four
 from kitfile import ZONES, corners, read
@@ -45,13 +47,14 @@ def made(kit):
         if parts:
             out[name] = J(parts)
     # helmets, and what is worn under them
-    put('helmet.kettle', hat.bowl(kit, 'iron'))
-    put('helmet.lacquer', hat.bowl(kit, 'lacquer_brown'))
-    put('helmet.plumed', helmets.plumed(kit))
+    put('helmet.kettle', hat.bowl(kit, 'iron'), hat.cord(kit) if n else None)
+    put('helmet.lacquer', hat.bowl(kit, 'lacquer_brown'), hat.cord(kit) if n else None)
+    put('helmet.yong', yong.helmet(kit))
     put('helmet.banner', helmets.banner(kit))
     put('helmet.bayara', helmets.bayara(kit))
     if not kit.far:
-        put('helmet.cloth', hat.cap(kit), hat.cord(kit) if n else None)
+        put('helmet.cloth', hat.cap(kit))
+        put('helmet.band', hat.band(kit))
     put('hat.wrap', hat.wrap(kit))
     put('collar', helmets.collar(kit))
     for side, t in ((1, 'l'), (-1, 'r')):
@@ -83,8 +86,13 @@ def made(kit):
         scarf.laid_over(kit, out['scarf'], [out[x + y] for y in ('padded', 'plain', 'boxed') for x in ('coat.', 'lSleeve.', 'rSleeve.')])
     for k, m in long_coat.panels(kit).items():
         out['long.' + k] = m
+    put('coat.lamellar', lamellar.coat(kit))
+    for k, m in lamellar.panels(kit).items():
+        out['lamellar.' + k] = m
     # the robe and the limbs
     put('robe', jacket.robe(kit))
+    if not kit.far:
+        put('robe.collar', jacket.collar(kit))
     put('robe.sleeves', [m for t in 'lr' for m in limbs.arm(kit, t)])
     for side, t in ((1, 'l'), (-1, 'r')):
         put(t + 'Wrap', limbs.cuff(kit, t, 'black', .112, .262))
@@ -113,7 +121,7 @@ THIGHS = [dict(zip(('bone', 'from', 'to', 'arcFrom', 'arcTo', 'hide'), c)) for c
 
 
 def covers():
-    out = {c: TRUNK for c in ('coat', 'coat.padded', 'coat.plain', 'coat.boxed', 'coat.dense', 'coat.vest')}
+    out = {c: TRUNK for c in ('coat', 'coat.padded', 'coat.plain', 'coat.boxed', 'coat.dense', 'coat.vest', 'coat.lamellar')}
     out.update({'sleeves': ARMS, 'robe.sleeves': ARMS, 'robe': [dict(zip(('bone', 'from', 'to', 'arcFrom', 'arcTo', 'hide'), c)) for c in (('lThigh', -.2, .80, -45, 140, 'all'), ('rThigh', -.2, .80, -140, 45, 'all'),
         # (and his knees before: loose trousers, which came through it as he walked)
         ('lThigh', .80, 1.10, -125, 145, 'all'), ('rThigh', .80, 1.10, -145, 125, 'all'), ('lShin', -.12, .26, -125, 145, 'all'), ('rShin', -.12, .26, -145, 125, 'all'))], 'skirt.lining': THIGHS})
@@ -177,7 +185,10 @@ def lifted(path, kit):
         q['bones'], q['zone'] = to[q['bones']], zone[q['zone']]
         if head['level'] != 'near':        # (what KitZones.cs made of his cloth on the coarse levels, now said in the file)
             q['zone'][q['zone'] == ZONES.index('cloth')] = ZONES.index('riveted')
-        elif name in CURTAIN + SKIRTS[:4]:      # (their bindings take the border's colour: on him the coat's own in shade, on a banner's man his banner's)
+        elif name == 'helmet.nape':     # (its two lower corners were left in the lining's felt when the plates were laid: a white patch, and the seam's band drawn along it)
+            q['zone'][q['zone'] == ZONES.index('felt')] = ZONES.index('plates')
+            rim_of(dict(q, index=inv.reshape(-1, 3)), ZONES.index('plates'))
+        if head['level'] == 'near' and name in CURTAIN + SKIRTS[:4]:      # (their bindings take the border's colour: on him the coat's own in shade, on a banner's man his banner's)
             q['zone'][(q['zone'] == ZONES.index('cloth_dark')) & (q['side'] == 0)] = ZONES.index('trim')
         q['index'] = inv.reshape(-1, 3).astype('u4')
         out[name] = facing.arrays(q)
@@ -272,8 +283,11 @@ OUTFITS = {
     'mid': MID('plain') + GEAR,
     'mid.boxed': MID('boxed') + GEAR,
     'musketeer': ['helmet.lacquer', 'helmet.cloth', 'coat', 'long.lFront', 'long.rFront', 'long.lBack', 'long.rBack', 'skirt.lining', 'lGuard', 'rGuard', 'robe.sleeves', 'strap', 'girdle', 'gear.pouch'] + LEGS + SCARF,
-    'high': ['helmet.plumed', 'coat.dense', 'lSleeve.dense', 'rSleeve.dense', 'waistband', 'robe.sleeves'] + CURTAIN + SKIRTS + WRAPS + LEGS,
+    'lamellar': ['helmet.kettle', 'helmet.cloth', 'coat.lamellar', 'lamellar.lFront', 'lamellar.rFront', 'lamellar.lBack', 'lamellar.rBack', 'skirt.lining', 'robe.sleeves', 'strap', 'girdle', 'gear.bag'] + WRAPS + LEGS + SCARF,
+    'high': ['helmet.kettle', 'helmet.cloth', 'helmet.band', 'robe.collar', 'coat.dense', 'lSleeve.dense', 'rSleeve.dense', 'waistband', 'robe.sleeves'] + CURTAIN + SKIRTS + WRAPS + LEGS,
     'top': ELITE,
+    'mid.yong': ['helmet.yong'] + MID('boxed')[1:] + GEAR,
+    'high.yong': ['helmet.yong', 'helmet.cloth', 'helmet.band', 'robe.collar', 'coat.dense', 'lSleeve.dense', 'rSleeve.dense', 'waistband', 'robe.sleeves'] + CURTAIN + SKIRTS + WRAPS + LEGS,
     'qing.mid': [p for p in MID('boxed') if p not in LEGS] + ['lBoot', 'rBoot', 'gear.pouch'],
     'qing.high': ['helmet.banner', 'robe.sleeves'] + WRAPS + QING,
     'qing.top': ['helmet.bayara', 'lSleeve.long', 'rSleeve.long', 'mirror'] + QING,

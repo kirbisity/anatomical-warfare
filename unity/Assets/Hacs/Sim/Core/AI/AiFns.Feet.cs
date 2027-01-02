@@ -95,6 +95,13 @@ namespace Hacs.Sim.AI
             bool onSlot = opponent.State == "up" && FormationFns.FromSlot(fighter, formation, opponent) < reach + drill.Engage;
             bool squad = formation.Drill.Squad == true && opponent.State == "up" && FormationFns.FromSlot(fighter, formation, opponent) < reach + drill.SquadEngage;
             if (onHim || squad || (fighter.InFront == true && onSlot) || HeldByMyBrush(d, world, fighter) == opponent) return false;
+            // (Unity's own: a shooter with nothing left to shoot joins the fight beside him.)
+            if (JoinsTheFight(d, world, fighter, formation)) return false;
+            if (TakesHisBowAgain(d, world, fighter))
+            {
+                fighter.Move = 0;
+                return true;
+            }
             FormationFns.WalkToSlot(d, fighter, formation, opponent);
             return true;
         }
@@ -156,6 +163,9 @@ namespace Hacs.Sim.AI
             double[] left = v.Of(-forward[2], 0, forward[0]);
             double across = V3.Dot(offset, left);
             fighter.Strafe = Js.Max(-1, Js.Min(1, (fighter.Strafe ?? 0) + Js.Sign(across) * spec.Strafe * pull * Js.Min(1, Math.Abs(across) / distance + 0.2)));
+            // (Unity's own: on the way there. With the enemy near he goes in and leans to his leader only sideways: a leader out of breath, stuck or hanging back held the men of a whole front a few
+            // metres from the enemy, at a tenth of their pace, while others fought.)
+            if (apart <= CommandFns.EaseFrom) return;
             if (V3.Dot(offset, forward) < 0 && fighter.Move > 0) fighter.Move *= 1 - spec.HoldBack * pull;
         }
 
@@ -168,7 +178,8 @@ namespace Hacs.Sim.AI
         {
             var spec = d.Ai.Ai.General;
             Leader side = LeaderOf(world, fighter.Corner);
-            if (side?.LeaderValue != fighter || fighter.State != "up" || fighter.Panicked == true || fighter.Wing?.Held == true) return;
+            // (Unity: the general, where another man bears the flag beside him. Told by the flag alone, he was led by nothing: he went at the enemy before his men, or off by himself, and they are held to where he is.)
+            if (side == null || (side.General ?? side.LeaderValue) != fighter || fighter.State != "up" || fighter.Panicked == true || fighter.Wing?.Held == true) return;
             double ofSide = 0;
             for (int i = 0; i < world.Fighters.Count; i++) if (world.Fighters[i].Corner == fighter.Corner) ofSide += 1;
             if (ofSide < spec.MinSide) return;
@@ -250,7 +261,9 @@ namespace Hacs.Sim.AI
                 return true;
             }
             bool wantsShield = !string.IsNullOrEmpty(StyleNamed(t, fighter.Style)?.Shield) && fighter.Shield == null && !Arms.ArmGone(t, fighter, "l");
-            bool wrestling = fighter.Style == "ringen" && opponent?.State == "up";
+            // (Unity's own: at grips with him, or about to be (AI.grips `within`). His man a dozen paces off, he stood there bare-handed with his weapon at his feet.)
+            bool wrestling = fighter.Style == "ringen" && opponent?.State == "up"
+                && JsMath.Hypot(HipX(opponent) - HipX(fighter), HipZ(opponent) - HipZ(fighter)) <= Wounding.ReachOf(fighter) + Wounding.ReachOf(opponent) + d.Ai.Ai.Grips.Within;
             bool wantsWeapon = !Held(fighter) && !wrestling && !fighter.Body.Gear.Unarmed && !(Arms.ArmGone(t, fighter, "l") && Arms.ArmGone(t, fighter, "r"));
             bool loose = false;
             for (int i = 0; world.Debris != null && i < world.Debris.Count && !loose; i++)

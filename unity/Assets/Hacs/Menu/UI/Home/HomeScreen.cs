@@ -76,12 +76,14 @@ namespace Hacs.Menu.UI
             foreach (Button button in Root.Query<Button>().ToList()) button.RemoveFromClassList(Button.ussClassName);
 
             SeatPlates();
+            SeatLanguages();
+            _plates[Learn].clicked += () => Chosen?.Invoke(HomeAction.Tutorial);
             foreach (var plate in Plates)
             {
                 if (!OnFront(plate.Action)) continue;
                 if (!Parked(plate.Action)) { Wire(plate.Name, plate.Action); continue; }
                 // ON HOLD (D53, D55): shown dimmed with "coming later", not a live button that refuses
-                Button parked = Root.Q<Button>(plate.Name);
+                Button parked = _plates[plate.Name];
                 parked.AddToClassList("parked");
                 parked.style.opacity = 0.45f;
                 parked.SetEnabled(false);
@@ -102,17 +104,34 @@ namespace Hacs.Menu.UI
             Bind();
         }
 
-        // The plates shown, two to a row, in their order; the line for the rest.
+        private const string Learn = "learn";
+        private readonly Dictionary<string, Button> _plates = new Dictionary<string, Button>();
+
+        // The plates shown, two to a row, in their order (a newcomer's: the lessons first, Battle Mode beside them); the line for the rest.
         private void SeatPlates()
         {
             VisualElement body = Root.Q("body");
+            if (_plates.Count == 0)
+            {
+                _plates.Add(Learn, Root.Q<Button>(Learn));
+                foreach (var plate in Plates) _plates.Add(plate.Name, Root.Q<Button>(plate.Name));
+                _later = new Label { name = "coming-later", pickingMode = PickingMode.Ignore };
+                _later.AddToClassList("coming-later");
+                body.Add(_later);
+            }
             var rows = body.Query(className: "row").ToList();
             var shown = new List<Button>();
-            foreach (var plate in Plates)
+            foreach (var plate in Plates) if (OnFront(plate.Action)) shown.Add(_plates[plate.Name]);
+            int parked = Plates.Length - shown.Count;
+            if (_newcomer) { shown.Remove(_plates["battle"]); shown.Insert(0, _plates["battle"]); shown.Insert(0, _plates[Learn]); }
+            foreach (Button button in _plates.Values) button.RemoveFromHierarchy();
+            while (rows.Count * 2 < shown.Count)
             {
-                Button button = Root.Q<Button>(plate.Name);
-                if (OnFront(plate.Action)) shown.Add(button);
-                button.RemoveFromHierarchy();
+                var more = new VisualElement();
+                more.AddToClassList("row");
+                more.AddToClassList("second");
+                body.Insert(body.IndexOf(rows[rows.Count - 1]) + 1, more);
+                rows.Add(more);
             }
             for (int i = 0; i < shown.Count; i++)
             {
@@ -121,22 +140,55 @@ namespace Hacs.Menu.UI
                 shown[i].EnableInClassList("gold", i < 2);
             }
             for (int i = 0; i < rows.Count; i++) rows[i].style.display = i * 2 < shown.Count ? DisplayStyle.Flex : DisplayStyle.None;
-            _parkedPlates = Plates.Length - shown.Count;
-            _later = new Label { name = "coming-later", pickingMode = PickingMode.Ignore };
-            _later.AddToClassList("coming-later");
-            _later.style.display = _parkedPlates > 0 ? DisplayStyle.Flex : DisplayStyle.None;
-            body.Add(_later);
+            _later.style.display = parked > 0 ? DisplayStyle.Flex : DisplayStyle.None;
         }
+
+        // English and Chinese, in the corner: each in its own words, one press, wherever the game's language came from.
+        private void SeatLanguages()
+        {
+            var corner = new VisualElement { name = "languages", pickingMode = PickingMode.Ignore };
+            corner.style.position = Position.Absolute;
+            corner.style.top = 14;
+            corner.style.right = 18;
+            corner.style.flexDirection = FlexDirection.Row;
+            foreach (Lang lang in new[] { Lang.En, Lang.Zh })
+            {
+                Lang each = lang;
+                var button = new Button(() => LangAsked?.Invoke(each)) { name = "lang-" + each.ToString().ToLowerInvariant(), text = each == Lang.En ? "English" : "中文" };
+                button.RemoveFromClassList(Button.ussClassName);
+                button.AddToClassList("lang");
+                corner.Add(button);
+            }
+            Root.Add(corner);
+        }
+
+        /// <summary>A language was picked in the corner.</summary>
+        public event Action<Lang> LangAsked;
 
         private static bool OnFront(HomeAction action) => ParkedOnFront || !Parked(action);
 
         private Label _later;
-        private int _parkedPlates;
 
         /// <summary>The element the router shows; it fills the panel.</summary>
         public VisualElement Root { get; }
 
         private readonly Button _quit;
+
+        private bool _newcomer;
+
+        /// <summary>The tutorial is neither done nor skipped yet: it is the first of the plates and where a pad starts; after it Battle Mode is.</summary>
+        public bool Newcomer
+        {
+            get => _newcomer;
+            set
+            {
+                _newcomer = value;
+                SeatPlates();
+                _plates["battle"].EnableInClassList(PadMarks.First, !value);
+                _plates[Learn].EnableInClassList(PadMarks.First, value);
+                Bind();
+            }
+        }
 
         /// <summary>Quit was pressed.</summary>
         public event Action QuitAsked;
@@ -159,14 +211,21 @@ namespace Hacs.Menu.UI
             Root.Q<Label>("lede").text = _strings.T("menu.home.lede");
             _initials.userData = "A · W";   // (the web's were its old name's)
 
-            int seat = 0;
+            foreach (Lang lang in new[] { Lang.En, Lang.Zh }) Root.Q<Button>("lang-" + lang.ToString().ToLowerInvariant()).EnableInClassList("on", lang == _strings.Lang);
+            Button learn = _plates[Learn];
+            learn.Q<Label>(className: "kicker").userData = HudWords.Of(_strings.Lang, "learn.kicker").ToUpperInvariant();
+            learn.Q<Label>(className: "name").text = HudWords.Of(_strings.Lang, "learn.title");
+            learn.Q<Label>(className: "note").text = learn.tooltip = HudWords.Of(_strings.Lang, "learn.text");
+            learn.Q<Label>(className: "numeral").text = HomeLayout.Numeral(0, _strings.Lang);
+
+            int seat = _newcomer ? 1 : 0;
             string later = "";
             for (int i = 0; i < Plates.Length; i++)
             {
                 var (name, _, key) = Plates[i];
                 string title = name == "gate" ? _strings.Name(_catalog.LastGateTitle) : _strings.T(key + ".title");
                 if (!OnFront(Plates[i].Action)) { later += (later.Length > 0 ? _strings.Lang == Lang.Zh ? "、" : ", " : "") + title; continue; }
-                Button plate = Root.Q<Button>(name);
+                Button plate = _plates[name];
                 plate.Q<Label>(className: "kicker").userData = _strings.T(Parked(Plates[i].Action) ? "menu.home.parked" : Plates[i].Action == HomeAction.Story ? "menu.home.making" : key + ".kicker").ToUpperInvariant();
                 // The last gate's plate is named by the game's own title for it (tname(LAST_GATE.title)), the others by their string.
                 plate.Q<Label>(className: "name").text = title;

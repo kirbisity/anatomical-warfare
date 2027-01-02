@@ -15,6 +15,12 @@
         </ui:VisualElement>
         <ui:VisualElement name="body" class="screen-body">
             <ui:VisualElement class="row">
+                <ui:Button name="learn" class="choice gold">
+                    <hacs:CornerBrackets class="corners" />
+                    <ui:VisualElement class="glyph"><ui:VisualElement class="ring" /><hacs:IconElement icon="target" /></ui:VisualElement>
+                    <ui:VisualElement class="words"><ui:Label class="kicker" /><ui:Label class="name" /><ui:Label class="note" /></ui:VisualElement>
+                    <ui:Label class="numeral" />
+                </ui:Button>
                 <ui:Button name="story" class="choice gold">
                     <hacs:CornerBrackets class="corners" />
                     <ui:VisualElement class="glyph"><ui:VisualElement class="ring" /><hacs:IconElement icon="book" /></ui:VisualElement>

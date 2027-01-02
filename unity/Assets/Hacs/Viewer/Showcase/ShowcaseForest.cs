@@ -773,6 +773,7 @@ namespace Hacs.Viewer.Showcase
                     if (f.Length >= 5 && f[0] == "mat")
                     {
                         var m = new Material(shader) { name = f[1], hideFlags = HideFlags.DontSave };
+                        m.SetFloat("_NearFade", 1f);
                         _owned.Add(m);
                         if (f[2] != "-" && Load(Root + id + "/" + f[2], typeof(Texture)) is Texture diff) m.SetTexture("_BaseMap", diff);
                         if (f[3] != "-" && Load(Root + id + "/" + f[3], typeof(Texture)) is Texture nor) m.SetTexture("_NormalMap", nor);

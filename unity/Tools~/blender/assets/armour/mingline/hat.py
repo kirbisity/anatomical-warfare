@@ -6,12 +6,13 @@ from core import Mesh, keyed, smooth, unit, weights
 from helmet import HEAD, lathe, place, turnway
 from shapes import ball, face_out, sheet, studs, tube
 
-TALL = .173                      # the bowl's top over the head's middle (m on r = .1025)
+TALL = .186                      # the bowl's top over the head's middle (m on r = .1025)
 BRIM = .067                      # how far the brim stands out
 
 
 def rim_y(az):
-    return .008 + .008 * np.cos(az)
+    # (over the brow, the eyes free under the brim: photograph 02)
+    return .0215 + .0095 * np.cos(az)
 
 
 def bowl_radius(kit, y, az):
@@ -106,7 +107,7 @@ def cap(kit):
     a = np.abs((az + np.pi) % (2 * np.pi) - np.pi)
     rows = np.array([[q] + list(v) for q, v in kit.body.helm_head['rows']])
     skull = lambda y: np.array([np.interp(b, keys, [np.interp(y / r0, rows[:, 0], rows[:, i + 1]) for i in range(9)]) for b in a]) * r0
-    low = (.010 - .040 * smooth(np.radians(45), np.radians(100), a)) * k      # (over the brow before, down behind the ears)
+    low = (.027 - .057 * smooth(np.radians(45), np.radians(100), a)) * k      # (over the brow before, down behind the ears)
     G = []
     for t in kit.pick((1.0, .6, .25, 0.0), (1.0, 0.0), None):
         y = low + (.030 * k - low) * t
@@ -115,6 +116,28 @@ def cap(kit):
     G = np.array(G)
     n = np.tile(np.stack([np.cos(az), 0 * az, np.sin(az)], 1), (len(G), 1))
     return face_out(sheet(place(kit, G), len(G), cols, weights(len(G) * cols, HEAD, kit.bones), 'black', wrap=True), turnway(kit, n))
+
+
+def band(kit):
+    """Where a neck curtain hangs under this hat: a band of its cloth from the bowl's foot down over the curtain's top, all round but the face, so nobody sees in between the two."""
+    import helmet
+    k = kit.body.head_r / .1025
+    rows, cols = kit.pick((5, 45), (2, 9), None)
+    az = np.linspace(np.radians(46), np.radians(314), cols)
+    a = (az + np.pi) % (2 * np.pi) - np.pi
+    low, high = (helmet.rim_y(a) - .013) * k, (rim_y(a) + .004) * k
+    r0, r1 = helmet.bowl_radius(kit, helmet.rim_y(a) * k, a) + .0052 * k, bowl_radius(kit, high, a) - .0012 * k
+    t = np.linspace(0, 1, rows)[:, None]
+    r = r0 + (r1 - r0) * t
+    g = np.stack([r * np.cos(az), low + (high - low) * t, r * np.sin(az)], -1)
+    n = np.tile(np.stack([np.cos(az), 0 * az, np.sin(az)], 1), (rows, 1))
+    W = weights(rows * cols, HEAD, kit.bones)
+    m = face_out(sheet(place(kit, g), rows, cols, W, 'cloth'), turnway(kit, n))
+    if not kit.near:
+        return m
+    i = m.copy(m.v - turnway(kit, n) * .0012)
+    i.f, i.side, i.zone = m.f[:, ::-1], np.ones(len(m.f), int), np.array(['cloth_dark'] * len(m.f), dtype=object)
+    return Mesh.join([m, i, tube(place(kit, g[0]), .0016, W[:cols], 'cloth_dark', 4, up=turnway(kit, n[:cols]))])
 
 
 def cord(kit):

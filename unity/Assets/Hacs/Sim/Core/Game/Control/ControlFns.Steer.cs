@@ -189,8 +189,22 @@ namespace Hacs.Game.Control
             double distance = JsMath.Hypot(opponent.X[P.Pelvis * 3] - pelvis[0], opponent.X[P.Pelvis * 3 + 2] - pelvis[2]);
             double hold = HoldDistance(c, world.Tables, fighter, opponent);
             double off = distance - hold;
-            if (Math.Abs(off) <= c.Control.Hold.Slack) fighter.Move *= JsMath.Exp(-dt * 6);
+            // (This port's: his weapon out of his hands and lying near, he does not walk away from it to his fists' range.)
+            if (Math.Abs(off) <= c.Control.Hold.Slack || off > 0 && WeaponLiesNear(c, world, fighter)) fighter.Move *= JsMath.Exp(-dt * 6);
             else fighter.Move = Js.Max(-1, Js.Min(1, off * 2)) * slow;
+        }
+
+        /// <summary>His hands empty, and a weapon he let go of lies (or still falls) where he could take it up again.</summary>
+        private static bool WeaponLiesNear(ControlTables c, World world, Fighter fighter)
+        {
+            if (fighter.Weapon?.Held ?? false) return false;
+            for (int i = 0; world.Debris != null && i < world.Debris.Count; i++)
+            {
+                Debris debris = world.Debris[i];
+                if (debris.Kind == "weapon" && debris.Owner == fighter.Id && debris.Taken != true
+                    && JsMath.Hypot(debris.X[0] - fighter.X[P.Pelvis * 3], debris.X[2] - fighter.X[P.Pelvis * 3 + 2]) < c.Control.PickupFrom) return true;
+            }
+            return false;
         }
 
         // ---- control.js:454 rideStick -------------------------------------------------------------------------------------------------------

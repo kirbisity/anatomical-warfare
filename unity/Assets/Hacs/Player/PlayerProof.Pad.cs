@@ -204,6 +204,142 @@ namespace Hacs.Player
             Expect(block != before || one != before, "nothing was placed or taken");
         }
 
+        /// <summary>
+        /// <c>-hacsWalk editpad</c>: a custom battle's fighter editor by the pad alone: a unit by the setup's Edit, then one man found on the field with the stick; each tab by the shoulder,
+        /// his height by the cross, Apply by Menu; then the battle fought, fought again from the pause, left, and opened again as it was kept.
+        /// </summary>
+        private IEnumerator WalkEditPad()
+        {
+            _grip = new GamepadState();
+            yield return Step("a pad plugged in", Do(() => { Focus(); _hand = InputSystem.AddDevice<Gamepad>("walk pad"); }, 0.3f), null);
+            yield return Step("home", HomeByPad(), null);
+            yield return Step("the wars", OneScreen("battle", "levels", null), null);
+            yield return Step("custom battle", OneScreen("custom", "custom-picker", null), null);
+            yield return Step("fighters and placing", PadStart("setup-screen"), "01-setup");
+            yield return Step("a unit edited", UnitByPad(), "02-unit");
+            yield return Step("one man on the field edited", ManByPad(), "03-man");
+            yield return Step("the editor put away by B changes nothing", LeftByPad(), null);
+            yield return Step("fought", EditedFoughtByPad(), "04-battle");
+            yield return Step("fought again from the pause: the same men", EditedAgainByPad(), "05-again");
+            yield return Step("left, and the last custom battle opened by the pad: still as edited", EditedReopenedByPad(), "06-reopened");
+            if (_hand != null) InputSystem.RemoveDevice(_hand);
+            _hand = null;
+            yield return null;
+            yield return Home();
+        }
+
+        // In the editor: every tab by the right shoulder with a way to all on it, to the body's; the height to its end; Apply.
+        private IEnumerator TallerByPad(string still)
+        {
+            yield return On("creator");
+            for (int i = 0; i < 12 && Scoped("height") == null; i++)
+            {
+                yield return Tap(GamepadButton.RightShoulder, 0.4f);
+                List<string> cut = Pads.Unreached(out int all);
+                Expect(cut.Count == 0, "a tab of " + all + ": no way to " + string.Join(", ", cut));
+            }
+            Expect(Scoped("height") is Slider, "the shoulder led to no height");
+            float was = ((Slider)Scoped("height")).value;
+            yield return Steer("height");
+            for (int i = 0; i < 25; i++) yield return Tap(GamepadButton.DpadRight, 0.03f);
+            float now = ((Slider)Scoped("height")).value;
+            Note("height " + was.ToString("0") + " to " + now.ToString("0"));
+            Expect(now > was, "right did not make him taller");
+            yield return Shot(_walkPath + "-" + still);
+            yield return Tap(GamepadButton.Start, 0.5f);
+            yield return Until(() => Pads.ScopeName == "setup-screen", 5, "the setup again after Apply, not '" + Pads.ScopeName + "'");
+        }
+
+        private IEnumerator UnitByPad()
+        {
+            MusterSheet sheet = SheetOf(Floor);
+            string unit = Floor.Unit;
+            Expect(unit != null, "no unit is picked in the list");
+            yield return Choose("edit-chosen");
+            yield return TallerByPad("02-editor");
+            Expect(sheet.IsRebuilt("red", unit), unit + " is as it was");
+        }
+
+        private IEnumerator ManByPad()
+        {
+            FloorView floor = Floor;
+            MusterSheet sheet = SheetOf(floor);
+            int at = -1;
+            for (int i = 0; i < sheet.Men("red").Count && at < 0; i++) if (!sheet.IsRebuilt("red", sheet.Men("red")[i].Unit, new[] { i })) at = i;
+            if (at < 0) at = 0;
+            PlacedMan man = sheet.Men("red")[at];
+            yield return Steer("floor");
+            yield return Tap(GamepadButton.South, 0.3f);
+            Expect(Pads.InField, "A did not go into the field");
+            // (the cursor taken to him by the stick, slower as it nears)
+            Vector2 to = floor.WorldToLocal(FloorPoint(floor, man.X, man.Z)), left = Vector2.zero;
+            for (int i = 0; i < 400; i++)
+            {
+                left = to - Private<Vector2>(floor, "_padAt");
+                if (left.magnitude < 2f) break;
+                float push = Mathf.Clamp(left.magnitude / 60f, 0.3f, 1f);
+                _grip.leftStick = new Vector2(left.x, -left.y).normalized * push;
+                Feed();
+                yield return null;
+            }
+            _grip.leftStick = Vector2.zero;
+            Feed();
+            yield return new WaitForSecondsRealtime(0.15f);
+            Expect(left.magnitude < 12f, "the stick left the cursor " + left.magnitude.ToString("0") + " px from him");
+            yield return Tap(GamepadButton.South, 0.5f);
+            Expect(floor.Picked.HasValue, "A on him picked nobody");
+            int picked = floor.Picked.Value.Index;
+            string unit = sheet.Men("red")[picked].Unit;
+            yield return Choose("edit-him");
+            yield return TallerByPad("03-editor");
+            Expect(sheet.IsRebuilt("red", unit, new[] { picked }), "the man is as he was");
+        }
+
+        private IEnumerator LeftByPad()
+        {
+            string before = SheetOf(Floor).Save();
+            yield return Choose("edit-chosen");
+            yield return On("creator");
+            for (int i = 0; i < 12 && Pads.ScopeName == "creator"; i++) yield return Tap(GamepadButton.East, 0.4f);
+            Expect(Pads.ScopeName == "setup-screen", "B led to '" + Pads.ScopeName + "'");
+            Expect(SheetOf(Floor).Save() == before, "the battle is not as it was");
+        }
+
+        private IEnumerator EditedFoughtByPad()
+        {
+            List<float> asked = AskedHeights(SheetOf(Floor));
+            yield return Tap(GamepadButton.Start, 0.6f);
+            yield return Playing();
+            Arrived(asked);
+        }
+
+        private IEnumerator EditedAgainByPad()
+        {
+            LiveWatch live = LiveGameFlow.Running.Watch;
+            int seed = live.Seed;
+            yield return Tap(GamepadButton.Start, 0.5f);
+            yield return Steer(() => Hud.InPause("hud-restart"), "Restart");
+            yield return Tap(GamepadButton.South, 0.5f);
+            yield return Until(() => live.Seed != seed && live.Shown != null && live.Shown.FighterCount > 0, 120, "a new bout");
+            yield return new WaitForSecondsRealtime(3f);
+            SameMen(RedHeights());
+        }
+
+        private IEnumerator EditedReopenedByPad()
+        {
+            yield return LeaveByPad();
+            yield return Outside("home");
+            yield return OneScreen("battle", "levels", null);
+            yield return OneScreen("custom", "custom-picker", null);
+            yield return Choose("last-custom");
+            yield return On("setup-screen");
+            MusterSheet sheet = SheetOf(Floor);
+            int built = 0;
+            for (int i = 0; i < sheet.Men("red").Count; i++) if (sheet.IsRebuilt("red", sheet.Men("red")[i].Unit, new[] { i })) built++;
+            Note(built + " of " + sheet.Count("red") + " men as edited");
+            Expect(built > 0, "no man is as he was edited");
+        }
+
         private IEnumerator BackTwo()
         {
             for (int i = 0; i < 6 && Pads.ScopeName != "home"; i++) yield return Tap(GamepadButton.East, 0.6f);
@@ -239,8 +375,11 @@ namespace Hacs.Player
             {
                 List<string> cut = Pads.Unreached(out int all);
                 Expect(cut.Count == 0, "step " + (i + 1) + ": no way to " + string.Join(", ", cut));
-                yield return Tap(GamepadButton.RightShoulder, 0.5f);
+                if (i < FighterCreator.Steps.Count - 1) yield return NextCreatorStep();
             }
+            // (B goes back a step at a time: to the first, where his name is)
+            for (int i = 1; i < FighterCreator.Steps.Count; i++) yield return Tap(GamepadButton.East, 0.3f);
+            Expect(Scoped("creator-name") != null, "B did not lead back to the first step");
         }
 
         private IEnumerator NameByPad()
@@ -257,9 +396,10 @@ namespace Hacs.Player
             Expect(name != null && name.EndsWith("hugh", StringComparison.OrdinalIgnoreCase), "the name is " + name);
         }
 
+        // (the fighter creator alone is ten steps deep, and its screen besides)
         private IEnumerator Outside(string scope)
         {
-            for (int i = 0; i < 8 && Pads.ScopeName != scope; i++) yield return Tap(GamepadButton.East, 0.5f);
+            for (int i = 0; i < 14 && Pads.ScopeName != scope; i++) yield return Tap(GamepadButton.East, 0.5f);
             Expect(Pads.ScopeName == scope, "B did not lead out: " + Pads.ScopeName);
         }
 
@@ -276,13 +416,15 @@ namespace Hacs.Player
             Note("A on " + on + (opened ? " opened its card" : " opened nothing") + (opened && MenuRoot.Q("info-pop") == null ? ", which closed again" : ""));
             yield return On("info-pop");
             yield return Tap(GamepadButton.East, 0.4f);
-            yield return Steer(() => MenuRoot.Q<DropdownField>(), "a filter");
-            yield return Tap(GamepadButton.South, 0.4f);
-            yield return On("pad-list");
-            yield return Tap(GamepadButton.DpadDown, 0.1f);
+            VisualElement groups = MenuRoot.Q("pick-groups");
+            yield return Steer(() => groups.Query<Button>().ToList()[1], "the second people");
             yield return Tap(GamepadButton.South, 0.6f);
-            Note("filter now " + MenuRoot.Q<DropdownField>()?.value);
-            Expect(MenuRoot.Q<DropdownField>().index == 1, "the list's second was not chosen");
+            Expect(groups.Query<Button>().ToList()[1].ClassListContains(PadMarks.On), "the second people's armour is not open");
+            Note("open: " + groups.Query<Button>().ToList()[1].text);
+            yield return Steer(() => MenuRoot.Q("pick-entries").Q<Button>(), "an entry of the people opened");
+            yield return Tap(GamepadButton.South, 0.6f);
+            yield return On("info-pop");
+            yield return Tap(GamepadButton.East, 0.4f);
             yield return Outside("home");
         }
 
@@ -434,8 +576,9 @@ namespace Hacs.Player
             // (a unit added from the list, one more of it by its +)
             yield return Steer("add-red");
             yield return Tap(GamepadButton.South, 0.4f);
-            yield return On("pad-list");
-            yield return Tap(GamepadButton.DpadDown, 0.1f);
+            yield return On("pick-sheet");
+            yield return Tap(GamepadButton.RightShoulder, 0.4f);
+            yield return Steer(() => MenuRoot.Q("pick-entries").Q<Button>(), "a unit of the second people");
             yield return Tap(GamepadButton.South, 0.5f);
             Expect(Pads.ScopeName == "sandbox", "the list did not close: " + Pads.ScopeName);
             yield return On("sandbox");
@@ -526,6 +669,7 @@ namespace Hacs.Player
         }
 #else
         private IEnumerator WalkPad() { yield break; }
+        private IEnumerator WalkEditPad() { yield break; }
 #endif
     }
 }

@@ -30,6 +30,14 @@ namespace Hacs.Viewer.Showcase
             return at < 0 ? 0 : at;
         }
 
+        /// <summary>The lightning's flashes' height (StormCourse.Soften): 1, or SoftFlash when the player chose soft or, with nothing kept, the motion is reduced.</summary>
+        public static float SoftFlash = 0.25f;
+        public static double Flash()
+        {
+            bool reduced = Hacs.Menu.Motion.IsReduced(Hacs.Menu.Motion.FromStored(PlayerPrefs.GetInt(Hacs.Prefs.PrefKeys.Motion, 0)), OsMotion.Reduced());
+            return DisplaySettings.Read(new Store(), DisplaySettings.Flashes, reduced) == "soft" ? SoftFlash : 1.0;
+        }
+
         /// <summary>Whether the camera breathes: the kept choice, else on unless the motion is reduced.</summary>
         public static bool Breath()
         {

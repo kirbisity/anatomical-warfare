@@ -1,5 +1,4 @@
 """The closed helmets: the officer's bowl (../ming/helmet.py) in other metals and with other tops, so the neck curtain (dunxiang) that hangs from his fits them all.
-  plumed   the elite foot's: dull iron, a plain tube with a small red tuft
   banner   the bannermen's: tall black lacquer, gilt seams, a black horsehair cone
   bayara   bright steel under gilt bands, a gilt tiered crown, a long dark tassel
 and what the Qing curtain has more than the Ming's: the collar closed at the throat (collar)."""
@@ -41,12 +40,6 @@ def tuft(kit, zone, top, long, wide, n):
 def top(kit, prof, zone):
     k = kit.body.head_r / .1025
     return lathe(kit, [(y * k, r * k) for y, r in prof], kit.pick(16, 6, 4), zone)
-
-
-def plumed(kit):
-    b = recoloured(helmet.bowl(kit), {'steel': 'iron', 'stud': 'iron'})
-    t = top(kit, ((.168, .034), (.176, .037), (.186, .034), (.192, .015), (.196, .0070), (.262, .0060), (.263, .0035)) if kit.near else ((.168, .034), (.19, .02), (.262, .006)), 'iron')
-    return Mesh.join([b, t, tuft(kit, 'tuft_red', .258, .050, .013, kit.pick(12, 3, 2))])
 
 
 def mane(kit):

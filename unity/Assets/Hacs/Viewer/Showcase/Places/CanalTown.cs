@@ -158,6 +158,21 @@ namespace Hacs.Viewer.Showcase.Places
         /// <summary>The town's settings: its own style, less of it drawn in full than Pyongyang's (its rows stand closer), so the whole town is under 450 000 vertices.</summary>
         public static Settings Own(double lit = 0) => new Settings { House = TownStyle.Jiangnan(), Palace = TownStyle.Jiangnan(), Snow = 0, Lit = lit, Full = 14, Middle = 45, Shadows = 70 };
 
+        private Dictionary<Item, int> _signs;
+        /// <summary>
+        /// Which board a shop carries (an index into TownSigns.Shops, taken modulo its length): by the shop's place among the plan's shops, five on at each, so the shops
+        /// of a row, which the plan lists one after another, never carry the same name side by side.
+        /// </summary>
+        private int ShopSign(Item item)
+        {
+            if (_signs == null)
+            {
+                _signs = new Dictionary<Item, int>();
+                foreach (Item i in Items) if (i.Kind == "house" && i.N.Length > 4 && i.N[4] > 0) _signs[i] = _signs.Count * 5;
+            }
+            return _signs.TryGetValue(item, out int sign) ? sign : -1;
+        }
+
         public override List<Block> Build(Settings set = null, Item only = null)
         {
             set = set ?? Own();
@@ -338,7 +353,7 @@ namespace Hacs.Viewer.Showcase.Places
                         if (far && !set.FarTown) break;
                         TownFrame f = Front(s, s.Bottom.Value + 1);
                         double w = s.Size[0], d = s.Size[1];
-                        TownMesh m = merge.On(f.At.X, f.At.Z, far).Mesh;
+                        TownMesh m = far ? merge.On(f.At.X, f.At.Z, true).Mesh : merge.House(f.At.X, f.At.Z, 0.5 * Math.Sqrt(w * w + d * d), item.First).Mesh;
                         int detail = far ? 0 : Detail(f.At);
                         // (the plan's "left" gable is its front's local -x, which turning z over makes the +x end here)
                         int ends = (int)n[7], gables = (ends & 1) << 1 | ends >> 1;
@@ -349,18 +364,18 @@ namespace Hacs.Viewer.Showcase.Places
                             if (AcrossTheLane(f.At.X, f.At.Z, w))
                             {
                                 double end = f.At.X + w / 2;
-                                w = end - LaneEast; f = new TownFrame(new P3(end - w / 2, f.At.Y, f.At.Z), f.Yaw); m = merge.On(f.At.X, f.At.Z, far).Mesh; gables = 3;
+                                w = end - LaneEast; f = new TownFrame(new P3(end - w / 2, f.At.Y, f.At.Z), f.Yaw); gables = 3;
                             }
                             else if (Math.Abs(f.At.X + w / 2 - LaneWest) < 0.2) gables |= east ? 2 : 1;
                         }
                         // (final, pass 2: the upper storeys of uneven height along a row, as built over generations: the drawing's only, the simulation's wall stands as it is)
                         double upper = n[2] * (0.8 + 0.5 * TownMesh.Hash((int)n[8], 3, 74));
-                        GiwaKit.RowHouse(m, f, w, d, n[1], upper, n[3] > 0, n[4] > 0, n[6] > 0, gables, house, detail, (int)n[8], n[6] > 0 ? Dug : 0.4);
+                        GiwaKit.RowHouse(m, f, w, d, n[1], upper, n[3] > 0, n[4] > 0, n[6] > 0, gables, house, detail, (int)n[8], n[6] > 0 ? Dug : 0.4, n[4] > 0 ? ShopSign(item) : -1);
                         if (detail > 0) foreach (P3 p in Hung(item, f, w, d))
                             {
                                 // (on its iron arm out from the beam)
-                                Mesh(p).Pole(house.Timber, p - f.Way(0, 0, n[3] > 0 ? 1.0 : 0.5), p, 0.025, 0.02, 4);
-                                GiwaKit.RoundLantern(Mesh(p), new TownFrame(p, f.Yaw), 0.42, lamp, set.Lit > 0, detail);
+                                m.Pole(house.Timber, p - f.Way(0, 0, n[3] > 0 ? 1.0 : 0.5), p, 0.025, 0.02, 4);
+                                GiwaKit.RoundLantern(m, new TownFrame(p, f.Yaw), 0.42, lamp, set.Lit > 0, detail);
                             }
                         break;
                     }

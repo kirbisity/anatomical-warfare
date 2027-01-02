@@ -166,6 +166,15 @@ namespace Hacs.Sim.AI
                 fighter.JsSet("running");
                 return;
             }
+            StepTo(d, fighter, place, opponent);
+        }
+
+        /// <summary>goToPlace's last steps: he steps to `place` with his face to his man.</summary>
+        private static void StepTo(AiData d, Fighter fighter, double[] place, Fighter opponent)
+        {
+            var spec = d.Command.Command;
+            double[] me = CommandAt(fighter);
+            double[] offset = { place[0] - me[0], place[1] - me[1] };
             fighter.GoTo = null;
             fighter.JsSet("goTo");
             double[] him = CommandAt(opponent);

@@ -220,7 +220,8 @@ namespace Hacs.Viewer.Showcase.Fx
                 }
                 _specs[info.Kind] = spec;
             }
-            s.Length = spec.ranged ? 0f : info.Length;
+            // (a standard is no blade: its staff left a pale sheet as long as itself before its own cloth)
+            s.Length = spec.ranged || System.Array.IndexOf(StandardCloths.Kinds, info.Kind) >= 0 ? 0f : info.Length;
             s.StrikeFrom = spec.strikeFrom;
             s.Handle = spec.handle;
         }

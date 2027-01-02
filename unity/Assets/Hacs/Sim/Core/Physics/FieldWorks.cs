@@ -156,6 +156,9 @@ namespace Hacs.Sim.Physics
                     // (A screen only, `screen`: a parapet atop a wall's mass, standing over a walk men are on; bodies meet the wall's face, not it.)
                     bool intoScreens = wall.Screen == true;
                     double along = 0;
+                    WallRun run = null;
+                    bool joins = false;
+                    int whole = 0;
                     for (int k = 0; k + 1 < points.Count; k += 1)
                     {
                         double[] a = points[k];
@@ -206,8 +209,24 @@ namespace Hacs.Sim.Physics
                                 ScreenHeight = wall.ScreenHeight ?? wall.Height,
                             };
                             if (intoScreens) screens.Add(piece);
-                            else walls.Add(piece);
+                            else
+                            {
+                                // (Of one run with the stretch before it, where that one goes on to the bend and this one from it.)
+                                if (!joins || p0 > 0)
+                                {
+                                    run = new WallRun();
+                                    whole = 0;
+                                }
+                                piece.Run = run;
+                                piece.RunFrom = run.Length;
+                                run.Length += piece.Length;
+                                joins = p1 >= length;
+                                if (joins) whole += 1;
+                                walls.Add(piece);
+                            }
                         }
+                        if (pieces.Count == 0) joins = false;
+                        if (run != null && whole == points.Count - 1 && whole > 2) run.Closed = JsMath.Hypot(points[0][0] - b[0], points[0][1] - b[1]) < 0.05;
                         // What stops a missile (physics/cover.js): the standing stretches to their top, and in each gap the solid mass below it
                         // (`solid` m: a town wall's face under its crenel, where a ladder stands; a cart's interval in a palisade has none).
                         if (wall.Cover != null && wall.Solid > 0 && gaps != null)
@@ -501,12 +520,39 @@ namespace Hacs.Sim.Physics
             return Math.Abs(rise) > FieldWorksSpec.Face.Steepest * run ? Js.Sign(rise) : 0;
         }
 
-        /// <summary>faceOutside (:440): a point inside a face, `height` m up: the nearest place out of its side, and the face's way up; or null.</summary>
-        public static FaceExit FaceOutside(GridWorks works, double x, double z, double height)
+        /// <summary>
+        /// The way out of a slope for a part `under` m beneath it that did not come down on it from above (his own: no line of the web's): along
+        /// the slope's normal, as a plane stops a thing, not straight up. The ground's grade at (x, z) is (gx, gz); the part moves (dx, dy, dz),
+        /// which on flat ground is `under` m up and nothing else. (Cerignola, 12-25: the ditch's sides, 2.4 up for 1 along, are under a face's
+        /// steepness, so a knee or a hand moved sideways into one was put on its top at once, half a metre a substep, and the man was thrown
+        /// up at 15 m/s, his feet 2.3 m over the ditch's floor.)
+        /// </summary>
+        public static void OutOfSlope(GridWorks works, double x, double z, double under, out double dx, out double dy, out double dz)
         {
             const double e = 0.02;
             double gx = (ReliefAt(works, x + e, z) - ReliefAt(works, x - e, z)) / (2 * e);
             double gz = (ReliefAt(works, x, z + e) - ReliefAt(works, x, z - e)) / (2 * e);
+            OutOfSlope(gx, gz, under, out dx, out dy, out dz);
+        }
+
+        /// <summary>The same over a grade given.</summary>
+        public static void OutOfSlope(double gx, double gz, double under, out double dx, out double dy, out double dz)
+        {
+            double across = 1 + gx * gx + gz * gz;
+            dy = under / across;
+            dx = -gx * dy;
+            dz = -gz * dy;
+        }
+
+        /// <summary>faceOutside (:440): a point inside a face, `height` m up: the nearest place out of its side, and the face's way up; or null.</summary>
+        public static FaceExit FaceOutside(GridWorks works, double x, double z, double height) => FaceOutside(works, x, z, height, out _, out _);
+
+        /// <summary>The same, and the ground's grade there as it read it (for the slope under a face's steepness: OutOfSlope, with no second reading).</summary>
+        public static FaceExit FaceOutside(GridWorks works, double x, double z, double height, out double gx, out double gz)
+        {
+            const double e = 0.02;
+            gx = (ReliefAt(works, x + e, z) - ReliefAt(works, x - e, z)) / (2 * e);
+            gz = (ReliefAt(works, x, z + e) - ReliefAt(works, x, z - e)) / (2 * e);
             double grade = JsMath.Hypot(gx, gz);
             if (grade <= FieldWorksSpec.Face.Steepest) return null;
             double[] up = { gx / grade, gz / grade };
@@ -629,7 +675,9 @@ namespace Hacs.Sim.Physics
                 }
                 double rate = FieldWorksSpec.Mud.SinkRate * dt;
                 mired.Sunk += Js.Max(-rate, Js.Min(rate, sink - mired.Sunk));
-                mired.Footing = soft.Area != null ? 1 - (1 - soft.Area.Footing) * soft.Share : 1;
+                // (Unity's own: the place's `footing` is the reference man's, sunk to `depth`; the deeper a man has gone in, the worse his, for a foot he must first draw out saves him from no fall. So
+                // a man in full harness stands, is shoved and gets up worse in it than an archer in his jack. It was one number for everybody.)
+                mired.Footing = soft.Area != null ? Js.Max(0, 1 - (1 - soft.Area.Footing) * mired.Sunk / soft.Area.Depth) : 1;
                 // (A jump holds the stance itself; a rider's is the saddle's; a man on a ladder stands on its rungs: physics/ladders.js.)
                 if (fighter.Jump == null && fighter.Climbing == null)
                 {
@@ -810,12 +858,14 @@ namespace Hacs.Sim.Physics
                 vz *= share;
             }
             List<Wall> walls = WallsOf(works, world);
+            bool atOne = false;
             for (int w = 0; w < walls.Count; w++)
             {
                 Wall wall = walls[w];
                 double distance = NearestOnWall(wall, x, z, out double atX, out double atZ, out double t);
                 double off = distance - HalfThick(wall);
                 if (off > FieldWorksSpec.Walls.Near) continue;
+                atOne = true;
                 // Into it (toward its line): that much of the step is turned along it, all of it at `touch`.
                 double nx = (x - atX) / Js.Or(distance, 1);
                 double nz = (z - atZ) / Js.Or(distance, 1);
@@ -824,9 +874,9 @@ namespace Hacs.Sim.Physics
                 double share = Js.Min(1, Js.Max(0, (FieldWorksSpec.Walls.Near - off) / (FieldWorksSpec.Walls.Near - FieldWorksSpec.Walls.Touch)));
                 vx += nx * into * share;
                 vz += nz * into * share;
-                // What he wanted into it goes along it instead, toward the nearer end of this stretch, the way he chose kept while he is at this wall.
-                double? kept = fighter.AlongWall != null && ReferenceEquals(fighter.AlongWall.Wall, wall) ? fighter.AlongWall.Way : (double?)null;
-                double way = kept ?? (t < wall.Length / 2 ? -1 : 1);
+                // What he wanted into it goes along it instead, where he has a way to choose.
+                double way = WayAlong(walls, wall, t, nx, nz, fighter, wanted, world);
+                if (way == 0) continue;
                 fighter.AlongWall = new AlongWall { Wall = wall, Way = way };
                 // (Nor back the other way along it: what his step had that way is given up as he nears it.)
                 double back = vx * wall.U[0] + vz * wall.U[1];
@@ -838,9 +888,62 @@ namespace Hacs.Sim.Physics
                 vx += wall.U[0] * way * into * share;
                 vz += wall.U[1] * way * into * share;
             }
+            if (!atOne && fighter.AlongWall != null) fighter.AlongWall = null;
             if (answer != null) { answer[0] = vx; answer[1] = vz; return answer; }
             return new[] { vx, vz };
         }
+
+        /// <summary>
+        /// (Unity's own.) Which way he turns along a wall he walks into: 1 the way it is drawn, -1 the other, 0 neither (what of his step goes along it takes him on). Where what he goes for lies
+        /// beyond it: to the nearer end of the wall, the way he chose kept while he is at it. Else he only slides along it, unless he goes nearly straight at it: then the way what he goes for lies.
+        /// (The source turns him to the nearer end of the straight stretch: where two stretches met at a bend the one sent him on and the other back, and he stood in the bend for good; and at a
+        /// wood's edge beside his way he was turned back from it.)
+        /// </summary>
+        private static double WayAlong(List<Wall> walls, Wall wall, double t, double nx, double nz, Fighter fighter, double[] wanted, World world)
+        {
+            double? kept = fighter.AlongWall != null && SameRun(fighter.AlongWall.Wall, wall) ? fighter.AlongWall.Way : (double?)null;
+            double length = wall.Run?.Length ?? wall.Length, from = wall.Run != null ? wall.RunFrom + t : t;
+            bool closed = wall.Run?.Closed == true;
+            double nearer = from < length / 2 ? -1 : 1;
+            double wx = wanted[0], wz = wanted[1], speed = JsMath.Hypot(wx, wz);
+            double gx = 0, gz = 0;
+            bool goes = false;
+            if (fighter.Player != true)
+            {
+                Fighter foe = fighter.GoTo == null && fighter.Focus != null && world != null ? JsObj.At(world.Fighters, fighter.Focus.Value) : null;
+                if (fighter.GoTo != null || foe != null)
+                {
+                    gx = (fighter.GoTo != null ? fighter.GoTo[0] : foe.X[P.Pelvis * 3]) - fighter.Root[0];
+                    gz = (fighter.GoTo != null ? fighter.GoTo[2] : foe.X[P.Pelvis * 3 + 2]) - fighter.Root[1];
+                    // (Backing off his man he goes the way his feet take him.)
+                    goes = gx * wx + gz * wz > 0;
+                }
+            }
+            if (goes && !closed && Between(walls, wall, fighter.Root, new[] { fighter.Root[0] + gx, fighter.Root[1] + gz })) return kept ?? nearer;
+            // (What of his step goes past the point of the wall before him: along its face, or round its end.)
+            if (Math.Abs(wx * nz - wz * nx) > Slides * speed) return 0;
+            // At its very end and straight at it: outward, till he is past it.
+            if (!closed && (from <= 0 || from >= length)) return nearer;
+            double along = wx * wall.U[0] + wz * wall.U[1];
+            if (goes)
+            {
+                along = gx * wall.U[0] + gz * wall.U[1];
+                speed = JsMath.Hypot(gx, gz);
+            }
+            return Math.Abs(along) > Straight * speed ? Js.Sign(along) : kept ?? nearer;
+        }
+
+        /// <summary>The share of his step along a wall from which it takes him on by itself; and the share under which he goes straight at it, with no way of his own along it.</summary>
+        private const double Slides = 0.3, Straight = 0.05;
+
+        /// <summary>Whether a wall, any stretch of its run, stands across the straight way between two points.</summary>
+        private static bool Between(List<Wall> walls, Wall wall, double[] from, double[] to)
+        {
+            for (int w = 0; w < walls.Count; w++) if (SameRun(walls[w], wall) && WallCrosses(from, to, walls[w].A, walls[w].B)) return true;
+            return false;
+        }
+
+        private static bool SameRun(Wall one, Wall other) => ReferenceEquals(one, other) || (one?.Run != null && ReferenceEquals(one.Run, other.Run));
 
         /// <summary>walkingDistance (:699): how far a man at `from` ([x, z]) has to go on his feet to reach `to`: over the relief, round a wall.</summary>
         public static double WalkingDistance(World world, double[] from, double[] to)
@@ -1432,6 +1535,109 @@ namespace Hacs.Sim.Physics
             }
             HorseBodyOffWalls(world, horse, works, f0, f1, feet, hurt);
             if (works.Stakes.Count > 0) HorseOnStakes(world, horse, works, velocity, hurt);
+        }
+
+        /// <summary>
+        /// A horse stands on one ground, however it is moved: its own legs backing or turning, a neighbour's shove, a crash's parting. Its places on the ground (its middle, its legs' roots, and
+        /// its chest's as HorseOnWorks has it) lie within Horses.Step of one another in height. Where a move would break that, the foot furthest from the rest stays where it was and the horse
+        /// turns about it; where that does not clear it, the horse stays where it stood, and turned as it stood if the turn alone does it. Quiet: nothing is hurt by it (what runs at a lip is
+        /// stopped and jolted in HorseOnWorks, before this). Any move that keeps its feet on one ground is free, and one begun across a break is left to move as it will, so none is caught.
+        /// It has no way down into a ditch on its feet: its height, pitch and seat do not read the ground's relief (RACE 2).
+        /// </summary>
+        public static void HorseKeepsItsGround(World world, Horse horse)
+        {
+            GridWorks works = WorksOf(world.Memo, world.Arena);
+            if (works == null || !works.Relief) return;
+            if (HorseFlying(horse))
+            {
+                horse.Stood = null;
+                return;
+            }
+            if (horse.State == FighterStates.Down && horse.Stood != null) return;
+            double[] stood = horse.Stood;
+            if (stood == null) stood = horse.Stood = new[] { horse.At[0], horse.At[1], horse.Yaw };
+            else
+            {
+                int off = HorseFootOff(works, horse, horse.At[0], horse.At[1], horse.Yaw, out double offX, out double offZ);
+                // (Where it stood was no better, a horse begun or fallen across a break: it is left.)
+                if (off >= 0 && HorseFootOff(works, horse, stood[0], stood[1], stood[2], out _, out _) < 0)
+                {
+                    // The foot that would go over stays where it was, and the horse goes about it.
+                    HorseFoot(horse, stood[0], stood[1], stood[2], off, out double wasX, out double wasZ);
+                    double x = horse.At[0] + wasX - offX, z = horse.At[1] + wasZ - offZ;
+                    if (off > 0 && HorseFootOff(works, horse, x, z, horse.Yaw, out _, out _) < 0)
+                    {
+                        horse.At[0] = x;
+                        horse.At[1] = z;
+                    }
+                    else
+                    {
+                        horse.At[0] = stood[0];
+                        horse.At[1] = stood[1];
+                        if (HorseFootOff(works, horse, stood[0], stood[1], horse.Yaw, out _, out _) >= 0)
+                        {
+                            horse.Yaw = stood[2];
+                            horse.YawRate = 0;
+                        }
+                        // (Backing over it: its hind feet find no ground, and it stands.)
+                        if (horse.Speed < 0) horse.Speed = 0;
+                    }
+                }
+            }
+            stood[0] = horse.At[0];
+            stood[1] = horse.At[1];
+            stood[2] = horse.Yaw;
+        }
+
+        /// <summary>A horse's places on the ground: 0 its middle, then each leg's root, last its chest's (HorseOnWorks's `front`).</summary>
+        private static void HorseFoot(Horse horse, double x, double z, double yaw, int which, out double footX, out double footZ)
+        {
+            double f0 = JsMath.Cos(yaw), f1 = -JsMath.Sin(yaw);
+            DogLeg[] legs = horse.Shape?.Legs;
+            int count = legs?.Length ?? 0;
+            double ahead = 0, side = 0;
+            if (which > count) ahead = FieldWorksSpec.Horses.Front;
+            else if (which > 0)
+            {
+                ahead = legs[which - 1].Root[0];
+                side = legs[which - 1].Root[2];
+            }
+            // (Its left is its front turned a quarter: (-f1, f0) on the ground, as Mounted.Ways.)
+            footX = x + (f0 * ahead - f1 * side) * horse.Withers;
+            footZ = z + (f1 * ahead + f0 * side) * horse.Withers;
+        }
+
+        /// <summary>
+        /// Were a horse at (x, z) turned `yaw`: -1 where its places (HorseFoot) lie within Horses.Step of one another in height; else the one furthest in height from the others' mean, and where it is.
+        /// </summary>
+        private static int HorseFootOff(GridWorks works, Horse horse, double x, double z, double yaw, out double footX, out double footZ)
+        {
+            int count = (horse.Shape?.Legs?.Length ?? 0) + 2;
+            double low = double.PositiveInfinity, high = double.NegativeInfinity, sum = 0;
+            for (int which = 0; which < count; which++)
+            {
+                HorseFoot(horse, x, z, yaw, which, out double fx, out double fz);
+                double relief = ReliefAt(works, fx, fz);
+                low = Js.Min(low, relief);
+                high = Js.Max(high, relief);
+                sum += relief;
+            }
+            footX = footZ = 0;
+            if (high - low <= FieldWorksSpec.Horses.Step) return -1;
+            // (Each one's distance from the others' mean is in step with its distance from the mean of all: the furthest is the lowest or the highest.)
+            int furthest = -1;
+            double most = -1, mean = sum / count;
+            for (int which = 0; which < count; which++)
+            {
+                HorseFoot(horse, x, z, yaw, which, out double fx, out double fz);
+                double from = Math.Abs(ReliefAt(works, fx, fz) - mean);
+                if (from <= most) continue;
+                most = from;
+                furthest = which;
+                footX = fx;
+                footZ = fz;
+            }
+            return furthest;
         }
 
         /// <summary>horseBodyOffWalls (:1075): the rest of a horse's body (GROUND_PLAN.horseBody's rounds) kept off the works' walls.</summary>

@@ -107,7 +107,7 @@ namespace Hacs.Game.Modes
             if (content == null) throw new ArgumentNullException(nameof(content));
             switch (entry.Key ?? Yard)
             {
-                case Yard:
+                case Yard: case TutorialGuide.Basics: case TutorialGuide.Arms:
                 {
                     var match = new GameMatch { Place = YardSpec.Place };
                     match.Red.Add(YardSpec.Trainee(content.T));
@@ -117,7 +117,7 @@ namespace Hacs.Game.Modes
                 case Battle:
                     return new GameMatch { Battle = BattleTutorialFns.TutorialBattle(content.Custom) };
                 default:
-                    throw new ArgumentException("no tutorial part '" + entry.Key + "' (yard, battle)");
+                    throw new ArgumentException("no tutorial part '" + entry.Key + "' (yard, basics, arms, battle)");
             }
         }
 

@@ -223,7 +223,7 @@ namespace Hacs.Menu
                 case "still": s.Still = Side(w, 1); break;
                 case "sides": s.Sides = Word(w, 1) + " " + Word(w, 2); break;
                 case "order":
-                    if (Word(w, 1) != "advance" && w[1] != "hold" && w[1] != "charge") throw new FormatException("an order is advance, hold or charge, not '" + w[1] + "'");
+                    if (Word(w, 1) != "advance" && w[1] != "hold" && w[1] != "charge" && w[1] != "fallback") throw new FormatException("an order is advance, hold, charge or fallback, not '" + w[1] + "'");
                     s.Order = w[1];
                     s.OrderAt = w.Length > 2 ? Number(w, 2) : 0.5;
                     break;

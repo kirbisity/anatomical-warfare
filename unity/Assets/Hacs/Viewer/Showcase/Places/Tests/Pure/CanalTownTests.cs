@@ -14,6 +14,31 @@ namespace Hacs.Viewer.Showcase.Places.Tests
         private const double HalfX = 14, HalfZ = 9;   // (the two cards' own floor)
 
         [Test]
+        public void TheBoardsCarryRealWritingReadFromTheRight()
+        {
+            // (every name can be written, and no two that follow one another in a row are the same: the plan's shops take every fifth board)
+            Assert.That(TownSigns.Shops.Length, Is.GreaterThanOrEqualTo(12));
+            foreach (string name in TownSigns.Shops.Concat(TownSigns.Arches)) foreach (char c in name) Assert.That(TownSigns.Has(c), name);
+            for (int k = 0; k < 40; k++) Assert.That(TownSigns.Shops[k * 5 % TownSigns.Shops.Length], Is.Not.EqualTo(TownSigns.Shops[(k + 1) * 5 % TownSigns.Shops.Length]));
+            // (from the right: on a face that looks along +z the reader's right is the frame's -x, so the first character lies at the lower x)
+            double Middle(string text, int looks)
+            {
+                var mesh = new TownMesh();
+                TownSigns.Row(mesh, new TownFrame(new P3(0, 0, 0), 0), text, 0, 1, 0, 0.3, 0.4, looks, "gilt");
+                TownMesh.Part part = mesh.Parts["gilt"];
+                Assert.That(part.Indices.Count, Is.GreaterThan(60));
+                foreach (P3 n in part.Normals) Assert.That(n.Z * looks, Is.GreaterThan(0.99));
+                return part.Positions.Average(p => p.X);
+            }
+            Assert.That(Middle("\u8336 ", 1), Is.LessThan(-0.15));
+            Assert.That(Middle(" \u8336", 1), Is.GreaterThan(0.15));
+            Assert.That(Middle("\u8336 ", -1), Is.GreaterThan(0.15));
+            // (and the town wears them: the shops' boards and the two arches are gilt writing, far more than the strokes they had)
+            int gilt = CanalTown.For("canaltown").Build(new TownPlan.Settings { Full = 400, Middle = 400 }).Sum(b => b.Mesh.Parts.TryGetValue("gilt", out TownMesh.Part part) ? part.Indices.Count / 3 : 0);
+            Assert.That(gilt, Is.InRange(2000, 60000));
+        }
+
+        [Test]
         public void TheOldWaterTownIsTheCanalTownAndNoOtherNameMoves()
         {
             foreach (string key in PlaceLevels.Keys) Assert.That(PlaceAlias.Of(key), Is.EqualTo(key == "jiangnan" ? "canaltown" : key));

@@ -38,6 +38,8 @@ namespace Hacs.Player
 
         /// <summary>-hacsShields: of each outfit a man with a shield, from behind and from either side.</summary>
         private static readonly bool Shields = System.Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get() ?? new string[0], "-hacsShields") >= 0;
+        /// <summary>-hacsHats: after them six Ming soldiers in a row, iron hats and red ones, and the head of one in red.</summary>
+        private static readonly bool Hats = System.Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get() ?? new string[0], "-hacsHats") >= 0;
         /// <summary>-hacsRiders: of each outfit a man in the saddle, not on foot.</summary>
         private static readonly bool Riders = System.Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get() ?? new string[0], "-hacsRiders") >= 0;
 
@@ -91,6 +93,11 @@ namespace Hacs.Player
                     if (Faces) continue;
                     yield return CloseStrip(viewer, of);
                     Line("close men, " + of + ": " + viewer.Bodies.CloseDrawn + " drawn, " + viewer.Bodies.CloseCalls + " calls");
+                }
+                if (Hats)
+                {
+                    KitCheck.HatRow(); yield return KitShot(key + "-hats-row");
+                    KitCheck.HatNear(); yield return KitShot(key + "-hats-near");
                 }
                 yield return CloseTurns(viewer, most);
                 Note(found + " of " + looks.Length + " outfits found standing");

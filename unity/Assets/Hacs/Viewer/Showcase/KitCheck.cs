@@ -226,6 +226,97 @@ namespace Hacs.Viewer.Showcase
             return d.magnitude;
         }
 
+        /// <summary>The held fight played on so many frames (30: half a second, enough to see a cloth move between two stills).</summary>
+        public static void Steps(int frames)
+        {
+            LiveHold.Steps = Math.Max(1, frames);
+            Time.captureDeltaTime = 1f / 60f;
+            LiveHold.Run();
+        }
+
+        // ---- the flags (the armies' standards and the places' own: whichever were cloth in the last frame drawn)
+
+        private enum Flags { Borne, Down, Place }
+        private static Flags _flags;
+        private static readonly HashSet<Vector3Int> FlagsSeen = new HashSet<Vector3Int>();
+        private static FlagCloths.Found _flag;
+        private static bool _flagPicked;
+
+        /// <summary>The next standard carried by a man on his feet or in the saddle, the camera to its side some 6 m off, the whole flag and staff in the frame.</summary>
+        public static void Bearer() => PickFlag(Flags.Borne);
+        /// <summary>The next standard that lies (dropped, or its bearer down), staff and cloth on the ground in the frame.</summary>
+        public static void BearerDown() => PickFlag(Flags.Down);
+        /// <summary>The next flag of the place itself (over a fort, at a ship's stern, a wall's banner, a pennon), the camera some 8 m from it.</summary>
+        public static void PlaceFlag() => PickFlag(Flags.Place);
+
+        private static void PickFlag(Flags which)
+        {
+            if (which != _flags) FlagsSeen.Clear();
+            _flags = which;
+            FrameBuffer f = Viewer.Drawn;
+            List<FlagCloths.Found> all = FlagCloths.All();
+            ShowcaseDirector director = Object.FindAnyObjectByType<ShowcaseDirector>();
+            Vector3 eye = director != null && director.Holding ? director.HoldEye : (Camera.main != null ? Camera.main.transform.position : Vector3.zero);
+            int best = -1;
+            float nearest = float.MaxValue;
+            for (int k = 0; k < all.Count; k++)
+            {
+                FlagCloths.Found a = all[k];
+                bool up = !a.Hung && a.Bearer >= 0 && a.Bearer < f.FighterCount && FrameFlags.State(f.Flags[a.Bearer]) == FrameFlags.Up;
+                if (which == Flags.Place ? !a.Hung : a.Hung || up != (which == Flags.Borne)) continue;
+                if (FlagsSeen.Contains(Vector3Int.RoundToInt(a.Top * 2f))) continue;
+                float far = (a.Top - eye).sqrMagnitude;
+                if (far < nearest) { nearest = far; best = k; }
+            }
+            // (what the battle has for standards, so that one without cloth is named: every kind of standard among its weapons against the cloths found)
+            var kinds = new StringBuilder();
+            for (int w = 0; w < Viewer.Source.Weapons.Count; w++)
+            {
+                string kind = Viewer.Source.Weapons[w].Kind;
+                if (Array.IndexOf(StandardCloths.Kinds, kind) >= 0 || kind == "tug") kinds.Append(kinds.Length > 0 ? ", " : "").Append(kind);
+            }
+            int borne = 0, lying = 0, hung = 0;
+            foreach (FlagCloths.Found a in all) { if (a.Hung) hung++; else if (a.Bearer >= 0) borne++; else lying++; }
+            string census = "cloth flags now: " + borne + " carried, " + lying + " without a bearer, " + hung + " of the place; the battle's standards by weapon: " + (kinds.Length > 0 ? kinds.ToString() : "none") + "; cloth " + (FlagCloths.On ? "on" : "OFF");
+            if (best < 0)
+            {
+                FlagsSeen.Clear();
+                _flagPicked = false;
+                throw new InvalidOperationException("no more of: " + which + " (" + census + ")");
+            }
+            _flag = all[best];
+            _flagPicked = true;
+            FlagsSeen.Add(Vector3Int.RoundToInt(_flag.Top * 2f));
+            Debug.Log(string.Format(CultureInfo.InvariantCulture, "[flags] {0}: {1}, {2:F2} by {3:F2} m, level {4}{5}{6}, top at {7:F1},{8:F1},{9:F1}; {10}", which, _flag.Name, _flag.Width, _flag.Height, _flag.Level, _flag.Picture ? ", picture" : "",
+                _flag.Bearer >= 0 ? ", bearer " + _flag.Bearer + " " + Viewer.Source.Fighter(_flag.Bearer).Name : "", _flag.Top.x, _flag.Top.y, _flag.Top.z, census));
+            FlagFace(0);
+        }
+
+        /// <summary>The held camera round the flag picked: <paramref name="degrees"/> from square on to the way it flies (0 and 180: its two faces; 90: from downwind, along it).</summary>
+        public static void FlagFace(float degrees)
+        {
+            if (!_flagPicked) throw new InvalidOperationException("pick a flag first");
+            ShowcaseDirector director = Object.FindAnyObjectByType<ShowcaseDirector>();
+            // (the way the cloth flies: down the wind where it blows, else as it was hung)
+            var wind = new Vector3((float)ClothWind.AirX, 0f, SimDrawn.Z((float)ClothWind.AirZ));
+            Vector3 fly = wind.magnitude > 1.5f ? wind.normalized : new Vector3(_flag.Out.x, 0f, _flag.Out.z);
+            fly = fly.sqrMagnitude > 1e-6f ? fly.normalized : Vector3.right;
+            Vector3 side = Vector3.Cross(Vector3.up, fly);
+            bool down = _flags == Flags.Down;
+            float foot = _flag.Top.y - _flag.Height;
+            if (!_flag.Hung && _flag.Bearer >= 0) foot = Mathf.Min(Viewer.Drawn.Particle(_flag.Bearer, P.LFoot).y, Viewer.Drawn.Particle(_flag.Bearer, P.RFoot).y);
+            float tall = Mathf.Max(_flag.Height, _flag.Top.y - foot), away = _flag.Hung ? Mathf.Max(8f, 2.4f * Mathf.Max(_flag.Width, _flag.Height)) : Mathf.Max(6f, 1.7f * Mathf.Max(tall, _flag.Width));
+            Vector3 aim = down
+                ? _flag.Top + 0.5f * (_flag.Out * _flag.Width + _flag.Down * _flag.Height)
+                : _flag.Hung ? _flag.Top + _flag.Down * (0.5f * _flag.Height) + fly * (0.4f * _flag.Width)
+                : new Vector3(_flag.Top.x, _flag.Top.y - tall / 3f, _flag.Top.z) + fly * (0.3f * _flag.Width);
+            director.HoldEye = aim + Quaternion.AngleAxis(degrees, Vector3.up) * side * away + Vector3.up * (down ? 2.2f : 0.3f);
+            director.HoldAim = aim;
+            director.HoldFov = 40f;
+            director.HoldFirst = true;
+            director.Holding = true;
+        }
+
         // ---- from where
 
         public static void Front() => Look(25);
@@ -271,6 +362,107 @@ namespace Hacs.Viewer.Showcase
             director.HoldEye = aim + Quaternion.AngleAxis(degrees, Vector3.up) * ahead * 0.85f + Vector3.up * high;
             director.HoldAim = aim;
             director.HoldFov = 26f;
+        }
+
+        // ---- the Ming soldiers' two hats (KitRecipes.Second)
+
+        /// <summary>
+        /// Six soldiers side by side from before them, two or three in the red hat: the closest such row of one side. The man of them in red nearest its middle is the one picked
+        /// (<see cref="HatNear"/>).
+        /// </summary>
+        public static void HatRow()
+        {
+            FrameBuffer f = Viewer.Drawn;
+            var men = new List<int>();
+            int red = 0;
+            for (int i = 0; i < Viewer.Source.FighterCount; i++)
+            {
+                if (Stands(i) == 0 || Viewer.Bodies.KitLevelOf(i) < 0 || KitRecipes.Without(KitShelf.Of(Viewer.Source.Fighter(i).Dress)?.Name ?? "", i) == null) continue;
+                men.Add(i);
+                if (KitRecipes.Second(i)) red++;
+            }
+            Debug.Log("[kits] " + red + " of " + men.Count + " Ming soldiers on their feet in the red hat");
+            List<int> row = null;
+            double best = double.MaxValue;
+            foreach (int i in men)
+            {
+                Vector3 ahead = AheadOf(i), at = f.Particle(i, P.Pelvis);
+                // (a pace before or behind him counts as three to the side)
+                double Off(int j) { Vector3 d = f.Particle(j, P.Pelvis) - at; float depth = Vector3.Dot(d, ahead); return Math.Sqrt(Math.Max(0, d.sqrMagnitude - depth * depth)) + 3 * Math.Abs(depth) + (Vector3.Dot(AheadOf(j), ahead) < 0.7f ? 5 : 0); }
+                var six = new List<int>(men);
+                six.RemoveAll(j => Viewer.Source.Fighter(j).Corner != Viewer.Source.Fighter(i).Corner);
+                six.Sort((a, b) => Off(a).CompareTo(Off(b)));
+                if (six.Count < 6) continue;
+                six.RemoveRange(6, six.Count - 6);
+                int reds = six.FindAll(KitRecipes.Second).Count;
+                double worth = Off(six[5]) + (reds == 2 || reds == 3 ? 0 : 50);
+                if (worth < best) { best = worth; row = six; }
+            }
+            if (row == null) throw new InvalidOperationException("no six Ming soldiers on their feet");
+            Vector3 middle = Vector3.zero, way = Vector3.zero;
+            foreach (int i in row) { middle += f.Particle(i, P.Pelvis) / 6f; way += AheadOf(i); }
+            way.Normalize();
+            float wide = 0, near = float.MaxValue;
+            foreach (int i in row)
+            {
+                Vector3 d = f.Particle(i, P.Pelvis) - middle;
+                wide = Mathf.Max(wide, Vector3.Cross(d, way).magnitude);
+                if (KitRecipes.Second(i) && d.magnitude < near) { near = d.magnitude; _man = i; }
+            }
+            ShowcaseDirector director = Object.FindAnyObjectByType<ShowcaseDirector>();
+            director.HoldAim = middle + Vector3.up * 0.15f;
+            // (from where nobody else stands before them: straight ahead first, then more and more to a side and from higher)
+            float far = Mathf.Max(3.2f, wide * 2f + 1.6f);
+            Vector3 eye = Vector3.zero;
+            int least = int.MaxValue;
+            foreach (float high in new[] { 0.55f, 1.4f })
+                foreach (float side in new[] { 0f, 18f, -18f, 36f, -36f, 54f, -54f })
+                {
+                    Vector3 from = middle + Quaternion.AngleAxis(side, Vector3.up) * way * far + Vector3.up * high;
+                    int before = Before(from, row);
+                    if (before < least) { least = before; eye = from; }
+                }
+            director.HoldEye = eye;
+            if (least > 0) Debug.Log("[kits] the row: " + least + " others still stand in the way");
+            director.HoldFov = 40f;
+            director.HoldFirst = true;
+            director.Holding = true;
+            Debug.Log("[kits] a row of " + string.Join(", ", row.ConvertAll(i => i + (KitRecipes.Second(i) ? " (red)" : ""))));
+        }
+
+        /// <summary>How many times another man, or a horse under him, stands between a place and one of these men (within 0.45 m of the line to his head or his hips, a rider's 1.1 m).</summary>
+        private static int Before(Vector3 eye, List<int> row)
+        {
+            FrameBuffer f = Viewer.Drawn;
+            int n = 0;
+            foreach (int i in row)
+                foreach (int at in new[] { P.Head, P.Pelvis })
+                {
+                    Vector3 to = f.Particle(i, at);
+                    for (int j = 0; j < Viewer.Source.FighterCount; j++)
+                    {
+                        if (row.Contains(j)) continue;
+                        bool rides = FrameFlags.Mounted(f.Flags[j]);
+                        Vector3 his = f.Particle(j, P.Pelvis);
+                        // (level: a man is as tall as the line is high, near enough, unless he lies)
+                        if (Lies(j) > 0 && !rides) continue;
+                        Vector2 a = new Vector2(eye.x, eye.z), b = new Vector2(to.x, to.z), c = new Vector2(his.x, his.z), d = b - a;
+                        float share = Mathf.Clamp01(Vector2.Dot(c - a, d) / d.sqrMagnitude);
+                        if (share < 0.97f && (a + d * share - c).magnitude < (rides ? 1.1f : 0.45f)) n++;
+                    }
+                }
+            return n;
+        }
+
+        /// <summary>The head of the man in red <see cref="HatRow"/> picked.</summary>
+        public static void HatNear() => Face(12, 0.02f);
+
+        private static Vector3 AheadOf(int i)
+        {
+            FrameBuffer f = Viewer.Drawn;
+            Vector3 ahead = SimDrawn.Cross(f.Particle(i, P.LHip) - f.Particle(i, P.RHip), Vector3.up);
+            ahead.y = 0;
+            return ahead.sqrMagnitude > 1e-6f ? ahead.normalized : Vector3.right;
         }
 
         /// <summary>A line on what a still of the man picked shows, for its caption.</summary>

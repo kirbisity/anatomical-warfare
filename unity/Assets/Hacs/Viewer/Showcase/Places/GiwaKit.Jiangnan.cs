@@ -151,7 +151,7 @@ namespace Hacs.Viewer.Showcase.Places
         /// A row house of one or two storeys, its front local +z: lime walls on a stone foot, dark timber shopfront and lattice, a pent roof over the ground floor
         /// (<paramref name="pent"/>), horse-head gables (<paramref name="gables"/>: 1 the -x end, 2 the +x, 3 both), its back on the water (<paramref name="water"/>: piles, a lattice gallery).
         /// </summary>
-        public static void RowHouse(TownMesh m, TownFrame f, double w, double d, double h0, double h1, bool pent, bool shop, bool water, int gables, TownStyle st, int detail, int seed, double under)
+        public static void RowHouse(TownMesh m, TownFrame f, double w, double d, double h0, double h1, bool pent, bool shop, bool water, int gables, TownStyle st, int detail, int seed, double under, int sign = -1)
         {
             double high = h0 + h1;
             // (round 4: each house's lime its own: the damp risen more or less from the foot, the run-off under the eaves more or less dark, so no two walls wear the same)
@@ -237,19 +237,11 @@ namespace Hacs.Viewer.Showcase.Places
                     double half = Math.Min(0.9, w * 0.2);
                     m.Box("lacquer", f, -half, half, h0 + 0.42, h0 + 0.9, d / 2 + 0.05, d / 2 + 0.11, 0.9, true);
                     m.Box("lacquer", f, -half - 0.05, half + 0.05, h0 + 0.38, h0 + 0.94, d / 2 + 0.03, d / 2 + 0.07, 0.8, true);
-                    // (pass 3: its name in three or four gilt characters, each a few brush strokes: no letter of any script, the weight of one)
-                    int marks = half > 0.7 ? 4 : 3;
-                    for (int c = 0; c < marks; c++)
-                    {
-                        double cx = (c - (marks - 1) / 2.0) * (2 * half - 0.3) / marks, cy = h0 + 0.66, face = d / 2 + 0.113;
-                        for (int q = 0; q < 5; q++)
-                        {
-                            double a = TownMesh.Hash(seed + c, q, 35), b = TownMesh.Hash(seed + c, q, 36);
-                            bool flat = q % 2 == 0;
-                            double x0 = cx + (a - 0.5) * 0.16, y0 = cy + (b - 0.5) * 0.24, l = 0.07 + 0.09 * TownMesh.Hash(seed + c, q, 37), t = 0.014;
-                            m.Quad("gilt", f.P(x0 - (flat ? l : t), y0 - (flat ? t : l), face), f.P(x0 + (flat ? l : t), y0 - (flat ? t : l), face), f.P(x0 + (flat ? l : t), y0 + (flat ? t : l), face), f.P(x0 - (flat ? l : t), y0 + (flat ? t : l), face), f.Way(0, 0, 1));
-                        }
-                    }
+                    // (12-25: its name, the trade and the house's kind, in gilt characters read from the right (TownSigns.Shops). Before, five random strokes a
+                    // character: no writing, and seen as none by anyone who reads it)
+                    string name = TownSigns.Shops[(sign >= 0 ? sign : (int)(TownMesh.Hash(seed, 9, 35) * 9973)) % TownSigns.Shops.Length];
+                    double size = Math.Min(0.36, (2 * half - 0.12) / name.Length);
+                    TownSigns.Row(m, f, name, 0, h0 + 0.66, d / 2 + 0.113, size, size * 1.14, 1, "gilt");
                 }
                 if (TownMesh.Hash(seed, 8, 24) < 0.6 && w > 3.4)
                 {
@@ -601,14 +593,10 @@ namespace Hacs.Viewer.Showcase.Places
             foreach (int e in Sides)
             {
                 m.Box("lacquer", f, -h * 0.55, h * 0.55, high - 0.66, high - 0.24, e > 0 ? 0.02 : -0.08, e > 0 ? 0.08 : -0.02, 0.9, true);
-                for (int c = 0; c < 4; c++)
-                    for (int q = 0; q < 5; q++)
-                    {
-                        double a = TownMesh.Hash(seed + c, q, 35), b = TownMesh.Hash(seed + c, q, 36), l = 0.05 + 0.07 * TownMesh.Hash(seed + c, q, 37), t = 0.012;
-                        bool flat = q % 2 == 0;
-                        double x0 = (c - 1.5) * h * 0.25 + (a - 0.5) * 0.12, y0 = high - 0.45 + (b - 0.5) * 0.2;
-                        m.Quad("gilt", f.P(x0 - (flat ? l : t), y0 - (flat ? t : l), e * 0.083), f.P(x0 + (flat ? l : t), y0 - (flat ? t : l), e * 0.083), f.P(x0 + (flat ? l : t), y0 + (flat ? t : l), e * 0.083), f.P(x0 - (flat ? l : t), y0 + (flat ? t : l), e * 0.083), f.Way(0, 0, e));
-                    }
+                // (12-25: what the arch says, four characters read from the right on both its faces: TownSigns.Arches)
+                string says = TownSigns.Arches[Math.Abs(seed) / 10 % TownSigns.Arches.Length];
+                double size = Math.Min(0.34, h * 1.0 / says.Length);
+                TownSigns.Row(m, f, says, 0, high - 0.45, e * 0.083, size, Math.Min(h * 1.02 / says.Length, size * 1.35), e, "gilt");
             }
             RowRoof(m, f, way + 1.0, 0.7, high + 0.06, st, Math.Min(1, detail), 0.1);
         }

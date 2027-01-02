@@ -211,6 +211,7 @@ namespace Hacs.Viewer
                 moves.Add((vertex, D3.Add(D3.Add(trunk.Part.A, D3.Scale(trunk.Axis, t2 * trunk.Length)), D3.Scale(dir, reach))));
             }
             foreach (var (vertex, point) in moves) mesh.SetP(vertex, point);
+            if (ctx.Coarse && CrowdNeckline) Inside(ctx, trunk);
             // The skin above the coats' top edge as it now runs, by sector: no coat covers it, so it is not left out with the trunk's top.
             var coatTop = new double?[sectors];
             foreach (int vertex in ctx.ShareVertices)
@@ -250,6 +251,95 @@ namespace Hacs.Viewer
             {
                 double top = Math.Min(NearestTop(SectorOf(place.Angle), 1), NearestTop(SectorOf(place.Angle), -1));
                 if ((top - place.T) * trunk.Length > spec.CollarAlong) mesh.CollarUnder.Add(place.Vertex);
+            }
+        }
+
+        /// <summary>
+        /// (Unity, the crowd) The coat's neckline runs close round the neck. Its points come a hand apart; those that stood high enough already had stayed where the coat was lofted, as far out as
+        /// the shoulder on a stout man, beside others drawn up to the neck: a jagged mouth with the slope of the shoulder swelling through it. Each comes in to the neck's own side, no lower
+        /// than the skin there, and what of his shoulders still stands over the line between two of them is drawn in to just within it, under the cloth.
+        /// </summary>
+        private static void Inside(FitContext ctx, FitFrame trunk)
+        {
+            const double gap = 0.004, above = 0.045, below = 0.05, widest = 1.3, off = 0.009, beside = 0.35, furthest = 0.21, widestNeck = 0.098;
+            FitMesh mesh = ctx.Mesh;
+            double length = trunk.Length;
+            var skin = new List<(Place At, bool Neck, bool Arm)>();
+            for (int vertex = ctx.Start; vertex < ctx.Start + ctx.Count; vertex++)
+            {
+                string name = ctx.NameOf[vertex];
+                if (name != "trunk" && name != "neck") continue;
+                string flesh = mesh.Base.ArmFlesh[vertex - ctx.Start];
+                Place place = PlaceOnTrunk(trunk, mesh.P(vertex));
+                place.Vertex = vertex;
+                skin.Add((place, name == "neck" && flesh == null, flesh != null && flesh != "trunk"));
+            }
+            var rings = new Dictionary<int, List<Place>>();
+            foreach (int vertex in ctx.ShareVertices)
+            {
+                FitShare s = ctx.Shares[vertex];
+                if (s.Name != "trunk" || ctx.PieceTop[s.Ring.Piece] < ctx.Spec.ClosedTopTrunk || s.Ring.T < ctx.PieceTop[s.Ring.Piece] || ctx.RibPieces.Contains(s.Ring.Piece)) continue;
+                if (!rings.TryGetValue(s.Ring.Piece, out List<Place> ring)) rings[s.Ring.Piece] = ring = new List<Place>();
+                Place place = PlaceOnTrunk(trunk, mesh.P(vertex));
+                place.Vertex = vertex;
+                ring.Add(place);
+            }
+            double Apart(double a, double b) => Math.Abs(a - b - 2 * Math.PI * Math.Round((a - b) / (2 * Math.PI)));
+            foreach (List<Place> ring in rings.Values)
+            {
+                ring.Sort((a, b) => a.Angle.CompareTo(b.Angle));
+                var rises = new double[ring.Count];
+                var comes = new double[ring.Count];
+                for (int i = 0; i < ring.Count; i++)
+                {
+                    Place point = ring[i];
+                    rises[i] = point.T;
+                    comes[i] = point.R;
+                    // (the neck a little over the edge: at it, the slope of a stout man's shoulder counts as his neck)
+                    double neck = 0;
+                    foreach ((Place at, bool isNeck, bool _) in skin)
+                    {
+                        double over = (at.T - point.T) * length;
+                        if (isNeck && over > 0.012 && over < 0.045 && Apart(at.Angle, point.Angle) < beside) neck = Math.Max(neck, at.R);
+                    }
+                    double to = Math.Min(widestNeck, neck + off + ctx.Spec.CollarStandoff * ctx.Shares[point.Vertex].Standoff);
+                    if (neck <= 0 || to >= point.R) continue;
+                    comes[i] = to;
+                    if (Math.Abs(point.Angle) < ctx.Spec.CollarFrom) continue;
+                    foreach ((Place at, bool _, bool arm) in skin)
+                        if (!arm && at.R > to - 0.012 && at.R < to + 0.015 && Apart(at.Angle, point.Angle) < beside) rises[i] = Math.Max(rises[i], Math.Min(at.T, point.T + 0.025 / length));
+                }
+                for (int i = 0; i < ring.Count; i++)
+                {
+                    Place point = ring[i];
+                    if (comes[i] >= point.R) continue;
+                    // (and none stands up alone over both beside it)
+                    double t = Math.Max(point.T, Math.Min(rises[i], Math.Max(rises[(i + 1) % ring.Count], rises[(i + ring.Count - 1) % ring.Count])));
+                    mesh.SetP(point.Vertex, D3.Add(D3.Add(trunk.Part.A, D3.Scale(trunk.Axis, t * length)), D3.Scale(point.Out, comes[i] / point.R)));
+                    point.Out = D3.Scale(point.Out, comes[i] / point.R);
+                    point.R = comes[i];
+                    point.T = t;
+                }
+            }
+            foreach ((Place place, bool _, bool arm) in skin)
+            {
+                if (place.R > furthest) continue;
+                double least = place.R;
+                foreach (List<Place> ring in rings.Values)
+                    for (int i = 0; i < ring.Count; i++)
+                    {
+                        Place low = ring[i], high = ring[(i + 1) % ring.Count];
+                        double span = high.Angle - low.Angle + (i + 1 == ring.Count ? Math.PI * 2 : 0), from = place.Angle - low.Angle;
+                        if (from < 0) from += Math.PI * 2;
+                        if (span < 1e-6 || span > widest || from > span) continue;
+                        // (where the line between the two crosses his angle)
+                        double part = low.R * Math.Sin(from) / (low.R * Math.Sin(from) + high.R * Math.Sin(span - from));
+                        double r = low.R * high.R * Math.Sin(span) / (low.R * Math.Sin(from) + high.R * Math.Sin(span - from));
+                        double over = (place.T - low.T - (high.T - low.T) * part) * length;
+                        if (over < above && over > (arm ? -0.03 : -below)) least = Math.Min(least, r - gap);
+                        break;
+                    }
+                if (least < place.R && least > 0) mesh.SetP(place.Vertex, D3.Sub(mesh.P(place.Vertex), D3.Scale(place.Out, 1 - least / place.R)));
             }
         }
 

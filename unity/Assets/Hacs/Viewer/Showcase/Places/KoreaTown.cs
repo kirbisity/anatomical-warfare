@@ -422,6 +422,7 @@ namespace Hacs.Viewer.Showcase.Places
                 {
                     double w = 0.72, h = high * 0.6;
                     m.Pole("log", top - P3.Up * 0.1, top - P3.Up * 0.1 + way * (w + 0.06), 0.02, 0.02, 4);
+                    if (TownMesh.ClothFlags) { m.Flags.Add(new TownMesh.Hung { Top = top - P3.Up * 0.12, Out = way, W = w, H = h, Bar = true, Field = cloth, Stuff = "silk" }); return; }
                     P3 a = top - P3.Up * 0.12, b = a + way * w;
                     P3 a1 = a - P3.Up * (h / 2), b1 = b - P3.Up * (h / 2) + side * 0.16, a2 = a - P3.Up * h, b2 = b - P3.Up * h + side * 0.05 - way * 0.06;
                     m.Quad(cloth, a1, b1, b, a, side);
@@ -429,6 +430,7 @@ namespace Hacs.Viewer.Showcase.Places
                 }
                 else
                 {
+                    if (TownMesh.ClothFlags) { m.Flags.Add(new TownMesh.Hung { Top = top - P3.Up * 0.1, Out = way, W = 1.5, H = 0.9, Taper = 0.94, Field = cloth, Stuff = "silk" }); return; }
                     P3 a = top - P3.Up * 0.1, b = top - P3.Up * 1.0, tip = top - P3.Up * 0.75 + way * 1.5 + side * 0.2;
                     m.Quad(cloth, b, tip, tip, a, side);
                 }

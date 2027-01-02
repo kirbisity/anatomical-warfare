@@ -18,7 +18,9 @@ namespace Hacs.Viewer
 
         public readonly List<Vector3> Points = new List<Vector3>(), Normals = new List<Vector3>();
         public readonly List<Vector4> Tangents = new List<Vector4>();
-        public readonly List<Vector2> Uv = new List<Vector2>(), Uv2 = new List<Vector2>();
+        /// <summary>uv0: xy the atlas place; zw (hair 2), on a cap combed to a knot, its strand place about the knot (HairCards.Builder.KnotPlace), else 0.</summary>
+        public readonly List<Vector4> Uv = new List<Vector4>();
+        public readonly List<Vector2> Uv2 = new List<Vector2>();
         public readonly List<Color> Colours = new List<Color>();
         public readonly List<int> Anchors = new List<int>();
         /// <summary>(lane hair 3) How far each point swings with the head's motion: its distance down its lock from the root (m) times how far along it is, 0 for
@@ -34,7 +36,10 @@ namespace Hacs.Viewer
         public int NearTriangles => Near.Count / 3;
         public int FarTriangles => Far.Count / 3;
 
-        internal int Add(Vector3 p, Vector3 n, Vector3 t, Vector2 uv, Vector2 uv2, Color c, int anchor, float swing = 0)
+        internal int Add(Vector3 p, Vector3 n, Vector3 t, Vector2 uv, Vector2 uv2, Color c, int anchor, float swing = 0) =>
+            Add(p, n, t, new Vector4(uv.x, uv.y, 0, 0), uv2, c, anchor, swing);
+
+        internal int Add(Vector3 p, Vector3 n, Vector3 t, Vector4 uv, Vector2 uv2, Color c, int anchor, float swing = 0)
         {
             Swing.Add(swing);
             Points.Add(p);
@@ -173,16 +178,64 @@ namespace Hacs.Viewer
         /// What his headgear leaves of his hair: all, under a band (the cap kept low), under a hat (only below its brim), none (a helmet that hides it), or
         /// under a hat open on top (below its brim, and a knot on the crown through it).
         /// </summary>
-        public enum Helm { None, Band, Hat, Hidden, OpenHat }
+        /// <para>Hooded: cloth or mail to the shoulders, under which no hair hangs out at all.</para>
+        public enum Helm { None, Band, Hat, Hidden, OpenHat, Hooded }
 
         /// <summary>The shell's layers near and far, and the hang's cards round the head near and far.</summary>
         public const int ShellNear = 6, ShellFar = 3, BeardNear = 4, BeardFar = 2, HangNear = 30, HangFar = 14;
+
+        /// <summary>(hair 3) What a man's near hair may cost in triangles (the tests hold it under 4000): the cap's inner layers give way first.</summary>
+        public const int NearBudget = 3950;
         /// <summary>Below this polar a hat's brim hides the hair.</summary>
         public const double BrimPolar = 1.45;
         /// <summary>Under a helmet that hides the hair, what hangs is drawn from here down (the nape's polar, behind).</summary>
         public const double NapePolar = 2.0;
 
         private static readonly HashSet<string> Bands = new HashSet<string> { "hachimaki", "llautu", "featherBand", "headguard", "branks" };
+
+        /// <summary>
+        /// (hair 6) Where a tied band lies round the head, measured for its kind on the fitted mesh: its upper and lower edge before the face by polar
+        /// (radians from the crown), how much lower both lie behind (times the back's share, cos of the bearing, to the 1.5), and how high off the
+        /// lattice's corners the hair under it lies at most (m), under its inner face.
+        /// </summary>
+        public readonly struct BandPlace
+        {
+            public readonly double Top, Foot, BackDrop, Under;
+            public BandPlace(double top, double foot, double backDrop, double under) { Top = top; Foot = foot; BackDrop = backDrop; Under = under; }
+        }
+
+        /// <summary>
+        /// (hair 6) The bands measured, by headgear kind; a kind not here presses nothing and its hanging hair falls as without the press. The hachimaki: the
+        /// fit seats it 0.2 head radii over the brow and the dress tilts it down behind (HelmetFit SeatBand, HelmetLookDress.HeadBand), at 1.10 to 1.32
+        /// before and 1.21 to 1.44 behind the ears on the leads' heads, its inner face a cloth gap (3 mm, HelmetFit.Gap) clear of the head's outline.
+        /// The llautu and the feather band are rings that touch the head only before the face and behind (on the sides 20 mm off it), the headguard and
+        /// the branks have no band mesh here (wardrobe-drawn; the branks an iron cage the fit does not seat): none of these is pressed.
+        /// </summary>
+        public static readonly Dictionary<string, BandPlace> BandPlaces = new Dictionary<string, BandPlace>
+        {
+            { "hachimaki", new BandPlace(1.11, 1.32, 0.12, 0.0025) },
+        };
+
+        /// <summary>(hair 6) How far past the band's edges the hair is still pressed (radians), and over how much more it rises to stand as it does.</summary>
+        public const double BandPressPast = 0.03, BandPressFade = 0.05;
+
+        /// <summary>(hair 6) The measured place of band <paramref name="kind"/>, if it has one (<see cref="BandPlaces"/>).</summary>
+        public static bool BandPlaceOf(string kind, out BandPlace place)
+        {
+            place = default;
+            return kind != null && BandPlaces.TryGetValue(kind, out place);
+        }
+
+        /// <summary>(hair 6) A tied band's lower edge (polar) at <paramref name="azimuth"/> (<see cref="BandPlace"/>).</summary>
+        public static double BandFoot(BandPlace band, double azimuth) => band.Foot + Math.Pow(Math.Max(0, -Math.Cos(azimuth)), 1.5) * band.BackDrop;
+
+        /// <summary>(hair 6) How much a point of the scalp lies under a tied band, 0 to 1 (<see cref="BandPlace"/>).</summary>
+        public static double UnderBand(BandPlace band, double polar, double azimuth)
+        {
+            double back = Math.Pow(Math.Max(0, -Math.Cos(azimuth)), 1.5) * band.BackDrop;
+            double top = band.Top + back - BandPressPast, foot = band.Foot + back + BandPressPast;
+            return Smooth(top - BandPressFade, top, polar) * (1 - Smooth(foot, foot + BandPressFade, polar));
+        }
 
         /// <summary>
         /// (lane hair 2, the hub's ask 2026-12-13) Hats that cover the crown but let the back hair out, though FACE flags them hidesHair (wardrobe.js
@@ -197,14 +250,43 @@ namespace Hacs.Viewer
             { "blueBonnet", false }, { "broadHat", false },
         };
 
-        /// <summary>The headgear's effect on the hair (the FACE record's kind and flags, and <see cref="BackHairHats"/>).</summary>
+        /// <summary>
+        /// What covers his head, for his hair: his headgear by the FACE record's kind and flags (and <see cref="BackHairHats"/>), and what the kit he is drawn in puts there
+        /// (<see cref="FaceRecord.KitCover"/>), the closer of the two: under a kit's linen cap a man the record calls bareheaded had his whole hair drawn through the linen.
+        /// </summary>
         public static Helm HelmOf(FaceRecord record)
+        {
+            Helm helm = WornOf(record);
+            switch (record?.KitCover ?? HeadCover.None)
+            {
+                case HeadCover.Hood: return Helm.Hooded;
+                case HeadCover.Cap: return Helm.Hidden;
+                case HeadCover.Hat: return helm == Helm.None || helm == Helm.Band ? Helm.Hat : helm;
+                case HeadCover.Band: return helm == Helm.None ? Helm.Band : helm;
+                default: return helm;
+            }
+        }
+
+        private static Helm WornOf(FaceRecord record)
         {
             if (record == null || string.IsNullOrEmpty(record.HelmKind)) return Helm.None;
             if (record.Closed) return Helm.Hidden;
-            if (BackHairHats.TryGetValue(record.HelmKind, out bool openTop)) return openTop ? Helm.OpenHat : Helm.Hat;
+            // (a cloth open on top is open for a knot on the crown and for nothing else: a man with none wears it closed, his hair under it cut to the brim)
+            if (BackHairHats.TryGetValue(record.HelmKind, out bool openTop)) return openTop && CrownKnot(record.Cast) ? Helm.OpenHat : Helm.Hat;
             if (record.HidesHair) return Helm.Hidden;
             return Bands.Contains(record.HelmKind) ? Helm.Band : Helm.Hat;
+        }
+
+        /// <summary>The polar under which a knot stands on the crown, where a cloth open on top lets it through.</summary>
+        public const double CrownKnotPolar = 0.6;
+
+        /// <summary>Whether his hair is bound in a knot on the crown (the only hair a cloth open on top lets through, <see cref="HelmOf"/>).</summary>
+        public static bool CrownKnot(FaceCast cast)
+        {
+            if (cast == null) return false;
+            foreach (HairPart part in HairStyles.Of(cast.HairStyle, cast.HairLength).Parts)
+                if (part.Kind == HairPart.Kinds.Knot && part.Polar < CrownKnotPolar) return true;
+            return false;
         }
 
         private static double Smooth(double a, double b, double x)
@@ -244,12 +326,13 @@ namespace Hacs.Viewer
         }
 
         /// <summary>Build a man's hair for his lattice head (<paramref name="g"/>, its painted scalp), his style, facial hair and headgear.</summary>
-        public static HairMesh Build(HeadGeometry g, string style, string length, string facialHair, Helm helm, int seed, bool ribbons = true)
+        /// <param name="helmKind">The headgear's kind (FACE record HelmKind): under a band, where it presses (<see cref="BandPlaces"/>).</param>
+        public static HairMesh Build(HeadGeometry g, string style, string length, string facialHair, Helm helm, int seed, bool ribbons = true, string helmKind = null)
         {
             HairShape shape = HairStyles.Of(style, length);
             var mesh = new HairMesh { Shape = shape, FacialHair = facialHair ?? "none", Helm = helm };
             var surface = new HeadSurface(g.Skull, g.Radius);
-            var b = new Builder(mesh, g, surface, shape, helm, seed) { Ribboned = ribbons };
+            var b = new Builder(mesh, g, surface, shape, helm, seed, helmKind) { Ribboned = ribbons };
             if (helm == Helm.Hidden && shape.Family != HairFamily.Bald)
             {
                 // (a helmet that hides the hair still lets a plait hang from under it at the nape: the queue under a Qing helmet; long hair's back below it)
@@ -261,9 +344,9 @@ namespace Hacs.Viewer
                 }
                 if (shape.Hang && !double.IsNaN(shape.Back) && shape.Back < -1.5) b.Hang(NapePolar);
             }
-            if (helm != Helm.Hidden && shape.Family != HairFamily.Bald)
+            bool under = helm == Helm.Hidden || helm == Helm.Hooded;
+            if (!under && shape.Family != HairFamily.Bald)
             {
-                b.Shell();
                 if (shape.Hang) b.Hang();
                 foreach (HairPart part in shape.Parts)
                 {
@@ -272,6 +355,8 @@ namespace Hacs.Viewer
                 }
             }
             if (HairStyles.Mustache(mesh.FacialHair)) b.Beard();
+            // (hair 3: the cap last, so it knows what the locks, the parts and the beard cost the near list: HairCards.NearBudget)
+            if (!under && shape.Family != HairFamily.Bald) b.Shell();
             return mesh;
         }
 
@@ -282,14 +367,17 @@ namespace Hacs.Viewer
             private readonly HeadSurface _s;
             private readonly HairShape _shape;
             private readonly Helm _helm;
+            private readonly bool _tied;
+            private readonly BandPlace _tie;
             private readonly double _r;
             private readonly System.Random _random;
             private Vector3 _knot;
             private bool _hasKnot;
 
-            public Builder(HairMesh m, HeadGeometry g, HeadSurface s, HairShape shape, Helm helm, int seed)
+            public Builder(HairMesh m, HeadGeometry g, HeadSurface s, HairShape shape, Helm helm, int seed, string helmKind = null)
             {
                 _m = m; _g = g; _s = s; _shape = shape; _helm = helm; _r = g.Radius;
+                _tied = helm == Helm.Band && BandPlaceOf(helmKind, out _tie);
                 _random = new System.Random(seed);
                 // tied hair is combed toward its knot or its tie
                 foreach (HairPart part in shape.Parts)
@@ -308,6 +396,11 @@ namespace Hacs.Viewer
             /// <summary>Under a hat (open on top or not): only what is below its brim.</summary>
             /// <summary>Whether a tied knot's two ribbons fall down his back: a Chinese scholar's.</summary>
             public bool Ribboned = true;
+
+            /// <summary>The knot's band (<see cref="Knot"/>), where a ribbon is tied round it: its middle, its axis, its radius and its height.</summary>
+            private Vector3 _bandCentre, _bandAxis;
+            private double _bandRadius, _bandHeight;
+            private bool _banded;
             private bool Hatted => _helm == Helm.Hat || _helm == Helm.OpenHat;
 
             /// <summary>The cap's thickness (m) at a scalp point.</summary>
@@ -357,16 +450,52 @@ namespace Hacs.Viewer
                 return m;
             }
 
+            /// <summary>Whether the cap is combed to its knot or tie (<see cref="CombAt"/>).</summary>
+            private bool Knotted => _hasKnot && _shape.Family != HairFamily.Loose;
+
+            /// <summary>
+            /// (hair 2) A scalp point's strand place about the knot: its way to the knot over the head (radians of the head's round, so in head radii) along the
+            /// direction it lies from the knot, as (10 + d cos a, 10 + d sin a); the shader takes the angle a about the knot as the strands' across and d as
+            /// their run, so the strands converge on the knot without the atlas's crush. The angle's seam (a = pi) lies where it is least seen: from a knot on
+            /// the crown to the face, a parting down the forehead where the hair is combed back; from one at the nape, down under the plait or the tail
+            /// (toward the face and down, on the knot's plane). (The 10 tells a knot's place from none, 0; the shader cuts the seam per pixel.)
+            /// </summary>
+            private Vector2 KnotPlace(Vector3 p)
+            {
+                Vector3 k = Knotted ? _knot.normalized : Whorl.normalized, q = p.normalized;
+                float from = Knotted ? KnotPlaceFrom : WhorlPlaceFrom;
+                float d = Mathf.Acos(Mathf.Clamp(Vector3.Dot(k, q), -1f, 1f));
+                // (the head's +x is the face's way; e1 is away from the seam)
+                // (loose hair's is its parting, a little to one side)
+                Vector3 seam = new Vector3(1, -1, Knotted ? 0 : 0.3f);
+                Vector3 e1 = -(seam - k * Vector3.Dot(seam, k));
+                if (e1.sqrMagnitude < 1e-6f) e1 = Vector3.left - k * Vector3.Dot(Vector3.left, k);
+                e1.Normalize();
+                Vector3 e2 = Vector3.Cross(k, e1);
+                Vector3 w = q - k * Vector3.Dot(q, k);
+                Vector2 dir = new Vector2(Vector3.Dot(w, e1), Vector3.Dot(w, e2));
+                dir = dir.sqrMagnitude > 1e-12f ? dir.normalized : new Vector2(1, 0);
+                return new Vector2(from + d * dir.x, from + d * dir.y);
+            }
+
+            /// <summary>What <see cref="KnotPlace"/> is counted from (the shader's test: over 5).</summary>
+            public const float KnotPlaceFrom = 10f;
+            /// <summary>The same for a cap combed from its whorl (the shader's test: over 20).</summary>
+            public const float WhorlPlaceFrom = 30f;
+
+            /// <summary>Where the hair of a cap with no knot is combed from (<see cref="CombAt"/>): a whorl a little behind the crown, or the brow where it is swept back.</summary>
+            private bool SweptBack => _shape.Key == "sweptBack" || _shape.Family == HairFamily.Queue;
+            private Vector3 Whorl => SweptBack ? new Vector3(1f, 0.25f, 0) : new Vector3(-0.35f, 1f, 0);
+
             private Vector3 CombAt(Vector3 p, Vector3 n)
             {
                 Vector3 dir;
-                if (_hasKnot && _shape.Family != HairFamily.Loose) dir = _knot - p;
-                else if (_shape.Key == "sweptBack" || _shape.Family == HairFamily.Queue) dir = new Vector3(-1, -0.4f, 0);
+                if (Knotted) dir = _knot - p;
+                else if (SweptBack) dir = new Vector3(-1, -0.4f, 0);
                 else
                 {
                     // combed down from a whorl a little behind the crown
-                    var whorl = new Vector3(-0.35f * (float)_r, (float)_r, 0);
-                    dir = p - whorl;
+                    dir = p - Whorl * (float)_r;
                 }
                 Vector3 t = dir - n * Vector3.Dot(dir, n);
                 if (t.sqrMagnitude < 1e-12f) t = Vector3.Cross(n, Vector3.forward);
@@ -391,7 +520,7 @@ namespace Hacs.Viewer
 
             /// <summary>The shell cap: layers over the scalp's lattice triangles where hair can stand.</summary>
             /// <summary>The lattice's triangles thinned to every <paramref name="step"/>-th row and column (a coarse head is coarse already).</summary>
-            private int[] Thinned(int step, double maxPolarStep = 0)
+            private int[] Thinned(int step, double maxPolarStep = 0, bool round = false)
             {
                 LatticeHead l = _g.Skull;
                 // (a crowd's coarse head has every other row and column already)
@@ -403,13 +532,16 @@ namespace Hacs.Viewer
                 if (maxPolarStep > 0)
                 {
                     int column = l.Stride / 2;
-                    double Polar(int r) => HeadSurface.PolarOf(new Vector3((float)l.Positions[(r * l.Stride + column) * 3], (float)l.Positions[(r * l.Stride + column) * 3 + 1], (float)l.Positions[(r * l.Stride + column) * 3 + 2]));
+                    double PolarAt(int r, int col) => HeadSurface.PolarOf(new Vector3((float)l.Positions[(r * l.Stride + col) * 3], (float)l.Positions[(r * l.Stride + col) * 3 + 1], (float)l.Positions[(r * l.Stride + col) * 3 + 2]));
+                    // (hair 3, round: the step measured down the back and both sides too, where an outline runs, not only down the face's middle)
+                    int[] columns = round ? new[] { column, 0, column / 2, column + column / 2 } : new[] { column };
+                    double Step(int from, int to) { double most = 0; foreach (int col in columns) most = Math.Max(most, Math.Abs(PolarAt(to, col) - PolarAt(from, col))); return most; }
                     int last = 0;
                     for (int r = 1; r < l.Rows - 1; r++)
                     {
                         if (r % at == 0) { last = r; continue; }
                         // (keep this row if going on to the next would step too far from the last kept)
-                        if (Polar(r + 1) - Polar(last) > maxPolarStep) { extra.Add(r); last = r; }
+                        if (Step(last, r + 1) > maxPolarStep) { extra.Add(r); last = r; }
                     }
                 }
                 return HeadLattice.ThinnedIndices(l.Rows, l.Stride, at, extra.ToArray());
@@ -421,26 +553,203 @@ namespace Hacs.Viewer
                 LatticeHead l = _g.Skull;
                 int n = l.Vertices;
                 var cover = new double[n];
+                var wide = new double[n];
+                var mask = new double[n];
+                Scalp reach = _g.Scalp;
+                reach.Hairline += FrontReach;
+                double density = Math.Max(0.05, _g.Scalp.Density);
                 for (int v = 0; v < n; v++)
                 {
                     double u = l.Uvs[v * 2], vv = l.Uvs[v * 2 + 1];
                     Vector3 p = new Vector3((float)l.Positions[v * 3], (float)l.Positions[v * 3 + 1], (float)l.Positions[v * 3 + 2]);
                     // (the painted scalp's cover, its density taken out: a fade's crop is the stubble under the cap; the cap's own mask)
-                    double paint = HeadPaint.Cover(u, vv, _g.Scalp);
-                    double density = Math.Max(0.05, _g.Scalp.Density);
-                    cover[v] = Math.Min(1, paint / density) * CapMask(HeadSurface.PolarOf(p)) * ShavedMask(HeadSurface.PolarOf(p), u);
+                    mask[v] = CapMask(HeadSurface.PolarOf(p)) * ShavedMask(HeadSurface.PolarOf(p), u);
+                    cover[v] = Math.Min(1, HeadPaint.Cover(u, vv, _g.Scalp) / density) * mask[v];
+                    wide[v] = Math.Min(1, HeadPaint.Cover(u, vv, reach) / density);
                 }
                 float kind = _shape.Curly ? HairMesh.ShellCurly : HairMesh.ShellStraight;
                 // (a thick cap, curls, wants more layers to read as a volume)
                 bool thick = _shape.Round != null || _shape.Crown > 0.15;
-                Layers(Thinned(4, 0.4), cover, ShellNear + (thick ? 2 : 0), 0, true, false, kind, (v, p, nrm, du, row) =>
-                    ((Thickness(HeadSurface.PolarOf(p), du * 2 * Math.PI * _s.LeftSign, p) + SagNear * _r) * EdgeTaper(cover[v]), CombAt(p, nrm)));
-                Layers(Thinned(8, 0.6), cover, ShellFar, 0.3, false, true, kind, (v, p, nrm, du, row) =>
-                    ((Thickness(HeadSurface.PolarOf(p), du * 2 * Math.PI * _s.LeftSign, p) + SagFar * _r) * EdgeTaper(cover[v]), CombAt(p, nrm)));
+                // (faces-near: the layers' alpha is the hair the shader's own hairline (HairScalpCover, per pixel) may draw there, not the hairline itself: on
+                // the thinned lattice the front's corners are 35 mm apart, and the cover laid linearly between them was a ramp over the whole cell that starved
+                // the painted hairline and cut it along the cells' diagonals; the thickness still tapers by the hairline's own cover)
+                int[] nearTris = Thinned(4, 0.4), farTris = Thinned(8, 0.6);
+                // (hair 2: the triangles only the widened front reaches, the ring at the hairline, carry the inner half of the near layers, the hairline's own; the
+                // far list none: the triangle budgets, and at a distance the line is a pixel)
+                double[] nearAlpha = Reach(wide, cover, mask, ref nearTris, out int[] nearRing), farAlpha = Reach(wide, cover, mask, ref farTris, out _);
+                // (hair 2) a cap combed to its knot draws its strands on their own place about the knot (KnotPlace), straight shells only (curls have no comb)
+                // (2027) and every other straight cap about the whorl it is combed from: on the atlas's place its strands were crushed at the crown, averaged to one even
+                // sheet, a glossy plastic cap
+                bool knotted = kind == HairMesh.ShellStraight;
+                // (hair 3) A haired head's outline is its cap's outer layers (the inner ones lie inside them; the outermost alone is strands' tips, which the
+                // sky shows through), and on every 4th row their chords were 0.4 rad, 23 degrees, apart over the crown and the back: a polygon against the
+                // sky. The layers past OutlineFrom of the cap's thickness (where its strands' mean thins out, the outline; a curly cap's stands a little
+                // lower) are laid on rows no more than OutlinePolar apart, measured down the face, the back and both sides, and
+                // stand clear of the inner layers' corners; the inner layers keep the coarse lattice, inside them.
+                int nearLayers = ShellNear + (thick ? 2 : 0), outer = 0;
+                for (int layer = 1; layer < nearLayers; layer++) if ((layer + 1.0) / nearLayers > OutlineFrom) outer++;
+                Func<int, Vector3, Vector3, double, double, (double Thick, Vector3 Comb)> nearAt = (v, p, nrm, du, row) =>
+                    (Thickness(HeadSurface.PolarOf(p), du * 2 * Math.PI * _s.LeftSign, p) * EdgeTaper(cover[v]), CombAt(p, nrm));
+                int[] outlineTris = Thinned(4, OutlinePolar, round: true);
+                // (their alpha the cap's own cover, not the hairline's reach: the hairline is the inner layers', and on the finer lattice a corner raised to
+                // its triangles' most stood over a shaved front's edge)
+                double[] outlineAlpha = cover;
+                int[] outlineRing = new int[0];
+                // (the near list held to NearBudget: inner layers left out, the second first and outward, the innermost, the scalp's own, always kept)
+                int coarseCount = KeptCount(nearTris, nearAlpha), coarseRing = KeptCount(nearRing, nearAlpha);
+                int fineCount = KeptCount(outlineTris, outlineAlpha), fineRing = KeptCount(outlineRing, outlineAlpha);
+                int Cost(int skip)
+                {
+                    int sum = 0;
+                    for (int layer = 0; layer < nearLayers; layer++)
+                    {
+                        if (layer >= 1 && layer <= skip) continue;
+                        bool fine = layer >= nearLayers - outer, inside = (layer + 1.0) / nearLayers <= 0.5;
+                        sum += fine ? fineCount + (inside ? fineRing : 0) : coarseCount + (inside ? coarseRing : 0);
+                    }
+                    return sum;
+                }
+                int leaveOut = 0;
+                while (leaveOut < nearLayers - outer - 1 && _m.NearTriangles + Cost(leaveOut) > NearBudget) leaveOut++;
+                var under = new Underlay();
+                Layers(nearTris, nearAlpha, nearLayers, 0, true, false, kind, nearAt, lift: true, inner: nearRing, knotted: knotted,
+                    layerTo: nearLayers - outer, leaveOut: leaveOut, export: under);
+                Layers(outlineTris, outlineAlpha, nearLayers, 0, true, false, kind, nearAt, lift: true, inner: outlineRing, knotted: knotted,
+                    layerFrom: nearLayers - outer, over: under);
+                Layers(farTris, farAlpha, ShellFar, 0.3, false, true, kind, (v, p, nrm, du, row) =>
+                    ((Thickness(HeadSurface.PolarOf(p), du * 2 * Math.PI * _s.LeftSign, p) + SagFar * _r) * EdgeTaper(cover[v]), CombAt(p, nrm)), knotted: knotted);
             }
 
-            // (the thinned lattice's faces are flat: midway between two of its corners they cut that much into the round of the skull (head radii), and a close cap let the painted scalp out in grey patches)
-            private const double SagNear = 0.034, SagFar = 0.045;
+            // (the thinned lattice's faces are flat: midway between two of its corners they cut that much into the round of the skull (head radii), and a close cap let the
+            // painted scalp out in grey patches. Far only: near, each corner is lifted by what the skin rises over its own facets, FacetRise)
+            private const double SagFar = 0.045;
+
+            /// <summary>
+            /// (faces-near, atlas rows) How far past the painted front hairline the shell's alpha reaches: the shader's hairline (HairScalpCover) is the paint's
+            /// broken by noise of up to 0.046 rows and fades 0.008 rows further, so the thinned corner just below it must own some hair to carry it.
+            /// </summary>
+            private const double FrontReach = 0.07;
+
+            /// <summary>(hair 3) The cap's outer near layers, past <see cref="OutlineFrom"/> of its thickness, its outline: on every 4th column and with rows added until
+            /// no step down the head is over <see cref="OutlinePolar"/> rad, some 17 degrees, a chord's bow under a pixel and a half at 400 px of head.</summary>
+            private const double OutlineFrom = 0.55;
+            private const double OutlinePolar = 0.3;
+
+            /// <summary>(hair 3) How many of <paramref name="tris"/> <see cref="Layers"/> keeps on each layer (its test, for a cap).</summary>
+            private int KeptCount(int[] tris, double[] cover)
+            {
+                int count = 0;
+                for (int t = 0; t < tris.Length; t += 3)
+                {
+                    int a = tris[t], b = tris[t + 1], c = tris[t + 2];
+                    if (Math.Max(cover[a], Math.Max(cover[b], cover[c])) < 0.02) continue;
+                    if ((_m.Helm == Helm.Hat || _m.Helm == Helm.OpenHat) && Math.Min(cover[a], Math.Min(cover[b], cover[c])) < 0.02) continue;
+                    count++;
+                }
+                return count;
+            }
+
+            /// <summary>
+            /// (faces-near) The shell's per-corner alpha: every corner that owns some hair (<paramref name="wide"/>) takes the most of the triangles of
+            /// <paramref name="tris"/> it is a corner of, so inside every triangle the hair stands at its most and the shader's per-pixel hairline cuts the edge;
+            /// a corner owning none (a shaved front beside the hair) keeps none. Times the cap's own masks (a hat's brim, a shaved band), corner by corner.
+            /// <paramref name="tris"/> comes back as only the triangles whose hair the narrow cover (<paramref name="narrow"/>) holds; <paramref name="ring"/>, those
+            /// only the widened front reaches (hair 2: kept apart for the triangle budgets; a raised corner is also a corner of the triangles outside, so the
+            /// layers are given these lists and test nothing more).
+            /// </summary>
+            private static double[] Reach(double[] wide, double[] narrow, double[] mask, ref int[] tris, out int[] ring)
+            {
+                int n = wide.Length;
+                var most = new double[n];
+                var kept = new List<int>();
+                var outer = new List<int>();
+                for (int t = 0; t < tris.Length; t += 3)
+                {
+                    int a = tris[t], b = tris[t + 1], c = tris[t + 2];
+                    if (Math.Max(wide[a] * mask[a], Math.Max(wide[b] * mask[b], wide[c] * mask[c])) < 0.02) continue;
+                    List<int> into = Math.Max(narrow[a], Math.Max(narrow[b], narrow[c])) < 0.02 ? outer : kept;
+                    into.Add(a); into.Add(b); into.Add(c);
+                    double m = Math.Max(wide[a], Math.Max(wide[b], wide[c]));
+                    most[a] = Math.Max(most[a], m); most[b] = Math.Max(most[b], m); most[c] = Math.Max(most[c], m);
+                }
+                var alpha = new double[n];
+                for (int v = 0; v < n; v++) alpha[v] = (wide[v] > 0.001 ? Math.Max(wide[v], most[v]) : wide[v]) * mask[v];
+                tris = kept.ToArray();
+                ring = outer.ToArray();
+                return alpha;
+            }
+
+            /// <summary>
+            /// (faces-near) For each corner of the triangles <paramref name="keep"/> (of the thinned lattice): how far (m) the drawn skin, the full lattice, rises
+            /// over the flat facets it is a corner of. A facet 35 mm tall at the front hairline dips some 2 to 4 mm under the round of the brow, and its inner
+            /// layers went under the skin there: the hair's edge was where the facets came out of it, zigzagging along their diagonals. At most
+            /// <paramref name="most"/> (a facet over an ear or a lip is not a reason to float the hair off the head).
+            /// </summary>
+            /// <summary>(hair 3) Layers laid by one call (<see cref="Layers"/>'s export), for another laid over them: their triangles and each corner's outer height (m).</summary>
+            private sealed class Underlay { public List<int> Keep; public double[] Off; }
+
+            /// <summary>
+            /// (hair 3) <paramref name="value"/>, given at the corners of the triangles <paramref name="keep"/> of a thinned lattice, at every point of the full
+            /// lattice inside them (laid flat over each in the atlas, the most where two meet); 0 outside them.
+            /// </summary>
+            private static double[] Spread(LatticeHead l, List<int> keep, double[] value)
+            {
+                int n = l.Vertices, stride = l.Stride;
+                var at = new double[n];
+                double[] uvs = l.Uvs;
+                for (int t = 0; t < keep.Count; t += 3)
+                {
+                    int a = keep[t], b = keep[t + 1], c = keep[t + 2];
+                    int r0 = Math.Min(a / stride, Math.Min(b / stride, c / stride)), r1 = Math.Max(a / stride, Math.Max(b / stride, c / stride));
+                    int c0 = Math.Min(a % stride, Math.Min(b % stride, c % stride)), c1 = Math.Max(a % stride, Math.Max(b % stride, c % stride));
+                    double ax = uvs[a * 2], ay = uvs[a * 2 + 1], bx = uvs[b * 2] - ax, by = uvs[b * 2 + 1] - ay, cx = uvs[c * 2] - ax, cy = uvs[c * 2 + 1] - ay;
+                    double den = bx * cy - by * cx;
+                    if (Math.Abs(den) < 1e-14) continue;
+                    for (int r = r0; r <= r1; r++)
+                        for (int col = c0; col <= c1; col++)
+                        {
+                            int k = r * stride + col;
+                            double px = uvs[k * 2] - ax, py = uvs[k * 2 + 1] - ay;
+                            double wb = (px * cy - py * cx) / den, wc = (bx * py - by * px) / den, wa = 1 - wb - wc;
+                            if (wa < -1e-6 || wb < -1e-6 || wc < -1e-6) continue;
+                            at[k] = Math.Max(at[k], wa * value[a] + wb * value[b] + wc * value[c]);
+                        }
+                }
+                return at;
+            }
+
+            private static double[] FacetRise(LatticeHead l, List<int> keep, double most)
+            {
+                int n = l.Vertices, stride = l.Stride;
+                var rise = new double[n];
+                double[] pos = l.Positions, uvs = l.Uvs;
+                for (int t = 0; t < keep.Count; t += 3)
+                {
+                    int a = keep[t], b = keep[t + 1], c = keep[t + 2];
+                    int r0 = Math.Min(a / stride, Math.Min(b / stride, c / stride)), r1 = Math.Max(a / stride, Math.Max(b / stride, c / stride));
+                    int c0 = Math.Min(a % stride, Math.Min(b % stride, c % stride)), c1 = Math.Max(a % stride, Math.Max(b % stride, c % stride));
+                    if (r1 - r0 < 2 && c1 - c0 < 2) continue;
+                    double ax = uvs[a * 2], ay = uvs[a * 2 + 1], bx = uvs[b * 2] - ax, by = uvs[b * 2 + 1] - ay, cx = uvs[c * 2] - ax, cy = uvs[c * 2 + 1] - ay;
+                    double den = bx * cy - by * cx;
+                    if (Math.Abs(den) < 1e-14) continue;
+                    double high = 0;
+                    for (int r = r0; r <= r1; r++)
+                        for (int col = c0; col <= c1; col++)
+                        {
+                            int k = r * stride + col;
+                            double px = uvs[k * 2] - ax, py = uvs[k * 2 + 1] - ay;
+                            double wb = (px * cy - py * cx) / den, wc = (bx * py - by * px) / den, wa = 1 - wb - wc;
+                            if (wa < -1e-9 || wb < -1e-9 || wc < -1e-9) continue;
+                            double h = 0;
+                            for (int axis = 0; axis < 3; axis++)
+                                h += (pos[k * 3 + axis] - (wa * pos[a * 3 + axis] + wb * pos[b * 3 + axis] + wc * pos[c * 3 + axis])) * l.Normals[k * 3 + axis];
+                            high = Math.Max(high, h);
+                        }
+                    high = Math.Min(high, most);
+                    rise[a] = Math.Max(rise[a], high); rise[b] = Math.Max(rise[b], high); rise[c] = Math.Max(rise[c], high);
+                }
+                return rise;
+            }
 
             /// <summary>(lane hair 2) The cap thins to the skin at the hairline, so its edge is not a lip standing off the forehead.</summary>
             private static double EdgeTaper(double cover) => 0.15 + 0.85 * Smooth(0, 0.8, cover);
@@ -460,16 +769,30 @@ namespace Hacs.Viewer
             /// <summary>
             /// Shell layers over the lattice triangles <paramref name="tris"/> where <paramref name="cover"/> stands: each vertex pushed out by its thickness and
             /// combed (<paramref name="at"/>), the layers from <paramref name="from"/> of it to its whole, for the near or the far list.
+            /// <paramref name="lift"/>: each corner lifted by what the skin rises over its facets (<see cref="FacetRise"/>), so no layer goes under it.
+            /// <paramref name="combUvAt"/>: the comb in the atlas by (du, row), in place of each corner's own (<see cref="CombUv"/>); <paramref name="uvFrom"/>: the
+            /// atlas place the layers' uv0 is counted from (the shader lays its strands across the comb on uv0: <see cref="Beard"/>).
             /// </summary>
-            private void Layers(int[] tris, double[] cover, int layers, double from, bool near, bool far, float kind, Func<int, Vector3, Vector3, double, double, (double Thick, Vector3 Comb)> at)
+            private void Layers(int[] tris, double[] cover, int layers, double from, bool near, bool far, float kind, Func<int, Vector3, Vector3, double, double, (double Thick, Vector3 Comb)> at,
+                bool lift = false, Func<double, double, Vector2> combUvAt = null, Vector2 uvFrom = default, int[] inner = null, bool knotted = false,
+                int layerFrom = 0, int layerTo = int.MaxValue, int leaveOut = 0, Underlay export = null, Underlay over = null)
             {
                 LatticeHead l = _g.Skull;
                 int n = l.Vertices;
                 var used = new bool[n];
                 var keep = new List<int>();
-                for (int t = 0; t < tris.Length; t += 3)
+                int[] all = tris;
+                if (inner != null && inner.Length > 0)
                 {
-                    int a = tris[t], b = tris[t + 1], c = tris[t + 2];
+                    all = new int[tris.Length + inner.Length];
+                    tris.CopyTo(all, 0);
+                    inner.CopyTo(all, tris.Length);
+                }
+                int innerFrom = int.MaxValue;
+                for (int t = 0; t < all.Length; t += 3)
+                {
+                    if (t == tris.Length) innerFrom = keep.Count;
+                    int a = all[t], b = all[t + 1], c = all[t + 2];
                     if (Math.Max(cover[a], Math.Max(cover[b], cover[c])) < 0.02) continue;
                     // (under a hat every corner has hair: a coarse triangle would reach over the brim)
                     if ((_m.Helm == Helm.Hat || _m.Helm == Helm.OpenHat) && Math.Min(cover[a], Math.Min(cover[b], cover[c])) < 0.02) continue;
@@ -491,11 +814,34 @@ namespace Hacs.Viewer
                     (double thick, Vector3 comb) = at(v, p, nrm, du, row);
                     thickOf[v] = thick;
                     combOf[v] = comb;
-                    combUvOf[v] = CombUv(du, row, comb);
+                    combUvOf[v] = combUvAt != null ? combUvAt(du, row) : CombUv(du, row, comb);
                 }
-                var map = new int[n];
-                for (int layer = 0; layer < layers; layer++)
+                double[] rise = lift ? FacetRise(l, keep, 0.08 * _r) : null;
+                // (hair 6) how much each corner lies under a tied band
+                double[] pressOf = null;
+                if (_tied && kind != HairMesh.BeardShell)
                 {
+                    pressOf = new double[n];
+                    for (int v = 0; v < n; v++)
+                    {
+                        if (!used[v]) continue;
+                        var p = new Vector3((float)l.Positions[v * 3], (float)l.Positions[v * 3 + 1], (float)l.Positions[v * 3 + 2]);
+                        pressOf[v] = UnderBand(_tie, HeadSurface.PolarOf(p), (l.Uvs[v * 2] - 0.5) * 2 * Math.PI);
+                    }
+                }
+                // (hair 3) the layers under these, as another call laid them: their outer corners' heights spread over their facets
+                double[] floor = over != null && over.Keep != null ? Spread(l, over.Keep, over.Off) : null;
+                if (export != null) { export.Keep = keep; export.Off = new double[n]; }
+                int lastLayer = Math.Min(layers, layerTo) - 1;
+                // (the heights exported are the outermost layer laid: when the budget leaves out the last inner layers, the one under them, else the
+                // layers over them had no floor and dipped under these)
+                int exportLayer = lastLayer;
+                while (exportLayer >= 1 && exportLayer <= leaveOut) exportLayer--;
+                var map = new int[n];
+                // (hair 3: only the layers from layerFrom up to layerTo, of the cap's `layers`, less layers 1 to leaveOut)
+                for (int layer = Math.Max(0, layerFrom); layer <= lastLayer; layer++)
+                {
+                    if (layer >= 1 && layer <= leaveOut) continue;
                     float f = (float)(from + (1 - from) * (layer + 1.0) / layers);
                     for (int v = 0; v < n; v++)
                     {
@@ -507,13 +853,28 @@ namespace Hacs.Viewer
                         // (2 mm and more off the skin, which bulges between a thinned lattice's points; the outer layers droop along the comb)
                         // (lane hair 2: a base under every layer, not a floor: the drawn head bulges a couple of millimetres off its lattice's points in
                         // places, and a thin cap's layers sank under it there in pale blotches)
-                        float off = 0.002f + (float)(thick * f);
-                        Vector3 point = p + nrm * off + comb * (float)(thick * 0.25 * f * f);
+                        // (faces-near: and lifted by what the skin rises over the corner's flat facets, so even the inner layers stand clear of it in a tall cell)
+                        // (hair 3: the layers laid between the skin's rise and the cap's own thickness, not each on top of the rise: on the coarse lattice a
+                        // corner's rise is its facets' bulge, millimetres, and the outer layers stood out by it at every corner, the outline a polygon of them)
+                        double up = rise != null ? rise[v] : 0;
+                        float off = 0.002f + (float)(up < thick ? up + (thick - up) * f : up + thick * f);
+                        // (and layers on a finer lattice than those under them stand clear of them: over their facets, their corners' heights)
+                        if (floor != null) off = Math.Max(off, (float)floor[v] + 0.0005f);
+                        // (hair 6: under a tied band the hair is pressed flat under its inner face, every layer, so none stands through the cloth: off the
+                        // lattice's corner, not on the skin's rise over its facets (a coarse facet's corners stood up to 9 mm off the skin there, FacetRise);
+                        // between the corners it may dip under the skin's bulge, under the cloth)
+                        double pressed = pressOf != null ? pressOf[v] : 0;
+                        if (pressed > 0) off = (float)(off + (Math.Min(off, _tie.Under + up * (1 - pressed)) - off) * pressed);
+                        if (export != null && layer == exportLayer) export.Off[v] = off;
+                        Vector3 point = p + nrm * off + comb * (float)(thick * 0.25 * f * f * (1 - pressed));
                         Vector2 cuv = combUvOf[v];
                         var colour = new Color(1, cuv.x * 0.5f + 0.5f, cuv.y * 0.5f + 0.5f, (float)cover[v]);
-                        map[v] = _m.Add(point, nrm, comb, new Vector2((float)l.Uvs[v * 2], (float)l.Uvs[v * 2 + 1]), new Vector2(f, kind), colour, v);
+                        Vector2 place = knotted ? KnotPlace(p) : Vector2.zero;
+                        map[v] = _m.Add(point, nrm, comb, new Vector4((float)l.Uvs[v * 2] - uvFrom.x, (float)l.Uvs[v * 2 + 1] - uvFrom.y, place.x, place.y), new Vector2(f, kind), colour, v);
                     }
-                    for (int t = 0; t < keep.Count; t += 3) _m.Tri(map[keep[t]], map[keep[t + 1]], map[keep[t + 2]], near, far);
+                    // (hair 2: the hairline's ring only in the inner half)
+                    int upTo = f <= 0.5f ? keep.Count : Math.Min(keep.Count, innerFrom);
+                    for (int t = 0; t < upTo; t += 3) _m.Tri(map[keep[t]], map[keep[t + 1]], map[keep[t + 2]], near, far);
                 }
             }
 
@@ -536,6 +897,16 @@ namespace Hacs.Viewer
                 return result;
             }
 
+            /// <summary>(hair 6) A lock's height off the scalp where a tied band holds it down (<see cref="UnderBand"/>): under the band's inner face.</summary>
+            private double Pressed(double offset, double polar, double azimuth)
+            {
+                double pressed = _tied ? UnderBand(_tie, polar, azimuth) : 0;
+                return pressed > 0 ? offset + (Math.Min(offset, _tie.Under) - offset) * pressed : offset;
+            }
+
+            /// <summary>(hair 8) Under a hat, the share of a lock's way from the cheek's side it keeps as it goes aside round the face (0: all to the cheek's side).</summary>
+            private const double AsideKeep = 0.5;
+
             /// <summary>
             /// The way a lock falls from a root on the scalp: over the head's surface (out by <paramref name="offset"/>, the cap's thickness and more as it
             /// goes) while the head still bulges, kept clear of the face, then down under its weight to <paramref name="toY"/> (m from the head's centre),
@@ -545,19 +916,23 @@ namespace Hacs.Viewer
             {
                 var path = new List<Vector3>();
                 _s.AtPolar(polar, azimuth, out Vector3 p0, out Vector3 n0, out anchor, out _, out _);
-                path.Add(p0 + n0 * (float)(offset * 0.6));
+                path.Add(p0 + n0 * (float)Pressed(offset * 0.6, polar, azimuth));
                 double side = Math.Sign(azimuth == 0 ? 1 : azimuth);
                 double az = azimuth, q = polar;
+                // (hair 8) where a lock beside the face goes to: the cheek's side; under a hat, out toward it by half its way there, so the locks keep their
+                // order and half their spacing (rooted at the brim, the five or six from the temple were all drawn to the cheek's side and met in one place
+                // before the ear, a dark crossed tuft; bareheaded they root higher and the look is kept)
+                const double faceSide = 1.25;
+                double asideTo = Hatted && Math.Abs(azimuth) < faceSide ? faceSide - (faceSide - Math.Abs(azimuth)) * AsideKeep : faceSide;
                 double length = 0;
                 Vector3 last = path[0], leave = path[0], outward = new Vector3(n0.x, 0, n0.z);
                 for (int step = 0; step < 40; step++)
                 {
                     q += 0.07;
-                    // (round the face: a lock beside it goes out to the cheek's side as it comes down)
-                    double faceSide = 1.25;
-                    if (aside && Math.Abs(az) < faceSide && q > LeavePolar(az) - 0.25) az = side * (Math.Abs(az) + (faceSide - Math.Abs(az)) * 0.45);
+                    // (round the face: a lock beside it goes out toward the cheek's side as it comes down)
+                    if (aside && Math.Abs(az) < asideTo && q > LeavePolar(az) - 0.25) az = side * (Math.Abs(az) + (asideTo - Math.Abs(az)) * 0.45);
                     _s.AtPolar(q, az, out Vector3 p, out Vector3 n, out _, out _, out _);
-                    Vector3 at = p + n * (float)(offset * (1 + 0.04 * step));
+                    Vector3 at = p + n * (float)Pressed(offset * (1 + 0.04 * step), q, az);
                     if (at.y < toY || n.y < -0.25 || q > 2.9) break;
                     length += (at - last).magnitude;
                     path.Add(at);
@@ -606,7 +981,7 @@ namespace Hacs.Viewer
             }
 
             /// <summary>One card along a path: a strip <paramref name="width"/> wide (tapering by <paramref name="taper"/> to the tip), lying round the head.</summary>
-            private void Strip(List<Vector3> path, double width, double taper, float kind, float ragged, int anchor, bool near, bool far, double twist = 0, double rootLength = 0, double core = 0)
+            private void Strip(List<Vector3> path, double width, double taper, float kind, float ragged, int anchor, bool near, bool far, double twist = 0, double rootLength = 0, double core = 0, double twistFrom = 0, float depth = 1f, float card = 0f)
             {
                 int count = path.Count;
                 if (count < 2) return;
@@ -626,7 +1001,9 @@ namespace Hacs.Viewer
                     Vector3 across = Vector3.Cross(along, radial);
                     if (across.sqrMagnitude < 1e-10f) across = Vector3.Cross(along, Vector3.right);
                     across.Normalize();
-                    if (twist != 0) across = Quaternion.AngleAxis((float)twist, along) * across;
+                    // (twistFrom: lying flat on the head down to that share of its length, turned by twist only from there to its tip)
+                    double turn = twistFrom > 0 ? twist * Smooth(twistFrom, 1, (double)i / (count - 1)) : twist;
+                    if (turn != 0) across = Quaternion.AngleAxis((float)turn, along) * across;
                     Vector3 normal = Vector3.Cross(across, along).normalized;
                     if (Vector3.Dot(normal, radial) < 0) normal = -normal;
                     float t = (float)i / (count - 1);
@@ -635,9 +1012,10 @@ namespace Hacs.Viewer
                     float w = (float)(width * (1 - taper * t) * 0.5);
                     // root shade: the card's root sits in the cap's shadow
                     float ao = Mathf.Lerp(0.55f, 1f, Mathf.Clamp01(t * 3));
-                    var c = new Color(ao, 0.5f + 0.5f * (float)core, rootShare, 1);
-                    ids[i * 2] = _m.Add(p - across * w, normal, along, new Vector2(0, t), new Vector2(ragged, kind), c, anchor, swing);
-                    ids[i * 2 + 1] = _m.Add(p + across * w, normal, along, new Vector2(1, t), new Vector2(ragged, kind), c, anchor, swing);
+                    var c = new Color(ao, 0.5f + 0.5f * (float)core, rootShare, depth);
+                    // (hair 7: uv0.z the card's own number, so its clumps and their ends are its own, not every card's alike)
+                    ids[i * 2] = _m.Add(p - across * w, normal, along, new Vector4(0, t, card, 0), new Vector2(ragged, kind), c, anchor, swing);
+                    ids[i * 2 + 1] = _m.Add(p + across * w, normal, along, new Vector4(1, t, card, 0), new Vector2(ragged, kind), c, anchor, swing);
                 }
                 for (int i = 0; i < count - 1; i++)
                 {
@@ -652,6 +1030,16 @@ namespace Hacs.Viewer
                 return Thickness(polar, azimuth, p);
             }
 
+            /// <summary>(hair 7) A hanging card's own number, 0.05 to 0.95 by its ring and place (not drawn from the build's random numbers: the cards stay where they were).</summary>
+            private static float CardNumber(int ring, int i)
+            {
+                double x = Math.Sin(ring * 12.9898 + i * 78.233 + 0.5) * 43758.5453;
+                return (float)(0.05 + 0.9 * (x - Math.Floor(x)));
+            }
+
+            /// <summary>(hair 4) The innermost ring of hanging cards' light, of the outermost's (a shell's innermost layer has 0.55 of its outermost's).</summary>
+            private const double HangInnerDepth = 0.62;
+
             /// <summary>
             /// The hang: cards round the head from inside the cap down to where the cut ends (the fringe over the brow, the sides, the back). Long hair
             /// (lane hair 2) takes a third ring of narrower cards turned at varied angles over the other two, so it is a mass with depth, not a curtain;
@@ -665,6 +1053,9 @@ namespace Hacs.Viewer
                 int rings = longHair ? 3 : 2;
                 for (int ring = 0; ring < rings; ring++)
                 {
+                    // (hair 4) the ring's depth in the mass, for the shader's light on it (HairCardOcclusion): the innermost in the shade of the others, the outermost
+                    // in the full light, as a shell's layers are; under 0.99 marks a hanging card (a long beard's keep 1, as before)
+                    float depth = (float)(0.98 * (HangInnerDepth + (1 - HangInnerDepth) * ring / (rings - 1.0)));
                     int count = HangNear;
                     for (int i = 0; i < count; i++)
                     {
@@ -680,7 +1071,7 @@ namespace Hacs.Viewer
                             double top = 0.25 + 0.1 * ring;
                             double thick = CapThickAt(top, azimuth);
                             List<Vector3> path = Fall(top, azimuth, thick * (0.85 + 0.15 * ring), _shape.Fringe * _r, 0, 0, false, out int an, aside: false);
-                            Strip(Resample(path, far ? 3 : 6), 2 * Math.PI * _r * 0.75 / count * 1.9, 0.15, kind, ragged, an, true, far, 0, 0.05 * _r);
+                            Strip(Resample(path, far ? 3 : 6), 2 * Math.PI * _r * 0.75 / count * 1.9, 0.15, kind, ragged, an, true, far, 0, 0.05 * _r, depth: depth, card: CardNumber(ring, i));
                             continue;
                         }
                         if (double.IsNaN(_shape.Fringe) && a < 0.5) continue;
@@ -695,6 +1086,9 @@ namespace Hacs.Viewer
                         if (longHair) toY -= 0.25 * _r * Smooth(2.4, Math.PI, a);
                         if (Hatted) toY = Math.Min(toY, -0.3 * _r);
                         double root = Math.Max(below > 0 ? below : Hatted ? BrimPolar : 0.3, LeavePolar(azimuth) - 0.55 + 0.12 * ring + (ring == 2 ? 0.1 : 0));
+                        // (hair 6: under a tied band they come out from under its lower edge, as under a hat from under its brim: a card laid over the band's
+                        // width stood through it, its chords across the round of the head and its edges a flat strip's)
+                        if (_tied) root = Math.Max(root, BandFoot(_tie, azimuth));
                         double thick2 = CapThickAt(root, azimuth);
                         double jitter = (_random.NextDouble() - 0.5) * (longHair ? 0.45 : 0.15) * _r;
                         double flare = _shape.Flare + 0.02 * ring + (ring == 2 ? 0.03 : 0);
@@ -703,7 +1097,7 @@ namespace Hacs.Viewer
                         double width = 2 * Math.PI * _r * 1.05 / count * (ring == 0 ? 2.0 : ring == 1 ? 1.7 : 1.2) * (0.8 + 0.4 * _random.NextDouble());
                         // (the outer ring's cards are turned a good deal, so seen from any side some show their face and no edge lines up)
                         double twist = (_random.NextDouble() - 0.5) * (ring == 2 ? 70 : 20);
-                        Strip(Resample(fall, segments), width, longHair ? 0.5 : 0.3, kind, ragged, anchor, true, far, twist, 0.28 * _r);
+                        Strip(Resample(fall, segments), width, longHair ? 0.5 : 0.3, kind, ragged, anchor, true, far, twist, 0.28 * _r, depth: depth, card: CardNumber(ring, i));
                     }
                 }
             }
@@ -722,7 +1116,7 @@ namespace Hacs.Viewer
                 {
                     case HairPart.Kinds.Knot:
                         // (a hat open on top lets a knot on the crown through it, lifted clear of the cloth)
-                        if (Hatted && !(_helm == Helm.OpenHat && part.Polar < 0.6)) return;
+                        if (Hatted && !(_helm == Helm.OpenHat && part.Polar < CrownKnotPolar)) return;
                         Knot(part.Polar, azimuth, part.SizeX, part.SizeY, part.SizeZ, part.Lift + (Hatted ? 0.12 : 0), part.Band);
                         break;
                     case HairPart.Kinds.Plait:
@@ -762,43 +1156,118 @@ namespace Hacs.Viewer
                 Vector3 side = Vector3.Cross(up, fwd).normalized;
                 // (the web's sizes are the knot's half-axes, of r: it sits down into the cap, not on it)
                 Vector3 centre = p + up * (float)(thick * 0.6 + (sy * 0.75 + lift) * _r);
+                // (hair3 waist) a knot tied with ribbons (Ribbons) is drawn in at the tie: the bundle pinched to WaistWidth of its half-width over the band's
+                // height, its turns swelling out again above, and below it a foot as wide as FootWidth where it goes into the cap's hair; the band lies close
+                // round the waist, a millimetre or two proud of the hair. (Laid outside the knot at 0.86 of its half-width it stood off it like a square
+                // collar, wider than its foot, the turns cutting its upper edge.) An untied knot keeps its cord inside the round ellipsoid, as before.
+                HairPart ribbon = band ? Array.Find(_shape.Parts, q => q.Kind == HairPart.Kinds.Ribbon) : null;
+                bool tied = ribbon != null && Ribboned && !Hatted;
                 int lon = 12, lat = 8;
-                var ids = new int[(lon + 1) * (lat + 1)];
-                for (int j = 0; j <= lat; j++)
+                // the rows' angles from the top: every lat-th of a half turn, and where tied the waist's edges and the swell's ends on rows of their own
+                var rows = new List<double>();
+                for (int j = 0; j <= lat; j++) rows.Add(Math.PI * j / lat);
+                if (tied)
                 {
-                    double th = Math.PI * j / lat;
+                    foreach (double c in new[] { WaistAt + WaistHalf + WaistSwellUp, WaistAt + WaistHalf, WaistAt - WaistHalf })
+                    {
+                        double th = Math.Acos(c);
+                        int near = rows.FindIndex(q => Math.Abs(q - th) < 0.12);
+                        if (near >= 0) rows[near] = th; else rows.Add(th);
+                    }
+                    rows.Sort();
+                }
+                int count = rows.Count;
+                var ids = new int[(lon + 1) * count];
+                for (int j = 0; j < count; j++)
+                {
+                    double th = rows[j];
+                    double c = Math.Cos(th), sn = Math.Sin(th);
+                    // (the waist's share: 1 over the band, out to 0 where the turns have swelled back; the foot's width below it)
+                    double waist = tied ? WaistShare(c) : 0;
+                    double round = tied ? Math.Max(sn, FootWidth * Smooth(WaistAt, WaistAt - 0.2, c)) : sn;
                     for (int i = 0; i <= lon; i++)
                     {
                         double ph = 2 * Math.PI * i / lon;
-                        // a coiled knot is lumpy: its turns stand out a little
-                        double lump = 1 + 0.06 * Math.Sin(3 * ph + 2 * th) * Math.Sin(th);
-                        Vector3 d = fwd * (float)(Math.Sin(th) * Math.Cos(ph) * sx * lump * _r) + up * (float)(Math.Cos(th) * sy * _r) + side * (float)(Math.Sin(th) * Math.Sin(ph) * sz * lump * _r);
-                        Vector3 nn = (fwd * (float)(Math.Sin(th) * Math.Cos(ph) / sx) + up * (float)(Math.Cos(th) / sy) + side * (float)(Math.Sin(th) * Math.Sin(ph) / sz)).normalized;
+                        Vector3 d, nn;
+                        if (!tied)
+                        {
+                            // a coiled knot is lumpy: its turns stand out a little
+                            double lump = 1 + 0.06 * Math.Sin(3 * ph + 2 * th) * Math.Sin(th);
+                            d = fwd * (float)(Math.Sin(th) * Math.Cos(ph) * sx * lump * _r) + up * (float)(Math.Cos(th) * sy * _r) + side * (float)(Math.Sin(th) * Math.Sin(ph) * sz * lump * _r);
+                            nn = (fwd * (float)(Math.Sin(th) * Math.Cos(ph) / sx) + up * (float)(Math.Cos(th) / sy) + side * (float)(Math.Sin(th) * Math.Sin(ph) / sz)).normalized;
+                        }
+                        else
+                        {
+                            Vector3 At(double t2, double p2)
+                            {
+                                double c2 = Math.Cos(t2), s2 = Math.Sin(t2);
+                                double w2 = WaistShare(c2);
+                                double r2 = Math.Max(s2, FootWidth * Smooth(WaistAt, WaistAt - 0.2, c2));
+                                double lump2 = 1 + 0.06 * Math.Sin(3 * p2 + 2 * t2) * s2 * (1 - w2);
+                                double h = r2 * lump2 + (WaistWidth - r2 * lump2) * w2;
+                                return fwd * (float)(h * Math.Cos(p2) * sx * _r) + up * (float)(c2 * sy * _r) + side * (float)(h * Math.Sin(p2) * sz * _r);
+                            }
+                            d = At(th, ph);
+                            // (its normal from the drawn-in shape itself: across the turns by a small step either way, round by another)
+                            Vector3 along = At(Math.Min(Math.PI, th + 0.01), ph) - At(Math.Max(0, th - 0.01), ph), round2 = At(th, ph + 0.01) - At(th, ph - 0.01);
+                            nn = Vector3.Cross(along, round2).normalized;
+                            Vector3 outward = d - up * (float)(c * sy * _r);
+                            if (nn.sqrMagnitude < 0.5f || sn < 1e-3) nn = (fwd * (float)(Math.Sin(th) * Math.Cos(ph) / sx) + up * (float)(Math.Cos(th) / sy) + side * (float)(Math.Sin(th) * Math.Sin(ph) / sz)).normalized;
+                            else if (Vector3.Dot(nn, outward) < 0) nn = -nn;
+                        }
                         // the hair wound round it: along the turns
                         Vector3 t = (-fwd * (float)Math.Sin(ph) + side * (float)Math.Cos(ph)).normalized;
-                        float ao = (float)(0.6 + 0.4 * Smooth(1, 0.2, (double)j / lat));
-                        ids[j * (lon + 1) + i] = _m.Add(centre + d, nn, t, new Vector2((float)i / lon, (float)j / lat), new Vector2(0, HairMesh.Knot), new Color(ao, 0.5f, 0, 1), anchor);
+                        double share = th / Math.PI;
+                        // (the waist in the band's shade)
+                        float ao = (float)((0.6 + 0.4 * Smooth(1, 0.2, share)) * (1 - 0.15 * waist));
+                        // (hair 2: u across the turns, v along them, as a tail's tube has its strands along v: u round the knot drew its strands down its
+                        // meridians, across the turns its light runs along. The turns climb a little as they go round, a coil: 0.3 of the way up each time
+                        // round, which is a whole number of the shader's 70 strands, so the seam is unseen. u is the row's share of the half turn, so the
+                        // waist's own rows carry the coil through unbroken)
+                        ids[j * (lon + 1) + i] = _m.Add(centre + d, nn, t, new Vector2((float)(share + 0.3 * i / lon), (float)i / lon), new Vector2(0, HairMesh.Knot), new Color(ao, 0.5f, 0, 1), anchor);
                     }
                 }
-                for (int j = 0; j < lat; j++)
+                for (int j = 0; j < count - 1; j++)
                     for (int i = 0; i < lon; i++)
                     {
                         int a = ids[j * (lon + 1) + i], b = ids[j * (lon + 1) + i + 1], c = ids[(j + 1) * (lon + 1) + i], d = ids[(j + 1) * (lon + 1) + i + 1];
                         _m.Tri(a, c, b, true, true);
                         _m.Tri(b, c, d, true, true);
                     }
-                if (band) Ring(centre - up * (float)(sy * 0.62 * _r), up, Math.Max(sx, sz) * 0.62 * _r, 0.07 * _r, new Color(0.1f, 0.08f, 0.07f), anchor);
+                if (!band) return;
+                _bandAxis = up;
+                _banded = true;
+                if (!tied)
+                {
+                    _bandCentre = centre - up * (float)(sy * 0.62 * _r);
+                    _bandRadius = Math.Max(sx, sz) * 0.62 * _r;
+                    _bandHeight = 0.07 * _r;
+                    Ring(_bandCentre, up, _bandRadius, _bandHeight, new Color(0.1f, 0.08f, 0.07f), anchor);
+                    return;
+                }
+                // the ribbon's band round the waist: a little shorter than it, so its edges lie on it and the turns swell out beyond them, and round (12 sides)
+                _bandCentre = centre + up * (float)(WaistAt * sy * _r);
+                _bandRadius = WaistWidth * Math.Max(sx, sz) * _r + 0.0015;
+                _bandHeight = 2 * WaistHalf * sy * _r * 0.85;
+                Ring(_bandCentre, up, _bandRadius, _bandHeight, Hex(ribbon.Tie, new Color(0.16f, 0.23f, 0.36f)), anchor, sides: 12);
             }
 
+            /// <summary>A ribbon-tied knot's waist (<see cref="Knot"/>): its middle's height (of the knot's half-height, from its centre), its half-height,
+            /// how far below and above it the turns swell back, and its width and the foot's below it (of the knot's half-width).</summary>
+            private const double WaistAt = -0.5, WaistHalf = 0.1, WaistSwell = 0.15, WaistSwellUp = 0.4, WaistWidth = 0.5, FootWidth = 0.68;
+
+            /// <summary>How much of a tied knot's row at <paramref name="c"/> (the cosine of its angle from the top) is drawn in to the waist: 1 over the band,
+            /// out to 0 at the foot below it and, more slowly, up the swell above (the bundle rounds out over the tie, not in a ledge).</summary>
+            private static double WaistShare(double c) => Smooth(WaistHalf + (c > WaistAt ? WaistSwellUp : WaistSwell), WaistHalf, Math.Abs(c - WaistAt));
+
             /// <summary>A tie or a band: a short tube of solid colour round <paramref name="axis"/>.</summary>
-            private void Ring(Vector3 centre, Vector3 axis, double radius, double height, Color colour, int anchor, float swing = 0)
+            private void Ring(Vector3 centre, Vector3 axis, double radius, double height, Color colour, int anchor, float swing = 0, int sides = 8)
             {
                 axis.Normalize();
                 Vector3 a = Vector3.Cross(axis, Vector3.right);
                 if (a.sqrMagnitude < 1e-6f) a = Vector3.Cross(axis, Vector3.up);
                 a.Normalize();
                 Vector3 b = Vector3.Cross(axis, a);
-                int sides = 8;
                 var ids = new int[(sides + 1) * 2];
                 for (int i = 0; i <= sides; i++)
                 {
@@ -926,16 +1395,36 @@ namespace Hacs.Viewer
                 Ring(path[1], axis, radius * 1.1, radius * 0.8, new Color(0.85f, 0.85f, 0.82f), anchor);
             }
 
+            /// <summary>
+            /// A knot's ribbons: tied round its band (<see cref="Knot"/>), they leave it at the back side by side and lie down over the cap, then fall
+            /// down his back. (hair3 ribbon) They were laid from a root on the cap a little behind the knot, apart from its band, under the hair's
+            /// outer layers at their root and turned 15 degrees about their length all the way, so each went into the hair along a slant and showed
+            /// as a sharp spike where it came out; and the two lay half over each other in one plane. Now they start on the band, lie flat over the
+            /// cap clear of its hair (turned only once they hang), one a little over the other.
+            /// </summary>
             private void Ribbons(HairPart part)
             {
                 Color colour = Hex(part.Tie, new Color(0.16f, 0.23f, 0.36f));
+                double width = 0.12 * _r;
                 for (int k = 0; k < part.Count; k++)
                 {
-                    double azimuth = part.Azimuth + (k - (part.Count - 1) * 0.5) * 0.22;
+                    double s = k - (part.Count - 1) * 0.5;
+                    double azimuth = part.Azimuth + s * 0.18;
                     double thick = CapThickAt(part.Polar, azimuth);
-                    List<Vector3> path = Fall(part.Polar, azimuth, thick + 0.05 * _r, -10 * _r, 0.05, 0.3, false, out int anchor, part.Length * _r);
+                    // (over the cap's outermost strands and what its corners rise by over the skin, FacetRise; the upper one over the other)
+                    double offset = thick * 1.1 + (0.035 + 0.012 * k) * _r;
+                    List<Vector3> fall = Fall(part.Polar, azimuth, offset, -10 * _r, 0.05, 0.3, false, out int anchor, part.Length * _r);
+                    List<Vector3> path = Resample(fall, 7);
+                    if (_banded)
+                    {
+                        // from the band's back, the two side by side
+                        Vector3 back = Vector3.ProjectOnPlane(path[1] - _bandCentre, _bandAxis).normalized;
+                        Vector3 across = Vector3.Cross(_bandAxis, back).normalized;
+                        Vector3 root = _bandCentre + back * (float)(_bandRadius + 0.012 * _r * (k + 1)) + across * (float)(s * width * 0.7) - _bandAxis * (float)(_bandHeight * 0.2);
+                        path[0] = root;
+                    }
                     int start = _m.Count;
-                    Strip(Resample(path, 6), 0.09 * _r * 2, 0, HairMesh.Solid, 0, anchor, true, true, 15 * (k * 2 - 1));
+                    Strip(path, width, 0, HairMesh.Solid, 0, anchor, true, true, 15 * (k * 2 - 1), twistFrom: 0.35);
                     for (int v = start; v < _m.Count; v++) _m.Colours[v] = colour;
                 }
             }
@@ -949,15 +1438,32 @@ namespace Hacs.Viewer
                 var cover = new double[n];
                 for (int v = 0; v < n; v++) cover[v] = BeardArea(l.Uvs[v * 2] - 0.5, 1 - l.Uvs[v * 2 + 1], fh);
                 double thickBase = fh == "longBeard" ? 0.09 : HairStyles.Beard(fh) ? 0.065 : 0.045;
+                Vector3 Down(Vector3 nrm, double du, double row)
+                {
+                    Vector3 down = Vector3.ProjectOnPlane(new Vector3(0.15f, -1, 0), nrm);
+                    // a moustache combed down and out from the philtrum
+                    if (row < 0.69) down = Vector3.ProjectOnPlane(new Vector3(0, -1, (float)(Math.Sign(du) * _s.LeftSign * 0.8)), nrm);
+                    return down.normalized;
+                }
                 (double, Vector3) At(int v, Vector3 p, Vector3 nrm, double du, double row)
                 {
                     // fuller on the chin, thin over the lip and up the cheek
                     double thick = thickBase * _r * (0.45 + 0.55 * Smooth(0.66, 0.8, row)) * (0.4 + 0.6 * Smooth(0, 0.5, cover[v]));
-                    Vector3 down = Vector3.ProjectOnPlane(new Vector3(0.15f, -1, 0), nrm);
-                    // a moustache combed down and out from the philtrum
-                    if (row < 0.69) down = Vector3.ProjectOnPlane(new Vector3(0, -1, (float)(Math.Sign(du) * _s.LeftSign * 0.8)), nrm);
-                    return (thick, down.normalized);
+                    return (thick, Down(nrm, du, row));
                 }
+                // (faces-near) The shader lays a shell's strands across its comb on uv0 x (1400, 700): on the atlas's own place (u about 0.5, v 0.33: some 220
+                // strand cells from its origin) a comb turning from corner to corner (the moustache's, out to either side and round the curve of the lip) turned
+                // the strands by hundreds of cells in a few, so they came out crushed, sheared and averaged into blocks, black and grey (the garbled moustache).
+                // A beard's uv0 is counted from the mouth's middle instead, and its comb is one per part (each side of the philtrum, the middle, below the lip),
+                // so its strands lie straight and even.
+                Vector2 CombThere(double du, double row)
+                {
+                    _s.At(du, row, out _, out Vector3 nrm, out _);
+                    return CombUv(du, row, Down(nrm, du, row));
+                }
+                Vector2 lipLeft = CombThere(-0.04, 0.658), lipMiddle = CombThere(0, 0.658), lipRight = CombThere(0.04, 0.658), underLip = CombThere(0, 0.79);
+                Vector2 Comb(double du, double row) => row >= 0.69 ? underLip : du > 1e-9 ? lipRight : du < -1e-9 ? lipLeft : lipMiddle;
+                var mouth = new Vector2(0.5f, (float)(1 - 0.69));
                 // (the beard on the full lattice near: the mouth's rows are close together; every 2nd row and column far)
                 // (a moustache alone on every row and column: it is no wider than two of a thinned lattice's, which left it in two scraps by the mouth's corners)
                 // (a crowd man's is painted on his face and no shell laid over it, HeadPaint.PaintBeard and the face's _Beard: made on his painted head and worn on his
@@ -965,8 +1471,8 @@ namespace Hacs.Viewer
                 if (!_g.Painted && fh != "mustache" && fh != "handlebar")
                 {
                     bool lip = !HairStyles.Beard(fh);
-                    Layers(Thinned(lip ? 1 : 3), cover, BeardNear, 0, true, false, HairMesh.BeardShell, At);
-                    Layers(Thinned(lip ? 2 : 6), cover, BeardFar, 0.3, false, true, HairMesh.BeardShell, At);
+                    Layers(Thinned(lip ? 1 : 3), cover, BeardNear, 0, true, false, HairMesh.BeardShell, At, lift: true, combUvAt: Comb, uvFrom: mouth);
+                    Layers(Thinned(lip ? 2 : 6), cover, BeardFar, 0.3, false, true, HairMesh.BeardShell, At, combUvAt: Comb, uvFrom: mouth);
                 }
                 if (fh != "longBeard") return;
                 // the long beard: cards from the chin and the jaw down onto the chest, drawn together to a rounded point

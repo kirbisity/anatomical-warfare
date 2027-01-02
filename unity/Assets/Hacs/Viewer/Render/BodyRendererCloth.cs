@@ -317,7 +317,7 @@ namespace Hacs.Viewer
         /// <summary>Man <paramref name="i"/>'s simulated cloth for the draw of his lofted mesh (<paramref name="kit"/>: of his kit); false, and nothing set, where he has none in a slot.</summary>
         private bool ClothBind(MaterialPropertyBlock block, int i, bool kit)
         {
-            if (!ClothShown || i >= _cloth.Length || _cloth[i] == null || _cloth[i].Share <= 0f || i != _clothSlot[0] && i != _clothSlot[1]) return false;
+            if (!ClothShown || _drawingParts || i >= _cloth.Length || _cloth[i] == null || _cloth[i].Share <= 0f || i != _clothSlot[0] && i != _clothSlot[1]) return false;
             ClothPiece piece = kit ? _cloth[i].Kit : _cloth[i].Loft;
             if (piece == null) return false;
             block.SetFloat(ClothShareId, _cloth[i].Share);

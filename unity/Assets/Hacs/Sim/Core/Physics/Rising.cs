@@ -210,6 +210,7 @@ namespace Hacs.Sim.Physics
                 Stage = "gather", T = 0, Elapsed = 0, Seconds = spec.Seconds.Gather, From = from, To = TidyPose(fighter, from), Roll = null,
                 Lead = lead, Braced = false, Tries = fighter.RiseTries ?? 0,
             };
+            fighter.RiseFloor = fighter.Lift ?? 0;
             // (rising.js:139-141 add `rise`, `motorScale` and `restAt` in this order where he lacks them; `restAt` holds null: E4b key log.)
             fighter.JsSet("rise");
             fighter.MotorScale = spec.StrengthFrom;
@@ -419,10 +420,22 @@ namespace Hacs.Sim.Physics
             return OnFloor(fighter, world);
         }
 
+        /// <summary>
+        /// How far his floor has gone down (or up) under him since the stage he is in began (m). The points of a stage are where his parts were and where
+        /// they are to come, taken once as it begins: heights over the floor he lay on then. A man getting up who is moved meanwhile (shoved, dragged by a
+        /// press, slid off a bank) to where the floor is lower has no ground at those heights: his muscles do not hold him up over a ditch at the bank's
+        /// height (Cerignola, 12-25: a pikeman of the rear rank hung over the ditch for a second and a half, his feet 1.4 m over its floor), so the points
+        /// go with his floor and he comes down onto it.
+        /// </summary>
+        private static double Fallen(Fighter fighter) => double.IsNaN(fighter.RiseFloor) ? 0 : (fighter.Lift ?? 0) - fighter.RiseFloor;
+
+        private static double[] Over(double[] point, double fallen) => fallen == 0 ? point : new[] { point[0], point[1] + fallen, point[2] };
+
         /// <summary>rising.js:312 riseTarget: where his muscles drive a part while he gets up.</summary>
         public static PartTarget RiseTarget(Tables t, Fighter fighter, int index)
         {
             Rise rise = fighter.Rise;
+            double fallen = Fallen(fighter);
             if (rise.Stage == "stand")
             {
                 string rear = Other(rise.Lead);
@@ -430,16 +443,16 @@ namespace Hacs.Sim.Physics
                 PartTarget standing = Motors.StandingTarget(t, fighter, index);
                 // His hands stay pressing on his knee until his legs are nearly straight.
                 double v = IsArm(index) && rise.Braced ? HandsOff(t, fighter) : Js.Min(1, rise.T / rise.Seconds);
-                return new PartTarget { Target = V3.Lerp(rise.From[index], standing.Target, Ease(v)), Velocity = V3.Scale(standing.Velocity, Ease(v)) };
+                return new PartTarget { Target = V3.Lerp(Over(rise.From[index], fallen), standing.Target, Ease(v)), Velocity = V3.Scale(standing.Velocity, Ease(v)) };
             }
             double seconds = rise.Seconds;
             double u = Js.Min(1, rise.T / seconds);
-            double[] from = rise.From[index];
-            double[] to = rise.Roll == null ? rise.To[index] : null;
+            double[] from = Over(rise.From[index], fallen);
+            double[] to = rise.Roll == null ? Over(rise.To[index], fallen) : null;
             if (to != null) return new PartTarget { Target = V3.Lerp(from, to, Ease(u)), Velocity = V3.Scale(V3.Sub(to, from), u < 1 ? EaseRate(u) / seconds : 0) };
             // Rolling: the tidy pose turned about the trunk, a share of the way.
             double roll = rise.Roll.Value;
-            double[] centre = V3.Lerp(rise.From[P.Pelvis], rise.From[P.Neck], 0.5);
+            double[] centre = Over(V3.Lerp(rise.From[P.Pelvis], rise.From[P.Neck], 0.5), fallen);
             double[] axis = V3.Normalize(V3.Sub(rise.From[P.Neck], rise.From[P.Pelvis]));
             double angle = roll * Ease(u);
             double[] offset = V3.Sub(from, centre);
@@ -461,6 +474,8 @@ namespace Hacs.Sim.Physics
         {
             Rise rise = fighter.Rise;
             double[] from = rise.From[index];
+            // (his floor gone down under him since the stage began: its points with it, Fallen)
+            double fallen = Fallen(fighter);
             if (rise.Stage == "stand")
             {
                 string rear = Other(rise.Lead);
@@ -471,7 +486,8 @@ namespace Hacs.Sim.Physics
                 double eased = Ease(v);
                 for (int axis = 0; axis < 3; axis += 1)
                 {
-                    target[axis] = from[axis] + (target[axis] - from[axis]) * eased;
+                    double was = axis == 1 ? from[axis] + fallen : from[axis];
+                    target[axis] = was + (target[axis] - was) * eased;
                     velocity[axis] = velocity[axis] * eased;
                 }
                 return;
@@ -487,6 +503,7 @@ namespace Hacs.Sim.Physics
                     target[axis] = from[axis] + (to[axis] - from[axis]) * eased;
                     velocity[axis] = (to[axis] - from[axis]) * by;
                 }
+                target[1] += fallen;
                 return;
             }
             // Rolling: the tidy pose turned about the trunk, a share of the way.
@@ -501,7 +518,7 @@ namespace Hacs.Sim.Physics
             double rate = u < 1 ? (roll * EaseRate(u)) / seconds : 0;
             double[] round = pool.Scale(pool.Cross(axisOf, turned), rate);
             target[0] = at[0];
-            target[1] = Js.Max(at[1], fighter.Radius[index] + (fighter.Lift ?? 0));
+            target[1] = Js.Max(at[1] + fallen, fighter.Radius[index] + (fighter.Lift ?? 0));
             target[2] = at[2];
             velocity[0] = round[0];
             velocity[1] = round[1];
@@ -518,7 +535,7 @@ namespace Hacs.Sim.Physics
         {
             CfgWorldRise spec = t.Config.World.Rise;
             Rise rise = fighter.Rise;
-            double from = rise.From[P.Pelvis][1];
+            double from = rise.From[P.Pelvis][1] + Fallen(fighter);
             // (toWorld's height: the pose's own and his floor's, no array made for it.)
             double to = fighter.Desired[P.Pelvis][1] + (fighter.Lift ?? 0);
             double up = (PelvisHeight(fighter) - from) / Js.Max(1e-6, to - from);
@@ -658,6 +675,7 @@ namespace Hacs.Sim.Physics
             rise.Best = null;
             rise.GainedAt = 0;
             rise.From = current;
+            fighter.RiseFloor = fighter.Lift ?? 0;
             rise.To = to;
             rise.Roll = roll;
             rise.Seconds = time;

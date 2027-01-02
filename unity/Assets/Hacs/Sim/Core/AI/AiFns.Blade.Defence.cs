@@ -390,8 +390,40 @@ namespace Hacs.Sim.AI
         /// <summary>
         /// ai.js:5403 goesToGrips: whether he lets his weapon fall to wrestle his man (AI.grips): near, the best of his blows getting less than
         /// `through` of its harm through that man's kit, and the man spent or on poor footing; over a moment (`rate` a second).
+        /// (Unity's own: that moment is when he makes up his mind. He closes with his weapon still in his hands and lets it fall only when they can take hold of the man, as near as a hold is tried
+        /// from; the source let it fall up to a metre beyond both reaches, and at Agincourt nearly half the archers stood bare-handed three metres off. Thinks better of it when the man is steady again.)
         /// </summary>
         public static bool GoesToGrips(AiData d, World world, Fighter fighter, Fighter opponent, double dt)
+        {
+            if (fighter.ClosesOn == opponent.Id)
+            {
+                if (!WouldGrip(d, world, fighter, opponent)) fighter.ClosesOn = double.NaN;
+            }
+            else
+            {
+                fighter.ClosesOn = double.NaN;
+                if (WouldGrip(d, world, fighter, opponent) && world.Rng.Next() < d.Ai.Ai.Grips.Rate * dt) fighter.ClosesOn = opponent.Id;
+            }
+            return fighter.ClosesOn == opponent.Id && JsMath.Hypot(HipX(opponent) - HipX(fighter), HipZ(opponent) - HipZ(fighter)) < N(fighter.Body.Reach) * HoldWithin;
+        }
+
+        /// <summary>How near a hold is tried from (decide's clinch moves), of his arms' reach.</summary>
+        private const double HoldWithin = 1.05;
+
+        /// <summary>
+        /// (Unity's own.) He has closed: his weapon falls; the second one he has at his belt, not drawn yet, comes to his hand before he wrestles bare-handed.
+        /// </summary>
+        private static void ClosesWith(World world, Fighter fighter)
+        {
+            fighter.ClosesOn = double.NaN;
+            GearTraits gear = fighter.Body.Gear;
+            string second = fighter.SidearmDrawn == true ? null : gear.Sidearm != fighter.Weapon?.Kind ? gear.Sidearm : gear.Spare;
+            if (string.IsNullOrEmpty(second)) Hands.GoToGrips(world, fighter);
+            else Arms.DropWeapon(world, fighter, "lets it fall to close with him");
+        }
+
+        /// <summary>Whether he would rather wrestle this man than strike him.</summary>
+        private static bool WouldGrip(AiData d, World world, Fighter fighter, Fighter opponent)
         {
             var spec = d.Ai.Ai.Grips;
             Weapon weapon = fighter.Weapon;
@@ -400,7 +432,7 @@ namespace Hacs.Sim.AI
             double apart = JsMath.Hypot(opponent.X[P.Pelvis * 3] - fighter.X[P.Pelvis * 3], opponent.X[P.Pelvis * 3 + 2] - fighter.X[P.Pelvis * 3 + 2]);
             if (apart > Wounding.ReachOf(fighter) + Wounding.ReachOf(opponent) + spec.Within) return false;
             bool unsteady = opponent.Stamina < spec.Spent || (opponent.Mired?.Footing ?? 1) < spec.Footing;
-            return unsteady && BestHarmThrough(d, world.Tables, fighter, opponent) < spec.Through && world.Rng.Next() < spec.Rate * dt;
+            return unsteady && BestHarmThrough(d, world.Tables, fighter, opponent) < spec.Through;
         }
 
         /// <summary>ai.js:5415 bestHarmThrough: the most of its harm any blow of his style (not a shot) gets through his man's kit at any place it can be put.</summary>

@@ -207,6 +207,8 @@ namespace Hacs.Viewer
         public string Stuff = "";
         /// <summary>roleColors' steel (the armour's colour) as a hex number, and whether the armour is lacquer (lamellar, okegawa: a glossier steel).</summary>
         public int SteelHex, SkinHex;
+        /// <summary>A gauntlet's border, where its harness has one of its own (gilt, or filed bright); -1: its steel.</summary>
+        public int EdgeHex = -1;
         public bool Lacquer;
         public bool FemaleFeet;
 
@@ -261,6 +263,8 @@ namespace Hacs.Viewer
             // handWear (wardrobe.js :435)
             DressValue glove = look.Get("gloves");
             r.GloveHex = Truthy(glove) ? HexOf(glove, -1, cornerHex) : -1;
+            // (a boxing glove is his corner's: render.js gloveMaterial)
+            if (gloved) r.GloveHex = cornerHex;
             if (r.HandKind == "gauntlet") r.Cover = Truthy(armor.Get("robot")) ? "steel" : Outfits.GauntletOf(lookT);
             else if (r.HandKind == "tekko" || r.HandKind == "tactical" || r.HandKind == "proximity") r.Cover = r.HandKind;
             else if (r.HandKind == "bare" && Truthy(look.Get("drawnGloves"))) r.Cover = look.Get("drawnGloves").AsString("bare");

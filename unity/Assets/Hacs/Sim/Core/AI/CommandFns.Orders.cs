@@ -36,12 +36,17 @@ namespace Hacs.Sim.AI
         public double? Engage;
         public double? Leash;
         public double? ShootWithin;
+        /// <summary>Who has fallen back as far as he can, and where he stopped (Unity's own: Command.Stopped).</summary>
+        public OrderedMap<double, double[]> Stopped;
+        /// <summary>A fall back's pace now (m/s), and whether an enemy is near any man of it (Unity's own: Command.Pace, FoeNear).</summary>
+        public double Pace = double.NaN;
+        public bool FoeNear;
 
         public static OrderGiven Of(Command c) =>
             c == null ? null : new OrderGiven
             {
                 Kind = c.Kind, Final = c.Final, By = c.By, At = c.At, Dir = c.Dir, Since = c.Since, Serial = c.Serial, Group = c.Group, Base = c.Base, Offset = c.Offset, Heading = c.Heading,
-                Anchor = c.Anchor, Places = c.Places, Engage = c.Engage, Leash = c.Leash, ShootWithin = c.ShootWithin,
+                Anchor = c.Anchor, Places = c.Places, Engage = c.Engage, Leash = c.Leash, ShootWithin = c.ShootWithin, Stopped = c.Stopped, Pace = c.Pace, FoeNear = c.FoeNear,
             };
     }
 
@@ -204,6 +209,7 @@ namespace Hacs.Sim.AI
         public static string ObeyOrder(AiData d, World world, Fighter fighter, Fighter opponent, StyleSpec style, double dt)
         {
             fighter.MarchesAtEase = false;
+            fighter.WayTo = null;
             OrderGiven command = OrderFor(d, world, fighter);
             if (command == null || opponent == null) return null;
             Order record = fighter.Order;
@@ -237,9 +243,23 @@ namespace Hacs.Sim.AI
             double[] place = PlaceFor(d, world, command, fighter);
             if (place == null) return null;
             double away = CommandApart(place, CommandAt(fighter));
-            if (WithinReach(d, fighter, opponent, EngageOf(command) ?? spec.Engage) && away < (LeashOf(command) ?? spec.Leash)) return "fight";
+            // (Unity's own: from his place, once he has come to it. A man still on the way stopped a leash short of it for an enemy he could not reach.)
+            bool come = HasCome(fighter, command, away, LeashOf(command) ?? spec.Leash, spec.Arrive);
+            if (come && WithinReach(d, fighter, opponent, EngageOf(command) ?? spec.Engage))
+            {
+                // (Unity's own: falling back, his feet go back with the line from the first step, not only once it has left him behind by a leash: it gained no ground.)
+                if (command.Kind == "fallback" && opponent.Mount == null && !AiFns.ShootsAt(world.Tables, fighter) && !BarsWay(world, fighter, opponent, place)) fighter.WayTo = place;
+                return "fight";
+            }
+            if (SetUponOnTheWay(d, world, fighter, opponent, place)) return "fight";
             if (MarchAtEase(d, world, command, fighter, place, opponent)) return "obeyed";
             GoToPlace(d, fighter, place, opponent);
+            // (Unity's own: behind his line in the mud he walks after it; a run there leaves him without breath, and further behind.)
+            if (fighter.Running == true && command.Kind == "fallback" && fighter.Mired != null && fighter.Mired.Sunk > 0)
+            {
+                fighter.Running = false;
+                fighter.JsSet("running");
+            }
             if (away < spec.TurnFrom) ShootFromPlace(d, world, fighter, opponent, style, ShootWithinOf(command) ?? double.PositiveInfinity);
             return "obeyed";
         }
@@ -291,6 +311,7 @@ namespace Hacs.Sim.AI
         /// </summary>
         private static double[] MarchPlace(World world, OrderGiven command, Fighter fighter)
         {
+            if (command.Stopped != null && command.Stopped.TryGetValue(fighter.Id, out double[] stopped)) return stopped;
             Formation formation = command.Anchor != null && fighter.Slot != null ? FormationNamed(world, fighter.Formation) : null;
             if (formation != null && System.Array.IndexOf(formation.Members, fighter.Id) >= 0) return FormationFns.SlotAt(formation, fighter.Slot);
             double[] start = PlaceIn(command.Base, fighter) ?? (fighter.Order?.Serial == command.Serial ? JoinedOf(fighter.Order) : null);

@@ -5,6 +5,7 @@ using System.Globalization;
 using Hacs.Game.Host;
 using Hacs.Game.Tutorial;
 using Hacs.Menu;
+using Hacs.Prefs;
 using Hacs.Menu.UI;
 using Hacs.Player.Tutorial;
 using Hacs.Viewer;
@@ -151,15 +152,10 @@ namespace Hacs.Player
             LiveWatch.KeyboardPoll = BotPoll;
             try
             {
-                for (int i = 0; i < TutorialSteps.All.Count; i++)
-                {
-                    TutorialStep step = TutorialSteps.All[i];
-                    yield return Step("yard " + (i + 1) + " " + step.Key, YardStep(i, step.Key), "02-yard-" + (i + 1).ToString("00", CultureInfo.InvariantCulture) + "-" + step.Key);
-                    yield return AfterYardStep(i);
-                }
-                yield return Step("yard's finish card", Until(() => Card != null && Card.Finished && Named("finish-again") != null, 20, "the finish card"), "03-yard-finish");
-                yield return Step("finish card's Again: the yard from its first step", TutorialAgain(), "04-yard-again");
-                yield return Step("Skip through the yard to its finish", SkipAll(), "05-yard-skipped");
+                yield return YardLesson(NewcomerPath.Basics, "02-basics-");
+                yield return Step("the basics' finish card", Until(() => Card != null && Card.Finished && Named("finish-again") != null, 20, "the finish card"), "03-basics-finish");
+                yield return Step("finish card's Again: the basics from their first step", TutorialAgain(), "04-basics-again");
+                yield return Step("Skip through the basics to their finish", SkipAll(), "05-basics-skipped");
                 yield return Step("finish card's Next: the battle part", TutorialNext(), "06-battle-start");
                 for (int i = 0; i < BattleSteps.All.Count; i++)
                 {
@@ -170,11 +166,25 @@ namespace Hacs.Player
                 yield return Step("battle's finish card", Until(() => Card != null && Card.Finished && Named("finish-back") != null, 20, "the finish card"), "08-battle-finish");
                 yield return Step("battle finish card's Again: the battle part afresh", TutorialAgain(), "09-battle-again");
                 yield return Step("Skip tutorial: back to the menu", SkipTutorial(), "10-menu");
+                yield return Step("the second lesson, Start", TutorialStart("part-arms"), "11-arms-start");
+                yield return YardLesson(NewcomerPath.Arms, "12-arms-");
+                yield return Step("the second lesson's finish card", Until(() => Card != null && Card.Finished && Named("finish-back") != null, 20, "the finish card"), "13-arms-finish");
             }
             finally
             {
                 Let();
                 LiveWatch.KeyboardPoll = _keyboard;
+            }
+        }
+
+        private IEnumerator YardLesson(string lesson, string still)
+        {
+            System.Collections.Generic.IReadOnlyList<TutorialStep> steps = TutorialSteps.Of(lesson);
+            for (int i = 0; i < steps.Count; i++)
+            {
+                string key = steps[i].Key;
+                yield return Step(lesson + " " + (i + 1) + " " + key, YardStep(i, key), still + (i + 1).ToString("00", CultureInfo.InvariantCulture) + "-" + key);
+                yield return AfterYardStep(i);
             }
         }
 

@@ -101,7 +101,10 @@ namespace Hacs.Sim.AI
         /// </summary>
         public static void KeepPlace(AiData d, World world, Fighter fighter)
         {
+            double[] wayTo = fighter.WayTo;
+            fighter.WayTo = null;
             if (KeepByGeneral(d, world, fighter)) return;
+            if (wayTo != null) CommandFns.KeepWay(d, world, fighter, wayTo);
             if (CommandFns.OrderKeepsPlace(d, world, fighter)) return;
             if (DoctrineFns.DoctrineKeepsPlace(d, world, fighter)) return;
             if (fighter.GunCrew != null && fighter.Panicked != true && Artillery.AtGun(world, fighter)) return;
@@ -114,6 +117,12 @@ namespace Hacs.Sim.AI
                 return;
             }
             if (fighter.State != "up" || fighter.Clinch != null || fighter.Pin != null || fighter.Pickup != null || fighter.Panicked == true || fighter.Crawling == true) return;
+            // (A shooter with nothing left to shoot who has joined the fight: loose, as long as there is one to join.)
+            if (JoinsTheFight(d, world, fighter, formation))
+            {
+                KeepElbowRoom(d, world, fighter);
+                return;
+            }
             // Out past his leash: back to his place, still facing them and free to strike and guard as he goes.
             Fighter opponent = fighter.Focus == null ? null : JsObj.At(world.Fighters, fighter.Focus.Value);
             double leash = opponent != null && HeldByMyBrush(d, world, fighter) == opponent ? d.Formation.Drill.Leash + d.Ai.Ai.Squad.Held : d.Formation.Drill.Leash;

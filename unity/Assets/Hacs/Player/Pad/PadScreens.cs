@@ -116,6 +116,7 @@ namespace Hacs.Player
         // ---- the keyboard ------------------------------------------------------------------------------------------------------------------------
 
         private readonly PadReader _keys = new PadReader();
+        private int _spent = ~0;
         private bool _byKeys, _wasModal;
         private Vector2 _mouse;
 
@@ -125,24 +126,29 @@ namespace Hacs.Player
         // The arrows, Enter, Escape, Tab and the page keys as a pad's: the frame shows from the first arrow and goes when the mouse is moved. In a line of text they are the text's.
         private void Keys(VisualElement scope)
         {
+            // (a key counts from its press: one still held from what it did before, a loading left by Escape or a line of text, does nothing here till it is let go)
             PadInput now = PadDevice.KeysHeld();
+            _spent &= now.Buttons;
+            int down = now.Buttons;
+            now.Buttons &= ~_spent;
             bool writes = scope != null && scope.panel != null && scope.panel.focusController?.focusedElement is VisualElement held && (held is TextField || held.GetFirstAncestorOfType<TextField>() != null);
             bool modal = scope != null && scope.ClassListContains(PadMarks.Modal);
             if (scope == null || PadDevice.Using || writes || KeySettingsRows.Waiting)
             {
                 _byKeys = _byKeys && !PadDevice.Using && scope != null;
                 _keys.Clear();
+                _spent = down;
                 _wasModal = modal;
                 return;
             }
             // (in a fight Escape is the pause's own: BattleHud)
-            if (LiveGameFlow.Running != null && _sheet == null) now.Buttons &= ~(1 << (int)PadKey.B);
+            if (LiveGameFlow.Running != null && _sheet == null) { _spent |= now.Buttons & 1 << (int)PadKey.B; now.Buttons &= ~(1 << (int)PadKey.B); }
             _keys.Step(now, Time.unscaledTimeAsDouble);
             if (_byKeys && PadDevice.MouseStirred(ref _mouse)) _byKeys = false;
             bool arrow = _keys.Pressed(PadKey.Up) || _keys.Pressed(PadKey.Down) || _keys.Pressed(PadKey.Left) || _keys.Pressed(PadKey.Right);
             if (!_byKeys && arrow) { _byKeys = true; PadDevice.MouseStirred(ref _mouse); }
             // (Escape goes back with the mouse in hand too; a pop-up closes itself by it, and what is under it is not to go as well)
-            else if (!_byKeys && _keys.Pressed(PadKey.B) && !modal && !_wasModal) PressBack(scope);
+            else if (!_byKeys && _keys.Pressed(PadKey.B) && (!modal && !_wasModal || modal && _wasModal && scope.name is "refusal" or "side-pick")) PressBack(scope);
             _wasModal = modal;
         }
 
@@ -425,12 +431,34 @@ namespace Hacs.Player
                 if (near >= 0) { Set(near); return; }
             }
             int self = _stops.IndexOf(_focus);
-            int to = Seen(i => PadField.Next(_near, _boxes[self], way, i));
+            int to = Toward(self, way);
             if (to >= 0) { Set(to); return; }
             // (nothing more that way: the page's own top or foot, where its words may go on)
             ScrollView page = across ? null : Vertical();
             if (page != null) page.scrollOffset = new Vector2(page.scrollOffset.x, way == PadWay.Up ? 0f : page.contentContainer.layout.height);
         }
+
+        // Where the choice (at `at`) goes that way. Along a row the next of the same row comes before one off to the side, however far it is: Back and Next stand at a screen's two ends, and a
+        // short row of buttons above them lay nearer.
+        private int Toward(int at, PadWay way)
+        {
+            PadBox from = _boxes[at];
+            int to = Seen(self => PadField.Next(_near, from, way, self));
+            if (way != PadWay.Left && way != PadWay.Right || to >= 0 && Beside(from, _boxes[to])) return to;
+            int best = to;
+            float least = float.MaxValue;
+            for (int i = 0; i < _stops.Count; i++)
+            {
+                if (i == at || _stops[i].hierarchy.parent != _stops[at].hierarchy.parent || !Beside(from, _boxes[i])) continue;
+                float far = way == PadWay.Right ? _boxes[i].X - from.Right : from.X - _boxes[i].Right;
+                if (far < 0f || far >= least) continue;
+                least = far;
+                best = i;
+            }
+            return best;
+        }
+
+        private static bool Beside(PadBox a, PadBox b) => a.Y < b.Bottom && b.Y < a.Bottom;
 
         private readonly List<PadBox> _near = new List<PadBox>();
 
@@ -467,8 +495,7 @@ namespace Hacs.Player
                 _focus = _stops[at];
                 foreach (PadWay way in new[] { PadWay.Up, PadWay.Down, PadWay.Left, PadWay.Right })
                 {
-                    PadBox from = _boxes[at];
-                    int to = Seen(self => PadField.Next(_near, from, way, self));
+                    int to = Toward(at, way);
                     if (to >= 0 && seen.Add(to)) next.Enqueue(to);
                 }
             }
@@ -721,7 +748,7 @@ namespace Hacs.Player
                 if (Marked(PadMarks.Tabs) != null) Say(PadKey.LB, PadKey.RB, W("pad.tabs"));
                 if (Vertical() != null) Say(PadKey.LT, PadKey.RT, W("pad.page"));
                 VisualElement back = Marked(PadMarks.Back);
-                if (back != null || _sheet != null) Say(PadKey.B, PadKey.None, back is Button b && b.name == "quit" ? WordsOf(b) : W("pad.back"));
+                if (back != null || _sheet != null) Say(PadKey.B, PadKey.None, back is Button b && (b.name == "quit" || LiveGameFlow.Running != null && _sheet == null) ? WordsOf(b) : W("pad.back"));
             }
             // (what a mouse is told by resting on it)
             string tip = _focus != null ? _focus.tooltip : null;

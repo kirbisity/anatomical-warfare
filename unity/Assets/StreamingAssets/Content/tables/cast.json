@@ -71,9 +71,9 @@
     "WOKOU_KIT": {
       "japanese": {
         "none": 0.45,
-        "piece": 0.36,
+        "piece": 0.44,
         "ashigaru": 0.11,
-        "samurai": 0.08
+        "samurai": 0
       },
       "chinese": {
         "none": 0.45,

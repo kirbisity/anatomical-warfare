@@ -26,6 +26,10 @@ namespace Hacs.Game.Control
         public string Line;
         public double[] Point;
         public bool? Readied;
+        /// <summary>(The port's own, duel-feel.) Its button still down (the pad's: HostPad lays it and takes it off as the key comes up): a button held counts as pressed, so it is not forgotten.</summary>
+        public bool Held;
+        /// <summary>The key that holds it (the pad's own note; not kept in a recording).</summary>
+        public string HeldBy;
     }
 
     /// <summary>`orders.circle` (control.js:438): the ring the player's horse rides round his man.</summary>
@@ -102,6 +106,14 @@ namespace Hacs.Game.Control
         public bool? StepOut { get; set; }
         /// <summary>`orders.autoCharged`: autoCharge's last man; null where none.</summary>
         public ControlAutoCharged AutoCharged { get; set; }
+
+        // The port's own (duel-feel): what a button pressed while his body is in a blow needs, so that it is not lost.
+        /// <summary>The last time his body was not his to begin a blow with (a stroke of his going, carried on by one that met nothing, a rush): a blow asked for is kept until `bufferSeconds` after it.</summary>
+        public double FreeSince { get; set; }
+        /// <summary>The guard as it was the step before (its press is the change).</summary>
+        public bool GuardWas { get; set; }
+        /// <summary>The time the guard was pressed during a stroke of his own past its wind-up: raised the moment the stroke is over; null where none is owed.</summary>
+        public double? GuardOwed { get; set; }
     }
 
     // (The keys control.js lays on a fighter, orderPin, orderCombo, orderComboZone, orderComboAt, orderAt, orderPickup and offerWrestle, are the

@@ -115,10 +115,23 @@ namespace Hacs.Viewer.Showcase.Places
         /// <summary>Stand <paramref name="plan"/>'s water, trees and rocks on the Terrains under <paramref name="parent"/>.</summary>
         public static PlaceLandscapeStage Stand(PlaceLandscape.Plan plan, Terrain near, Terrain far, Transform parent)
         {
+            PlaceLandscapeStage stands = null;
+            LoadSteps.Drain(StandSteps(made => stands = made, plan, near, far, parent));
+            return stands;
+        }
+
+        /// <summary>The same in steps (LoadSteps); <paramref name="mine"/> is given it before its first piece stands.</summary>
+        public static System.Collections.IEnumerator StandSteps(Action<PlaceLandscapeStage> mine, PlaceLandscape.Plan plan, Terrain near, Terrain far, Transform parent)
+        {
             var stage = new PlaceLandscapeStage(plan);
+            mine(stage);
             stage._root = new GameObject("Place landscape " + plan.Key) { hideFlags = HideFlags.DontSave };
             stage._root.transform.SetParent(parent, false);
+            long lap = LoadLap.Now;
             if (plan.Has(PlaceLandscape.Piece.Water)) stage.Water();
+            LoadLap.Add("stands: landscape: its water", lap);
+            yield return "landscape: its water";
+            lap = LoadLap.Now;
             if (plan.Has(PlaceLandscape.Piece.Trees) || plan.Has(PlaceLandscape.Piece.Rocks))
             {
                 Func<double, double, double> height = HeightOn(near, far);
@@ -130,7 +143,12 @@ namespace Hacs.Viewer.Showcase.Places
                 List<PlaceScatter.Thing> things = Read(near, far);
                 if (things.Count == 0)
                 {
-                    things = PlaceScatter.Plan(plan, height, rules);
+                    things = new List<PlaceScatter.Thing>();
+                    yield return PlaceScatter.PlanSteps(things, plan, height, rules);
+                    LoadLap.Add("stands: landscape: trees and rocks scattered", lap);
+                    yield return "landscape: trees and rocks scattered";
+                    LoadSteps.Mark(0.84f);
+                    lap = LoadLap.Now;
                     // (next16: none in the place's own sea, canal or lake (PlaceDress's sea, carved into the Terrain past its shore): the coasts' woods stood in the water)
                     PlaceDress dress = PlaceDress.For(plan.Key);
                     if (dress.SeaSide != 0) things.RemoveAll(t => dress.SeaPull(t.X, t.Z, plan.HalfX, plan.HalfZ) > 0.02);
@@ -138,6 +156,9 @@ namespace Hacs.Viewer.Showcase.Places
                     Write(things, near, far);
                     things = Read(near, far);
                 }
+                LoadLap.Add("stands: landscape: written into the Terrains", lap);
+                yield return "landscape: written into the Terrains";
+                lap = LoadLap.Now;
                 stage.Things = things;
                 stage.Posts = PlaceScatter.Posts(things, height, PostReach);
                 // (live5: the far woods past the planted trees, drawn only: no trunks for the camera, not written into the Terrains)
@@ -148,11 +169,16 @@ namespace Hacs.Viewer.Showcase.Places
                     stage.Things = new List<PlaceScatter.Thing>(things);
                     stage.Things.AddRange(PlaceScatter.FarWoods(plan, height, Math.Min(planted, PlaceScatter.FarFrom)));
                 }
-                stage.Draw(height);
+                LoadLap.Add("stands: landscape: the far woods", lap);
+                yield return "landscape: the far woods";
+                lap = LoadLap.Now;
+                yield return stage.DrawSteps(height);
+                LoadLap.Add("stands: landscape: its meshes and draws, all", lap);
+                yield return "landscape: its meshes and draws, all";
+                lap = LoadLap.Now;
             }
             Debug.Log("[places] " + plan.Key + "'s landscape (" + plan.Pieces + "): " + plan.Rivers.Count + " rivers, " + plan.Ponds.Count + " ponds, " + plan.Paddies.Count + " paddies, "
                 + plan.Sites.Count + " buildings, " + stage.Things.Count + " trees and rocks (" + (stage.Triangles / 1e6).ToString("0.00") + "M triangles), " + stage.Posts.Count + " trunks for the camera");
-            return stage;
         }
 
         // ---- the water
@@ -186,6 +212,8 @@ namespace Hacs.Viewer.Showcase.Places
             public float Mirror, MirrorFloor, Scum, ScumWidth = 1.6f, Glint = 1f;
             /// <summary>(the meadow's variants) A puddle's: its shore's wander (m of water), whether its sheet carries its depth (uv2.x), and the rain's rings on it (times the weather's fall).</summary>
             public float ShoreNoise, Rings;
+            /// <summary>The wet mud round a pool (m of depth under its shore that the rim reaches; 0: none).</summary>
+            public float Rim;
             /// <summary>Rain standing on the ground (a puddle, a pool, the flags'): its mirror takes <see cref="PoolMirrorMost"/>.</summary>
             public bool Standing;
             public bool BankDepth;
@@ -203,16 +231,16 @@ namespace Hacs.Viewer.Showcase.Places
             /// (the meadow's variants: Agincourt) Rain standing on mud, a few centimetres of it: clear enough to show the clay under it looked down into, the sky and whoever
             /// stands over it mirrored looked along (the canal town's mirror), its edge thin and wandering, small wind ripples, rings under rain. FIRST VALUES, not yet judged in a still.
             /// </summary>
-            public static readonly WaterLook Puddle = new WaterLook { Shallow = new Color(0.07f, 0.06f, 0.045f), Deep = new Color(0.04f, 0.033f, 0.025f), DeepAt = 0.08f, Clear = 0.05f, Shore = 0.012f, MinAlpha = 0.45f,
-                Ripple = 0.1f, RippleScale = 0.5f, Rough = 0.03f, SkyGain = 1f, Reflect = 1f, Glint = 0.6f, Mirror = 1f, MirrorFloor = 0.08f, ShoreNoise = 0.012f, Rings = 1f, Standing = true };
+            public static readonly WaterLook Puddle = new WaterLook { Shallow = new Color(0.07f, 0.06f, 0.045f), Deep = new Color(0.04f, 0.033f, 0.025f), DeepAt = 0.08f, Clear = 0.05f, Shore = 0.012f, MinAlpha = 0.2f,
+                Ripple = 0.1f, RippleScale = 0.5f, Rough = 0.03f, SkyGain = 1f, Reflect = 0.85f, Glint = 0.6f, Mirror = 1f, MirrorFloor = 0f, ShoreNoise = 0.016f, Rings = 1f, Standing = true };
             /// <summary>(the meadow's variants) The same on level ground with no mud's relief under it (PlacePuddles): the sheet carries its depth.</summary>
-            public static readonly WaterLook Pool = new WaterLook { Shallow = Puddle.Shallow, Deep = Puddle.Deep, DeepAt = 0.08f, Clear = 0.05f, Shore = 0.012f, MinAlpha = 0.45f,
-                Ripple = 0.1f, RippleScale = 0.5f, Rough = 0.03f, SkyGain = 1f, Reflect = 0.6f, Glint = 0.6f, Mirror = 1f, MirrorFloor = 0.08f, ShoreNoise = 0.008f, Rings = 1f, BankDepth = true, Standing = true };
+            public static readonly WaterLook Pool = new WaterLook { Shallow = Puddle.Shallow, Deep = Puddle.Deep, DeepAt = 0.08f, Clear = 0.05f, Shore = 0.006f, MinAlpha = 0.2f,
+                Ripple = 0.1f, RippleScale = 0.5f, Rough = 0.03f, SkyGain = 1f, Reflect = 0.85f, Glint = 0.6f, Mirror = 1f, MirrorFloor = 0f, ShoreNoise = 0.03f, Rings = 1f, BankDepth = true, Standing = true, Rim = 0.03f };
             /// <summary>
             /// (the canal town, round 5) Rain standing on stone flags, a finger or two of it: clear, the wet stone dark under it, no mud's colour and no wandering
             /// shore (the mud's fine noise drew dots across so shallow a sheet); it mirrors the sky and the walls even looked down into. FIRST VALUES, not yet judged in a still.
             /// </summary>
-            public static readonly WaterLook Flags = new WaterLook { Shallow = new Color(0.05f, 0.05f, 0.048f), Deep = new Color(0.03f, 0.032f, 0.034f), DeepAt = 0.02f, Clear = 0.03f, Shore = 0.02f, MinAlpha = 0.3f,
+            public static readonly WaterLook Flags = new WaterLook { Shallow = new Color(0.05f, 0.05f, 0.048f), Deep = new Color(0.03f, 0.032f, 0.034f), DeepAt = 0.02f, Clear = 0.03f, Shore = 0.008f, MinAlpha = 0.15f,
                 Ripple = 0.04f, RippleScale = 0.5f, Rough = 0.25f, SkyGain = 1f, Reflect = 0.5f, Glint = 0.3f, Mirror = 0f, MirrorFloor = 0f, Rings = 1f, Standing = true };
             // (seen live: at a mirror floor of 0.3 the pools were white sheets from above. Then, in the player at Qi Jiguang's square: the frame's mirror on a pool a
             // metre wide drew a grid of dots or hard stripes where a man stood over it, a white sheet looked along and pale paper from above, its edge cut as
@@ -233,16 +261,16 @@ namespace Hacs.Viewer.Showcase.Places
         }
 
         /// <summary>
-        /// (to be chosen in the player's stills; as they stand nothing changes) The water mirror's ray: its even first steps (0: growing from the first; 7 tried
+        /// The water mirror's ray: a standing pool's even first steps (0: growing from the first; 7
         /// against the grid of dots on a pool where a man stands over it, Qi Jiguang's square), a pixel's own share of the first step (0.4), and the most a standing
         /// pool mirrors of the frame, times the sky's own light (0: any; 1 tried against the flags' pools drawn as white sheets). -hacsKnob Places.PlaceLandscapeStage.MirrorEven=7
         /// </summary>
-        public static float MirrorEven = 0f, MirrorJitter = 0.4f, PoolMirrorMost = 0f;
+        public static float MirrorEven = 7f, MirrorJitter = 0.4f, PoolMirrorMost = 0f;
 
         /// <summary>A material of the landscape's water shader in <paramref name="look"/>, the caller's to destroy (12-22: the coasts' sea too: PlaceSea); null without the shader.</summary>
         public static Material MakeWater(WaterLook look)
         {
-            Shader shader = Shader.Find("Hacs/Showcase/Water");
+            Shader shader = PlaceSea.Surface("Hacs/Showcase/Water");
             if (shader == null) return null;
             var m = new Material(shader) { name = "Place landscape water", hideFlags = HideFlags.DontSave };
             m.SetColor("_Shallow", look.Shallow.gamma); m.SetColor("_Deep", look.Deep.gamma);
@@ -250,7 +278,8 @@ namespace Hacs.Viewer.Showcase.Places
             m.SetFloat("_Ripple", look.Ripple); m.SetFloat("_RippleScale", look.RippleScale); m.SetFloat("_Rough", look.Rough); m.SetFloat("_SkyGain", look.SkyGain); m.SetFloat("_Reflect", look.Reflect);
             m.SetFloat("_Glint", look.Glint); m.SetFloat("_Mirror", look.Mirror); m.SetFloat("_MirrorFloor", look.MirrorFloor); m.SetFloat("_Scum", look.Scum); m.SetFloat("_ScumWidth", look.ScumWidth); m.SetColor("_ScumColour", look.ScumColour.gamma);
             m.SetFloat("_ShoreNoise", look.ShoreNoise); m.SetFloat("_BankDepth", look.BankDepth ? 1f : 0f); m.SetFloat("_Rings", look.Rings);
-            m.SetFloat("_MirrorEven", MirrorEven); m.SetFloat("_MirrorJitter", MirrorJitter); m.SetFloat("_MirrorMost", look.Standing ? PoolMirrorMost : 0f);
+            m.SetFloat("_MirrorEven", look.Standing ? MirrorEven : 0f); m.SetFloat("_MirrorJitter", MirrorJitter); m.SetFloat("_MirrorMost", look.Standing ? PoolMirrorMost : 0f);
+            m.SetFloat("_Pool", look.Standing ? 1f : 0f); m.SetFloat("_PoolRim", look.Rim); m.SetFloat("_PoolBias", look.BankDepth ? -1f : 0f);
             if (look.Sea)
             {
                 m.EnableKeyword("_SEA");
@@ -525,10 +554,10 @@ namespace Hacs.Viewer.Showcase.Places
 
         private readonly Dictionary<string, PlacePlants.Model> _impostors = new Dictionary<string, PlacePlants.Model>();
 
-        private void Draw(Func<double, double, double> height)
+        private System.Collections.IEnumerator DrawSteps(Func<double, double, double> height)
         {
             Shader shader = Shader.Find("Hacs/Showcase/Forest");
-            if (shader == null || ShowcaseForest.Load == null || Things.Count == 0) return;
+            if (shader == null || ShowcaseForest.Load == null || Things.Count == 0) yield break;
             Shader impostorShader = PlaceLookApplier.Tier == PlaceTier.Phone ? null : Shader.Find("Hacs/Showcase/ForestImpostor");
             using IDisposable held = ShowcaseForest.HoldModelBytes();
             var look = new ForestLook();
@@ -549,6 +578,7 @@ namespace Hacs.Viewer.Showcase.Places
                 // (the meadow's variants: a source under 0 is one of the recipe's own kinds (KindOf), each with models of its own)
                 string name = specs + "/" + thing + (source < 0 ? "~" + source : "");
                 if (_models.TryGetValue(name, out PlacePlants.Model[] set)) return set;
+                using var lap = LoadLap.Time("stands: landscape: models read and dressed");
                 TreeKind kind = KindOf(source);
                 Color leaf = PlaceGround.Hex(kind.Leaf[0]), leaf2 = PlaceGround.Hex(kind.Leaf[Math.Min(1, kind.Leaf.Length - 1)]), bark = PlaceGround.Hex(kind.Bark);
                 Action<Material> dress = thing >= PlaceScatter.Kind.Rock ? m => PlacePlants.Stone(m, rock)
@@ -562,8 +592,13 @@ namespace Hacs.Viewer.Showcase.Places
                     foreach (PlacePlants.Model m in made) foreach (Material material in m.Materials) if (material != null) material.SetFloat(SnowId, snow);
                 return _models[name] = made;
             }
+            long since = LoadLap.Now;
+            int put = 0;
             foreach (PlaceScatter.Thing t in Things)
             {
+                if (++put % 500 == 0) LoadSteps.Mark(0.84f + 0.08f * put / Things.Count);
+                // (38 thousand of them: some a frame, while a card is watched)
+                if ((LoadLap.Now - since) * 1000 > 20 * System.Diagnostics.Stopwatch.Frequency) { yield return "landscape: trees and rocks set out"; since = LoadLap.Now; }
                 var at = new Vector3((float)t.X, (float)height(t.X, t.Z), (float)t.Z);
                 float far = new Vector2(at.x, at.z).magnitude;
                 int pick = (int)(Math.Abs(t.X * 7.13 + t.Z * 3.71) * 10.0);
@@ -589,6 +624,7 @@ namespace Hacs.Viewer.Showcase.Places
                 {
                     if (!_impostors.TryGetValue(name, out PlacePlants.Model cards))
                     {
+                        using var lap = LoadLap.Time("stands: landscape: impostors baked");
                         (Mesh mesh, Material material) = ShowcaseForest.BakeImpostor(model.Mesh, model.Materials, impostorShader, look, _owned);
                         // (the cards miss the crown's own shade inside it, which the whole tree's needles give: darkened to the meshes' tone beside them, a little varied)
                         material.SetColor("_Tint", new Color(ImpostorShade, ImpostorShade, ImpostorShade));
@@ -708,7 +744,8 @@ namespace Hacs.Viewer.Showcase.Places
             }
             Debug.Log("[places] " + Plan.Key + "'s landscape trees by band (M triangles): to " + FarTo + " m " + (bands[0] / 1e6).ToString("0.00") + ", to " + MidTo + " m " + (bands[1] / 1e6).ToString("0.00")
                 + ", beyond " + (bands[2] / 1e6).ToString("0.00") + ", impostors past " + ImpostorFrom + " m " + (bands[3] / 1e6).ToString("0.000") + " (" + _impostors.Count + " baked); " + _batches.Count + " batches");
-            if (all.Count == 0) return;
+            if (all.Count == 0) yield break;
+            yield return "landscape: its batches";
             _buffer = new GraphicsBuffer(GraphicsBuffer.Target.Structured, all.Count, 64);
             _buffer.SetData(all);
             foreach (Batch b in _batches) b.Block.SetBuffer("_HacsTufts", _buffer);

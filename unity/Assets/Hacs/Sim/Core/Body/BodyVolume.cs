@@ -154,6 +154,8 @@ namespace Hacs.Sim.Body
         public readonly double UpperArm, Forearm, Thigh, Shank;
         /// <summary>The head's radius (m): a ball about its particle, for his own hands and forearms.</summary>
         public readonly double Head;
+        /// <summary>What he wears on his head, for the same (Body/HeadPiece.cs); null: bare-headed, nothing measured for it, or the world does not ask (WorldOptions.HeadPieceRoom). Given by the world as he is made (Engine/World.Helmets.cs), taken with the helmet.</summary>
+        public HeadPiece Piece;
         /// <summary>What he wears over the trunk (m), already in the sections.</summary>
         public readonly double Worn;
 

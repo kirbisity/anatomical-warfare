@@ -63,7 +63,7 @@ namespace Hacs.Game.Host
 
     /// <summary>
     /// One way into the game: `{ mode, key?, red?, blue?, place?, battle?, muster? }`. `key`: the battle card's key (battle), the unit benched (bench),
-    /// the tutorial's part ('yard', 'battle'). `red`, `blue`: roster keys (versus, sandbox). `place`: a place's key (versus, sandbox). `battle`: a
+    /// the tutorial's part ('basics', 'arms', 'battle', or 'yard' for both halves of the yard). `red`, `blue`: roster keys (versus, sandbox). `place`: a place's key (versus, sandbox). `battle`: a
     /// battle file's object (custom; none: the first visit's battle). `muster`: a battle card as the player set it up (battle only; main.js
     /// chooseLevel's `setup`, muster.js: `{ cast: { red, blue }, places?: { red, blue }, lead?: { corner, index } }`, read by GameMusters).
     /// </summary>
@@ -634,6 +634,8 @@ namespace Hacs.Game.Host
                 foreach (BodyInputs man in rosters[corner]) entries.Add(new BoutEntry { Inputs = man, Corner = corner }); // js-for-of
             TellNamesApart(entries);
             GameFaces.Wear(entry.Face, entries, playSide, lead[playSide]);
+            // (a face shaped for one man of this battle, over the player's own)
+            GameFaces.WearBuilt(muster.Battle, entries);
             setup.Entries = entries;
             setup.Seed = seed;
             setup.Place = fought.Scene;

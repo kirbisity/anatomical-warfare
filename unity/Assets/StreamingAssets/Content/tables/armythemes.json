@@ -1343,7 +1343,7 @@
         ],
         "tunic": ["#66272b", "#e6dec8"],
         "gear": {
-          "helmet": "jiandingkui",
+          "helmet": "douli",
           "armGuards": null,
           "tassets": true,
           "mirror": false

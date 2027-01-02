@@ -1,12 +1,13 @@
 {
   "version": 1,
   "source": "the game's own (2026-12-25)",
-  "note": "The flags of the armies. An army carries its own flag, not a sheet of its side's colour (the sides' red and blue stay in the interface). A flag is known by its cloth's ground colour, which is its own and nobody else's here: the colour goes with the standard from hand to hand, onto the ground and into the frames. `kind`: the weapon it is as carried (banner a square cloth, nobori a tall one, lingQi a triangle, sancak, vexillum, tug). `name`: its picture (Viewer/Render/ArmyFlagCloths.cs; one that begins with plain is the cloth alone). `battles`: a side of one battle, where its flag is that day's (west's men stand for Konishi's and Kobayakawa's in Korea; Pizarro's are the king's, not Cortes's); `armies`: by the army, whose key holds its date; `factions`: a rolled army's. A source ending in (unchecked) is general knowledge, not looked up.",
+  "note": "The flags of the armies. An army carries its own flag, not a sheet of its side's colour (the sides' red and blue stay in the interface). A flag is known by its cloth's ground colour, which is its own and nobody else's here: the colour goes with the standard from hand to hand, onto the ground and into the frames. `kind`: the weapon it is as carried (banner a square cloth, nobori a tall one, lingQi a triangle, sancak, vexillum, tug). `stuff`: what its cloth is made of, for how it flies (silk, linen, wool, painted: Viewer/Cloth/FlagCloth.cs FlagStuff; all unchecked: regimental colours and Japanese and Chinese flags silk, ships' flags wool, painted arms on sized cloth, the rest linen). `name`: its picture (Viewer/Render/ArmyFlagCloths.cs; one that begins with plain is the cloth alone). `battles`: a side of one battle, where its flag is that day's (west's men stand for Konishi's and Kobayakawa's in Korea; Pizarro's are the king's, not Cortes's); `armies`: by the army, whose key holds its date; `factions`: a rolled army's. A source ending in (unchecked) is general knowledge, not looked up.",
   "tables": {
     "FLAGS": [
       {
         "name": "stGeorge",
         "kind": "banner",
+        "stuff": "linen",
         "ground": "#f1ede2",
         "source": "the red cross on white: the band of St George the English host wore by Henry V's ordinances of war (unchecked). The commons of 1381: at Blackheath on 12 June they showed two banners of St George and sixty pennons (the Anonimalle Chronicle; forty in Oman's translation; both by later books, the chronicle itself not read; Walsingham on it not found)"
       },
@@ -19,180 +20,210 @@
       {
         "name": "lilies",
         "kind": "banner",
+        "stuff": "painted",
         "ground": "#24398a",
         "source": "France: three gold fleurs-de-lis on blue, the king's arms from the later fourteenth century (unchecked)"
       },
       {
         "name": "ermine",
         "kind": "banner",
+        "stuff": "painted",
         "ground": "#f4f1ea",
         "source": "Brittany: ermine, the duke's arms, whose marshal Beaumanoir was (unchecked)"
       },
       {
         "name": "burgundy",
         "kind": "banner",
+        "stuff": "linen",
         "ground": "#efe9d8",
         "source": "the ragged red cross of Burgundy on white, the field sign of Charles V's soldiers; Spain's from 1506 (Wikipedia, List of flags of Spain)"
       },
       {
         "name": "castile",
         "kind": "banner",
+        "stuff": "painted",
         "ground": "#a8202a",
         "source": "Castile and Leon quarterly, the Crown's arms. What Gonzalo's foot carried at Cerignola was not found: the Catholic Monarchs' infantry flag of 1475-1506 is listed as unclear"
       },
       {
         "name": "cortes",
         "kind": "banner",
+        "stuff": "linen",
         "ground": "#e9e6df",
         "source": "Cortes's: a red cross among white and blue flames, by Bernal Diaz (unchecked: a search did not find the passage)"
       },
       {
         "name": "union",
         "kind": "banner",
+        "stuff": "silk",
         "ground": "#1d2f6f",
         "source": "the Union flag as it is since 1801, a British or Company regiment's first colour (unchecked)"
       },
       {
         "name": "order",
         "kind": "banner",
+        "stuff": "linen",
         "ground": "#a81c1c",
         "source": "the Order of St John's flag: a white cross on red (unchecked)"
       },
       {
         "name": "baucent",
         "kind": "banner",
+        "stuff": "linen",
         "ground": "#f0ece0",
         "source": "the Templars' baucent: white with a black chief (Jacques de Vitry; Matthew Paris; Wikipedia, Baucent)"
       },
       {
         "name": "plainSaladin",
         "kind": "banner",
+        "stuff": "silk",
         "ground": "#d8a928",
         "source": "Saladin's flags are told of as yellow (unchecked); no sign on them is sure, so a plain cloth"
       },
       {
         "name": "voc",
         "kind": "banner",
+        "stuff": "wool",
         "ground": "#f3efe6",
         "source": "the Company's: orange, white and blue with its V, O and C (the monogram on its flags: Wikipedia, Flag of the Dutch East India Company; the orange unchecked)"
       },
       {
         "name": "plainGreen",
         "kind": "banner",
+        "stuff": "linen",
         "ground": "#2f6b3d",
         "source": "the Green Standard, named for its green flags (unchecked); plain"
       },
       {
         "name": "threeStars",
         "kind": "lingQi",
+        "stuff": "linen",
         "ground": "#17171a",
         "source": "Sanyuanli: the old temple's black three-cornered flag with three white stars, taken up as the signal (Flags of the World, First Opium War)"
       },
       {
         "name": "plainYellow",
         "kind": "banner",
+        "stuff": "silk",
         "ground": "#dba520",
         "source": "Nurhaci's own banner, the plain yellow (unchecked); the garrison of Nanjing's was not found and has the same"
       },
       {
         "name": "doubleCross",
         "kind": "banner",
+        "stuff": "linen",
         "ground": "#a3221f",
         "source": "Hungary under Bela IV: the white double cross on red (unchecked)"
       },
       {
         "name": "plainSaffron",
         "kind": "banner",
+        "stuff": "silk",
         "ground": "#d99a2e",
         "source": "the Mamluk sultan's yellow banners (unchecked); plain"
       },
       {
         "name": "hollyhock",
         "kind": "nobori",
+        "stuff": "silk",
         "ground": "#f0ebdd",
         "source": "Tokugawa: the three hollyhock leaves on white (unchecked)"
       },
       {
         "name": "ishida",
         "kind": "nobori",
+        "stuff": "silk",
         "ground": "#f3eee0",
         "source": "Ishida Mitsunari: dai-ichi dai-man dai-kichi in black on white (unchecked)"
       },
       {
         "name": "takeda",
         "kind": "nobori",
+        "stuff": "silk",
         "ground": "#a2241b",
         "source": "Takeda: the four diamonds on red (unchecked)"
       },
       {
         "name": "eiraku",
         "kind": "nobori",
+        "stuff": "silk",
         "ground": "#d6b02c",
         "source": "Oda Nobunaga: Eiraku coins on yellow (unchecked)"
       },
       {
         "name": "plainKonishi",
         "kind": "nobori",
+        "stuff": "silk",
         "ground": "#ece5d4",
         "source": "Konishi Yukinaga's flag was not found: plain white, the colour his men's back flags have here"
       },
       {
         "name": "tomoe",
         "kind": "nobori",
+        "stuff": "silk",
         "ground": "#ebe6d6",
         "source": "Kobayakawa: the three commas (unchecked)"
       },
       {
         "name": "risingSun",
         "kind": "banner",
+        "stuff": "silk",
         "ground": "#f5f1e8",
         "source": "the Imperial Army's regimental colour: the red sun with sixteen rays, from 1870 (Wikipedia, Rising Sun Flag)"
       },
       {
         "name": "swiss",
         "kind": "banner",
+        "stuff": "linen",
         "ground": "#b01e1e",
         "source": "the Confederates' white cross on red (unchecked)"
       },
       {
         "name": "plainEmpire",
         "kind": "banner",
+        "stuff": "linen",
         "ground": "#d9b032",
         "source": "the Empire's gold; its black eagle is not drawn"
       },
       {
         "name": "commandFlag",
         "kind": "lingQi",
+        "stuff": "silk",
         "ground": "#c0392b",
         "source": "the Ming command flag as it was here already, now in red whichever side they fight on"
       },
       {
         "name": "sancak",
         "kind": "sancak",
+        "stuff": "silk",
         "ground": "#2e6b3a",
         "source": "the Ottoman sancak as it was here already, in its own green"
       },
       {
         "name": "vexillum",
         "kind": "vexillum",
+        "stuff": "linen",
         "ground": "#9a1a1a",
         "source": "the Roman vexillum as it was here already, in its own red"
       },
       {
         "name": "tug",
         "kind": "tug",
+        "stuff": "linen",
         "ground": "#6b5238",
         "source": "the steppe's horsetail standard as it was here already: no cloth"
       },
       {
         "name": "plainHan",
         "kind": "banner",
+        "stuff": "silk",
         "ground": "#8f1d1d",
         "source": "Han: a plain red cloth, the dynasty's red here; no flag of the frontier army was looked for"
       },
       {
         "name": "tricolore",
         "kind": "banner",
+        "stuff": "silk",
         "ground": "#f2f0ea",
         "source": "France of the Empire: blue, white and red (unchecked)"
       }

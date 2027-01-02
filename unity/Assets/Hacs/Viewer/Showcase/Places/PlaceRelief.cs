@@ -147,7 +147,9 @@ namespace Hacs.Viewer.Showcase.Places
             int n = grid.Samples;
             var h = new double[n * n];
             var w = new double[n * n];
-            for (int j = 0; j < n; j++)
+            // (each sample is its own: the rows on every core, the same heights)
+            System.Threading.Tasks.Parallel.For(0, n, j =>
+            {
                 for (int i = 0; i < n; i++)
                 {
                     double x = grid.X(i), z = grid.X(j);
@@ -155,6 +157,7 @@ namespace Hacs.Viewer.Showcase.Places
                     w[j * n + i] = weight;
                     h[j * n + i] = ground(x, z) + (weight > 0 ? weight * Relief(x, z, r) : 0);
                 }
+            });
             Erode(h, w, n, Math.Tan(r.Talus * Math.PI / 180) * grid.Step, r.Erosion);
             SeamEdge(h);
             return h;
@@ -191,7 +194,8 @@ namespace Hacs.Viewer.Showcase.Places
             int from = (int)Math.Round((grid.Half - nearGrid.Half) / FarStep), to = (int)Math.Round((grid.Half + nearGrid.Half) / FarStep);
             var h = new double[n * n];
             var w = new double[n * n];
-            for (int j = 0; j < n; j++)
+            System.Threading.Tasks.Parallel.For(0, n, j =>
+            {
                 for (int i = 0; i < n; i++)
                 {
                     int a = j * n + i;
@@ -205,6 +209,7 @@ namespace Hacs.Viewer.Showcase.Places
                     w[a] = 1;
                     h[a] = ground(x, z) + Relief(x, z, r);
                 }
+            });
             Erode(h, w, n, Math.Tan(r.Talus * Math.PI / 180) * FarStep, r.Erosion);
             return h;
         }

@@ -96,6 +96,8 @@ namespace Hacs.Content
                 ? PickOne(new[] { "Dafydd", "Hywel", "Ieuan", "Gruffydd", "Rhys", "Madog", "Owain", "Llywelyn" }, random) + " ap " + PickOne(new[] { "Llywelyn", "Gwilym", "Rhys", "Ieuan", "Hywel", "Madog" }, random)
                 : PickOne(new[] { "John", "William", "Thomas", "Richard", "Robert", "Walter", "Hugh", "Roger", "Nicholas", "Simon" }, random) + " " + PickOne(new[] { "Fletcher", "Bowyer", "Archer", "Hayward", "Wode", "Lyttle", "Smyth", "Carter", "Baker", "Gamage" }, random);
             double design = Outfits.RandomDesign(_t, "archer", random);
+            // (the men of 1415: not the German sallet, a helmet of about 1450 on, but the kettle hat over the same red jack, design 5, on the same throw of the dice)
+            if (design == 3) design = 5;
             BodyLook look = BodyLook.JsWith(b.Look, ("skinTone", PickOne(new[] { "light", "light", "lightTan" }, random)), ("facialHair", PickOne(new[] { "none", "stubble", "beard", "mustache" }, random)));
             BodyInputs soldier = With(b, ("sex", "male"), ("name", name), ("style", style), ("outfit", Outfit(("kind", "archer"), ("design", design))), ("accessories", new string[0]), ("look", look));
             return BuiltLike(soldier, PeriodBuild("english", "archer"), random);
@@ -118,8 +120,8 @@ namespace Hacs.Content
         /// </summary>
         private BodyInputs InHarness(BodyInputs man, string harness, bool jupon = false) =>
             harness == null ? man
-            : harness == "brigandine" || harness == "mail" ? With(man, ("skill", _t.Outfits.Outfits["knight"].Skill), ("outfit", Outfit(("kind", "footman"), ("design", harness == "mail" ? 2.0 : 1.0), ("courage", _t.Outfits.Outfits["knight"].Courage))))
-            : With(man, ("outfit", BodyOutfit.JsWith(man.Outfit, ("design", harness == "older" ? jupon ? 9.0 : 8.0 : 10.0))));
+            : harness == "brigandine" || harness == "mail" ? With(man, ("skill", _t.Outfits.Outfits["knight"].Skill), ("outfit", Outfit(("kind", "footman"), ("design", harness == "mail" ? 2.0 : 0.0), ("courage", _t.Outfits.Outfits["knight"].Courage))))
+            : With(man, ("outfit", BodyOutfit.JsWith(man.Outfit, ("design", harness == "older" ? jupon ? 9.0 : 8.0 : harness == "covered" ? 11.0 : 10.0))));
 
         /// <summary>cast.js:887 englishManAtArms(random, style); in one of the harnesses of 1415 (<see cref="InHarness"/>) where one is named.</summary>
         public BodyInputs EnglishManAtArms(Rng random, string style = "longsword", string harness = null, bool jupon = false) =>
@@ -134,6 +136,8 @@ namespace Hacs.Content
                 + PickOne(new[] { "de Croÿ", "d'Albret", "de Rambures", "de Bournonville", "de Montmorency", "de Bacqueville", "de Hangest", "d'Aumont", "de Lannoy", "de Saveuse" }, random);
             BodyInputs built = BuiltLike(With(knight, ("name", name)), PeriodBuild("french", "knight"), random);
             built = InHarness(built, harness, jupon);
+            // (of 1503 and later: not the plain harness and snouted bascinet of about 1415, design 1, but the one of 1480)
+            if (harness == null && built.Outfit.Design == 1) built = With(built, ("outfit", BodyOutfit.JsWith(built.Outfit, ("design", 0.0))));
             return mounted ? With(built, ("mounted", true)) : built;
         }
 
@@ -151,9 +155,14 @@ namespace Hacs.Content
         }
 
         /// <summary>cast.js:918 frenchFoot(random, style): a Gascon crossbowman of 1503.</summary>
-        public BodyInputs FrenchFoot(Rng random, string style = "crossbow")
+        public BodyInputs FrenchFoot(Rng random, string style = "crossbow", string year = null)
         {
             BodyInputs b = FootSoldier(random, style);
+            // (a third of the Gascons of 1503 in the quilted jack with puffed sleeves, footman design 9, and not in iron: the coordinator's word, 12-25, after reference photographs 57 to 60;
+            // the retinues of Agincourt, who come from here too, are ninety years too early for it)
+            if (year == "1503" && random.Next() < 1 / 3.0) b = With(b, ("outfit", Outfit(("kind", "footman"), ("design", 9.0))));
+            // (and in 1415, on the same throw of the dice, not the pieces of two generations later: the brigandine with the Burgundian hat gives way to a jack with a mail cape, design 10; the one with the German sallet to the kettle hat, 0; the breastplate and sallet to a mail shirt, 2)
+            if (year == "1415" && b.Outfit.Design is 1 or 3 or 4) b = With(b, ("outfit", Outfit(("kind", "footman"), ("design", b.Outfit.Design == 4 ? 10.0 : b.Outfit.Design == 3 ? 2.0 : 0.0))));
             string name = PickOne(new[] { "Arnaud", "Bernard", "Guilhem", "Peyre", "Ramon", "Bertrand", "Sans", "Joan" }, random) + " "
                 + PickOne(new[] { "de Lescun", "Barrère", "Lafitte", "Cazaux", "Labat", "Pujol", "Darrigrand", "Lacoste" }, random);
             return BuiltLike(With(b, ("name", name)), PeriodBuild("french", "foot"), random);
@@ -234,13 +243,16 @@ namespace Hacs.Content
 
         // ---- cast.js:1025-1088: Hattin, the Thirty, Malta ---------------------------------------------------------------------------------------
 
+        /// <summary>The foot of Hattin and Mohi: mail, coif and nasal helmet in one of three surcoats (footman designs 6 to 8), not the brigandines of two and three hundred years later.</summary>
+        private static double FootOf1200(Rng random) => 6 + Math.Floor(random.Next() * 3);
+
         /// <summary>cast.js:1025 crusader(random, style, rank, { mounted }): a brother of the Temple, a sergeant brother, or a man of the foot.</summary>
         public BodyInputs Crusader(Rng random, string style = "templar", string rank = "brother", bool mounted = false)
         {
             bool order = rank != "foot";
             BodyInputs b = VaryCharacter(order ? Preset("templar") : Preset("contender"), random, "male");
             string name = (order ? "Brother " : "") + PickOne(Names("FRANK_NAMES", 0), random) + " " + PickOne(Names("FRANK_NAMES", 1), random);
-            BodyOutfit outfit = order ? Outfit(("kind", "templar"), ("design", rank == "sergeant" ? 1.0 : 0.0)) : Outfit(("kind", "footman"), ("design", Outfits.RandomDesign(_t, "footman", random)));
+            BodyOutfit outfit = order ? Outfit(("kind", "templar"), ("design", rank == "sergeant" ? 1.0 : 0.0)) : Outfit(("kind", "footman"), ("design", FootOf1200(random)));
             BodyLook look = BodyLook.JsWith(b.Look, ("skinTone", PickOne(new[] { "light", "lightTan", "lightTan", "tan" }, random)), ("facialHair", PickOne(new[] { "beard", "beard", "mustache", "stubble" }, random)));
             BodyInputs built = BuiltLike(With(b, ("sex", "male"), ("name", name), ("style", style), ("outfit", outfit), ("accessories", new string[0]), ("look", look)), PeriodBuild("hospitaller", rank == "brother" ? "knight" : "sergeant"), random);
             return mounted ? With(built, ("mounted", true)) : built;
@@ -270,7 +282,7 @@ namespace Hacs.Content
         /// <summary>cast.js:1071 thirtyMan(random, style, side): a man-at-arms of the Combat of the Thirty.</summary>
         public BodyInputs ThirtyMan(Rng random, string style = "longsword", string side = "breton")
         {
-            BodyInputs knight = NobleKnight(random, style);
+            BodyInputs knight = NobleKnight(random, style, "1351");
             string name = PickOne(Strings(_d["THIRTY_NAMES"][side]), random);
             return BuiltLike(With(knight, ("name", name)), side == "breton" ? PeriodBuild("french", "knight") : PeriodBuild("english", "manAtArms"), random);
         }

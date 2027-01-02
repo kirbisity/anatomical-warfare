@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Text.RegularExpressions;
 using Hacs.Game.Tutorial;
 using Hacs.Menu;
+using Hacs.Prefs;
 using Hacs.Menu.UI;
 using Hacs.Viewer;
 using Hacs.Viewer.Showcase;
@@ -15,8 +16,8 @@ namespace Hacs.Player.Tutorial
     /// The tutorial's guidance on screen (slice S10, D61): a UI Toolkit card over the live game, for the run of a tutorial mode. It reads the card the bout's
     /// host publishes (<see cref="TutorialLink"/> on the sim's data: the step's words in both languages and hands, its place among the steps, the finish,
     /// the battle's mistake) and shows the step's title and instruction, a progress bar with its count, a Skip button (Next once the step is done), and at
-    /// the end a done card (Again: the part run afresh; after the yard, Next: the battle tutorial; Back to menu). The yard's finish is kept as the menu's
-    /// tutorial-done preference, which moves the Levels screen on to the battle part. A Skip tutorial button is on screen all through, and a battle mistake offers
+    /// the end a done card (Again: the part run afresh; Next: the battle after the basics, a first battle after that; Back to menu). Each lesson finished is kept
+    /// (NewcomerPath), which moves the Levels screen's card on to the next. A Skip tutorial button is on screen all through, and a battle mistake offers
     /// Try again (the host's: the fire held again, or the part begun again at the fire step for a late volley). The card is made when the live scene loads for a tutorial run (a hook on <see cref="SceneManager.sceneLoaded"/>, as
     /// <see cref="LiveGameFlow"/>'s: no scene is edited); only its buttons take the pointer, so the game's own controls are untouched. The ground's guides
     /// (rings, arrows) are the viewer's.
@@ -35,9 +36,13 @@ namespace Hacs.Player.Tutorial
         private VisualElement _mistake;
         private Button _skip, _dismiss, _skipAll, _again, _next;
         private TutorialView _shown;
-        private bool _kept;
+        // (_didOne: a step was really done; a lesson only skipped through is not called training complete)
+        private bool _kept, _didOne;
         private Lang _lang;
-        private bool _touch;
+        private bool _touch, _phone;
+        private Vector2 _fitted;
+        private string _fittedTo;
+        private VisualElement _head;
 
         /// <summary>The overlay of the run under way, null with none.</summary>
         public static TutorialOverlay Running { get; private set; }
@@ -62,12 +67,18 @@ namespace Hacs.Player.Tutorial
             Running = this;
             PadDevice.Changed += PadChanged;
             _lang = LangChoice.Initial(PlayerPrefs.GetString(LangChoice.StorageKey, ""), Application.systemLanguage.ToString());
-            _touch = Application.isMobilePlatform;
-            _settings = ScriptableObject.CreateInstance<PanelSettings>();
-            _settings.scaleMode = PanelScaleMode.ScaleWithScreenSize;
-            _settings.referenceResolution = new Vector2Int(1280, 720);
-            _settings.screenMatchMode = PanelScreenMatchMode.MatchWidthOrHeight;
-            _settings.match = 0.5f;
+            _touch = LiveTouch.Wanted;
+            // (on a phone at the size of the fight's other screens: a desk's card shrunk onto it had buttons of half a finger, one of them under the island)
+            _phone = HudPanelScale.Phone;
+            if (_phone) _settings = HudPanelScale.Load(gameObject);
+            else
+            {
+                _settings = ScriptableObject.CreateInstance<PanelSettings>();
+                _settings.scaleMode = PanelScaleMode.ScaleWithScreenSize;
+                _settings.referenceResolution = new Vector2Int(1280, 720);
+                _settings.screenMatchMode = PanelScreenMatchMode.MatchWidthOrHeight;
+                _settings.match = 0.5f;
+            }
             _settings.sortingOrder = 50;
             CjkFonts.Install(_settings);
             _document = gameObject.AddComponent<UIDocument>();
@@ -104,13 +115,47 @@ namespace Hacs.Player.Tutorial
         {
             GameSession session = GameSession.Current;
             TutorialView view = session.Phase == GamePhase.Playing || session.Phase == GamePhase.Ended ? Link()?.Current : null;
-            _card.style.display = view == null || view.Finished ? DisplayStyle.None : DisplayStyle.Flex;
-            _skipAll.style.display = view == null || view.Finished || PadDevice.Using ? DisplayStyle.None : DisplayStyle.Flex;
+            // (away while a screen of the battle's own is open: the pause has a Skip of its own, and on a phone this card's lay on its Resume; there also the wheel and the list of what
+            // happened stand where the card does)
+            BattleHud hud = BattleHud.Running;
+            bool away = hud != null && (hud.PauseOpen || hud.EndOpen || _phone && (hud.LogOpen || hud.WheelOpen));
+            _card.style.display = view == null || view.Finished || away ? DisplayStyle.None : DisplayStyle.Flex;
+            _skipAll.style.display = view == null || view.Finished || away || PadDevice.Using ? DisplayStyle.None : DisplayStyle.Flex;
             _finish.style.display = view != null && view.Finished ? DisplayStyle.Flex : DisplayStyle.None;
-            if (view != null && !view.Finished) KeepAboveBars();
+            if (view != null && !view.Finished) { if (_phone) Stand(); else KeepAboveBars(); }
+            // (the language may be changed in the pause)
+            Lang lang = Hacs.Viewer.Showcase.LiveTouch.Language();
+            if (lang != _lang) { _lang = lang; _shown = null; }
             if (view == null || ReferenceEquals(view, _shown)) return;
             _shown = view; // (a view is a new object with each change; the serial restarts with a new part's guide, so it is not compared)
             Show(view);
+        }
+
+        // On a phone the card stands under the bar and the arms' cards, on its side between the thumbs' controls, inside the safe area.
+        private void Stand()
+        {
+            Rect whole = _document.rootVisualElement.layout;
+            var size = new Vector2(whole.width, whole.height);
+            string scheme = LiveTouch.SchemeNow;
+            if (!(size.x > 0) || size == _fitted && scheme == _fittedTo) return;
+            _fitted = size;
+            _fittedTo = scheme;
+            TouchLayout.Insets safe = LiveTouch.SafeOverride ?? TouchLayout.FromSafeArea(Screen.safeArea, new Vector2(Screen.width, Screen.height), size);
+            bool side = size.y <= 480f;
+            float left = safe.Left + 12f, top = safe.Top + (side ? 64f : 136f), right = Mathf.Min(size.x - safe.Right - 12f, left + (side ? 448f : 520f));
+            // (no wider than leaves free what a step may ask for: the sidearm and the horse upright, the special action on its side)
+            foreach (KeyValuePair<TouchPart, Rect> part in TouchLayout.Place(size.x, size.y, safe, scheme == TouchControls.Buttons))
+                if ((part.Key == TouchPart.Swap || part.Key == TouchPart.Horse || part.Key == TouchPart.Action || part.Key == TouchPart.Jump) && part.Value.yMin < top + (side ? 112f : 170f) && part.Value.yMax > top)
+                    right = Mathf.Min(right, part.Value.xMin - 6f);
+            // (upright the title has a line of its own)
+            if (side) _head.Add(_title); else _card.Insert(1, _title);
+            _title.style.marginLeft = side ? 12 : 0;
+            _title.style.flexGrow = side ? 1 : 0;
+            _card.style.bottom = StyleKeyword.Auto;
+            _card.style.marginLeft = 0;
+            _card.style.width = Mathf.Max(232f, right - left);
+            _card.style.left = left;
+            _card.style.top = top;
         }
 
         private const float CardBottom = 24f, CardWidth = 640f;
@@ -191,11 +236,41 @@ namespace Hacs.Player.Tutorial
             root.Add(_card);
 
             // Out of the tutorial to the menu at any moment (the page's tutorial-skip): in the corner, always there while a part is on.
-            _skipAll = Pill(new Button(BackToMenu) { name = "tutorial-skip-all" }, gold);
+            _skipAll = Pill(new Button(SkipTutorial) { name = "tutorial-skip-all" }, gold);
             _skipAll.style.position = Position.Absolute;
             _skipAll.style.top = 16;
             _skipAll.style.right = 16;
             root.Add(_skipAll);
+            if (_phone)
+            {
+                // (the way out beside Skip, at the card's top: the corner is the battle screen's, and lower down are the thumbs' controls)
+                _skipAll.style.position = Position.Relative;
+                _skipAll.style.top = _skipAll.style.right = 0;
+                _skipAll.style.marginLeft = 8;
+                row.Add(_skipAll);
+                row.Remove(_padSkip);
+                _card.Add(_padSkip);
+                // (and the title beside them: on its side the card has to end over the thumbs' controls, which its steps ask for)
+                _title.style.flexShrink = 1;
+                _title.style.flexGrow = 1;
+                _title.style.marginLeft = 12;
+                _title.style.whiteSpace = WhiteSpace.Normal;
+                row.Add(_title);
+                row.style.alignItems = Align.Center;
+                row.style.justifyContent = Justify.FlexStart;
+                row.style.marginTop = 0;
+                row.style.marginBottom = 4;
+                _card.Insert(0, row);
+                _head = row;
+                _card.style.paddingTop = _card.style.paddingBottom = 8;
+                _card.style.paddingLeft = _card.style.paddingRight = 10;
+                track.style.marginTop = 5;
+                track.style.height = _bar.style.height = 3;
+                foreach (Button each in new[] { _skip, _skipAll }) each.style.paddingLeft = each.style.paddingRight = 12;
+                foreach (Button each in new[] { _skip, _skipAll, _dismiss }) each.style.minHeight = 44;
+                _title.style.fontSize = 16;
+                _body.style.fontSize = 13;
+            }
 
             // The done card: over the middle, the one way on.
             _finish = new VisualElement { name = "tutorial-finish", pickingMode = PickingMode.Position };
@@ -208,6 +283,7 @@ namespace Hacs.Player.Tutorial
             var plate = new VisualElement { name = "finish-plate" };
             Plate(plate, gold);
             plate.style.width = 520;
+            plate.style.maxWidth = Length.Percent(94);
             plate.style.alignItems = Align.Center;
             plate.Add(Text(new Label { name = "finish-title" }, 28, gold, true));
             var line = Text(new Label { name = "finish-line" }, 16, ink, false);
@@ -228,6 +304,7 @@ namespace Hacs.Player.Tutorial
             {
                 button.style.marginLeft = button.style.marginRight = 6;
                 button.style.marginBottom = 6;
+                if (_phone) button.style.minHeight = 44;
                 buttons.Add(button);
             }
             plate.Add(buttons);
@@ -242,34 +319,55 @@ namespace Hacs.Player.Tutorial
             _dismiss.text = Say("tryAgain");
             _skipAll.text = Say("skipAll");
             _again.text = Say("tutAgain");
-            _next.text = Say("nextBattle");
             _finish.Q<Label>("finish-title").text = Say("doneTitle");
             _finish.Q<Button>("finish-back").text = Say("backToMenu");
+        }
+
+        private static NewcomerPath Newcomer => MenuRouter.Newcomer;
+
+        private string _lesson;
+
+        private void KeepDone(string lesson)
+        {
+            if (_kept) return;
+            _kept = true;
+            Newcomer.Finish(lesson);
+            PlayerPrefs.Save();
+        }
+
+        /// <summary>What comes after the lesson: the battle's after the basics, a first battle after that, the second lesson once a battle is fought; null: nothing more.</summary>
+        private static string After(string lesson)
+        {
+            if (lesson == TutorialGuide.Basics) return NewcomerPath.BattleLesson;
+            if (lesson != TutorialGuide.Battle) return null;
+            return !Newcomer.Fought ? NewcomerPath.FirstBattle : !Newcomer.Done(NewcomerPath.Arms) ? NewcomerPath.Arms : null;
         }
 
         private void Show(TutorialView view)
         {
             Retext();
+            _lesson = view.Part;
+            if (view.Index == 0 && !view.Done && !view.Finished) _didOne = false;
+            _didOne |= view.Done;
             string lang = _lang == Lang.Zh ? "zh" : "en";
             if (view.Finished)
             {
-                bool yard = view.Part == TutorialGuide.Yard;
-                _next.style.display = yard ? DisplayStyle.Flex : DisplayStyle.None; // (only the yard has a next part)
-                _finish.Q<Label>("finish-line").text = Say(yard ? "yardDone" : "battleDone");
-                // (the yard's finish is the menu's tutorial-done: its Levels screen opens at the battle part next time)
-                if (yard && !_kept)
-                {
-                    PlayerPrefs.SetInt(Hacs.Prefs.PrefKeys.TutorialDone, 1);
-                    PlayerPrefs.Save();
-                }
-                _kept = true;
+                KeepDone(view.Part);
+                _finish.Q<Label>("finish-title").text = Say(_didOne ? "doneTitle" : "skippedTitle");
+                string after = After(view.Part);
+                _next.style.display = after != null ? DisplayStyle.Flex : DisplayStyle.None;
+                _next.text = Say(after == NewcomerPath.FirstBattle ? "nextFirst" : after == NewcomerPath.Arms ? "nextArms" : "nextBattle");
+                _finish.Q<Label>("finish-line").text = Say(view.Part == TutorialGuide.Basics ? "yardDone" : view.Part != TutorialGuide.Battle ? "armsDone" : after == NewcomerPath.FirstBattle ? "battleDone" : "battleDoneAgain");
                 return;
             }
-            _count.text = Say("step") + " " + (view.Index + 1) + " / " + view.Count;
-            _title.text = view.TitleIn(lang);
+            _count.text = Say("step") + " " + (view.Index + 1) + " / " + view.Count + (view.Fell ? "  \u00b7  " + Say(view.Part == TutorialGuide.Battle ? "tut.lost" : "tut.fell") : "");
+            _title.text = (_phone ? (view.Index + 1) + "/" + view.Count + "  " : "") + view.TitleIn(lang);
+            if (_phone) _count.style.display = view.Fell ? DisplayStyle.Flex : DisplayStyle.None;
             // (said for the hand he has: a finger, the keys, or a pad with his own buttons)
             string pad = PadDevice.Using ? PadLessons.Of(view.Key, _lang) : null;
-            _body.text = pad != null ? PadDevice.Say(pad, _lang) : Words(view.BodyIn(lang, _touch));
+            _body.text = pad != null ? PadDevice.Say(pad, _lang) : KeyLessons.Fill(Words(view.BodyIn(lang, _touch)), _touch ? null : BattleHud.Book, _lang);
+            // (the keys that strike, in few words: thrust, from above, from the right, from the left)
+            if (pad == null && !_touch && view.Key == "strike") _body.text += " " + Say("tut.strikeKeys").Replace("{keys}", KeyLessons.Caps(BattleHud.Book, _lang, "thrust", "above", "fromRight", "fromLeft"));
             _bar.style.width = Length.Percent(100f * (view.Done ? view.Index + 1 : view.Index) / view.Count);
             _skip.text = Say(view.Done ? "next" : "skip");
             // (a pad has its own work in the fight and cannot reach the card's buttons: the pause has them, and the card says so)
@@ -302,8 +400,17 @@ namespace Hacs.Player.Tutorial
         /// <summary>Next, after the yard: the battle tutorial begun.</summary>
         private void NextPart()
         {
-            if (LiveGameFlow.Running != null) LiveGameFlow.Running.Replace(GameRequest.Tutorial("battle"));
+            string after = After(_lesson);
+            if (LiveGameFlow.Running != null && after != null)
+                LiveGameFlow.Running.Replace(after == NewcomerPath.FirstBattle ? MenuRouter.OfferedBattle(after, LiveLaunch.Catalog, LiveLaunch.Words) : GameRequest.Tutorial(after));
             else BackToMenu();
+        }
+
+        // Skipped: offered no more on the first screen (it stays in the menu).
+        private void SkipTutorial()
+        {
+            if (_lesson == TutorialGuide.Basics) { Newcomer.Finish(NewcomerPath.Basics); PlayerPrefs.Save(); }
+            BackToMenu();
         }
 
         private void BackToMenu()

@@ -38,15 +38,6 @@ namespace Hacs.Menu.Setup.Tests
 
         protected void Pair(string where, Localized? pair) { if (pair.HasValue) Shown(where, pair.Value.Pick(Lang.Zh), pair.Value.En); }
 
-        protected void Filters<T>(string where, RosterView<T> view) where T : RosterEntry
-        {
-            foreach (RosterFilter filter in view.Filters)
-            {
-                Word(where + " filter", filter.LabelKey);
-                foreach (RosterOption option in filter.Options) { if (option.UiKey != null) Word(where + " filter", option.UiKey); else Name(where + " filter", option.Name); }
-            }
-        }
-
         protected void NothingLeft() =>
             Assert.That(_left, Is.Empty, _left.Count + " left in English:\n" + string.Join("\n", _left.Select(pair => pair.Value + "\t" + pair.Key.Replace("\n", " / "))) + "\n");
     }
