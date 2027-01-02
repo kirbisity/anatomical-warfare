@@ -22,7 +22,7 @@ namespace Hacs.Viewer.Showcase.Places.Tests
         private static TownMesh Built(Func<double, double> north)
         {
             var mesh = new TownMesh();
-            ScotsPlace.Build(mesh, File(), north, new ScotsStyle(), -16);
+            ScotsPlace.Build(mesh, File(), north, new ScotsStyle { Mass = true }, -16);   // (as the story draws it: the living rock is ScotsCrag)
             return mesh;
         }
 

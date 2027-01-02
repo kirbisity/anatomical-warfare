@@ -192,7 +192,8 @@ namespace Hacs.Viewer.Showcase.Places
             if (format == TextureFormat.Alpha8) { Debug.LogWarning("[places] no float texture that filters here: the sea has no breakers"); return; }
             int n = Mathf.Clamp(MapPoints, 32, 512);
             double sea = coast.Coast.Sea;
-            _map = new SeaMap((x, z) => sea - coast.GroundAt(x, z), 0f, 0f, MapSize, n, WayX, WayZ);
+            Func<double, double, double> floor = StoryFloor;
+            _map = new SeaMap((x, z) => { double own = floor != null ? floor(x, z) : double.NaN; return sea - (double.IsNaN(own) ? coast.GroundAt(x, z) : own); }, 0f, 0f, MapSize, n, WayX, WayZ);
             var pixels = new Color[n * n];
             for (int k = 0; k < pixels.Length; k++) pixels[k] = new Color(_map.Time[k], _map.Depth[k], _map.RiseX[k], _map.RiseZ[k]);
             _mapTexture = new Texture2D(n, n, format, false, true) { name = "Place sea map " + coast.Key, hideFlags = HideFlags.DontSave, wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
@@ -243,6 +244,8 @@ namespace Hacs.Viewer.Showcase.Places
 
         /// <summary>Where a story's own rock meets its water (ScotsCrag.Waterline; Unity's world): the waves break there and not on the plain coast's corners. Null: the coast's.</summary>
         public static List<Vector3> StoryRocks;
+        /// <summary>The height (m) of a story's own ground or sea floor at (Unity x, z), NaN past its place: the swell rises over its sands and breaks on its rock, not on the plain coast's. Null: the coast's. Read once, as the sea is stood.</summary>
+        public static Func<double, double, double> StoryFloor;
         private List<Vector3> _given;
         private Color _foam;
 

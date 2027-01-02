@@ -74,6 +74,43 @@ namespace Hacs.Player
             return corners;
         }
 
+        /// <summary>The open ground's height over a story's place, and its sea floor's, at Unity's (x, z): the highest of its solids that stand on the world's floor; NaN past its bounds. For the sea (PlaceSea.StoryFloor).</summary>
+        public static Func<double, double, double> SeaFloor(StoryPlace place)
+        {
+            const double cell = 6, deep = -6;
+            var bins = new Dictionary<(int, int), List<SectionTerrain>>();
+            double x0 = double.PositiveInfinity, x1 = double.NegativeInfinity, z0 = double.PositiveInfinity, z1 = double.NegativeInfinity;
+            foreach (SectionTerrain solid in place.Ground)
+            {
+                if (solid.At == null || solid.Size == null || solid.Bottom > 0.01) continue;
+                // (a beach's ramp is turned by a quarter: its reach either way)
+                double half = Math.Max(solid.Size[0], solid.Size[1]) / 2, hx = Math.Abs(solid.Yaw) > 1e-9 ? half : solid.Size[0] / 2, hz = Math.Abs(solid.Yaw) > 1e-9 ? half : solid.Size[1] / 2;
+                double ax = solid.At[0] - hx, bx = solid.At[0] + hx, az = solid.At[1] - hz, bz = solid.At[1] + hz;
+                x0 = Math.Min(x0, ax); x1 = Math.Max(x1, bx); z0 = Math.Min(z0, az); z1 = Math.Max(z1, bz);
+                for (int i = (int)Math.Floor(ax / cell); i <= (int)Math.Floor(bx / cell); i++)
+                    for (int j = (int)Math.Floor(az / cell); j <= (int)Math.Floor(bz / cell); j++)
+                    {
+                        if (!bins.TryGetValue((i, j), out List<SectionTerrain> list)) bins[(i, j)] = list = new List<SectionTerrain>();
+                        list.Add(solid);
+                    }
+            }
+            return (x, unityZ) =>
+            {
+                double z = Hacs.Sim.SimSpace.Z(unityZ);
+                if (!(x > x0 && x < x1 && z > z0 && z < z1)) return double.NaN;
+                double high = deep;
+                if (bins.TryGetValue(((int)Math.Floor(x / cell), (int)Math.Floor(z / cell)), out List<SectionTerrain> near))
+                    foreach (SectionTerrain solid in near)
+                    {
+                        double dx = x - solid.At[0], dz = z - solid.At[1], c = Math.Cos(solid.Yaw), s = Math.Sin(solid.Yaw), u = dx * c - dz * s, v = dx * s + dz * c;
+                        if (Math.Abs(u) > solid.Size[0] / 2 || Math.Abs(v) > solid.Size[1] / 2) continue;
+                        double top = solid.Kind == "ramp" ? solid.From.Value + (solid.To.Value - solid.From.Value) * (u / solid.Size[0] + 0.5) : solid.Top ?? 0;
+                        high = Math.Max(high, top);
+                    }
+                return high;
+            };
+        }
+
         private void Start()
         {
             DataFolder content = DataFolder.Content();

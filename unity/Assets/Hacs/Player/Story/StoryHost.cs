@@ -176,6 +176,7 @@ namespace Hacs.Player
                 // (the places' dress table reads each coast's own bare ground as it is first made: made now, before the story's coast stands in)
                 if (Place != null) PlaceDress.For(Place);
                 CoastPlace.StoryCoast = setting.Coast?.Invoke();
+                PlaceSea.StoryFloor = setting.Coast != null ? StoryGround.SeaFloor(StoryPlace.Load(DataFolder.Content(), id)) : null;
                 BattleHud.FoeShown = Shown;
                 PlaceDress dress = setting.Ground;
                 PlaceWeatherLook night = setting.Night;
@@ -204,6 +205,7 @@ namespace Hacs.Player
                 PlaceHours.Hour = _hour;
                 PlaceHours.Weather = _weather;
                 CoastPlace.StoryCoast = null;
+                PlaceSea.StoryFloor = null;
                 BattleHud.FoeShown = null;
                 PlaceDress.Over = null;
                 // (only the night this story lent the place: one that had its own there has put it back itself)
