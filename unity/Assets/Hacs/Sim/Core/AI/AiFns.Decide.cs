@@ -147,8 +147,7 @@ namespace Hacs.Sim.AI
                 else
                 {
                     fighter.AiFeint = null;
-                    fighter.Punch = null;
-                    fighter.JsSet("punch");
+                    Feints.GiveUp(world, fighter);
                     fighter.AiCombo = null;
                     fighter.JsSet("aiCombo");
                     fighter.Cooldown = 0;
@@ -181,6 +180,7 @@ namespace Hacs.Sim.AI
                     Fighter nearest = RiderReach.NearestOpponent(world, fighter);
                     if (nearest != null) FeelFear(d, world, fighter, Confidence(d, fighter, nearest, world), dt, nearest);
                 }
+                LooksToHimselfRising(d, world, fighter);
                 return;
             }
             // :4639
@@ -240,6 +240,8 @@ namespace Hacs.Sim.AI
             {
                 Fighter prey = FinisherFns.FinishTarget(d, world, fighter, new FinishTargetOptions { Watched = true, Unclaimed = true, SparedOnFloor = true });
                 if (prey != null && StartFinisherSparing(d, world, fighter, prey) && FinisherFns.UpdateFinisher(d, world, fighter, dt)) return;
+                // (Unity's own: or one getting up; in a bout of fists he is given his room.)
+                if (prey == null && StrikesOneRising(d, world, fighter) && LowStrikeFns.UpdateLowStrike(d, world, fighter, dt)) return;
             }
             // :4679 His own choice, or the man the player's order sends him at (command.js); in a rage, the man who cut his comrade down.
             // (Or, on a side that fights by doctrine, the man his pod goes for: doctrine.js.)
@@ -414,6 +416,8 @@ namespace Hacs.Sim.AI
             // where the stage spares a man on the floor (`noPins`, sparedOnFloor), as from the finisher. (The tests in the source's order: none
             // draws.)
             bool cuts = Merciless(d, t, fighter) && world.Rules?.NoPins != true && (opponent.State != "up" || opponent.Crawling == true) && !SparedOnFloor(d, world, fighter, opponent);
+            // (Unity's own: in a fight with weapons a man getting up is struck at by anyone: AiFns.Rising.cs.)
+            cuts = cuts || MayStrikeRising(d, world, fighter, opponent);
             if (opponent.State != "up" || cuts)
             {
                 fighter.AiCombo = null;
@@ -1010,6 +1014,13 @@ namespace Hacs.Sim.AI
                 if (move == "jab" && Truthy(choices, "cross")) move = "cross";
                 if (move == "teep" && Truthy(choices, "roundhouse")) move = "roundhouse";
             }
+            // (Unity's own: and comes along another line than the feint did, where he has such a blow that reaches: Feints.cs.)
+            if (fighter.AiFeintMove != null)
+            {
+                string other = Feints.OtherLine(t, fighter.AiFeintMove, choices);
+                if (other != null) { move = other; combo = null; heavy = false; }
+                fighter.AiFeintMove = null;
+            }
             MoveSpec spec = MoveAt(t, move);
             string zone = spec.Zones != null ? AimZone(d, world, fighter, opponent, spec, random) : null;
             // (The port's own, duel-feint.) The blow after a feint goes where the feint did not.
@@ -1028,7 +1039,8 @@ namespace Hacs.Sim.AI
             bool feints = false;
             if (fighter.AiTurned != null)
             {
-                feints = !heavy && fighter.Clinch == null && spec.Kind == "strike" && spec.Path != "aim" && spec.Art != true && spec.Couched == null && (spec.Windup ?? 0) > 2 * dt
+                // (Only where he has a second line to strike along, another place for the move or another move: shown and struck on the same one, it brings the guard to where the blow comes.)
+                feints = !heavy && (spec.Zones != null && spec.Zones.Length > 1 || Feints.OtherLine(t, move, choices) != null) && fighter.Clinch == null && spec.Kind == "strike" && spec.Path != "aim" && spec.Art != true && spec.Couched == null && (spec.Windup ?? 0) > 2 * dt
                     && random.Next() < (WeaponIntentFns.GuardReading(t, fighter) ?? 0);
                 fighter.AiTurned = null;
             }
@@ -1040,6 +1052,7 @@ namespace Hacs.Sim.AI
                     fighter.AiFeint = fighter.Punch;
                     fighter.AiFeintT = fighter.Punch.T;
                     fighter.AiFeintZone = zone;
+                    fighter.AiFeintMove = move;
                     combo = null;
                 }
                 fighter.AiCombo = combo;
