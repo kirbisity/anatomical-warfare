@@ -16,6 +16,8 @@ namespace Hacs.Story.Tests
     {
         // The counts of how often a careful man comes through take many minutes a case: whole only when asked for (the environment's HACS_COUNT = 1); in the suite one or two nights of each, to see that they are walked at all.
         private static bool Counting => Environment.GetEnvironmentVariable("HACS_COUNT") == "1";
+        /// <summary>Who of the two is counted (HACS_ME = daughter; the father where nothing is said).</summary>
+        private static string Counted => Environment.GetEnvironmentVariable("HACS_ME") ?? "father";
 
         private sealed class Point { public double[] At; public bool Low, Close; public string Plan; public double Floor; }
 
@@ -643,7 +645,7 @@ namespace Hacs.Story.Tests
             StoryPlace.Load(content, "lastnight");
             (string rest, List<Point> legs) = Stretch(content, name);
             double[] starts = Environment.GetEnvironmentVariable("HACS_FROM") is string own ? own.Split(',').Select(v => double.Parse(v, System.Globalization.CultureInfo.InvariantCulture)).ToArray() : new[] { 400.0, 620 };
-            (StoryRun run, StoryStage stage, StoryLevel level) = Woken(rest, seed);
+            (StoryRun run, StoryStage stage, StoryLevel level) = Woken(rest, seed, Counted);
             World world = stage.World;
             Fighter me = world.Fighters[0];
             TerrainData land = world.Arena.Terrain;
@@ -937,7 +939,7 @@ namespace Hacs.Story.Tests
                 }
                 else if (doing == "lies") { if (world.Time - near > 8 && Clears(spots[hide].Base, 6)) { doing = "comes"; round = !spots[hide].Hole && Free(mine, spots[spots[hide].Base].At); } else waits++; }
                 tried = doing == "hides" || doing == "comes" ? tried + 1 : 0;
-                if (tried > 25) { shut.Add(spots[hide].At); at = spots[hide].Base; doing = "waits"; tried = 0; }
+                if (tried > (spots[Math.Max(0, hide)].Hole ? 70 : 25)) { shut.Add(spots[hide].At); at = spots[hide].Base; doing = "waits"; tried = 0; }
                 if (walker.Stuck != null && again++ < 8)
                 {
                     for (int k = 0; k < 4; k++) { double turned = (again * 3 + k * 2) * Math.PI / 4; Hacs.Sim.Engine.Sim.Advance(world, 2, (w, dt) => { think(w, dt); me.Move = 1; me.Walking = true; me.GoTo = new[] { me.X[P.Pelvis * 3] + Math.Cos(turned) * 3, 0, me.X[P.Pelvis * 3 + 2] + Math.Sin(turned) * 3 }; }); second += 2; }
@@ -977,7 +979,7 @@ namespace Hacs.Story.Tests
 
         private static string Watched(string rest, uint seed, int start, List<Point> legs, int first, List<Spot> spots, int way, Clear_ clears, Func<int, int> side, int till, Func<int, int, bool> between)
         {
-            (StoryRun run, StoryStage stage, StoryLevel level) = Woken(rest, seed);
+            (StoryRun run, StoryStage stage, StoryLevel level) = Woken(rest, seed, Counted);
             World world = stage.World;
             Fighter me = world.Fighters[0];
             Think think = stage.Thinker(run, (w, dt) => Hacs.Sim.AI.Think.ThinkAll(StoryFiles.Ai, w, dt, new OrderedSet<double> { 0 }));
@@ -1035,7 +1037,7 @@ namespace Hacs.Story.Tests
 
         private static string Walked(string name, string rest, uint seed, int start, List<Point> legs, int first, List<Spot> spots, int way, bool[,] can, Func<int, int, bool> walks, Func<int, int, bool> lies, Func<int, int> side, int till, Dictionary<(int, int), double[]> was, Func<int, int, bool> between)
         {
-            (StoryRun run, StoryStage stage, StoryLevel level) = Woken(rest, seed);
+            (StoryRun run, StoryStage stage, StoryLevel level) = Woken(rest, seed, Counted);
             World world = stage.World;
             Fighter me = world.Fighters[0];
             Think think = stage.Thinker(run, (w, dt) => Hacs.Sim.AI.Think.ThinkAll(StoryFiles.Ai, w, dt, new OrderedSet<double> { 0 }));
@@ -1112,7 +1114,7 @@ namespace Hacs.Story.Tests
         // on before him where there is none, and lies still for whom he only hears. He may choose badly.
         private static (bool Through, bool Quiet, int Most, string Tale, double[] Died, int Seen, int Away) Careful(string name, uint seed, double from, bool ears, double[] died = null, double until = double.NaN, bool waits = true)
         {
-            const string who = "father";
+            string who = Counted;
             StoryRun run = Night(who, seed, false, out StoryStage stage, out StoryLevel level);
             DataFolder content = DataFolder.Content();
             (string rest, List<Point> legs) = Stretch(content, name);

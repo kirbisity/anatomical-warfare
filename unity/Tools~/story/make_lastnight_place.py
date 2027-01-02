@@ -51,6 +51,10 @@ for k, z in enumerate((79.0, 92.0)):
     put(ground["ground"], {"kind": "wall", "id": "alley%d-cart" % k, "at": [32.7, z], "size": [1.3, 2.6], "yaw": 0, "bottom": -0.3, "top": 1.0, "style": "wood", "stone": "timber"})
     put(ground["dress"], {"kind": "cart", "id": "alley%d-cart" % k, "at": [32.7, z], "size": [1.3, 2.6], "y": [0, 1.0], "burnt": k == 1})
     put(ground["ground"], {"kind": "slab", "id": "alley%d-rubble" % k, "at": [32.15, z + 1.7], "size": [2.4, 0.7], "yaw": 0, "bottom": -0.3, "top": 0.9, "style": "rubble"})
+# (and the lane on past the cross lane, to the wall: one more against its east side, closed to the north, whence they come)
+put(ground["ground"], {"kind": "wall", "id": "alley2-cart", "at": [33.75, 106.2], "size": [1.3, 2.6], "yaw": 0, "bottom": -0.3, "top": 1.0, "style": "wood", "stone": "timber"})
+put(ground["dress"], {"kind": "cart", "id": "alley2-cart", "at": [33.75, 106.2], "size": [1.3, 2.6], "y": [0, 1.0], "burnt": False})
+put(ground["ground"], {"kind": "slab", "id": "alley2-rubble", "at": [33.7, 104.5], "size": [1.6, 0.7], "yaw": 0, "bottom": -0.3, "top": 0.9, "style": "rubble"})
 GAP, LINES = (9, 15), (124.5, 130)
 PI = math.pi
 
