@@ -14,6 +14,7 @@ namespace Hacs.Kits.Tests
         public void TheKnucklesAndTendonsStandOverTheHollowsBetweenThem()
         {
             HandSkin.Maps maps = HandSkin.Of().Result;
+            Picture(maps);
             for (int f = 0; f < 3; f++)
             {
                 double w = HandForm.KnuckleAt(f), next = HandForm.KnuckleAt(f + 1);
@@ -32,6 +33,10 @@ namespace Hacs.Kits.Tests
             for (int i = 0; i < maps.Slopes.Length; i++) steep = Math.Max(steep, Math.Abs(maps.Slopes[i]) / (i < maps.Slopes.Length / 2 ? 0.00046f : i % 2 == 0 ? 0.00025f : 0.0011f));
             TestContext.Out.WriteLine("steepest " + steep);
             Assert.That(steep, Is.LessThan(1.6f));
+        }
+
+        private static void Picture(HandSkin.Maps maps)
+        {
             string folder = Environment.GetEnvironmentVariable("HACS_SKIN_PICTURE");
             if (string.IsNullOrEmpty(folder)) return;
             using (var file = new BinaryWriter(File.Create(Path.Combine(folder, "hand-skin.pgm"))))

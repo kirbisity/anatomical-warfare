@@ -211,6 +211,28 @@ namespace Hacs.Player
 
         private float[] _edited;
 
+        /// <summary>The heights the setup has for the red side's men (m), each man's own as he stands on the map now.</summary>
+        private static List<float> AskedHeights(MusterSheet sheet)
+        {
+            var asked = new List<float>();
+            for (int i = 0; i < sheet.Men("red").Count; i++) asked.Add((float)sheet.BuildOf("red", sheet.Men("red")[i].Unit, new[] { i }).Saved.Inputs.Get("heightCm").Num / 100f);
+            return asked;
+        }
+
+        // The battle's red men are those of the map, each of his asked height (a body's frame is RigStature of the height its man is given; the battle adds a bearer or guard of its own).
+        private void Arrived(List<float> asked)
+        {
+            _edited = RedHeights();
+            var left = new List<float>(_edited);
+            foreach (float height in asked)
+            {
+                int at = left.FindIndex(h => Mathf.Abs(h / (float)Hacs.Sim.Body.Bodies.RigStature - height) < 0.003f);
+                Expect(at >= 0, "no red man in the battle is the " + height.ToString("F2") + " m asked for; they are " + string.Join(" ", Array.ConvertAll(_edited, h => (h / (float)Hacs.Sim.Body.Bodies.RigStature).ToString("F2"))));
+                left.RemoveAt(at);
+            }
+            Note(asked.Count + " men each of his asked height, the tallest " + Mathf.Max(asked.ToArray()).ToString("F2") + " m, the shortest " + Mathf.Min(asked.ToArray()).ToString("F2") + "; " + left.Count + " more the battle's own");
+        }
+
         private IEnumerator RestartEdited()
         {
             LiveWatch live = LiveGameFlow.Running.Watch;
@@ -245,13 +267,13 @@ namespace Hacs.Player
         private IEnumerator FightEdited()
         {
             string file = SheetOf(Floor).Save();
+            List<float> asked = AskedHeights(SheetOf(Floor));
             Expect(file.Contains("\"build\""), "the battle's file holds no change");
             yield return PressText(SetupWords.Of(Words, "fight"), MenuRoot);
             GameSession session = GameSession.Current;
             yield return Until(() => (session = GameSession.Current) != null && session.Phase == GamePhase.Playing, 600, "the battle");
             yield return new WaitForSecondsRealtime(3f);
-            _edited = RedHeights();
-            Expect(Array.Exists(_edited, h => h < 1.55f || h > 2.02f), "no red man has the height he was given");
+            Arrived(asked);
         }
     }
 }
