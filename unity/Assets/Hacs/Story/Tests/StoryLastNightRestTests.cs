@@ -983,8 +983,8 @@ namespace Hacs.Story.Tests
                     double[] goal = doing == "hides" ? spots[hide].At : spots[spots[hide].Base].At;
                     if (!round && spots[hide].Via != null) { if (Apart(Mine(), spots[hide].Via) < 0.6) round = true; else goal = spots[hide].Via; }
                     double far = Apart(Mine(), goal);
-                    // (through the hole on his hands and knees; and so wherever somebody is near)
-                    bool creeps = spots[hide].Hole && (doing == "hides" ? round : !round) || far < 3 && world.Time - near < 2;
+                    // (through the hole on his hands and knees; else on his feet till he is at it, and down)
+                    bool creeps = spots[hide].Hole && (doing == "hides" ? round : !round) || far < 1.2 && world.Time - near < 2;
                     if (creeps && me.Crawling != true && me.State == "up") { me.CrawlChosen = true; Hacs.Sim.Physics.IntentFns.StartCrawl(w, me, "goes down", keep: true); }
                     else if (!creeps && me.Crawling == true && far > 0.9 && !Hacs.Sim.Physics.Roots.LowOver(w, me)) Hacs.Sim.Physics.Timers.RetryFromKnees(w, me);
                     if (goal != spots[hide].Via && far < (doing == "hides" ? 0.35 : 0.6)) { if (doing == "comes") { at = spots[hide].Base; doing = "waits"; } else doing = "lies"; return; }
