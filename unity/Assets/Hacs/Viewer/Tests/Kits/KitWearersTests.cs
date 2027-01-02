@@ -136,6 +136,24 @@ namespace Hacs.Viewer.Tests
             Assert.That(new KitWearers(KitWearers.Table).Of("mingBrigandine", 4), Is.EqualTo("MingLamellar"));
         }
 
+        /// <summary>The Conquistador Captain was dealt a pikeman's pot in a duel (1 January): who was shown to the owner in a morion has it in every design, unless the player picks his armour.</summary>
+        [Test]
+        public void AManShownInAMorionKeepsIt()
+        {
+            var table = new KitWearers(KitWearers.Table);
+            table.Fight(red: "hidalgo", blue: "odachi");
+            Assert.That(table.HeadOf("conquistadorPlate", 0), Is.EqualTo(0));
+            Assert.That(table.HeadOf("samuraiTosei", 1), Is.Null, "the other corner");
+            table.Fight(red: "hidalgo", redChosen: true);
+            Assert.That(table.HeadOf("conquistadorPlate", 0), Is.Null, "an armour the player picked");
+            table.Fight("otumba");
+            Assert.That(table.HeadOf("conquistadorPlate", -1, null, "Hernán Cortés"), Is.EqualTo(0));
+            Assert.That(table.HeadOf("conquistadorPlate", -1, null, "Diego Díaz"), Is.Null, "his men have their own");
+            table.Fight("cajamarca");
+            Assert.That(table.HeadOf("conquistadorPlate", -1, null, "Francisco Pizarro"), Is.EqualTo(2));
+            Assert.That(table.HeadOf("conquistadorPlate", -1, "hidalgo"), Is.EqualTo(0), "the general of Spain");
+        }
+
         private static string Root()
         {
             string root = TestContext.CurrentContext.TestDirectory;

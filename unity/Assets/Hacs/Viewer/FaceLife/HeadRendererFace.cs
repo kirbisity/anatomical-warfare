@@ -74,7 +74,7 @@ namespace Hacs.Viewer
             // an error in this Unity, logged every frame and the faces left as they were)
             head.Points = head.Mesh.vertices;
             // (the head as it is, not as it lies under his cap: with the cap knocked off it is drawn so)
-            if (head.Tuck != null)
+            if (head.Tuck != null || head.Neck != null)
                 for (int v = 0; v < head.Points.Length && v * 3 + 2 < geometry.Positions.Length; v++) head.Points[v] = new Vector3(geometry.Positions[v * 3], geometry.Positions[v * 3 + 1], SimDrawn.Z(geometry.Positions[v * 3 + 2]));
             if (head.Points.Length < geometry.SkullVertices) head.Points = new Vector3[geometry.SkullVertices];
             head.BaseSkin = head.Block.GetColor(ColourId);

@@ -17,6 +17,17 @@ namespace Hacs.Viewer
             { "Henry V", "GeneralEngland" }, { "Charles d'Albret", "GeneralAlbret" }, { "Jean de Beaumanoir", "GeneralBeaumanoir" }, { "Robert Bemborough", "GeneralBemborough" },
         };
 
+        /// <summary>
+        /// Whose headgear is the one on the owner's sheet whatever design the dice dealt him, by his card or his name: the design of his outfit whose hat or helmet that is. The Spaniards' 0 is the
+        /// morion, 2 the cabasset; a helmet that comes with a kit needs no entry.
+        /// </summary>
+        public static readonly Dictionary<string, int> Headgear = new Dictionary<string, int>
+        {
+            { "hidalgo", 0 }, { "Charles de Lannoy", 0 }, { "Hernán Cortés", 0 }, { "Gonzalo de Sandoval", 0 }, { "Cristóbal de Olid", 0 }, { "Pedro de Alvarado", 0 }, { "Juan de Salamanca", 0 },
+            { "Francisco Pizarro", 2 }, { "Hernando Pizarro", 2 }, { "Juan Pizarro", 2 }, { "Gonzalo Pizarro", 2 }, { "Hernando de Soto", 2 }, { "Sebastián de Benalcázar", 2 },
+            { "Pedro Pizarro", 0 }, { "Pedro de Candia", 0 },
+        };
+
         /// <summary>Whose outfit wears a kit, and in which fights , to the kit's name.</summary>
         public static readonly Dictionary<string, string> Table = new Dictionary<string, string>
         {

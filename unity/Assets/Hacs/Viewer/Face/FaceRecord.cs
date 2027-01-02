@@ -55,6 +55,9 @@ namespace Hacs.Viewer
         public HeadCover KitCover;
         /// <summary>The cap or hood itself (null: none): the head is drawn in under it.</summary>
         public HeadCap KitCap;
+        /// <summary>What his kit has round his neck, for the head's skirt under it, and the head's matrix it is measured with (KitShelf.Tell; null: nothing).</summary>
+        public NeckCap KitNeck;
+        public double[] KitHead;
         /// <summary>facemorph.js faceMorphWeights' inputs: bmi, smi, bodyFat, exercise, frame (-1, 0, 1), age.</summary>
         public readonly double[] Morph = new double[6];
         /// <summary>Null: no photo face (the man is drawn with G1's head).</summary>

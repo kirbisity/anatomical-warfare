@@ -35,6 +35,8 @@ namespace Hacs.Viewer
         public RagsPlain Tear;
         /// <summary>The modelled kit he wears (KitShelf; null: none): what it brings is taken out of <see cref="Look"/>, and <see cref="Worn"/> is his look with it.</summary>
         public KitSet Kit;
+        /// <summary>The parts of it he goes without (KitShelf.LessOf).</summary>
+        public string[] KitOff;
         public DressValue Worn;
     }
 
