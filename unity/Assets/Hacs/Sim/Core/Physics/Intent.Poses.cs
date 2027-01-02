@@ -560,7 +560,7 @@ namespace Hacs.Sim.Physics
         }
 
         /// <summary>
-        /// Where a hand let down HANGS (Unity's own): the fist straight under its shoulder as the pose has it, the arm all but straight (0.97 of its length, the reach a hand has
+        /// Where a hand let down HANGS (Unity's own): the fist under its shoulder as the pose has it, clear of his side by a finger or two, the arm all but straight (0.97 of its length, the reach a hand has
         /// elsewhere), as far ahead as <paramref name="low"/> asked; never above <paramref name="low"/>, which is returned where the pose is not yet known.
         /// </summary>
         internal static double[] Hanging(Fighter fighter, string side, double[] low)
@@ -568,7 +568,7 @@ namespace Hacs.Sim.Physics
             if (fighter.Desired == null) return low;
             double[] shoulder = fighter.Desired[side == "l" ? P.LShoulder : P.RShoulder];
             double hang = shoulder[1] - 0.97 * (fighter.Body.Lengths.UpperArm + fighter.Body.Lengths.ForearmToFist);
-            return hang < low[1] ? fighter.Vec.Of(low[0], hang, shoulder[2]) : low;
+            return hang < low[1] ? fighter.Vec.Of(low[0], hang, shoulder[2] + (side == "l" ? 0.02 : -0.02) * N(fighter.Body.HeightM)) : low;
         }
 
         /// <summary>physics.js:4057 weaveHead(world, fighter, intent, dt): a boxer's head slipping side to side, in range of his man.</summary>
