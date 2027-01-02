@@ -226,8 +226,8 @@ namespace Hacs.Player
             var left = new List<float>(_edited);
             foreach (float height in asked)
             {
-                int at = left.FindIndex(h => Mathf.Abs(h / (float)Hacs.Sim.Body.Bodies.RigStature - height) < 0.003f);
-                Expect(at >= 0, "no red man in the battle is the " + height.ToString("F2") + " m asked for; they are " + string.Join(" ", Array.ConvertAll(_edited, h => (h / (float)Hacs.Sim.Body.Bodies.RigStature).ToString("F2"))));
+                int at = left.FindIndex(h => Mathf.Abs(h / (float)Hacs.Sim.Bodies.RigStature - height) < 0.003f);
+                Expect(at >= 0, "no red man in the battle is the " + height.ToString("F2") + " m asked for; they are " + string.Join(" ", Array.ConvertAll(_edited, h => (h / (float)Hacs.Sim.Bodies.RigStature).ToString("F2"))));
                 left.RemoveAt(at);
             }
             Note(asked.Count + " men each of his asked height, the tallest " + Mathf.Max(asked.ToArray()).ToString("F2") + " m, the shortest " + Mathf.Min(asked.ToArray()).ToString("F2") + "; " + left.Count + " more the battle's own");
