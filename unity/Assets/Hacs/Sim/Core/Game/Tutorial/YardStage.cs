@@ -32,8 +32,8 @@ namespace Hacs.Game.Tutorial
         public const double Reach = 1.9;
         // (This port's, 1-2: the web's Edric strikes the bareheaded pupil's skull with all he has, and heals nothing: a beginner was left crippled and without his sword in the lesson.)
         /// <summary>His lesson's blows are pulled: this share of the staff's and his own weight let through (Punch.Pulled; his fists, Punch.Weak), and laid on the body, not the bare head. They bruise.</summary>
-        public static double Pulled = 0.04;
-        public static string LessonZone = "body";
+        public const double Pulled = 0.04;
+        public const string LessonZone = "body";
         /// <summary>The pupil is set up again, whole and armed, when he is this hurt (Wounding.BodyHarm, 0 to 1) in a lesson, or in the knight's own fight; or down, or without the weapon the step needs, this long (s).</summary>
         public const double HurtMost = 0.45, HurtMostKnight = 0.8, DownMost = 8, UnarmedMost = 6;
         /// <summary>The kit the harness puts on him: a tōsei gusoku and its kabuto, the katana in his hands.</summary>
