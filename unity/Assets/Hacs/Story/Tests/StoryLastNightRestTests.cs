@@ -686,7 +686,8 @@ namespace Hacs.Story.Tests
             List<Point> Back() { var home = Enumerable.Reverse(crumbs).ToList(); if (home.Count > 0) home[home.Count - 1].Close = true; return home; }
             void Leaves() { if (cameFrom != null) return; cameFrom = new Point { At = new[] { X(me), Z(me) }, Floor = me.X[P.Pelvis * 3 + 1] - (me.Crawling == true ? 0.4 : 0.85), Low = me.Crawling == true, Plan = "where he left his way" }; crumbs.Clear(); crumbs.Add(cameFrom); }
             double[][] roams = null;
-            double[] hole = null;
+            double[] hole = null, gate = null, gateBeside = null, gatePassed = null, gateAt = null;
+            bool listenGate = false;
             double nookAt = -99, crossing = 0, loudAt = -99, listenFrom = -1;
             // (how long it must have been quiet before he comes out: a pair that only stands and listens, or is in the next room, is not gone)
             // (and the one who never waits: up and on as soon as he sees nobody any more)
@@ -1061,11 +1062,34 @@ namespace Hacs.Story.Tests
                         Point inside = hides.Where(h => StoryMinds.Flat(me, h.At) < 7 && StoryMinds.Flat(me, h.At) > 0.4 && Math.Abs(h.Floor - (me.Lift ?? 0)) < 0.5 && stage.Place.Covered.Exists(c => c.Holds(h.At[0], h.At[1], h.Floor + 0.5))
                             && StoryMinds.Flat(f, h.At) > 5 && Clear(h.At) && First(new[] { h.At }, f, 0.5, 0.9, 3)).OrderBy(h => StoryMinds.Flat(me, h.At)).FirstOrDefault();
                         bool Clear(double[] to_) => !Terrain.RayBlocked(w.Arena.Terrain, new[] { X(me), Z(me) }, to_, 0.4, 0.4) || hole != null && StoryMinds.Flat(me, hole) < 1.6 && !Terrain.RayBlocked(w.Arena.Terrain, hole, to_, 0.4, 0.4);
+                        // (of several places behind a thing the one with most about it: between a cart and the wall, not at its open end, where whoever has gone by has him before him)
+                        double[] round = null;
+                        bool Free2(double[] a, double[] b) => !Terrain.RayBlocked(w.Arena.Terrain, a, b, 0.4, 0.4);
+                        // (into it by its open end, round the thing it lies behind)
+                        double[] End(Point h)
+                        {
+                            var here = new[] { X(me), Z(me) };
+                            for (int k = 0; k < 16; k++)
+                            {
+                                double turned = k * Math.PI / 8, r = 1.9;
+                                var end = new[] { h.At[0] + Math.Cos(turned) * r, h.At[1] + Math.Sin(turned) * r };
+                                if (Free2(here, end) && Free2(end, h.At) && Walls(w, end, h.Floor) < 7) return end;
+                            }
+                            return null;
+                        }
+                        if (me.Lift < 0.3 && !Covers0(me))
+                        {
+                            Point best_ = hides.Where(h => StoryMinds.Flat(me, h.At) < 12 && Math.Abs(h.Floor - (me.Lift ?? 0)) < 0.5 && StoryMinds.Flat(f, h.At) > 5 && First(new[] { h.At }, f, 1.0, 0.9, 3) && (Free2(new[] { X(me), Z(me) }, h.At) || End(h) != null)
+                                && Walls(w, h.At, h.Floor) >= 5).OrderByDescending(h => Walls(w, h.At, h.Floor) - 0.3 * StoryMinds.Flat(me, h.At)).FirstOrDefault();
+                            if (best_ != null) { off = best_; if (!Free2(new[] { X(me), Z(me) }, off.At)) round = End(off); }
+                        }
+                        bool Covers0(Fighter man) => stage.Place.Covered.Exists(c => c.Holds(X(man), Z(man), (man.Lift ?? 0) + 0.5));
                         if (inside != null) { off = inside; }
                         if (off != null)
                         {
                             // (there, and afterwards back to where he left his way)
                             backWay = new List<Point> { off };
+                            if (round != null && off != inside) backWay.Insert(0, new Point { At = round, Floor = off.Floor, Close = true, Plan = "round to it" });
                             if (off == inside && Terrain.RayBlocked(w.Arena.Terrain, new[] { X(me), Z(me) }, off.At, 0.4, 0.4)) backWay.Insert(0, new Point { At = hole, Floor = off.Floor, Low = true, Close = true, Plan = "back through the hole" });
                             back = new Walker();
                             Leaves();
@@ -1113,26 +1137,52 @@ namespace Hacs.Story.Tests
                         if (leaves) crossing = -1; else if (crossing < 0 && !under && over < 30) crossing = w.Time;
                         else if (under && crossing > 0) crossing = 0;
                     }
+                    // (and at a gate, with a wall on either side and the open lane before him: he waits beside it, inside, as at a hole)
+                    gate = null;
+                    if (!leaves && me.Lift < 0.3 && walker.Next < points.Count && points[walker.Next].Floor < 0.3)
+                    {
+                        double gx = points[walker.Next].At[0] - X(me), gz = points[walker.Next].At[1] - Z(me), gl = Math.Sqrt(gx * gx + gz * gz);
+                        if (gl > 0.3)
+                        {
+                            gx /= gl; gz /= gl;
+                            for (double on = 0.6; on <= 2.2 && gate == null; on += 0.4)
+                            {
+                                double[] mid = { X(me) + gx * on, Z(me) + gz * on };
+                                bool Side(double by) => Terrain.RayBlocked(w.Arena.Terrain, mid, new[] { mid[0] - gz * by, mid[1] + gx * by }, 1.2, 1.2);
+                                // (the wall there, and none a step and a half before or behind it: a gate, not a passage)
+                                double[] before = { mid[0] - gx * 1.3, mid[1] - gz * 1.3 }, after = { mid[0] + gx * 1.3, mid[1] + gz * 1.3 };
+                                bool Open(double[] p_, double by) => !Terrain.RayBlocked(w.Arena.Terrain, p_, new[] { p_[0] - gz * by, p_[1] + gx * by }, 1.2, 1.2);
+                                if (Side(1.9) && Side(-1.9) && Open(after, 1.9) && Open(after, -1.9) && (Open(before, 1.9) || Open(before, -1.9)) && (gatePassed == null || Math.Abs(mid[0] - gatePassed[0]) + Math.Abs(mid[1] - gatePassed[1]) > 4))
+                                {
+                                    gate = mid;
+                                    double by = Open(before, 1.9) ? 1.6 : -1.6;
+                                    gateBeside = new[] { before[0] - gz * by, before[1] + gx * by };
+                                }
+                            }
+                        }
+                    }
                     double talk = 0, tread = 0;
                     // (by where it comes from he knows who it is: the men at the market fire talk all night and do not come; whoever goes about, and is not yet gone, he counts)
                     roams ??= new double[n][];
                     for (int i = 1; i < n; i++)
                         if (roams[i] == null || StoryMinds.Flat(w.Fighters[i], new[] { roams[i][0], roams[i][1] }) > 2) roams[i] = new[] { X(w.Fighters[i]), Z(w.Fighters[i]), w.Time };
                     // (near only: the men at the market fire talk all night, sixteen metres off, and do not come. And whatever else they make: mats thrown over, a spear put in, in the yard across the lane. Who is still at it there has not gone)
-                    foreach (StorySound o in sounds) if (o.Fighter > 0 && o.Fighter < n && w.Time - roams[o.Fighter][2] < 30 && Math.Sqrt(Math.Pow(o.X - X(me), 2) + Math.Pow(o.Z - Z(me), 2)) < 22) talk = Math.Max(talk, 25 + 20 * Math.Log10(Math.Max(1e-3, o.Reach / Math.Max(1, Math.Sqrt(Math.Pow(o.X - X(me), 2) + Math.Pow(o.Z - Z(me), 2))))));
+                    foreach (StorySound o in sounds) if (o.Fighter > 0 && o.Fighter < n && (w.Time - roams[o.Fighter][2] < 30 || o.Kind != "talk" && Math.Sqrt(Math.Pow(o.X - X(me), 2) + Math.Pow(o.Z - Z(me), 2)) < 7) && Math.Sqrt(Math.Pow(o.X - X(me), 2) + Math.Pow(o.Z - Z(me), 2)) < 22) talk = Math.Max(talk, 25 + 20 * Math.Log10(Math.Max(1e-3, o.Reach / Math.Max(1, Math.Sqrt(Math.Pow(o.X - X(me), 2) + Math.Pow(o.Z - Z(me), 2))))));
                     foreach (StoryStep step in stage.Minds.Steps(w)) tread = Math.Max(tread, 25 - 20 * Math.Log10(Math.Max(1e-3, 1 - step.Near)));
                     if (talk > 22 || tread > 25.5 || comer >= 0 || Enumerable.Range(1, n - 1).Any(i => stage.Place.Men[i - 1].Lantern != null && toward[i] > 0.2 && w.Time - sawAt[i] < 3 && StoryMinds.Flat(w.Fighters[i], new[] { X(me), Z(me) }) < 28)) loudAt = w.Time;
-                    if (waits && ears && leaves && !(walker.Next > 0 && points[walker.Next - 1].Low) && cameFrom == null && hidAt < 0 && w.Time - loudAt < 14 && (listenFrom < 0 || w.Time - listenFrom < 400))
+                    if (waits && ears && (gate != null || listenGate || leaves && !(walker.Next > 0 && points[walker.Next - 1].Low)) && cameFrom == null && hidAt < 0 && w.Time - loudAt < 14 && (listenFrom < 0 || w.Time - listenFrom < 400))
                     {
                         if (listenFrom < 0) listenFrom = w.Time;
                         if (me.Crawling != true && me.State == "up") { me.CrawlChosen = true; Hacs.Sim.Physics.IntentFns.StartCrawl(w, me, "goes down", keep: true); }
                         // (not in the hole itself, where whoever passes outside has him in his light: in what lies beside it, two steps off)
                         Point beside = hides.Where(h => StoryMinds.Flat(me, h.At) < 2.5 && Math.Abs(h.Floor - (me.Lift ?? 0)) < 0.3 && !Terrain.RayBlocked(w.Arena.Terrain, new[] { X(me), Z(me) }, h.At, 0.4, 0.4)).OrderBy(h => StoryMinds.Flat(me, h.At)).FirstOrDefault();
+                        if (!leaves) { if (!listenGate) { listenGate = true; gateAt = gate; } beside = new Point { At = gateBeside }; }
                         if (beside != null && StoryMinds.Flat(me, beside.At) > 0.35) { me.GoTo = new[] { beside.At[0], 0, beside.At[1] }; me.Move = 1; me.Walking = true; }
                         else { me.Move = 0; me.GoTo = null; }
                         walker.Nearer = w.Time; walker.Left = double.NaN;
                         return;
                     }
+                    if (listenGate) { listenGate = false; gatePassed = gateAt; listenFrom = -1; }
                     if (!leaves) listenFrom = -1;
                     // (and out in the open he never lies down for a voice or a step alone: only for a light or a man he sees)
                     bool goesOver = waits && comer < 0 && (crossing > 0 || !Covers(new[] { X(me), Z(me) }, me.Lift ?? 0));

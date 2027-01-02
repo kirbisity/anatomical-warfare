@@ -415,8 +415,8 @@ round_of("black1", "burnt", "demonOdachi", [[46, 7], [21, 7]], work=MASK)   # (w
 # then he, bent), stands in the dark and hears, under the next lintel into the hall, stands on its boards, whoever lies under them close beneath him, and off by its open front. No light. It is his
 # round, all night, whoever is there or not. Outside he stands more than a minute and watches the house he has left: whether somebody stirs in it now. (Out from under him: the way south beneath the hall to the terrace; the kitchen's low hatch, 1.25, is not for him.)
 def through_a_house():
-    legs = [([33, 99], 0, "pass", 0, None), ([60, 99], 0, "pass", 0, None), ([33, 99], 0, "pass", 0, None), ([33, 66], 0, "pass", 0, None), ([21.6, 66.65], 0, "pass", 0, None),
-            ([24.45, 76.3], 0.85, "listen", 8, [22.0, 77.6]), ([22.0, 76.3], 0.85, "listen", 11, [18.5, 76.4]), ([23.1, 71.45], 0, "look", 70, [22.5, 76.0]), ([21.6, 66.65], 0, "pass", 0, None)]
+    legs = [([33, 99], 0, "pass", 0, None), ([33, 66], 0, "pass", 0, None), ([21.6, 66.65], 0, "pass", 0, None),
+            ([24.45, 76.3], 0.85, "listen", 8, [22.0, 77.6]), ([22.0, 76.3], 0.85, "listen", 11, [18.5, 76.4]), ([18.6, 71.4], 0, "look", 45, [22.5, 76.0]), ([21.6, 66.65], 0, "pass", 0, None)]
     row, (at, y) = [], (legs[-1][0], 0)
     for to, high, do, seconds, facing in legs:
         way = land.way(at, to, ya=y, yb=high, near=0.6, round=30)
@@ -458,6 +458,11 @@ for c in searches[-1]["courses"]:
 # (the east of the market, one yard after the other; not the house of the jar terrace: that is the black samurai's)
 pair("e", "river", 0, ["l1b", "l2b", "l3b"])
 pair("f", "river", 30, ["r1", "r2", "r3"], 2)
+# (The lane before the river, z 99, the same way: both pairs call as they turn into it, and talk in the two yards on either side of the gate one comes out by.)
+for name in ("l1b", "r1"):
+    yard, last = searched[name]["stops"], -9
+    for k, stop in enumerate(yard):
+        if stop["do"] == "pass" and k - last > 2 and 0 < k: yard[k], last = {"do": "talk", "at": stop["at"], "seconds": 2.5}, k
 
 # He who comes late: from the blind end of the lane beside the family's yard he hears the scream, and runs to it the short way, through the breach and across the family's yard: his torch goes past their door and their lattice as
 # the black lifts. In the street there is nobody any more. He looks about, and goes back the way he came, briskly and without a stop: in at the gate, along the front of their house, so that the
@@ -598,6 +603,15 @@ for name, points in WAYS.items():
 sys.path.insert(0, HERE)
 import lastnight_rest
 lastnight_rest.join(globals())
+for s in place["searches"]:
+    if s["id"] not in ("e", "f"): continue
+    for c in s["courses"]:
+        at = [None if isinstance(p, str) else p["at"] if isinstance(p, dict) else p for p in c]
+        for k in range(len(c) - 1, 0, -1):
+            a, b = at[k - 1], at[k]
+            if a and b and (a[0] - 46) * (b[0] - 46) < 0 and 95 < (a[1] + b[1]) / 2 < 103:
+                u = (46 - a[0]) / (b[0] - a[0])
+                c.insert(k, dict({"do": "talk", "at": [46, round(a[1] + (b[1] - a[1]) * u, 2)], "seconds": 4}, **({"once": True} if isinstance(c[k], dict) and c[k].get("once") else {})))
 
 os.makedirs(OUT, exist_ok=True)
 for name, doc in (("place.json", place), ("level.json", level), ("place-ground.json", ground), ("ways.json", {"version": 1, "kind": "story-ways", "ways": proof})):
