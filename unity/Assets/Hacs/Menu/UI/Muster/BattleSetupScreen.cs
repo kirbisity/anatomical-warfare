@@ -455,6 +455,9 @@ namespace Hacs.Menu.UI
         /// <summary>Makes the fighter editor (the creator's own panel) the first time a man is edited; null: a screen without one.</summary>
         public Func<VersusCreatorPanel> MakeEditor;
 
+        /// <summary>The router's way to the face customiser (<see cref="VersusCreatorPanel.EditFace"/>), for one man at a time; null: none in this build.</summary>
+        public Action<CustomFace, Action<CustomFace>> EditFace;
+
         /// <summary>The editor once made (the walks').</summary>
         public VersusCreatorPanel Editor => _editor;
 
@@ -516,6 +519,7 @@ namespace Hacs.Menu.UI
                 _editor = MakeEditor();
                 Root.Add(_editor.Root);
             }
+            _editor.EditFace = men != null && men.Count == 1 ? EditFace : null;
             string name = unit;
             foreach (UnitOption option in Sheet.Units(corner)) if (option.Key == unit) name = _strings.Name(option.Name); // js-for-of
             int n = men?.Count ?? Sheet.CountOf(corner, unit);

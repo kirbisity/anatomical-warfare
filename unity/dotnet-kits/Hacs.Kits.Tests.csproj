@@ -20,6 +20,10 @@
     <Compile Include="Records.cs" />
     <Compile Include="FootOnTheGroundTests.cs" />
     <Compile Include="SkinReliefTests.cs" />
+    <Compile Include="HandSkinTests.cs" />
+    <Compile Include="..\Assets\Hacs\Viewer\Kit\HandSkin.cs" Link="Kit\HandSkin.cs" />
+    <Compile Include="..\Assets\Hacs\Viewer\Kit\HandForm.cs" Link="Kit\HandForm.cs" />
+    <Compile Include="..\Assets\Hacs\Viewer\Kit\Footwear.cs" Link="Kit\Footwear.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Armour\Loft\SkinRelief.cs" Link="Loft\SkinRelief.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Armour\Loft\SkinCoords.cs" Link="Loft\SkinCoords.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Armour\Loft\BuildSculpt.cs" Link="Loft\BuildSculpt.cs" />

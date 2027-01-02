@@ -126,7 +126,8 @@ namespace Hacs.Viewer
                     _balls.AddFading(Fist(f.Particle(i, P.LElbow), lHa, hand), going, -hands);
                     _balls.AddFading(Fist(f.Particle(i, P.RElbow), rHa, hand), going, -hands);
                 }
-                if (!_fists && !(HandsFeet != null && HandsFeet.DrawsHands(i))) { Color32 fist = HandsFeet != null ? HandsFeet.FistOf(i, skin) : skin; _balls.Add(Fist(f.Particle(i, P.LElbow), lHa, hand), fist); _balls.Add(Fist(f.Particle(i, P.RElbow), rHa, hand), fist); }
+                if (!_fists && HandsFeet != null && HandsFeet.Gloved(i, out Color32 glove)) { Glove(f.Particle(i, P.LElbow), lHa, hand, glove, -1f); Glove(f.Particle(i, P.RElbow), rHa, hand, glove, 1f); }
+                else if (!_fists && !(HandsFeet != null && HandsFeet.DrawsHands(i))) { Color32 fist = HandsFeet != null ? HandsFeet.FistOf(i, skin) : skin; _balls.Add(Fist(f.Particle(i, P.LElbow), lHa, hand), fist); _balls.Add(Fist(f.Particle(i, P.RElbow), rHa, hand), fist); }
                 if (!(HandsFeet != null && HandsFeet.DrawsFeet(i))) Feet(lHip, rHip, lFo, rFo, foot, boot);
                 return;
             }
@@ -267,6 +268,16 @@ namespace Hacs.Viewer
             Vector3 way = hand - elbow;
             Quaternion turn = way.sqrMagnitude > 1e-6f ? Quaternion.LookRotation(way, Mathf.Abs(way.normalized.y) > 0.95f ? Vector3.forward : Vector3.up) : Quaternion.identity;
             return Matrix4x4.TRS(hand + turn * new Vector3(0f, 0f, -0.2f * radius), turn, new Vector3(0.58f * radius, 0.86f * radius, 1.7f * radius));
+        }
+
+        /// <summary>A boxing glove: the padded fist, its thumb, and the white cuff over the wrist (render.js makes it of the same three).</summary>
+        private void Glove(Vector3 elbow, Vector3 hand, float radius, Color32 colour, float side)
+        {
+            Vector3 way = (hand - elbow).normalized;
+            Quaternion turn = way.sqrMagnitude > 0.5f ? Quaternion.LookRotation(way, Mathf.Abs(way.y) > 0.95f ? Vector3.forward : Vector3.up) : Quaternion.identity;
+            _balls.Add(Matrix4x4.TRS(hand, turn, new Vector3(1.06f * radius, 1.12f * radius, 1.29f * radius)), colour);
+            _balls.Add(Matrix4x4.TRS(hand + turn * new Vector3(-0.66f * side * radius, 0.5f * radius, 0.05f * radius), turn, new Vector3(0.42f, 0.42f, 0.62f) * radius), colour);
+            _limbs.Add(Matrix4x4.TRS(hand - way * (1.95f * radius), Quaternion.FromToRotation(Vector3.up, way), new Vector3(0.84f * radius, 1.15f * radius, 0.84f * radius)), new Color32(0xf2, 0xf2, 0xf2, 255));
         }
 
         private void Ball(Vector3 centre, float radius, Color32 colour) =>

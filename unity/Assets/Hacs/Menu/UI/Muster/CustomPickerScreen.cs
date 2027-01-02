@@ -61,6 +61,7 @@ namespace Hacs.Menu.UI
             if (_hasLast)
             {
                 Button last = SetupKit.Pill(W("lastCustom"), () => LastChosen?.Invoke(), 16f);
+                last.name = "last-custom";
                 last.style.alignSelf = Align.FlexStart;
                 last.style.marginTop = 8;
                 body.Add(last);

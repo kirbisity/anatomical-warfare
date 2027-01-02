@@ -57,6 +57,32 @@ namespace Hacs.Viewer
         /// <summary>The parts <paramref name="i"/> has lost, as drawn (0: he is whole).</summary>
         public int PartsOff(int i) => _cutMen.TryGetValue(i, out List<CutPart> parts) ? parts.Count : 0;
 
+        /// <summary>Whether <paramref name="i"/> has a hand off at the wrist: his kit's hands, all of one piece with its sleeves, are then not drawn, and his own, or his fists, are.</summary>
+        private bool HandCut(int i)
+        {
+            if (_cutMen.Count > 0 && _cutMen.TryGetValue(i, out List<CutPart> parts)) foreach (CutPart part in parts) if (part.Hand >= 0 && part.Drawn) return true;
+            return false;
+        }
+
+        private readonly Dictionary<int, SkinParts> _skinParts = new Dictionary<int, SkinParts>();
+
+        /// <summary>What lies on his skin is told which part of him each bone is in (null: he is whole).</summary>
+        private SkinParts PartsOf(int i)
+        {
+            if (_cutMen.Count == 0 || !_cutMen.TryGetValue(i, out List<CutPart> parts)) return null;
+            if (!_skinParts.TryGetValue(i, out SkinParts of)) _skinParts[i] = of = new SkinParts();
+            Array.Clear(of.Of, 0, of.Of.Length);
+            of.HandOff[0] = of.HandOff[1] = false;
+            for (int p = 0; p < parts.Count; p++)
+            {
+                CutPart part = parts[p];
+                if (!part.Drawn) continue;
+                if (part.Hand >= 0) { of.HandOff[part.Hand] = true; of.Hands[part.Hand] = part.HandFrame; }
+                for (int bone = 0; bone < Rig.BoneCount; bone++) if ((part.Shown >> bone & 1) != 0) of.Of[bone] = p + 1;
+            }
+            return of;
+        }
+
         private static int BonesOff(string joint, string side)
         {
             bool l = side == "l";
@@ -84,7 +110,7 @@ namespace Hacs.Viewer
         {
             _cuts.Clear();
             WoundRecord record = source is LiveJsFrames live ? live.Wounds : null;
-            if (!ReferenceEquals(record, _cutFrom)) { _cutFrom = record; _cutPieces = _cutEvents = 0; _cutMen.Clear(); }
+            if (!ReferenceEquals(record, _cutFrom)) { _cutFrom = record; _cutPieces = _cutEvents = 0; _cutMen.Clear(); _skinParts.Clear(); }
             if (record?.Pieces == null || record.Events == null) return;
             for (; _cutPieces < record.Pieces.Length; _cutPieces++)
             {
@@ -384,6 +410,7 @@ namespace Hacs.Viewer
             _cutBones.Clear();
             _cutRows.Clear();
             _cutMen.Clear();
+            _skinParts.Clear();
             _cutFrom = null;
         }
     }

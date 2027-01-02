@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using Hacs.Menu;
 using Hacs.Menu.Setup;
 using Hacs.Menu.UI;
+using Hacs.Viewer;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -40,6 +41,8 @@ namespace Hacs.Player
             yield return Step("several men taken up by a box", EditSeveral(), "14-edited-several");
             yield return Step("a whole unit taken up, and put back", EditUnit(), "15-edited-unit");
             yield return Step("the battle is fought with them", FightEdited(), "16-battle");
+            yield return Step("fought again from the pause: the same men", RestartEdited(), "17-restarted");
+            yield return Step("left, and the last custom battle opened again: still as edited", ReopenEdited(), "18-reopened");
             yield return Home();
             if (chinese) yield return Step("English again", ChooseLang(false), null);
         }
@@ -110,7 +113,9 @@ namespace Hacs.Player
             int rows = 0;
             foreach (VisualElement card in MenuRoot.Q("pick-entries").Children()) if (card.worldBound.yMin >= seen.yMin - 1f && card.worldBound.yMax <= seen.yMax + 1f) rows++;
             Note(rows + " unit rows seen whole");
-            Expect(rows >= 3, "only " + rows + " unit rows seen whole");
+            // (a phone on its side has 390 px for all of it, and a row a finger can press is 44: two whole rows and the head of a third, which says there is more; a PC or a tablet shows three)
+            int least = Breakpoints.VeryShort(MenuRoot.layout.width, MenuRoot.layout.height) ? 2 : 3;
+            Expect(rows >= least, "only " + rows + " unit rows seen whole, " + least + " wanted here");
         }
 
         private static VisualElement SetupEditor => MenuRoot.Q("creator");
@@ -169,13 +174,72 @@ namespace Hacs.Player
             FloorView floor = Floor;
             MusterSheet sheet = SheetOf(floor);
             string unit = floor.Unit;
-            yield return PressNamed("edit-unit", MenuRoot);
+            yield return PressEditUnit();
             yield return Change(205f, null);
             Expect(sheet.IsRebuilt("red", unit), unit + " is as it was");
-            yield return PressNamed("edit-unit", MenuRoot);
+            yield return PressEditUnit();
             yield return Shot(_walkPath + "-15-original-offered");
             yield return PressNamed("creator-original", SetupEditor);
             Expect(!sheet.IsRebuilt("red", unit), unit + " was not put back");
+        }
+
+        // The unit's own button; where the panel is too low to show it beside the list (a phone on its side), the one Edit button, which says the unit once no man is picked or chosen.
+        private IEnumerator PressEditUnit()
+        {
+            FloorView floor = Floor;
+            if (floor.Choosing) yield return PressNamed("choose-men", MenuRoot);
+            Expect(floor.Chosen.Count == 0 && !floor.Picked.HasValue, floor.Chosen.Count + " men are still chosen: Edit would be theirs");
+            Button edit = Named("edit-unit", MenuRoot);
+            if (edit == null)
+            {
+                edit = Named("edit-chosen", MenuRoot);
+                Expect(edit != null && edit.text == SetupWords.Of(Words, "editTool"), "the Edit button says '" + edit?.text + "' with nobody chosen");
+                Note("by '" + edit.text + "'");
+            }
+            yield return Press(edit, "edit the unit");
+        }
+
+        /// <summary>How tall the red side's men stand in the battle shown (m), in order.</summary>
+        private static float[] RedHeights()
+        {
+            var shown = LiveGameFlow.Running?.Watch?.Shown;
+            Expect(shown != null, "no battle is shown");
+            var heights = new List<float>();
+            for (int i = 0; i < shown.FighterCount; i++) if (shown.Fighter(i).Corner == 0 && shown.Fighter(i).Body != null) heights.Add((float)shown.Fighter(i).Body.HeightM);
+            return heights.ToArray();
+        }
+
+        private float[] _edited;
+
+        private IEnumerator RestartEdited()
+        {
+            LiveWatch live = LiveGameFlow.Running.Watch;
+            int seed = live.Seed;
+            yield return PressNamed("hud-restart");
+            yield return Until(() => live.Seed != seed && live.Shown != null && live.Shown.FighterCount > 0, 120, "a new bout");
+            yield return new WaitForSecondsRealtime(3f);
+            SameMen(RedHeights());
+        }
+
+        private void SameMen(float[] now)
+        {
+            Expect(now.Length == _edited.Length, now.Length + " red men, " + _edited.Length + " before");
+            for (int i = 0; i < now.Length; i++) Expect(Mathf.Abs(now[i] - _edited[i]) < 0.001f, "man " + i + " stands " + now[i].ToString("F2") + " m, " + _edited[i].ToString("F2") + " before");
+            Note(now.Length + " men as they were");
+        }
+
+        // (what a later visit, or the game opened another day, goes by: the battle as it is kept in the settings' store)
+        private IEnumerator ReopenEdited()
+        {
+            yield return MenuFromBattle();
+            yield return OpenLevels();
+            yield return Wrap(PressNamed("custom", MenuRoot), () => MenuRoot.Q("custom-picker") != null, "the picker");
+            yield return Wrap(PressNamed("last-custom", MenuRoot), () => MenuRoot.Q<FloorView>() != null, "the placing map");
+            MusterSheet sheet = SheetOf(Floor);
+            int built = 0;
+            for (int i = 0; i < sheet.Men("red").Count; i++) if (sheet.IsRebuilt("red", sheet.Men("red")[i].Unit, new[] { i })) built++;
+            Note(built + " of " + sheet.Count("red") + " men as edited");
+            Expect(built > 0, "no man is as he was edited");
         }
 
         private IEnumerator FightEdited()
@@ -186,6 +250,8 @@ namespace Hacs.Player
             GameSession session = GameSession.Current;
             yield return Until(() => (session = GameSession.Current) != null && session.Phase == GamePhase.Playing, 600, "the battle");
             yield return new WaitForSecondsRealtime(3f);
+            _edited = RedHeights();
+            Expect(Array.Exists(_edited, h => h < 1.55f || h > 2.02f), "no red man has the height he was given");
         }
     }
 }
