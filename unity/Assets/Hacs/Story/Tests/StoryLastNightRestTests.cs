@@ -685,6 +685,8 @@ namespace Hacs.Story.Tests
             var crumbs = new List<Point>();
             List<Point> Back() { var home = Enumerable.Reverse(crumbs).ToList(); if (home.Count > 0) home[home.Count - 1].Close = true; return home; }
             void Leaves() { if (cameFrom != null) return; cameFrom = new Point { At = new[] { X(me), Z(me) }, Floor = me.X[P.Pelvis * 3 + 1] - (me.Crawling == true ? 0.4 : 0.85), Low = me.Crawling == true, Plan = "where he left his way" }; crumbs.Clear(); crumbs.Add(cameFrom); }
+            double[][] roams = null;
+            double[] hole = null;
             double nookAt = -99, crossing = 0, loudAt = -99, listenFrom = -1;
             // (how long it must have been quiet before he comes out: a pair that only stands and listens, or is in the next room, is not gone)
             // (and the one who never waits: up and on as soon as he sees nobody any more)
@@ -783,7 +785,7 @@ namespace Hacs.Story.Tests
                             return stage.Place.Men[i - 1].Id + " " + string.Join(",", StorySpace.Plan(px, pz).Select(v => v.ToString("0"))) + " " + StoryMinds.Flat(f, new[] { X(me), Z(me) }).ToString("0") + "m " + (Math.Abs(Math.Atan2(Math.Sin(looks), Math.Cos(looks))) * 180 / Math.PI).ToString("0") + "deg"
                                 + (Terrain.RayBlocked(w.Arena.Terrain, new[] { px, pz }, new[] { X(me), Z(me) }, Up(f) + 1.5, me.X[P.Pelvis * 3 + 1] + 0.3) ? "" : " OPEN");
                         }
-                        last.Add(w.Time.ToString("0") + " s at " + Where(me) + (me.Crawling == true ? " low" : "") + (hidAt >= 0 ? " HID" : "") + " to " + walker.Next + " lit " + stage.Minds.LitOn(w, level, me).ToString("0.00") + ": "
+                        last.Add(w.Time.ToString("0") + " s at " + Where(me) + (me.Crawling == true ? " low" : "") + (hidAt >= 0 ? " HID" : "") + " quiet " + (w.Time - loudAt).ToString("0") + (listenFrom > 0 ? " WAITS" : "") + (crossing > 0 ? " CROSSES" : "") + (still >= 0 ? " STILL" : "") + (cameFrom != null ? " OFF" : "") + " to " + walker.Next + " lit " + stage.Minds.LitOn(w, level, me).ToString("0.00") + ": "
                             + string.Join("; ", Enumerable.Range(1, n - 1).Where(i => !stage.Place.Men[i - 1].LiesDead && StoryMinds.Flat(w.Fighters[i], new[] { X(me), Z(me) }) < 25).Select(Of)));
                         if (last.Count > 30) last.RemoveAt(0);
                     }
@@ -1055,10 +1057,16 @@ namespace Hacs.Story.Tests
                             if (!First(new[] { hide.At }, f, 1.2, 0.8, 3)) continue;
                             best = far; off = hide;
                         }
+                        // (a place under a roof near by, out of the line of its door, before anything that is hidden only as that man stands now)
+                        Point inside = hides.Where(h => StoryMinds.Flat(me, h.At) < 7 && StoryMinds.Flat(me, h.At) > 0.4 && Math.Abs(h.Floor - (me.Lift ?? 0)) < 0.5 && stage.Place.Covered.Exists(c => c.Holds(h.At[0], h.At[1], h.Floor + 0.5))
+                            && StoryMinds.Flat(f, h.At) > 5 && Clear(h.At) && First(new[] { h.At }, f, 0.5, 0.9, 3)).OrderBy(h => StoryMinds.Flat(me, h.At)).FirstOrDefault();
+                        bool Clear(double[] to_) => !Terrain.RayBlocked(w.Arena.Terrain, new[] { X(me), Z(me) }, to_, 0.4, 0.4) || hole != null && StoryMinds.Flat(me, hole) < 1.6 && !Terrain.RayBlocked(w.Arena.Terrain, hole, to_, 0.4, 0.4);
+                        if (inside != null) { off = inside; }
                         if (off != null)
                         {
                             // (there, and afterwards back to where he left his way)
                             backWay = new List<Point> { off };
+                            if (off == inside && Terrain.RayBlocked(w.Arena.Terrain, new[] { X(me), Z(me) }, off.At, 0.4, 0.4)) backWay.Insert(0, new Point { At = hole, Floor = off.Floor, Low = true, Close = true, Plan = "back through the hole" });
                             back = new Walker();
                             Leaves();
                             refuge = -2;
@@ -1093,31 +1101,41 @@ namespace Hacs.Story.Tests
                     bool leaves = false;
                     {
                         double[] spot = { X(me), Z(me) };
-                        bool under = Covers(spot, me.Lift ?? 0) || points[walker.Next].Low;
+                        bool under = points[walker.Next].Low;
                         int j = walker.Next;
                         for (; j < points.Count && over < 30; j++)
                         {
                             over += Math.Sqrt(Math.Pow(points[j].At[0] - spot[0], 2) + Math.Pow(points[j].At[1] - spot[1], 2));
                             spot = points[j].At;
-                            if (j > walker.Next && (points[j].Low || Covers(spot, points[j].Floor))) break;
+                            if (j > walker.Next && over > 5 && (points[j].Low || Covers(spot, points[j].Floor))) break;
                         }
-                        leaves = under && walker.Next + 1 < points.Count && !points[walker.Next + 1].Low && !Covers(points[walker.Next + 1].At, points[walker.Next + 1].Floor);
+                        leaves = points[walker.Next].Low && walker.Next + 1 < points.Count && !points[walker.Next + 1].Low && points[walker.Next].Floor < 0.3;
                         if (leaves) crossing = -1; else if (crossing < 0 && !under && over < 30) crossing = w.Time;
                         else if (under && crossing > 0) crossing = 0;
                     }
                     double talk = 0, tread = 0;
-                    foreach (StorySound o in sounds) if (o.Kind == "talk") talk = Math.Max(talk, 25 + 20 * Math.Log10(Math.Max(1e-3, o.Reach / Math.Max(1, Math.Sqrt(Math.Pow(o.X - X(me), 2) + Math.Pow(o.Z - Z(me), 2))))));
+                    // (by where it comes from he knows who it is: the men at the market fire talk all night and do not come; whoever goes about, and is not yet gone, he counts)
+                    roams ??= new double[n][];
+                    for (int i = 1; i < n; i++)
+                        if (roams[i] == null || StoryMinds.Flat(w.Fighters[i], new[] { roams[i][0], roams[i][1] }) > 2) roams[i] = new[] { X(w.Fighters[i]), Z(w.Fighters[i]), w.Time };
+                    // (near only: the men at the market fire talk all night, sixteen metres off, and do not come. And whatever else they make: mats thrown over, a spear put in, in the yard across the lane. Who is still at it there has not gone)
+                    foreach (StorySound o in sounds) if (o.Fighter > 0 && o.Fighter < n && w.Time - roams[o.Fighter][2] < 30 && Math.Sqrt(Math.Pow(o.X - X(me), 2) + Math.Pow(o.Z - Z(me), 2)) < 22) talk = Math.Max(talk, 25 + 20 * Math.Log10(Math.Max(1e-3, o.Reach / Math.Max(1, Math.Sqrt(Math.Pow(o.X - X(me), 2) + Math.Pow(o.Z - Z(me), 2))))));
                     foreach (StoryStep step in stage.Minds.Steps(w)) tread = Math.Max(tread, 25 - 20 * Math.Log10(Math.Max(1e-3, 1 - step.Near)));
-                    if (talk > 36 || tread > 25.5 || comer >= 0) loudAt = w.Time;
-                    if (waits && ears && leaves && cameFrom == null && hidAt < 0 && w.Time - loudAt < 6 && (listenFrom < 0 || w.Time - listenFrom < 240))
+                    if (talk > 22 || tread > 25.5 || comer >= 0 || Enumerable.Range(1, n - 1).Any(i => stage.Place.Men[i - 1].Lantern != null && toward[i] > 0.2 && w.Time - sawAt[i] < 3 && StoryMinds.Flat(w.Fighters[i], new[] { X(me), Z(me) }) < 28)) loudAt = w.Time;
+                    if (waits && ears && leaves && !(walker.Next > 0 && points[walker.Next - 1].Low) && cameFrom == null && hidAt < 0 && w.Time - loudAt < 14 && (listenFrom < 0 || w.Time - listenFrom < 400))
                     {
                         if (listenFrom < 0) listenFrom = w.Time;
                         if (me.Crawling != true && me.State == "up") { me.CrawlChosen = true; Hacs.Sim.Physics.IntentFns.StartCrawl(w, me, "goes down", keep: true); }
-                        me.Move = 0; me.GoTo = null; walker.Nearer = w.Time;
+                        // (not in the hole itself, where whoever passes outside has him in his light: in what lies beside it, two steps off)
+                        Point beside = hides.Where(h => StoryMinds.Flat(me, h.At) < 2.5 && Math.Abs(h.Floor - (me.Lift ?? 0)) < 0.3 && !Terrain.RayBlocked(w.Arena.Terrain, new[] { X(me), Z(me) }, h.At, 0.4, 0.4)).OrderBy(h => StoryMinds.Flat(me, h.At)).FirstOrDefault();
+                        if (beside != null && StoryMinds.Flat(me, beside.At) > 0.35) { me.GoTo = new[] { beside.At[0], 0, beside.At[1] }; me.Move = 1; me.Walking = true; }
+                        else { me.Move = 0; me.GoTo = null; }
+                        walker.Nearer = w.Time; walker.Left = double.NaN;
                         return;
                     }
                     if (!leaves) listenFrom = -1;
-                    bool goesOver = waits && crossing > 0 && comer < 0;
+                    // (and out in the open he never lies down for a voice or a step alone: only for a light or a man he sees)
+                    bool goesOver = waits && comer < 0 && (crossing > 0 || !Covers(new[] { X(me), Z(me) }, me.Lift ?? 0));
                     if (ears && comer < 0 && !goesOver && still < 0 && w.Time >= onUntil && w.Time - nookAt > 3)
                     {
                         double voice = 0;
@@ -1166,6 +1184,7 @@ namespace Hacs.Story.Tests
                         if (returner.Next < returning.Count && returner.Stuck == null) { returner.Step(w, dt, me, returning, true); walker.Nearer = w.Time; return; }
                         returner = null; returning = null; cameFrom = null; walker.Left = double.NaN; walker.Nearer = w.Time;
                     }
+                    if (points[walker.Next].Low && walker.Next > 0) hole = points[walker.Next - 1].At;
                     Treads(w);
                     Point to = points[walker.Next];
                     string sees = stage.Minds.WouldSee(w, level, run.Facts, to.At[0], to.At[1], to.Floor);
@@ -1207,7 +1226,7 @@ namespace Hacs.Story.Tests
                 + (hunted.Count == 0 ? "" : "\n     HUNTED: " + string.Join(" | ", hunted))
                 + (listened.Count == 0 ? "" : "\n     lay still for steps: " + string.Join(" | ", listened));
             tale += "\n     moved to trodden snow " + moved + " times; tracker: " + string.Join(" | ", stage.Minds.Log.Where(l => l.Contains("the prints")).Take(12));
-            if (!through) tale += "\n     " + string.Join(" | ", stage.Minds.Log.Where(l => l.Contains(">alert") || l.Contains("on the prints")).Take(4)) + "\n       " + string.Join("\n       ", last.Skip(Math.Max(0, last.Count - 9))) + (me.State == "up" ? "" : "\n     " + Last(world));
+            if (!through) tale += "\n     " + string.Join(" | ", stage.Minds.Log.Where(l => l.Contains(">alert") || l.Contains("on the prints")).Take(4)) + "\n       " + string.Join("\n       ", last.Skip(Math.Max(0, last.Count - 30))) + (me.State == "up" ? "" : "\n     " + Last(world));
             return (through, quiet.Count > 0, most, tale, new[] { X(me), Z(me) }, hunts, away);
         }
     }

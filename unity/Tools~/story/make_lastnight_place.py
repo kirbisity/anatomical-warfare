@@ -19,6 +19,27 @@ for g in ground["ground"]:
 # (A door's sill is stepped on, so it is a floor, not a wall: a wall stops a man who stands lower than its top.)
 for g in ground["ground"]:
     if g["kind"] == "wall" and (g.get("id", "").endswith("-s") or (g.get("id", "").endswith("s") and g["id"][-2].isdigit())) and g["top"] <= 1.4: g["kind"] = "slab"
+# The long lane behind the market's houses (z 66), bare walls on both sides, where a pair with a torch and the tracker go by: what one can be behind there. In the store before its hatch the jars stand to
+# one side and straw lies in the corner beside the hole, out of the line of it (whoever watches from the hole itself is in the light when they pass two metres off); and half way along the lane a burnt cart
+# with a fallen wall's rubble at its east end: room for one to lie between it and the wall. (By id: the file read may be this one's own.)
+def put(row, item):
+    for k, old in enumerate(row):
+        if old.get("id") == item["id"]: row[k] = item; return
+    row.append(item)
+
+
+for row in (ground["hides"], ground["dress"]):
+    for h in row:
+        if h.get("id") == "m2h-store3-jars": h["at"], h["size"] = [45.95, 62.4], [0.9, 1.5]
+put(ground["hides"], {"id": "m2h-store3-straw", "house": "m2h", "kind": "straw", "at": [47.4, 62.6], "size": [0.8, 1.2], "y": [0.0, 0.9], "from": [46.8, 61.65]})
+put(ground["dress"], {"kind": "straw", "id": "m2h-store3-straw", "at": [47.4, 62.6], "size": [0.8, 1.2], "y": [0.0, 0.9], "house": "m2h"})
+put(ground["ground"], {"kind": "wall", "id": "lane-cart", "at": [36.9, 65.4], "size": [2.6, 1.3], "yaw": 0, "bottom": -0.3, "top": 1.0, "style": "wood", "stone": "timber"})
+put(ground["dress"], {"kind": "cart", "id": "lane-cart", "at": [36.9, 65.4], "size": [2.6, 1.3], "y": [0, 1.0], "burnt": True})
+put(ground["ground"], {"kind": "slab", "id": "lane-rubble", "at": [38.6, 64.65], "size": [0.7, 1.4], "yaw": 0, "bottom": -0.3, "top": 0.9, "style": "rubble"})
+# (The same in the lane before the river, z 99, where two pairs and the black ones go by: a cart against its north wall, closed to the east.)
+put(ground["ground"], {"kind": "wall", "id": "river-lane-cart", "at": [29.2, 98.35], "size": [2.6, 1.3], "yaw": 0, "bottom": -0.3, "top": 1.0, "style": "wood", "stone": "timber"})
+put(ground["dress"], {"kind": "cart", "id": "river-lane-cart", "at": [29.2, 98.35], "size": [2.6, 1.3], "y": [0, 1.0]})
+put(ground["ground"], {"kind": "slab", "id": "river-lane-rubble", "at": [30.9, 97.65], "size": [0.7, 1.4], "yaw": 0, "bottom": -0.3, "top": 0.9, "style": "rubble"})
 GAP, LINES = (9, 15), (124.5, 130)
 PI = math.pi
 
@@ -417,7 +438,24 @@ round_of("black3", "river", "demonOdachi", [[33, 122.3], [33, 100], [13, 100], [
 pair("a", "burnt", 0, ["n2h", "n2r", "n1"], first=[visit(16, False), visit(14, False), visit(9, True)], orders=[["n2r", "n2h", "n1"], ["n2h", "n2r", "n1"], ["n2h", "n2r", "n1"]])
 pair("b", "burnt", 40, ["n3a", "n3b"], 2)
 pair("c", "market", 0, ["m1a", "m1b", "m2h", "m2r"], 2)
-pair("d", "market", 20, ["l2a", "m3h", "l3a"])   # (the east of the market, one yard after the other; not the house of the jar terrace: that is the black samurai's)
+pair("d", "market", 20, ["l2a", "m3h", "l3a"])
+# (And while they are in the yard across from the hatch they talk as they go about it: silence there means that they have gone.)
+yard = searched["l2a"]["stops"]
+for near in ([41.25, 76.1], [45.75, 78.05], [48.0, 72.95]):
+    for k, stop in enumerate(yard):
+        if stop["do"] == "pass" and math.dist(stop["at"], near) < 0.8: yard[k] = {"do": "talk", "at": stop["at"], "seconds": 2.5}; break
+    else: lost.append("no place to talk near %s" % near)
+for k in range(len(yard) - 1, -1, -1):
+    if yard[k]["do"] == "look" and yard[k]["at"][0] > 42: yard.insert(k, {"do": "talk", "at": yard[k]["at"], "seconds": 2.5})
+# (They call to each other as they turn into the long lane and as they leave it, ten seconds and more before their light is at the hatch and after it is gone: a rhythm who waits there can learn.)
+for c in searches[-1]["courses"]:
+    at = [None if isinstance(s, str) else s["at"] if isinstance(s, dict) else s for s in c]
+    for k in range(len(c) - 1, 0, -1):
+        a, b = at[k - 1], at[k]
+        if a and b and (a[0] - 55) * (b[0] - 55) < 0 and 50 < a[1] + b[1] - 62 < 80:
+            s = (55 - a[0]) / (b[0] - a[0])
+            c.insert(k, dict({"do": "talk", "at": [55, round(a[1] + (b[1] - a[1]) * s, 2)], "seconds": 4}, **({"once": True} if isinstance(c[k], dict) and c[k].get("once") else {})))
+# (the east of the market, one yard after the other; not the house of the jar terrace: that is the black samurai's)
 pair("e", "river", 0, ["l1b", "l2b", "l3b"])
 pair("f", "river", 30, ["r1", "r2", "r3"], 2)
 
@@ -454,7 +492,7 @@ man("wall1", "river", "yari", (3.3, 104), 0, y=4.2, patrol=[[3.3, 104], [3.3, 12
 man("wall2", "river", "yari", (3.4, 134), 0, y=4.2, patrol=[[3.4, 134], [3.4, 149]], **FOOT)
 # He who follows by the snow: he warms himself at the burnt-down fire at the end of the family's lane, his back to the lane; after the first five minutes and a half he goes down the lane, through the breach
 # into the family's yard and back, without a light, and on by the west lane to the back alley, until he comes on prints. From then on he is wherever the player has gone over snow (StoryTracks), and leaves his own beside them.
-round_of("tracker", "burnt", "yari", [[33.3, 4.4], [33, 27.6], [27.5, 24.4], [33, 27.6], [33, 42], [33, 66], [33, 99]], facing=-PI / 2, tracks=330, reads=0.5, warms=240, coughs=[35, 80], **FOOT)
+round_of("tracker", "burnt", "yari", [[33.3, 4.4], [33, 27.6], [27.5, 24.4], [33, 27.6], [33, 42], [33, 66], [33, 99], [33, 66], [33, 42]], facing=-PI / 2, tracks=330, reads=0.5, warms=240, coughs=[35, 80], **FOOT)
 # Till then his fire burns down, and he is a man with nothing to do in the cold: some nights he goes down the lane and behind the family's yard, for burnt wood from the gap in its wall or to make water out of the wind by the
 # drain. He looks for nobody, carries no light, and may walk into whoever lies there. He calls a word to the others as he goes and one before he turns into the dark lane. When, where to, and whether he turns back half way is
 # the night's (its seed, its deaths). The scream takes him from his fire to the street; he is back at it after a minute and a half (92 s), cold, and it has burnt down meanwhile: the seconds are counted from there.
