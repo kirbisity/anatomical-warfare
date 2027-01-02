@@ -307,7 +307,9 @@ namespace Hacs.Sim.Physics
                 if (fighter.Punch != null && fighter.Player != true) { fighter.Punch = null; fighter.JsSet("punch"); }
             }
             fighter.Dazed = Js.Max(0, fighter.Dazed - dt);
-            if (fighter.Clinch != null)
+            if (fighter.NeckHeldBy != null || fighter.BrainBlood < 1) NeckHold.Blood(world, fighter, dt);
+            if (fighter.Clinch?.Neck != null) NeckHold.Step(world, fighter, dt);
+            else if (fighter.Clinch != null)
             {
                 fighter.Clinch.T += dt;
                 Fighter target = world.Fighters[(int)fighter.Clinch.Target];
@@ -341,7 +343,8 @@ namespace Hacs.Sim.Physics
                 bool rib = false;
                 for (int i = 0; i < fighter.Injuries.Count && !rib; i += 1) rib = fighter.Injuries[i].Kind == "rib";
                 double ribs = rib ? w.Injury.RibBreath : 1;
-                fighter.Stamina = RootsFeetPlaceholders.RecoverUnder(fighter, w.StaminaRecovery * aerobic * winded * ribs * HeatFns.HeatRecovery(config, fighter) * (fighter.Punch != null ? w.StrikeRecovery : 1)
+                // (With an arm across his throat no breath comes.)
+                if (fighter.NeckHeldBy == null || NeckHold.Voiced(fighter)) fighter.Stamina = RootsFeetPlaceholders.RecoverUnder(fighter, w.StaminaRecovery * aerobic * winded * ribs * HeatFns.HeatRecovery(config, fighter) * (fighter.Punch != null ? w.StrikeRecovery : 1)
                     * (fighter.RunMode == true ? w.RunMode.Recovery : 1) * (fighter.GuardHeld == true ? w.GuardHeld.Recovery : 1) * Overdraft.RecoveryShare(config, fighter.Stamina) * dt);
                 // The wind a blow knocked out of him comes back on its own in a few seconds (WORLD.wind.returnSeconds).
                 if (fighter.WindDebt > 0)
@@ -473,7 +476,7 @@ namespace Hacs.Sim.Physics
                 // A battered trunk saps him as blood loss does.
                 double trunk = fighter.Trauma != null && fighter.Trauma.TryGetValue("trunk", out double trauma) ? trauma : 0;
                 double battered = 1 - (1 - w.Injury.ShockStrength) * JsMath.Pow(Js.Min(1, trunk / w.Injury.TrunkFatal), 2);
-                fighter.MotorScale = (fighter.Stun > 0 ? 0.55 : 1) * recovering * shock * battered * Knocks.StaggerShare(fighter, w.Stagger.Strength) * (1 - w.Daze.Strength * Knocks.DazedShare(fighter));
+                fighter.MotorScale = (fighter.Stun > 0 ? 0.55 : 1) * recovering * shock * battered * Knocks.StaggerShare(fighter, w.Stagger.Strength) * (1 - w.Daze.Strength * Knocks.DazedShare(fighter)) * NeckHold.Vigour(fighter);
             }
         }
 

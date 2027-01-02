@@ -68,8 +68,8 @@ namespace Hacs.Story.Tests
                     ControlFns.DirectFighter(k, w, me, orders, dt);
                 });
                 all++;
-                bool cry = stage.Minds.Sounds.Last.Any(s => s.Kind == "shout") || stage.Minds.Log.Any(l => l.Contains(" " + mind.Id + " ") && l.Contains(">alert"));
-                int others = stage.Minds.Log.Where(l => !l.Contains(" " + mind.Id + " ") && (l.Contains(">alert") || l.Contains(">search") || l.Contains(">look"))).Select(l => l.Split(' ')[1]).Distinct().Count();
+                bool cry = mind.Cries > 0;
+                int others = stage.Minds.Log.Where(l => !l.Contains(" " + mind.Id + " ") && Roused(l)).Select(l => l.Split(' ')[1]).Distinct().Count();
                 if (!double.IsNaN(out_)) { taken++; times.Add(out_); }
                 if (cry) cried++;
                 if (!double.IsNaN(out_) && !cry && others == 0) quiet++;
@@ -79,6 +79,73 @@ namespace Hacs.Story.Tests
             }
             times.Sort();
             TestContext.Out.WriteLine("TAKEN-ALL " + story + " " + named + " " + zone + " " + strength + ": " + quiet + " quietly, " + taken + " of " + all + " out within 30 s, middle " + (times.Count > 0 ? times[times.Count / 2].ToString("0.0") : "-") + " s, mean " + (times.Count > 0 ? times.Average().ToString("0.0") : "-") + " s; cried or alert " + cried + ", others roused " + roused + ", the player dead " + died);
+        }
+
+        private static bool Roused(string line) => line.Contains(">alert") || line.Contains(">search") || line.Contains(">look");
+
+        /// <summary>A man of the watch taken by the neck with the grapple button, as the screen offers it: from behind and from before him, by what he wears at his throat, over some nights (HACS_TAKEN_SEEDS, 3).</summary>
+        [Test]
+        public void HowAManIsHeldByTheNeck([Values("dunnottar", "lastnight")] string story, [Values("behind", "front")] string from)
+        {
+            int men = int.TryParse(Environment.GetEnvironmentVariable("HACS_TAKEN"), out int asked) ? asked : 24;
+            int seeds = int.TryParse(Environment.GetEnvironmentVariable("HACS_TAKEN_SEEDS"), out int nights) ? nights : 3;
+            bool each = Environment.GetEnvironmentVariable("HACS_TAKEN_EACH") != null;
+            var tally = new SortedDictionary<string, int[]>();
+            for (int seed = 1; seed <= seeds; seed++)
+                for (int i = 0; i < men; i++)
+                {
+                    StoryLevel level = StoryLevel.Load(StoryFiles.Content, story);
+                    string who = story == "lastnight" ? "father" : null;
+                    if (who != null) level.Settings.Player = level.Settings.Players.Find(p => p.Id == who).Preset;
+                    StoryPlace place = StoryPlace.Load(StoryFiles.Content, story);
+                    if (i >= place.Men.Count) break;
+                    var stage = new StoryStage(StoryFiles.Tables, level, place, StoryCast.Player(StoryFiles.Tables, level.Settings), (uint)seed);
+                    StoryRun run = who != null ? StoryRun.Begin(level, stage, who) : StoryRun.Begin(level, stage);
+                    World world = stage.World;
+                    Fighter me = world.Fighters[0], him = world.Fighters[i + 1];
+                    StoryMind mind = stage.Minds.Minds[i];
+                    if (mind.Kind != "guard" || (mind.State != "post" && mind.State != "patrol")) continue;
+                    double way = from == "front" ? 1.2 : -1.2;
+                    double x = him.X[P.Pelvis * 3] + Math.Cos(him.Yaw) * way, z = him.X[P.Pelvis * 3 + 2] - Math.Sin(him.Yaw) * way;
+                    double floor = Terrain.FloorAt(world.Arena.Terrain, x, z, (him.Lift ?? 0) + 0.5);
+                    if (!(Math.Abs(floor - (him.Lift ?? 0)) < 0.3)) continue;
+                    Fighters.PlaceOnFloor(me, x, z, floor, from == "front" ? him.Yaw + Math.PI : him.Yaw);
+                    me.Player = true;
+                    var orders = new ControlOrders();
+                    ControlPlay k = Play;
+                    Hacs.Sim.Engine.Think think = stage.Thinker(run, (w, dt) => Hacs.Sim.AI.Think.ThinkAll(StoryFiles.Ai, w, dt, new OrderedSet<double> { 0 }));
+                    double began = world.Time, taken = double.NaN, faint = double.NaN, out_ = double.NaN, freed = double.NaN, pull = 0, struggle = 0;
+                    string hard = NeckHold.Hard(world.Tables, him) is double h && h > 0.9 ? "gorget" : h > 0 ? "mail" : "bare";
+                    Hacs.Sim.Engine.Sim.Advance(world, 45, (w, dt) =>
+                    {
+                        if (!double.IsNaN(out_) || me.State == "out") return;
+                        think(w, dt);
+                        if (him.State == "out") { out_ = w.Time - began; return; }
+                        bool holds = NeckHold.Holder(him) == me;
+                        if (holds && double.IsNaN(taken)) { taken = w.Time - began; pull = NeckHold.Pull(w, me, him); }
+                        if (NeckHold.Felt(him)) struggle = Math.Max(struggle, NeckHold.Struggle(w, him));
+                        if (!holds && !double.IsNaN(taken) && double.IsNaN(freed)) freed = w.Time - began;
+                        if (him.Choked && double.IsNaN(faint)) faint = w.Time - began;
+                        // (once each night: a man who has torn himself loose is the fight's)
+                        if (!holds && double.IsNaN(taken) && ControlFns.ContextAction(k, w, me) == "clinch" && !(me.OrderClinchUntil > w.Time)) (orders.Actions ?? (orders.Actions = new List<string>())).Add("clinch");
+                        ControlFns.DirectFighter(k, w, me, orders, dt);
+                    });
+                    int others = stage.Minds.Log.Where(l => !l.Contains(" " + mind.Id + " ") && Roused(l)).Select(l => l.Split(' ')[1]).Distinct().Count();
+                    bool quiet = !double.IsNaN(out_) && mind.Cries == 0;
+                    if (!tally.TryGetValue(hard, out int[] n)) tally[hard] = n = new int[8];
+                    n[0]++;
+                    if (!double.IsNaN(taken)) n[1]++;
+                    if (!double.IsNaN(faint)) n[2]++;
+                    if (!double.IsNaN(out_)) n[3]++;
+                    if (quiet) n[4]++;
+                    if (quiet && others == 0) n[5]++;
+                    if (mind.Cries > 0) n[6]++;
+                    if (me.State == "out") n[7]++;
+                    if (each) TestContext.Out.WriteLine("HELD " + story + " " + from + " " + seed + " " + mind.Id + " (" + hard + "): held at " + taken.ToString("0.0") + ", faint " + faint.ToString("0.0") + ", loose " + freed.ToString("0.0") + ", out " + out_.ToString("0.0") + ", cries " + mind.Cries + ", others "
+                        + others + ", pull " + pull.ToString("0") + " against " + struggle.ToString("0") + " N, me " + me.State + " breath " + me.Stamina.ToString("0.00"));
+                }
+            foreach (KeyValuePair<string, int[]> t in tally)
+                TestContext.Out.WriteLine("HELD-ALL " + story + " from " + from + ", neck " + t.Key + ": of " + t.Value[0] + " men " + t.Value[1] + " held, " + t.Value[2] + " fainted, " + t.Value[3] + " out, " + t.Value[4] + " of them without a cry, " + t.Value[5] + " and nobody else roused; cried " + t.Value[6] + "; the player dead " + t.Value[7]);
         }
     }
 }

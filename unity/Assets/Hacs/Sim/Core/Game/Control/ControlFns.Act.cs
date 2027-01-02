@@ -254,6 +254,7 @@ namespace Hacs.Game.Control
             // A man broken open before him by his big deflect: his to execute, before anything else (finisher.js executionOffered).
             if (FinisherFns.ExecutionOffered(k.Ai, world, fighter, new ExecutionOfferedOptions { Locked = fighter.Focus }) != null) return "finish";
             StyleSpec style = Arms.StyleOf(t, fighter.Style);
+            if (fighter.Clinch?.Neck != null) return "disengage";
             if (fighter.Clinch != null) return style?.Throws != null || style?.ClinchDrive == true ? "throw" : "disengage";
             if (Holder(world, fighter) != null) return "disengage";
             // A man helpless on the floor within reach and none on his feet on him: the finisher (finisher.js).
@@ -261,6 +262,8 @@ namespace Hacs.Game.Control
             Weapon weapon = fighter.Weapon?.Held ?? false ? fighter.Weapon : null;
             // Set for horse: up out of it is the button's one action until he is.
             if (SetPoint.BraceWanted(fighter)) return "unbrace";
+            // A man with his back to him: by the neck, whatever his style (Physics/NeckHold.cs).
+            if (NeckHold.Offered(world, fighter) != null) return "clinch";
             Fighter opponent = Arms.OpponentFor(world, fighter);
             double distance = opponent != null ? V3.Length(V3.Sub(Pelvis(opponent), Pelvis(fighter))) : double.PositiveInfinity;
             if (weapon != null && weapon.Spec.Ranged == true && weapon.Spent != true)
@@ -379,6 +382,11 @@ namespace Hacs.Game.Control
                 Grappling.ThrowFromHold(world, fighter, target);
                 return true;
             }
+            if (name == "disengage" && fighter.Clinch?.Neck != null)
+            {
+                NeckHold.LetGo(world, fighter);
+                return true;
+            }
             if (name == "disengage")
             {
                 if (fighter.Clinch != null) fighter.Clinch = null;
@@ -456,7 +464,17 @@ namespace Hacs.Game.Control
         /// <summary>The clinch asked for (doAction 'clinch'): in at his man until he takes hold or the order runs out. True while it holds him.</summary>
         private static bool GoClinch(World world, Fighter fighter, Fighter opponent)
         {
-            if (!(fighter.OrderClinchUntil > world.Time) || fighter.Clinch != null || opponent == null)
+            Fighter back = fighter.OrderClinchUntil > world.Time ? NeckHold.Offered(world, fighter) : null;
+            if (back != null)
+            {
+                if (NeckHold.Take(world, fighter, back)) { fighter.OrderClinchUntil = 0; return true; }
+                // (In behind him, at a walk.)
+                fighter.GoTo = new[] { back.X[P.Pelvis * 3], 0, back.X[P.Pelvis * 3 + 2] };
+                fighter.Strafe = 0;
+                fighter.Move = 0.6;
+                return true;
+            }
+            if (!(fighter.OrderClinchUntil > world.Time) || fighter.Clinch != null || opponent == null || ClinchMove(world.Tables, Arms.StyleOf(world.Tables, fighter.Style)) == null)
             {
                 fighter.OrderClinchUntil = 0;
                 return false;
@@ -470,6 +488,27 @@ namespace Hacs.Game.Control
             fighter.Strafe = 0;
             fighter.Move = 1;
             return true;
+        }
+
+        /// <summary>With a man by the neck: the stick drags him along, slowly and without turning from him; the attack puts the dagger in him, if he has one in his hand.</summary>
+        private static void HoldNeck(ControlTables c, World world, Fighter fighter, ControlOrders orders)
+        {
+            ControlStickInput stick = orders.Stick ?? orders.KeyStick;
+            fighter.GoTo = null;
+            fighter.FaceFoe = false;
+            fighter.Move = 0;
+            fighter.Strafe = 0;
+            fighter.Running = false;
+            if (stick != null && stick.Amount >= c.Control.Stick.DeadZone)
+            {
+                double[] forward = Yaw.Rotate(new double[] { 1, 0, 0 }, fighter.Yaw), left = Yaw.Rotate(new double[] { 0, 0, 1 }, fighter.Yaw);
+                fighter.Move = (stick.Dir[0] * forward[0] + stick.Dir[1] * forward[2]) * stick.Amount * 0.35;
+                fighter.Strafe = (stick.Dir[0] * left[0] + stick.Dir[1] * left[2]) * stick.Amount * 0.35;
+            }
+            if (orders.Requests.Count == 0) return;
+            ControlRequest asked = orders.Requests[orders.Requests.Count - 1];
+            orders.Requests.Clear();
+            NeckHold.StabAsked(world, fighter, asked.Zone == "body" || asked.Zone == "legs" || asked.Line == "mid" || asked.Line == "low");
         }
 
         // ---- control.js:1505 goPickUp -------------------------------------------------------------------------------------------------------
@@ -592,6 +631,7 @@ namespace Hacs.Game.Control
             if (orders.Holds != null)
                 foreach (double[] press in orders.Holds) PressHeld(k, world, fighter, press, orders); // js-for-of
             orders.Holds = new List<double[]>();
+            if (fighter.Clinch?.Neck != null) { HoldNeck(c, world, fighter, orders); return; }
             if (GoPin(k, world, fighter)) return;
             if (fighter.OrderPickup != null && GoPickUp(k, world, fighter)) return;
             // Charging (chargeOrder): the horse is ridden at his man by the charge, not the stick; over, the reins are the player's.

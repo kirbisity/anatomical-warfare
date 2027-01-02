@@ -112,6 +112,8 @@ namespace Hacs.Sim.AI
             {
                 Fighter fighter = world.Fighters[i];
                 if (playerIds.Contains(fighter.Id)) continue;
+                // By the neck from behind, he has nothing in his mind but the arm on his throat (Physics/NeckHold.cs), whoever moves him else.
+                if (fighter.NeckHeldBy != null && NeckHold.Held(fighter)) continue;
                 // Level mode: a dormant man, a neutral one (corner 'grey'), one levelmode drives itself (`driven`).
                 if (fighter.Dormant == true || fighter.Corner == "grey" || fighter.Driven == true) continue;
                 // A man lying in ambush waits where he is, unseen, for the signal (springAmbush).

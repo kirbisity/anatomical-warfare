@@ -586,7 +586,7 @@ namespace Hacs.Sim.Physics
                 intent.Twist += 0.35;
                 intent.GuardTight = true;
             }
-            if (fighter.Clinch != null)
+            if (fighter.Clinch != null && fighter.Clinch.Neck == null)
             {
                 Fighter target = world.Fighters[(int)fighter.Clinch.Target];
                 // The holding hands behind the opponent's neck, pulling it down.
@@ -683,6 +683,9 @@ namespace Hacs.Sim.Physics
             Quadruped.QuadPose(world, fighter, intent, dt);
             // (Last: a swimmer lets no hand hang at his side, RunCarry's.)
             if (fighter.Swims && fighter.State == FighterStates.Up) SwimPose(world, fighter, intent);
+            // By the neck from behind (Physics/NeckHold.cs): he who holds, and he who is held.
+            if (fighter.Clinch?.Neck != null) NeckHold.HolderPose(world, fighter, intent);
+            else if (fighter.NeckHeldBy != null) NeckHold.HeldPose(world, fighter, intent);
         }
 
         /// <summary>:3647-3662 hands at the sides (`fighter.handsDown`, or broken open by a big deflect): for portraits and design sheets.</summary>

@@ -377,6 +377,8 @@ namespace Hacs.Sim.Physics
                 AddDamage(t, defender, capsule.Key, pierce * (limb ? 0.25 : blades.PierceTrauma), false, ToBone(t, limb, pierce, pointSquarely, near));
                 simEvent.Effects.Add(pierce > 25 ? "run through" : "stabbed");
             }
+            // (Deep in the neck it is his windpipe too: he cries no more. NeckHold.CanCry.)
+            if ((capsule.Neck == true || (intoGap && gapZone == "neck")) && (cut > 20 || pierce > 20)) defender.ThroatOpen = true;
             bool through = false;
             // (The trunk: the section the blade's sweep takes through it, trunkSection; a limb or the neck: the joint it is at.)
             CutWhere joint = !wasOut && cut > 0 ? (capsule.Key == "trunk" ? TrunkSection(t, defender, contactPoint, weapon.Dir, relative, N(wspec.Length)) : JointAt(t, defender, capsule, closest.T, contactPoint)) : null;

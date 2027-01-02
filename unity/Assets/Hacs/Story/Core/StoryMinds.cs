@@ -243,6 +243,12 @@ namespace Hacs.Story
         /// <summary>Since when he has been beside the point of his round he walks to (s); NaN: he is not.</summary>
         internal double Beside = double.NaN;
         internal double Called = double.NegativeInfinity;
+        /// <summary>He has a cry to give and could not yet (NeckHold.CanCry); how often he has cried out; and when he was last heard kicking in another's hold.</summary>
+        internal bool Owes;
+        public int Cries;
+        internal double KickHeard = double.NegativeInfinity;
+        /// <summary>Out or senseless, he has been found by one of his own (or lay there from the beginning): he rouses nobody more.</summary>
+        public bool Found;
         /// <summary>The light his eyes are set for now (0 to 1; NaN: not looked at yet), and when that was reckoned.</summary>
         public double Eyes = double.NaN;
         internal double EyesAt;
@@ -322,7 +328,7 @@ namespace Hacs.Story
             for (int i = 0; i < place.Men.Count; i++)
             {
                 StoryMan man = place.Men[i];
-                minds.Minds.Add(new StoryMind { Tracker = man.Tracks != null ? new StoryTracker { After = man.Tracks.Value, Reads = man.Reads } : null, Warms = man.Warms, Id = man.Id, Fighter = i + 1, Kind = man.Kind, Post = man.Post, Facing = man.Facing, Patrol = man.Patrol, Lantern = man.Lantern, Lies = man.Sleeps, State = man.LiesDead ? "dead" : man.Sleeps ? "sleep" : man.Patrol != null && man.Patrol.Count > 1 ? "patrol" : "post", Since = world.Time });
+                minds.Minds.Add(new StoryMind { Tracker = man.Tracks != null ? new StoryTracker { After = man.Tracks.Value, Reads = man.Reads } : null, Warms = man.Warms, Id = man.Id, Fighter = i + 1, Kind = man.Kind, Post = man.Post, Facing = man.Facing, Patrol = man.Patrol, Lantern = man.Lantern, Lies = man.Sleeps, Found = man.LiesDead, State = man.LiesDead ? "dead" : man.Sleeps ? "sleep" : man.Patrol != null && man.Patrol.Count > 1 ? "patrol" : "post", Since = world.Time });
             }
             minds.Prints.Trodden = place.Trodden;
             if (minds.Config.Lee != null) minds.Prints.Lee = StoryPlace.Way(minds.Config.Lee);
@@ -423,6 +429,7 @@ namespace Hacs.Story
         /// <summary>A man says something: his voice, or after a silence first his throat, which is louder (no cough of a masked man's: he is breath).</summary>
         internal void Speak(World world, Fighter man)
         {
+            if (!NeckHold.CanCry(man)) return;
             bool silent = true;
             foreach (StorySound sound in Sounds.Last) if (sound.Kind == "talk" && sound.Fighter == man.Id && world.Time - sound.Time <= Silence) silent = false;
             bool masked = Place != null && man.Id > 0 && man.Id <= Place.Men.Count && Place.Men[man.Id - 1].Work?.Set == "breath-mask";
@@ -1028,6 +1035,7 @@ namespace Hacs.Story
                 if (mind.State == "dead") continue;
                 StageCalm.Set(fighter, AtPeace(mind));
                 if (fighter.State == "out") { Set(world, mind, fighter, "dead", "down"); continue; }
+                if (InAHold(world, mind, fighter, me)) continue;
                 if (mind.Lies) Rises(world, mind, fighter);
                 if (Config.Chase && mind.State == "alert" && meUp && !mind.Takes) Runs(world, mind, fighter, me);
                 if (fighter.Dormant == true || world.Time < mind.Next) continue;
@@ -1046,6 +1054,7 @@ namespace Hacs.Story
                 }
                 if (Config.Stance != null && Config.Glare > 0) See(world, level, mind, fighter, me);
                 bool seen = meUp && Sees(world, level, place, facts, mind);
+                if (!seen) Finds(world, level, mind, fighter);
                 if (seen)
                 {
                     mind.Last = new[] { X(me), Z(me) };
@@ -1087,7 +1096,7 @@ namespace Hacs.Story
                 {
                     mind.Startled = world.Time + Config.Startle;
                     Tell(world, mind, "startled");
-                    Sounds.Make(world, "shout", fighter, Config.Earshot);
+                    if (NeckHold.CanCry(fighter)) Sounds.Make(world, "shout", fighter, Config.Earshot);
                     Stand(fighter, Math.Atan2(-(mind.Last[1] - Z(fighter)), mind.Last[0] - X(fighter)));
                     continue;
                 }
@@ -1424,7 +1433,7 @@ namespace Hacs.Story
                 fighter.RunMode = false;
                 double[] to = mind.SeenAt > world.Time - 0.6 || mind.Last == null ? new[] { X(me), Z(me) } : mind.Last;
                 if (Brink(world, fighter, to)) Stand(fighter, Math.Atan2(-(to[1] - Z(fighter)), to[0] - X(fighter))); else Go(fighter, to, 1, false);
-                if (mind.SeenAt > world.Time - 0.6 && world.Time - mind.Called > CallsEvery) { mind.Called = world.Time; Sounds.Make(world, "shout", fighter, Config.Earshot); Tells(world, mind, fighter); }
+                if (mind.SeenAt > world.Time - 0.6 && world.Time - mind.Called > CallsEvery && NeckHold.CanCry(fighter)) { mind.Called = world.Time; Sounds.Make(world, "shout", fighter, Config.Earshot); Tells(world, mind, fighter); }
                 mind.Paid = world.Time;
                 return;
             }
@@ -1520,8 +1529,63 @@ namespace Hacs.Story
             mind.SeenAt = world.Time;
             Set(world, mind, fighter, "alert", why);
             if (Slit(fighter, mind)) return;
+            mind.Owes = true;
+            Cries(world, mind, fighter);
+        }
+
+        // He cries out, and is heard: as soon as he can (the blow in his wind, the hand on his mouth; with his throat cut, never).
+        private void Cries(World world, StoryMind mind, Fighter fighter)
+        {
+            if (!NeckHold.CanCry(fighter)) return;
+            mind.Owes = false;
+            mind.Cries++;
             if (Config.Screams) Sounds.Make(world, "shout", fighter, Config.Earshot);
             Tells(world, mind, fighter);
+        }
+
+        // Another has him by the neck, or he lies senseless of it: his mind is at nothing else. He knows that he is taken, his kicks are heard as steps are, and the cry he owes comes when it can.
+        private bool InAHold(World world, StoryMind mind, Fighter fighter, Fighter me)
+        {
+            if (NeckHold.Senseless(fighter)) return true;
+            bool held = NeckHold.Holder(fighter) != null;
+            if (NeckHold.Felt(fighter))
+            {
+                mind.Last = new[] { X(me), Z(me) };
+                mind.SeenAt = world.Time;
+                if (mind.State != "alert") Alarm(world, mind, fighter, "taken by the neck");
+            }
+            if (fighter.KickedAt > mind.KickHeard)
+            {
+                mind.KickHeard = fighter.KickedAt;
+                Sound(world, X(fighter), Z(fighter), Feet(fighter), Step(1.4, false, Harness(fighter), fighter, true), "heard a scuffle");
+            }
+            if (mind.Owes) Cries(world, mind, fighter);
+            return held;
+        }
+
+        /// <summary>A man of the watch who sees one of his own lie where he stood, out or senseless, and whom nobody has found yet: he cries out, and goes to look.</summary>
+        private void Finds(World world, StoryLevel level, StoryMind mind, Fighter fighter)
+        {
+            if (mind.Kind != "guard" || mind.State == "alert" || mind.State == "sleep" || mind.Lies) return;
+            foreach (StoryMind other in Minds)
+            {
+                if (other == mind || other.Found || other.Kind != "guard" || other.Fighter >= world.Fighters.Count) continue;
+                Fighter man = world.Fighters[other.Fighter];
+                if (man.Dormant == true || !NeckHold.Senseless(man)) continue;
+                double dx = X(man) - X(fighter), dz = Z(man) - Z(fighter), apart = Math.Sqrt(dx * dx + dz * dz);
+                if (apart > Config.Range || Math.Abs(Feet(man) - Feet(fighter)) > 4) continue;
+                double cone = Slit(fighter, mind) ? Config.HelmetCone : mind.State == "search" ? Config.SearchCone : Config.Cone;
+                if (apart > Config.Touch && (Math.Cos(fighter.Yaw) * dx - Math.Sin(fighter.Yaw) * dz) / apart < Math.Cos(cone * Math.PI / 360)) continue;
+                if (apart > SightRange(mind, fighter, LitOn(world, level, man), new StorySigns { Low = true }, Own(world, level, mind, fighter))) continue;
+                double y = man.X[P.Pelvis * 3 + 1] + 0.1;
+                if (Smoked(X(fighter), Z(fighter), X(man), Z(man), y) || Terrain.RayBlocked(world.Arena.Terrain, new[] { X(fighter), Z(fighter) }, new[] { X(man), Z(man) }, Eye(fighter), y)) continue;
+                other.Found = true;
+                mind.Last = new[] { X(man), Z(man) };
+                if (mind.State == "search") mind.Since = world.Time; else Set(world, mind, fighter, "search", "found " + other.Id);
+                mind.Owes = true;
+                Cries(world, mind, fighter);
+                return;
+            }
         }
 
         // Who is in earshot of him hears where the player is; who looks for him already goes by the newest word.
@@ -1623,6 +1687,8 @@ namespace Hacs.Story
                 text.Append(", \"seen\": ").Append(double.IsNegativeInfinity(m.SeenAt) ? "null" : Num(m.SeenAt));
                 text.Append(", \"hit\": ").Append(double.IsNegativeInfinity(m.HitSeen) ? "null" : Num(m.HitSeen));
                 if (m.Expected) text.Append(", \"expected\": true");
+                if (m.Owes) text.Append(", \"owes\": true");
+                if (m.Found) text.Append(", \"found\": true");
                 if (m.Watch != null) text.Append(", \"watch\": ").Append(Num(m.Watch.Value));
                 text.Append(", \"next\": ").Append(Num(m.Next)).Append(", \"follows\": ").Append(m.Follows ? "true" : "false");
                 if (world != null) text.Append(", \"ease\": ").Append(Num(StageCalm.AtEase(world.Fighters[m.Fighter])));
@@ -1664,6 +1730,8 @@ namespace Hacs.Story
                 m.HitSeen = row["hit"].IsNull ? double.NegativeInfinity : row["hit"].Number();
                 m.Next = row["next"].Number();
                 m.Expected = row.Has("expected") && row["expected"].Bool();
+                m.Owes = row.Has("owes") && row["owes"].Bool();
+                m.Found = row.Has("found") && row["found"].Bool();
                 m.Watch = row.Has("watch") ? row["watch"].Number() : (double?)null;
                 m.Follows = row.Has("follows") && row["follows"].Bool();
                 // (what the man himself is doing says whether he has got up)

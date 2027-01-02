@@ -178,6 +178,8 @@ namespace Hacs.Sim.Physics
         public static void SoundVoice(World world, Fighter fighter, string kind, double strength, Sound more = null)
         {
             if (world.Ear == null) return;
+            // (A grunt under a blow or behind one wants an open throat; a cry wants breath besides. Of a man just killed it is the last of it.)
+            if (kind == "struck" || kind == "effort" || kind == "death" ? !NeckHold.Voiced(fighter) : !NeckHold.CanCry(fighter)) return;
             Voice voice = VoiceOf(fighter);
             var data = new Sound { Kind = kind, Strength = strength, Size = voice.Size, Mass = voice.Mass, Who = voice.Who, Sex = voice.Sex, Age = voice.Age };
             var keys = new List<string> { "at", "kind", "strength", Maybe("size", voice.Size), Maybe("mass", voice.Mass), "who", voice.Sex != null ? "sex" : "sex:u", Maybe("age", voice.Age) };

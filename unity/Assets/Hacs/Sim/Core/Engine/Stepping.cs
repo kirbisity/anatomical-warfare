@@ -223,7 +223,9 @@ namespace Hacs.Sim.Engine
         static void Clinches(World world)                                                                    // :5156
         {
             System.Collections.Generic.List<Fighter> bodies = world.Engine.Physics.Bodies;
-            for (int at = 0; at < bodies.Count; at += 1) if (bodies[at].Clinch != null) Hacs.Sim.Physics.Grappling.HoldClinch(world, bodies[at]);
+            for (int at = 0; at < bodies.Count; at += 1)
+                if (bodies[at].Clinch?.Neck != null) Hacs.Sim.Physics.NeckHold.Hold(world, bodies[at]);
+                else if (bodies[at].Clinch != null) Hacs.Sim.Physics.Grappling.HoldClinch(world, bodies[at]);
         }
         static void Shoots(World world)                                                                      // :5157
         {

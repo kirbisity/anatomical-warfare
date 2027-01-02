@@ -269,6 +269,8 @@ namespace Hacs.Sim.Physics
         }
 
         /// <summary>physics.js:3851 kneelLegs(fighter, intent): both knees down on the floor before him, shins back, feet behind.</summary>
+        internal static void KneelDown(Fighter fighter, Intent intent) => KneelLegs(fighter, intent);
+
         private static void KneelLegs(Fighter fighter, Intent intent)
         {
             double H = N(fighter.Body.HeightM);

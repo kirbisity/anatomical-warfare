@@ -98,6 +98,15 @@ namespace Hacs.Sim.Engine
         /// <summary>A stage's man with nothing on his mind (Game/Level/StageCalm.cs sets it; nobody in a battle): standing he stands at ease however near the man he has not noticed is (IntentFns.EaseRest).</summary>
         internal bool Calm;
 
+        // (Physics/NeckHold.cs.) Who has him by the neck; the blood in his head, 1 (enough) down to 0 (he faints) and under it; that he has fainted for want of it; that his throat is cut: no sound comes
+        // out of him. And when he last kicked out under the hold, and with which foot.
+        internal Fighter NeckHeldBy;
+        public double BrainBlood { get; internal set; } = 1;
+        public bool Choked { get; internal set; }
+        public bool ThroatOpen { get; internal set; }
+        public double KickedAt { get; internal set; } = double.NegativeInfinity;
+        internal bool KicksLeft;
+
         // The bodies a limp man lay on in his last step awake (Contacts.PushApart: another's trunk, shoulders or head under his), two at most,
         // and how long he has been awake since he was woken out of being gone (Solver.Rouse; s, NaN: never woken): asleep, he is held still
         // only while what holds him up is.
@@ -165,6 +174,12 @@ namespace Hacs.Sim.Engine
             }
             return _armourSound;
         }
+    }
+
+    public sealed partial class Clinch
+    {
+        /// <summary>A hold on the neck from behind, not a clinch (Physics/NeckHold.cs); null: a clinch.</summary>
+        public Hacs.Sim.Physics.NeckGrip Neck { get; internal set; }
     }
 
     public sealed partial class Prop
