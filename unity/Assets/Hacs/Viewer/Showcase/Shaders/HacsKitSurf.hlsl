@@ -167,16 +167,18 @@ void HacsSurface(Varyings i, inout HacsSurf s)
     else if (finish == 11 || finish == 18)
     {
         // hemp: a soldier's coarse cloth, threads of 3 mm over and under, each thick and thin along its length, the dye worn off their backs and stained in broad patches
-        float fade = saturate(2.0 - pixel / 0.0011);
-        float2 at = uv / 0.0030, id = floor(at), f = at - id - 0.5;
+        // (the fugitives' coat, 18, is seen with the lens half a metre off: a cloth beaten and worn, its threads of a millimetre closed up. Coarse ones with black between them read as netting there)
+        float worn = finish == 18 ? 1.0 : 0.0;
+        float fade = saturate(2.0 - pixel / (worn > 0.5 ? 0.0004 : 0.0011));
+        float2 at = uv / (worn > 0.5 ? 0.0011 : 0.0030), id = floor(at), f = at - id - 0.5;
         bool over = frac((id.x + id.y) * 0.5) > 0.25;
         float slub = over ? HacsNoise(float3(id.x * 3.7, uv.y * 110.0, 2.0)) : HacsNoise(float3(uv.x * 110.0, id.y * 3.7, 7.0));
         float back = cos(3.14159 * (over ? f.x : f.y)), high = back * (0.55 + 0.6 * slub);
-        normal.xy = (over ? float2(f.x, 0.25 * (slub - 0.5)) : float2(0.25 * (slub - 0.5), f.y)) * 1.5 * (0.6 + 0.6 * slub) * fade;
-        s.albedo *= half(lerp(0.93, 0.58 + 0.62 * high, fade));
+        normal.xy = (over ? float2(f.x, 0.25 * (slub - 0.5)) : float2(0.25 * (slub - 0.5), f.y)) * 1.5 * (0.6 + 0.6 * slub) * fade * (1.0 - 0.75 * worn);
+        s.albedo *= half(lerp(0.93, lerp(0.58 + 0.62 * high, 0.88 + 0.10 * high, worn), fade));
         s.albedo *= half(0.84 + 0.30 * HacsNoise(float3(uv * 17.0, 3.0)));
         s.albedo *= half(KitBound(i.color.a, pixel));
-        s.occlusion = half(lerp(1.0, 0.72 + 0.28 * back, fade));
+        s.occlusion = half(lerp(1.0, lerp(0.72, 0.94, worn) + lerp(0.28, 0.06, worn) * back, fade));
         s.sheen = 0.3;
         if (finish == 18)
         {

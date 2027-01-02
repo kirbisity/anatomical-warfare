@@ -49,9 +49,9 @@ namespace Hacs.Story.Tests
             DataFolder content = DataFolder.Content();
             StoryPlace place = StoryPlace.Load(content, "lastnight");
             Assert.That(StorySpace.South, Is.True);
-            // the room one wakes in: the town's plan (20.75, 28.7), drawn by the town at (20.75 - 60, -28.7)
-            Assert.That(place.StartAt[0], Is.EqualTo(20.75 - StorySpace.East).Within(1e-9));
-            Assert.That(SimSpace.Z(place.StartAt[2]), Is.EqualTo(-28.7).Within(1e-9));
+            // the room one wakes in: the town's plan (20.9, 28.2), drawn by the town at (20.9 - 60, -28.2)
+            Assert.That(place.StartAt[0], Is.EqualTo(20.9 - StorySpace.East).Within(1e-9));
+            Assert.That(SimSpace.Z(place.StartAt[2]), Is.EqualTo(-28.2).Within(1e-9));
             // the level's points are turned by the same plan, whichever of the two is read first
             StorySpace.Written();
             StoryLevel.Load(content, "lastnight");

@@ -13,6 +13,8 @@ namespace Hacs.Viewer.Showcase.Places
         public static float Moves = 40f;
         /// <summary>A tile of the surface's scan (m), as the kit's builder lays it (StoneBuilder.Tile).</summary>
         private const float Tile = 2.5f;
+        /// <summary>The share of the open wind that comes to it: it hangs breast high in a yard with walls of two metres and a house about it (an estimate). In the whole of it, 4 m/s, it stood out like a flag.</summary>
+        public static float Lee = 0.28f;
         private const int Across = 11, Down = 9, Steps = 3, Settle = 60;
 
         private FlagCloth _cloth;
@@ -69,7 +71,7 @@ namespace Hacs.Viewer.Showcase.Places
             return _mesh;
         }
 
-        private static FlagAir Air(float time) => new FlagAir { X = (float)ClothWind.AirX, Z = SimDrawn.Z((float)ClothWind.AirZ), Wet = Mathf.Clamp01(FlagCloths.Wet), Frost = Mathf.Clamp01(FlagCloths.Frost), Time = time };
+        private static FlagAir Air(float time) => new FlagAir { X = (float)ClothWind.AirX * Lee, Z = SimDrawn.Z((float)ClothWind.AirZ) * Lee, Wet = Mathf.Clamp01(FlagCloths.Wet), Frost = Mathf.Clamp01(FlagCloths.Frost), Time = time };
 
         // Both faces a hair apart, each with the cloth's own normals.
         private void Write()

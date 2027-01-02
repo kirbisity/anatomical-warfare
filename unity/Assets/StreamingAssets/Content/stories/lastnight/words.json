@@ -135,6 +135,14 @@
    "en": "This night has changed since you left it. You wake where you last rested, with what you carried.",
    "zh": "你离开之后，这一夜已经变了。你在上次歇脚的地方醒来，身上的东西还在。"
   },
+  "teach.go": {
+   "en": "W A S D: crawl.   {key}: get up.",
+   "zh": "W A S D：爬行。   {key}：起身。"
+  },
+  "teach.go.pad": {
+   "en": "Left stick: crawl.   View: get up.",
+   "zh": "左摇杆：爬行。   View 键：起身。"
+  },
   "teach.still": {
    "en": "Lie still.",
    "zh": "别动。"
