@@ -626,7 +626,7 @@ namespace Hacs.Sim.Physics
             weapon.Half = !oneHanded && HalfGripped(fighter, weapon);
             double offAlong = oneHanded ? 0 : N(Weapons.OffHandAlong(weapon.Spec, weapon.Half.Value, stroke?.Spec)) * PoleGrip.OffHandSide(weapon);
             // (Where the weapon IS, turned as fast as his arms turn it, not where it is asked to point: the other hand goes with it.)
-            double[] lies = oneHanded || weapon.Dir == null ? target.Dir : fighter.Vec.YawRotate(weapon.Dir[0], weapon.Dir[1], weapon.Dir[2], -fighter.Yaw);
+            double[] lies = oneHanded || weapon.Dir == null ? target.Dir : Lies(fighter, weapon, target.Dir, world.LastDt);
             bool handBlow = BlowOfTheHand(punch) && (IntentFns.Hand(intent, Fighters.HandKey(main)) != null || off == null && IntentFns.Hand(intent, Fighters.HandKey(weapon.Off)) != null);
             double[] otherHand = handBlow ? IntentFns.Hand(intent, Fighters.HandKey(weapon.Off)) : null;
             if (handBlow) target = CarriedByTheBlow(fighter, IntentFns.Hand(intent, Fighters.HandKey(main)), otherHand, target, lies, oneHanded ? 0 : offAlong);
@@ -698,6 +698,20 @@ namespace Hacs.Sim.Physics
             IntentFns.Key(intent, "swinging");
             if (off != null) OffBladeIntent(world, fighter, intent, off, offStroke, blocker == off);
             if (off != null && otherHand != null && offStroke == null) Hand(intent, Fighters.HandKey(weapon.Off), otherHand);
+        }
+
+        /// <summary>Which way the weapon will lie (local) at the end of this step, turning as it turns now, no further than where it is asked to point.</summary>
+        private static double[] Lies(Fighter fighter, Weapon weapon, double[] asked, double dt)
+        {
+            double[] now = fighter.Vec.YawRotate(weapon.Dir[0], weapon.Dir[1], weapon.Dir[2], -fighter.Yaw);
+            double left = JsMath.Acos(Js.Max(-1, Js.Min(1, V3.Dot(now, asked)))), turns = V3.Length(weapon.Spin) * dt;
+            if (!(left > 1e-4) || !(turns > 1e-4)) return now;
+            double share = Js.Min(1, turns / left);
+            if (share >= 1) return asked;
+            // (along the arc between the two; near opposite ways it has none of its own, and the next step tells more)
+            double sine = JsMath.Sin(left);
+            if (sine < 1e-3) return now;
+            return fighter.Vec.Add(fighter.Vec.Scale(now, JsMath.Sin((1 - share) * left) / sine), fighter.Vec.Scale(asked, JsMath.Sin(share * left) / sine));
         }
 
         /// <summary>Whether this is a blow of a hand itself still going out (a shove, a palm, a fist), not of the weapon or the shield in it.</summary>

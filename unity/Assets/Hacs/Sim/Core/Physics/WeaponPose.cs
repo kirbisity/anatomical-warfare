@@ -283,6 +283,8 @@ namespace Hacs.Sim.Physics
                 }
                 double wMain = fighter.InvMass[main];
                 double wOff = fighter.InvMass[off];
+                // (In a stroke the main hand drives it, and the wrist's turn is already both hands' (WORLD.twoHandWrist): the other goes with it and holds nothing back.)
+                if (weapon.Gripped && Arms.StrokeOf(fighter, weapon) != null) wMain = 0;
                 // Moved, not pushed: the previous positions move too, so a grip held against the arms adds no speed.
                 for (int index = 0; index < 3; index += 1)
                 {
