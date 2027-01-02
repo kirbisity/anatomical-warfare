@@ -239,6 +239,7 @@ namespace Hacs.Story
         /// <summary>The lantern he carries, [reach, lit]; null: none.</summary>
         public double[] Lantern;
         public int Leg;
+        internal double Warms, WarmTill;   // (0: when he first sets out he has been there long enough)
         /// <summary>Since when he has been beside the point of his round he walks to (s); NaN: he is not.</summary>
         internal double Beside = double.NaN;
         internal double Called = double.NegativeInfinity;
@@ -314,7 +315,7 @@ namespace Hacs.Story
             for (int i = 0; i < place.Men.Count; i++)
             {
                 StoryMan man = place.Men[i];
-                minds.Minds.Add(new StoryMind { Tracker = man.Tracks != null ? new StoryTracker { After = man.Tracks.Value } : null, Id = man.Id, Fighter = i + 1, Kind = man.Kind, Post = man.Post, Facing = man.Facing, Patrol = man.Patrol, Lantern = man.Lantern, Lies = man.Sleeps, State = man.LiesDead ? "dead" : man.Sleeps ? "sleep" : man.Patrol != null && man.Patrol.Count > 1 ? "patrol" : "post", Since = world.Time });
+                minds.Minds.Add(new StoryMind { Tracker = man.Tracks != null ? new StoryTracker { After = man.Tracks.Value, Reads = man.Reads } : null, Warms = man.Warms, Id = man.Id, Fighter = i + 1, Kind = man.Kind, Post = man.Post, Facing = man.Facing, Patrol = man.Patrol, Lantern = man.Lantern, Lies = man.Sleeps, State = man.LiesDead ? "dead" : man.Sleeps ? "sleep" : man.Patrol != null && man.Patrol.Count > 1 ? "patrol" : "post", Since = world.Time });
             }
             minds.Prints.Trodden = place.Trodden;
             if (minds.Config.Lee != null) minds.Prints.Lee = new[] { minds.Config.Lee[0], StorySpace.South ? SimSpace.Plan(minds.Config.Lee[1]) : minds.Config.Lee[1] };
@@ -1126,6 +1127,13 @@ namespace Hacs.Story
                             int then = (mind.Leg + 1) % mind.Patrol.Count;
                             if (off >= 0.8) mind.Beside = double.NaN;
                             else if (double.IsNaN(mind.Beside)) mind.Beside = world.Time;
+                            // (back at his fire: he warms himself before he goes round again)
+                            if (mind.Leg == 0 && mind.Warms > 0 && off < 0.8 && world.Time > 5)
+                            {
+                                if (double.IsNaN(mind.WarmTill)) mind.WarmTill = world.Time + mind.Warms;
+                                if (world.Time < mind.WarmTill) { Stand(fighter, mind.Facing); mind.Beside = double.NaN; break; }
+                            }
+                            else if (mind.Leg != 0) mind.WarmTill = double.NaN;
                             if (off < 0.2 || (off < 0.8 && (StoryTrail.Open(world, fighter, mind.Patrol[then]) || world.Time - mind.Beside > 4))) { mind.Leg = then; mind.Beside = double.NaN; }
                             Go(fighter, mind.Patrol[mind.Leg], Config.PatrolPace, false);
                         }

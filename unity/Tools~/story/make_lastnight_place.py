@@ -454,7 +454,7 @@ man("wall1", "river", "yari", (3.3, 104), 0, y=4.2, patrol=[[3.3, 104], [3.3, 12
 man("wall2", "river", "yari", (3.4, 134), 0, y=4.2, patrol=[[3.4, 134], [3.4, 149]], **FOOT)
 # He who follows by the snow: he warms himself at the burnt-down fire at the end of the family's lane, his back to the lane; after the first five minutes and a half he goes down the lane, through the breach
 # into the family's yard and back, without a light, and on by the west lane to the back alley, until he comes on prints. From then on he is wherever the player has gone over snow (StoryTracks), and leaves his own beside them.
-round_of("tracker", "burnt", "yari", [[33.3, 4.4], [33, 27.6], [27.5, 24.4], [33, 27.6], [33, 42], [33, 66], [33, 99]], facing=-PI / 2, tracks=330, coughs=[35, 80], **FOOT)
+round_of("tracker", "burnt", "yari", [[33.3, 4.4], [33, 27.6], [27.5, 24.4], [33, 27.6], [33, 42], [33, 66], [33, 99]], facing=-PI / 2, tracks=330, reads=0.5, warms=240, coughs=[35, 80], **FOOT)
 # Till then his fire burns down, and he is a man with nothing to do in the cold: some nights he goes down the lane and behind the family's yard, for burnt wood from the gap in its wall or to make water out of the wind by the
 # drain. He looks for nobody, carries no light, and may walk into whoever lies there. He calls a word to the others as he goes and one before he turns into the dark lane. When, where to, and whether he turns back half way is
 # the night's (its seed, its deaths). The scream takes him from his fire to the street; he is back at it after a minute and a half (92 s), cold, and it has burnt down meanwhile: the seconds are counted from there.

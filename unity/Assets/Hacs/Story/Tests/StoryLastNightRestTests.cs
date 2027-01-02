@@ -821,6 +821,33 @@ namespace Hacs.Story.Tests
                             if (off_ >= least || off_ < 0.2 || Math.Abs(points[i].Floor - (me.Lift ?? 0)) > 0.35 || Terrain.RayBlocked(w.Arena.Terrain, new[] { X(me), Z(me) }, points[i].At, (me.Lift ?? 0) + 0.5, points[i].Floor + 0.5)) continue;
                             least = off_; foot = i;
                         }
+                        // (none straight before him, beside a stair he slid off say: round it, by one place he can walk to)
+                        double[] mid = null;
+                        if (foot < 0)
+                        {
+                            double floor0 = me.Lift ?? 0;
+                            least = 12;
+                            bool Open(double[] a, double[] b)
+                            {
+                                double far = Math.Max(0.01, Math.Sqrt(Math.Pow(b[0] - a[0], 2) + Math.Pow(b[1] - a[1], 2))), sx = -(b[1] - a[1]) / far * 0.35, sz = (b[0] - a[0]) / far * 0.35;
+                                foreach (double side in new[] { -1.0, 0, 1 })
+                                    if (Terrain.RayBlocked(w.Arena.Terrain, new[] { a[0] + sx * side, a[1] + sz * side }, new[] { b[0] + sx * side, b[1] + sz * side }, floor0 + 0.5, floor0 + 0.5)) return false;
+                                return true;
+                            }
+                            for (int k = 0; k < 48; k++)
+                            {
+                                double r = 1 + k / 16, turned = k % 16 * Math.PI / 8;
+                                var there = new[] { X(me) + Math.Cos(turned) * r, Z(me) + Math.Sin(turned) * r };
+                                if (!Open(new[] { X(me), Z(me) }, there) || Math.Abs(On(w, there, floor0) - floor0) > 0.3) continue;
+                                for (int i = Math.Max(0, walker.Next - 12); i < Math.Min(points.Count, walker.Next + 9); i++)
+                                {
+                                    double all = r + Math.Sqrt(Math.Pow(points[i].At[0] - there[0], 2) + Math.Pow(points[i].At[1] - there[1], 2));
+                                    if (all >= least || Math.Abs(points[i].Floor - floor0) > 0.35 || !Open(there, points[i].At)) continue;
+                                    least = all; foot = i; mid = there;
+                                }
+                            }
+                            if (mid != null) points.Insert(foot, new Point { At = mid, Floor = floor0, Plan = "round what he slid off" });
+                        }
                         if (foot >= 0) { walker.Stuck = null; walker.Next = foot; walker.Left = double.NaN; walker.Nearer = w.Time; }
                         else slips = 6;
                     }
@@ -1064,7 +1091,8 @@ namespace Hacs.Story.Tests
                         double voice = 0;
                         foreach (StorySound o in sounds) if (o.Kind == "talk" && !(o.Fighter > 0 && o.Fighter < n && Harmless(o.Fighter))) voice = Math.Max(voice, 25 + 20 * Math.Log10(Math.Max(1e-3, o.Reach / Math.Max(1, Math.Sqrt(Math.Pow(o.X - X(me), 2) + Math.Pow(o.Z - Z(me), 2))))));
                         bool steps = ear.Stops && w.Time - ear.At < 2;
-                        if ((voice > 35 || steps) && Walls(w, new[] { X(me), Z(me) }, me.Lift ?? 0) < 5)
+                        // (by this hour he has learnt that there is always somebody talking: a voice in the next yard, some ten metres off in the open, sends him to a nook, one two houses away does not)
+                        if ((voice > 43 || steps) && Walls(w, new[] { X(me), Z(me) }, me.Lift ?? 0) < 5)
                         {
                             nookAt = w.Time;
                             List<Point> nook = Nook(w, me, points, walker.Next, (x, z, y) => stage.Minds.LitAt(w, level, x, z, y) <= 0.3);
@@ -1072,7 +1100,7 @@ namespace Hacs.Story.Tests
                             {
                                 Leaves();
                                 backWay = nook; back = new Walker(); refuge = -2;
-                                hidAt = w.Time; choseAt = w.Time; clearFor = 0; hidFrom = voice > 35 ? "a voice" : "steps"; hidWhere = nook[nook.Count - 1].Plan;
+                                hidAt = w.Time; choseAt = w.Time; clearFor = 0; hidFrom = voice > 43 ? "a voice" : "steps"; hidWhere = nook[nook.Count - 1].Plan;
                                 return;
                             }
                         }
