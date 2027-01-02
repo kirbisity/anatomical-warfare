@@ -76,7 +76,7 @@ namespace Hacs.Viewer
         private const double BandReach = 1.45;
 
         /// <summary>(Unity) An elastic waistband clings at its edge: the skin is left out under it to this share of the tuck a loose hem has.</summary>
-        private const double BandTuck = 0.35;
+        private const double BandTuck = 0.05;
         /// <summary>(Unity) How far such a band presses the skin in under its edge (m).</summary>
         private const double BandPress = 0.009;
 

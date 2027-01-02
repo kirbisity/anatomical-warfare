@@ -75,6 +75,8 @@ public static class BodyView
         int px = int.Parse(Opt("px", "420"));
         double from = double.Parse(Opt("from", "-0.02")), to = double.Parse(Opt("to", "1.85"));
         bool crowd = Flag("crowd"), bare = Flag("bare"), clay = Flag("clay");
+        _black = Flag("black");
+        double[] probe = Opt("probe", "").Length > 0 ? Opt("probe", "").Split(',').Select(double.Parse).ToArray() : null;
         int w = (int)(px * double.Parse(Opt("wide", "1.0")) / (to - from)), h = px;
         int rows = men.Length * poses.Length, columns = views.Length * shapes.Length;
         var sheet = new byte[rows * h * columns * w * 3];
@@ -127,6 +129,8 @@ public static class BodyView
                             if (head != null) all.Add(Of(head, now[Rig.Head], body.Lengths[BodyRecord.HeadRadius], female));
                             D3 pelvis = now[Rig.Pelvis].Origin, ahead = now[Rig.Chest].X;
                             double facing = Math.Atan2(ahead.Z, ahead.X);
+                            _probe = probe == null || probe[0] < column * w || probe[0] >= (column + 1) * w || probe[1] < row * h || probe[1] >= (row + 1) * h ? -1 : (int)((probe[1] - row * h) * 2) * w * 2 + (int)((probe[0] - column * w) * 2);
+                            _rest = man.Body; _final = man.Final;
                             byte[] shot = Draw(all, w * 2, h * 2, view * Math.PI / 180 + facing, new D3(pelvis.X, now[Rig.Neck].Origin.Y - man.Bind[Rig.Neck].Origin.Y, pelvis.Z), from, to, clay);
                             for (int y = 0; y < h; y++)
                                 for (int x = 0; x < w; x++)
@@ -384,7 +388,10 @@ public static class BodyView
 
     // ---------------------------------------------------------------------------------------------------------------- the picture
 
-    private static float[] _light = new float[4];
+    private static bool _black;
+    private static int _probe = -1;
+    private static Solid _rest;
+    private static FitFinal _final;
 
     private static byte[] Draw(List<Solid> all, int w, int h, double yaw, D3 centre, double from, double to, bool clay)
     {
@@ -422,6 +429,8 @@ public static class BodyView
                         int at = j * w + i;
                         if (near <= depth[at]) continue;
                         depth[at] = near;
+                        if (at == _probe)
+                            Console.WriteLine("  probe: " + (s.Kind[a] == 1 ? "head" : _final?.Regions[a] + " " + string.Join(" ", new[] { a, b, c }.Select(k => FormattableString.Invariant($"{k} rest ({_rest.P[k * 3]:0.000} {_rest.P[k * 3 + 1]:0.000} {_rest.P[k * 3 + 2]:0.000}) bones {string.Join("/", Enumerable.Range(k * 4, 4).Where(e => _final.SkinWeight[e] > 0.02).Select(e => _final.SkinIndex[e] + ":" + _final.SkinWeight[e].ToString("0.00")))}")))));
                         Shade(s, maps, a, b, c, q, u, v, sun, back, clay, image, at * 3);
                     }
             }
@@ -432,6 +441,7 @@ public static class BodyView
     private static void Shade(Solid s, SkinRelief.Maps maps, int a, int b, int c, double q, double u, double v, D3 sun, D3 eye, bool clay, byte[] image, int to)
     {
         double Mix(double[] k, int i) => k[a * 3 + i] * q + k[b * 3 + i] * u + k[c * 3 + i] * v;
+        if (_black) { image[to] = image[to + 1] = image[to + 2] = 12; return; }
         D3 n = D3.Normalize(new D3(Mix(s.N, 0), Mix(s.N, 1), Mix(s.N, 2)));
         // (an inside seen: dark, so a hole is plain)
         bool inside = D3.Dot(n, eye) < -0.25;

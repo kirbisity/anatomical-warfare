@@ -613,7 +613,7 @@ namespace Hacs.Viewer
                         double rise = Js2.Num(bottom.Get("rise"), 0.25);
                         bool banded = Js2.Truthy(bottom.Get("band"));
                         double band = Js2.Num(bottom.Get("band"), 0.08);
-                        Loft(mesh, TiltWaist(ShortsRings(rise - band, rise, banded ? 2 : 1)), trunkSides, color: Js2.Truthy(bottom.Get("trim")) ? "trim2" : "band", inflate: 1.08, capStart: false, capEnd: false, bones: Abdomen);
+                        Loft(mesh, TiltWaist(ShortsRings(rise - band, rise, banded ? 2 : 1)), trunkSides, color: Js2.Truthy(bottom.Get("trim")) ? "trim2" : "band", inflate: 1.12 /* (Unity: the page's 1.08 lay so close that the flank came through as he leaned) */, capStart: false, capEnd: false, bones: Abdomen);
                         break;
                     }
                     case "mawashi":

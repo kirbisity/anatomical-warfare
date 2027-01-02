@@ -67,8 +67,10 @@ namespace Hacs.Viewer
                 double arm = (own ? 1 - blend : 0) + (other ? blend : 0);
                 notArm[v] = 1 - arm;
             }
-            Shoulders(placed, n, joints, s, armRadius);
-            Waist(placed, n, notArm, height, s);
+            // (a trained man's deltoid stands out past an untrained one's, a woman's less)
+            Shoulders(placed, n, joints, s, armRadius, DeltoidOverJoint + (man.Female ? -0.008 : 0.013 * man.Trained - 0.004 * man.Aged));
+            Waist(placed, n, notArm, height, s, man.Female ? 0.37 : WaistOverHeight);
+            Trunk(placed, n, notArm, height, s, man);
             SmallOfTheBack(placed, n, notArm, height, s);
             Legs(placed, rig, joints);
             Shins(placed, rig, joints, man);
@@ -117,7 +119,7 @@ namespace Hacs.Viewer
         /// <summary>The man's own numbers, by which his girths are judged.</summary>
         private struct Man
         {
-            public double Height, Bmi, Starved;
+            public double Height, Bmi, Starved, Fat, Trained, Aged;
             public bool Female;
 
             public static Man Of(BodyRecord body, BaseRig rig)
@@ -130,15 +132,19 @@ namespace Hacs.Viewer
                     for (int k = 0; k < BodyRecord.SegmentCount; k++) { muscle += body.Muscle(k); fat += body.Fat(k); }
                     bmi = (1.8 * muscle + fat) / (body.HeightM * body.HeightM) + 2.4;
                 }
-                return new Man { Height = body.HeightM, Bmi = Math.Min(45, Math.Max(13, bmi)), Starved = Math.Min(1, Math.Max(0, (body.Base ?? body.CrowdBase)?.Starve ?? 0)), Female = rig.Female };
+                double fats = body.Face?.Morph[2] ?? 0, smi = body.Face?.Morph[1] ?? 0, age = body.Face?.Morph[5] ?? 30;
+                return new Man
+                {
+                    Fat = fats, Aged = Smooth(45, 78, age), Trained = smi > 0 ? Math.Min(1, Math.Max(0, (smi - (rig.Female ? 7.2 : 9.3)) / 3.0)) : 0, Height = body.HeightM, Bmi = Math.Min(45, Math.Max(13, bmi)), Starved = Math.Min(1, Math.Max(0, (body.Base ?? body.CrowdBase)?.Starve ?? 0)), Female = rig.Female,
+                };
             }
 
             /// <summary>A girth of soldiers of his sex (ANSUR II's mean man of 1.756 m and BMI 27.7, woman of 1.629 m and 25.5) brought to his height and weight; <paramref name="by"/>: how much it goes with weight.</summary>
             public double Girth(double his, double her, double by)
                 => (Female ? her * Height / 1.629 : his * Height / 1.756) * Math.Pow(Bmi / (Female ? 25.5 : 27.7), by);
 
-            /// <summary>The neck's girth under the larynx (ANSUR II by BMI: men 35.3 cm under 20, 42.4 over 30; women 30.4 and 35.7).</summary>
-            public double Neck => Female ? (0.227 + 0.0040 * Bmi) * Height / 1.629 : (0.247 + 0.00545 * Bmi) * Height / 1.756;
+            /// <summary>The neck's girth under the larynx (ANSUR II by BMI: men 35.3 cm under 20, 42.4 over 30; women 30.4 and 35.7, a soldier's; drawn 1.5 cm finer).</summary>
+            public double Neck => Female ? (0.212 + 0.0036 * Bmi) * Height / 1.629 : (0.247 + 0.00545 * Bmi) * Height / 1.756;
         }
 
         /// <summary>The body cut across at <paramref name="at"/>: where the sides of the triangles of the points <paramref name="of"/> cross the plane, in its two ways (pairs); nothing farther from it than <paramref name="reach"/>.</summary>
@@ -200,13 +206,13 @@ namespace Hacs.Viewer
         /// <summary>The arm from the deltoid's end to the wrist brought out to his own girths where it is thinner (never in): a trained man's arm stands past them already; the crowd's women had half an arm.</summary>
         private static void Arms(float[] placed, BaseRig rig, D3[] joints, in Man man, double reach)
         {
-            double arm = man.Girth(0.330, 0.295, 0.55), elbow = man.Girth(0.272, 0.240, 0.35), fore = man.Girth(0.295, 0.255, 0.42), wrist = man.Girth(0.174, 0.152, 0.2), fed = 1 - 0.7 * man.Starved;
+            double arm = man.Girth(0.330, 0.278, 0.55) * (1 - 0.06 * man.Aged), elbow = man.Girth(0.268, 0.228, 0.35), fore = man.Girth(0.300, 0.246, 0.42), wrist = man.Girth(0.170, 0.147, 0.2), fed = 1 - 0.7 * man.Starved;
             for (int side = 0; side < 2; side++)
             {
                 D3 shoulder = joints[side == 0 ? P.LShoulder : P.RShoulder], bend = joints[side == 0 ? P.LElbow : P.RElbow], hand = joints[side == 0 ? P.LHand : P.RHand];
                 int upper = side == 0 ? BaseRig.LUpper : BaseRig.RUpper, lower = side == 0 ? BaseRig.LFore : BaseRig.RFore;
                 Fill(placed, rig, upper, lower, shoulder, bend, new[] { 0.02, 0.24, 0.42, 0.60, 0.76, 0.90, 1.0 }, new[] { 0, arm, arm, arm, 0.45 * arm + 0.55 * elbow, elbow, elbow }, fed, 0, 1.5, 1.0, reach, 0.85, new[] { 0, 0.95, 1.04, 1.06, 1.02, 0.96, 0.94 });
-                Fill(placed, rig, upper, lower, bend, hand, new[] { 0.0, 0.18, 0.34, 0.62, 0.80, 1.0 }, new[] { elbow, fore, fore, 0.45 * fore + 0.55 * wrist, wrist, wrist }, fed, 0, 1.5, least: 0.88, deep: new[] { 0.94, 0.96, 0, 0, 0, 0 });
+                Fill(placed, rig, upper, lower, bend, hand, new[] { 0.0, 0.18, 0.34, 0.62, 0.80, 1.0 }, new[] { elbow, fore, fore, 0.33 * fore + 0.67 * wrist, wrist, wrist }, fed, 0, 1.5, least: 0.88, deep: new[] { 0.94, 0.96, 0, 0, 0, 0 });
             }
         }
 
@@ -322,7 +328,7 @@ namespace Hacs.Viewer
         /// <summary>Print the measures (the offline pictures).</summary>
         public static bool Trace;
 
-        private static void Shoulders(float[] placed, int n, D3[] joints, double s, double armRadius)
+        private static void Shoulders(float[] placed, int n, D3[] joints, double s, double armRadius, double overJoint)
         {
             for (int side = 0; side < 2; side++)
             {
@@ -339,7 +345,7 @@ namespace Hacs.Viewer
                     if (Math.Abs(l) < 0.015 * s && u > 0 && u < 0.12 * s) top = Math.Max(top, u);
                 }
                 if (sideNow <= 0 || top <= 0) continue;
-                double sideTo = DeltoidOverJoint * s + armRadius;
+                double sideTo = overJoint * s + armRadius;
                 double keep = Math.Min(1, sideTo / sideNow);
                 for (int v = 0; v < n; v++)
                 {
@@ -370,7 +376,7 @@ namespace Hacs.Viewer
             }
         }
 
-        private static void Waist(float[] placed, int n, double[] notArm, double height, double s)
+        private static void Waist(float[] placed, int n, double[] notArm, double height, double s, double overHeight)
         {
             double band = 0.012 * s, bestGirth = double.MaxValue, bestY = 0, bestX = 0;
             var ring = new List<double>();
@@ -390,7 +396,7 @@ namespace Hacs.Viewer
                 if (girth < bestGirth) { bestGirth = girth; bestY = y; bestX = sumX / (ring.Count / 2); }
             }
             if (bestGirth == double.MaxValue || bestGirth <= 0) return;
-            double grow = Math.Min(WaistMost, Math.Max(1, WaistOverHeight * height / bestGirth)) - 1;
+            double grow = Math.Min(WaistMost, Math.Max(1, overHeight * height / bestGirth)) - 1;
             if (grow <= 0) return;
             for (int v = 0; v < n; v++)
             {
@@ -402,8 +408,38 @@ namespace Hacs.Viewer
             }
         }
 
+        /// <summary>
+        /// The trunk's own build, past what the modelled builds give: the ribcage round before and the shoulder blades behind (from the side a lean man was a board); an old man's stoop, his back bowed
+        /// at the shoulder blades, his chest sunk, his seat flat and his belly let down; a heavy man's breast and belly; a woman's hips broader than her waist and shoulders.
+        /// </summary>
+        private static void Trunk(float[] placed, int n, double[] notArm, double height, double s, in Man man)
+        {
+            double Bell(double y, double at, double wide) => Math.Exp(-(y - at) * (y - at) / (2 * wide * wide));
+            double fat = Smooth(0.20, 0.36, man.Fat), lean = 1 - fat, old = man.Aged;
+            for (int v = 0; v < n; v++)
+            {
+                double own = notArm[v];
+                if (own <= 0) continue;
+                double x = placed[v * 3], y = placed[v * 3 + 1] / height, z = placed[v * 3 + 2], l = Math.Abs(z) / (0.17 * s);
+                double middle = 1 - Smooth(0.5, 1.05, l), before = Smooth(-0.01 * s, 0.06 * s, x) * middle * own, behind = Smooth(0.01 * s, -0.06 * s, x) * middle * own;
+                double ahead = 0, back = 0;
+                if (!man.Female)
+                {
+                    // (the breast, highest at the nipples; under it the belly's wall a little in)
+                    ahead += lean * (0.011 + 0.010 * man.Trained - 0.016 * old) * Bell(y, 0.735, 0.030) - lean * (1 - old) * 0.006 * Bell(y, 0.625, 0.030);
+                    ahead += 0.018 * fat * Bell(y, 0.715, 0.022) * Smooth(0.15, 0.5, l);
+                }
+                back += (0.010 * lean * (1 - 0.4 * man.Trained) + 0.030 * old) * Bell(y, 0.775, 0.040) + 0.009 * old * Bell(y, 0.835, 0.022) - 0.014 * old * Bell(y, 0.52, 0.035);
+                ahead += (0.020 * old + 0.022 * fat) * Bell(y, 0.585, 0.036) * Smooth(0.03, 0.15, man.Fat);
+                placed[v * 3] = (float)(x + s * (ahead * before - back * behind));
+                // (the flanks over the hip bones of a heavy man; a woman's hips)
+                double wide = 0.05 * fat * Bell(y, 0.60, 0.030) + (man.Female ? 0.055 * Bell(y, 0.49, 0.045) - 0.03 * lean * Bell(y, 0.635, 0.025) : 0);
+                if (wide != 0) placed[v * 3 + 2] = (float)(z * (1 + wide * own * Smooth(0.35, 0.8, l)));
+            }
+        }
+
         /// <summary>How deep the small of the back lies under a rule laid from the shoulder blades to the seat (m at the reference height), at most: a man's stands 3 to 4 cm in.</summary>
-        public const double BackHollow = 0.034;
+        public const double BackHollow = 0.044;
 
         /// <summary>The lean builds' small of the back was a hollow a fist fits in, the seat a shelf under it: what is past <see cref="BackHollow"/> is filled, two parts at the back and one taken off the seat.</summary>
         private static void SmallOfTheBack(float[] placed, int n, double[] notArm, double height, double s)

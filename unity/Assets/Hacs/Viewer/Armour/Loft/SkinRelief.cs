@@ -208,6 +208,8 @@ namespace Hacs.Viewer
                 b += 0.004 * Hump(t, -0.06, 0.06) * Hump(turned, Math.PI / 2, 0.6);
                 b += 0.004 * Hump(t, 0.98, 0.06) * Hump(behind, 0, 0.6) + 0.003 * Hump(t, 0.95, 0.05) * Hump(fa, Math.PI / 2, 0.4);
                 flush = Hump(t, 0.99, 0.05) * Hump(behind, 0, 0.7);
+                // (nothing where the trunk's skin begins: its map ends in nothing there, and the line between the two was a hard edge over the shoulder's back)
+                m *= Smooth(0.02, 0.2, t); b *= Smooth(0.02, 0.2, t);
             }
             else if (region == 2)
             {

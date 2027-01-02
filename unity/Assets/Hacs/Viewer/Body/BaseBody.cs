@@ -879,7 +879,9 @@ namespace Hacs.Viewer
                 if (overHem > 0) edge += overHem * line.Wall * Smooth(-0.35, -0.1, over) * (1 - Smooth(-0.04, 0.02, over));
                 // (Unity: and the mended neck keeps its own girth nearer up to the line there: drawn to the head's from 4 cm under it, a true neck was a stalk under the nape)
                 double firm = overHem > 0 && rho > edge ? line.Y - HeadJaw.Band * (1 - 0.5 * line.Wall) : baseY;
-                double toward = Smooth(firm, line.Y, lifted) * (edge / Math.Max(1e-6, rho) - 1);
+                // (and where it is thinner than the head over it, the jaw's angle above all, it is brought out to the head's whole line by the skirt's own end: short of it, the skirt's inside was
+                // seen from behind under the ear, and the jaw's angle stood off as a flap)
+                double toward = Smooth(firm, overHem > 0 && rho < edge ? line.Y - 0.16 : line.Y, lifted) * (edge / Math.Max(1e-6, rho) - 1);
                 double drawnIn = Math.Max(weight, Smooth(line.Y - HeadJaw.Band / 2, line.Y, lifted)) * toward;
                 double kept = Smooth(0, HeadJaw.Tuck * HeadJaw.Rise, over) * (edge / Math.Max(1e-6, rho) - 1);
                 double scale = 1 + (rho > edge ? drawnIn + (kept - drawnIn) * (HeadJaw.Tuck != 0 ? line.Wall * weight : 0) : weight * toward);
