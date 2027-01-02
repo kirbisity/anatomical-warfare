@@ -42,6 +42,19 @@ put(ground["dress"], {"kind": "cart", "id": "river-lane-cart", "at": [29.2, 98.7
 put(ground["ground"], {"kind": "slab", "id": "river-lane-rubble", "at": [30.9, 97.85], "size": [0.7, 1.8], "yaw": 0, "bottom": -0.3, "top": 0.9, "style": "rubble"})
 # (And in the yard before that lane, east of the gate one leaves it by: firewood stacked out from the wall, with room behind it. Who waits for the lane there is not in the house when the pair comes to search it.)
 put(ground["ground"], {"kind": "wall", "id": "l1b-stack", "at": [26.6, 95.15], "size": [0.8, 2.6], "yaw": 0, "bottom": -0.3, "top": 1.1, "style": "wood", "stone": "timber"})
+# (The market street's west edge, the way by the lanes: what is left standing of two shop fronts. Without them it lay in the gate's firelight all night long and the man there never looked away. The gap between
+# them is open to the gate and to the market fire.)
+put(ground["ground"], {"kind": "wall", "id": "market0-front", "at": [55.6, 48.3], "size": [0.4, 10.6], "yaw": 0, "bottom": -0.3, "top": 2.4, "style": "burnt", "stone": "timber"})
+put(ground["ground"], {"kind": "wall", "id": "market1-front", "at": [55.6, 60.0], "size": [0.4, 5.0], "yaw": 0, "bottom": -0.3, "top": 2.4, "style": "burnt", "stone": "timber"})
+# (The narrow lane x 33 between z 68 and 97, thirty metres of bare walls down which the black ones come: two carts against its west wall, each closed to the south by what has fallen from the wall.)
+for k, z in enumerate((79.0, 92.0)):
+    put(ground["ground"], {"kind": "wall", "id": "alley%d-cart" % k, "at": [32.7, z], "size": [1.3, 2.6], "yaw": 0, "bottom": -0.3, "top": 1.0, "style": "wood", "stone": "timber"})
+    put(ground["dress"], {"kind": "cart", "id": "alley%d-cart" % k, "at": [32.7, z], "size": [1.3, 2.6], "y": [0, 1.0], "burnt": k == 1})
+    put(ground["ground"], {"kind": "slab", "id": "alley%d-rubble" % k, "at": [32.15, z + 1.7], "size": [2.4, 0.7], "yaw": 0, "bottom": -0.3, "top": 0.9, "style": "rubble"})
+# (and the lane on past the cross lane, to the wall: one more against its east side, closed to the north, whence they come, and past where the black one turns round)
+put(ground["ground"], {"kind": "wall", "id": "alley2-cart", "at": [33.75, 110.4], "size": [1.3, 2.6], "yaw": 0, "bottom": -0.3, "top": 1.0, "style": "wood", "stone": "timber"})
+put(ground["dress"], {"kind": "cart", "id": "alley2-cart", "at": [33.75, 110.4], "size": [1.3, 2.6], "y": [0, 1.0], "burnt": False})
+put(ground["ground"], {"kind": "slab", "id": "alley2-rubble", "at": [33.7, 108.7], "size": [1.6, 0.7], "yaw": 0, "bottom": -0.3, "top": 0.9, "style": "rubble"})
 GAP, LINES = (9, 15), (124.5, 130)
 PI = math.pi
 
@@ -259,6 +272,24 @@ def door(yard):
     return doors[yard]
 
 
+def landed(w):
+    """The points between a way's ends, and where it climbs one more at the top of the stones and one a metre on: the second of a pair, a step behind, turns toward the next point once he is near this one,
+    and would leave the stones by their side."""
+    points = []
+    for p, q in zip(w, w[1:]):
+        far = math.dist(p[:2], q[:2])
+        if q[2] - p[2] > 0.2 and far > 1.2:
+            for k in range(1, int(far / 0.15)):
+                s = k * 0.15 / far
+                at = [round(p[i] + (q[i] - p[i]) * s, 2) for i in (0, 1)]
+                c = land.near(at, q[2], land.MAN, 0.25)
+                if c and abs(c[2] - q[2]) < 0.05:
+                    points += [[round(p[i] + (q[i] - p[i]) * (s + on / far), 2) for i in (0, 1)] for on in (0.3, 1.3) if s + on / far < 0.95]
+                    break
+        points.append(q[:2])
+    return points[:-1]
+
+
 def house_stops(house, first):
     """The way in, the stops and the way out of one house; None where a searcher cannot come in."""
     fronts = [o for o in house["openings"] if o["kind"] in ("door", "open", "gap") and "front" in o["id"]] or [dict(at=h["from"], y=0.0) for h in ground["hides"] if h["house"] == house["id"]]
@@ -281,7 +312,7 @@ def house_stops(house, first):
             break
         _, _, w, t = min(ways)
         todo.remove(t)
-        stops += [{"do": "pass", "at": p[:2]} for p in w[1:-1]]
+        stops += [{"do": "pass", "at": p[:2]} for p in landed(w)]
         spot, h = w[-1], t[3]
         stop = {"do": t[2], "at": spot[:2], "seconds": SECONDS[t[2]]}
         to = h["at"] if h else [2 * t[0][0] - at[0], 2 * t[0][1] - at[1]]

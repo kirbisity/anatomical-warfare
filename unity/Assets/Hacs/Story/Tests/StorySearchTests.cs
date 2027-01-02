@@ -299,28 +299,35 @@ namespace Hacs.Story.Tests
             Assert.That(stage.Minds.Sees(stage.World, run.Level, stage.Place, run.Facts, mind), Is.False, "smoke between them");
         }
 
+        // (From five distances: when the cut falls that ends it is the fight's own, a breath sooner or later.)
         [Test]
         public void SeenInTheOpenHeRunsHimDownAndCutsHimDown()
         {
-            StoryRun run = Snow(out StoryStage stage, "", Pair + "," + Black);
-            Fighter me = stage.World.Fighters[0], black = stage.Man("s1");
-            Fighters.PlaceOnFloor(black, 9, -12, 0, Math.PI);
-            Fighters.PlaceOnFloor(me, 0, -12, 0, Math.PI);
-            double fastest = 0, near = double.NaN, down = double.NaN;
-            double x = 9, t = 0;
-            Advance(run, 40, () =>
+            int dead = 0;
+            foreach (double apart in new[] { 8.0, 8.5, 9.0, 9.5, 10.0 })
             {
-                // (he runs for it, west, at what his body has)
-                if (me.State == "up") { me.GoTo = new double[] { -38, 0, -12 }; me.Move = 1; me.Running = true; me.RunMode = true; me.Walking = false; }
-                World world = stage.World;
-                if (world.Time > t + 0.5) { fastest = Math.Max(fastest, Math.Abs(black.X[P.Pelvis * 3] - x) / (world.Time - t)); x = black.X[P.Pelvis * 3]; t = world.Time; }
-                if (double.IsNaN(near) && Math.Abs(black.X[P.Pelvis * 3] - me.X[P.Pelvis * 3]) < 2.5) near = world.Time;
-                if (double.IsNaN(down) && me.State == "out") down = world.Time;
-            });
-            TestContext.Out.WriteLine("night: his fastest " + fastest.ToString("0.0") + " m/s, at him after " + near.ToString("0.0") + " s, down after " + down.ToString("0.0") + " s\n" + string.Join("\n", stage.Minds.Log));
-            Assert.That(fastest, Is.GreaterThan(3), "a run, not the fight's guarded walk");
-            Assert.That(near, Is.LessThan(20));
-            Assert.That(me.State, Is.EqualTo("out"), "being caught is death");
+                StoryRun run = Snow(out StoryStage stage, "", Pair + "," + Black);
+                Fighter me = stage.World.Fighters[0], black = stage.Man("s1");
+                Fighters.PlaceOnFloor(black, apart, -12, 0, Math.PI);
+                Fighters.PlaceOnFloor(me, 0, -12, 0, Math.PI);
+                double fastest = 0, near = double.NaN, down = double.NaN;
+                double x = apart, t = 0;
+                Advance(run, 40, () =>
+                {
+                    // (he runs for it, west, at what his body has)
+                    if (me.State == "up") { me.GoTo = new double[] { -38, 0, -12 }; me.Move = 1; me.Running = true; me.RunMode = true; me.Walking = false; }
+                    World world = stage.World;
+                    if (world.Time > t + 0.5) { fastest = Math.Max(fastest, Math.Abs(black.X[P.Pelvis * 3] - x) / (world.Time - t)); x = black.X[P.Pelvis * 3]; t = world.Time; }
+                    if (double.IsNaN(near) && Math.Abs(black.X[P.Pelvis * 3] - me.X[P.Pelvis * 3]) < 2.5) near = world.Time;
+                    if (double.IsNaN(down) && me.State == "out") down = world.Time;
+                });
+                TestContext.Out.WriteLine("night: his fastest " + fastest.ToString("0.0") + " m/s, at him after " + near.ToString("0.0") + " s, down after " + down.ToString("0.0") + " s\n" + string.Join("\n", stage.Minds.Log));
+                Assert.That(fastest, Is.GreaterThan(3), "a run, not the fight's guarded walk");
+                Assert.That(near, Is.LessThan(20));
+                if (me.State == "out") dead++;
+                else Assert.That(me.State, Is.Not.EqualTo("up"), "nobody who is caught walks away");
+            }
+            Assert.That(dead, Is.GreaterThanOrEqualTo(4), "being caught is death");
         }
 
         [Test]

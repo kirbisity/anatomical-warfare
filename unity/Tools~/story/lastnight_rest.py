@@ -38,9 +38,9 @@ WAYS = {
                [21.3, 88.8, 0.85], [21.3, 89.65, 0.57], [21.3, 90.15, 0.28], [21.3, 90.9],
                [24.45, 98.0], [40.35, 102.5], [38.6, 109.6, 0.02],                 # the lane, the pavilion's gate, under its floor: its corner only, for what lies under it is ice,
                [36.2, 110.6], [34.05, 116.75], [31.05, 121.7], GAP],                 # and who creeps its whole breadth does not get up again (the daughter did not, twice)
-    "lanes": [DRAIN, [48.0, 41.6], [52.95, 42.05], [52.95, 66.05], [40.5, 66.95], [33.0, 66.05], [33.0, 99.05], [31.65, 104.0], [31.65, 121.7], GAP],
+    "lanes": [DRAIN, [48.0, 41.6], [51.9, 42.45], [52.6, 44.5], [52.95, 66.05], [40.5, 66.95], [33.0, 66.05], [33.0, 99.05], [31.65, 104.0], [31.65, 121.7], GAP],
     # (the lanes' way with the one roof that half bears in place of the lane's middle: up the fallen end from the north yard, along the valley between the two houses, down the lean-to)
-    "roof": [DRAIN, [48.0, 41.6], [52.95, 42.05], [52.95, 66.05], [40.5, 66.95], [36.0, 79.2], [35.95, 80.7, 0.3], [39.55, 80.9, 3.2], [40.6, 81.3, 3.2], [44.7, 82.5, 3.05], [49.6, 84.15, 3.05], [49.9, 90.0],
+    "roof": [DRAIN, [48.0, 41.6], [51.9, 42.45], [52.6, 44.5], [52.95, 66.05], [40.5, 66.95], [36.0, 79.2], [35.95, 80.7, 0.3], [39.55, 80.9, 3.2], [40.6, 81.3, 3.2], [44.7, 82.5, 3.05], [49.6, 84.15, 3.05], [49.9, 90.0],
              [33.0, 99.05], [31.65, 104.0], [31.65, 121.7], GAP],
 }
 # The burnt house (m2r), laid tread by tread ([x, z, floor, creeping]): the tool's walker finds these ways too (join checks the cellar's), but its ways cut the corners of the steps,
