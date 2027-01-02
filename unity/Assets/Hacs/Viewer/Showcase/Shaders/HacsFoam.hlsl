@@ -13,6 +13,8 @@ TEXTURE2D(_SeaMap);
 SAMPLER(sampler_SeaMap);
 float4 _SeaMapAt;
 float4 _SeaClock;
+// (how far the tide has moved since the map was made (m): 0 wherever there is none)
+float _SeaMapRise;
 // (the storm's cloud deck, HacsSkyEnv.shader: x its cover (0: none), y its shade; its mean colour is uEnvCloudDark times y. Unset, they read 0)
 float4 uHacsSkyDeck;
 float4 uEnvCloudDark;
@@ -108,7 +110,7 @@ SeaWave SeaWaveAt(float2 xz)
     float4 m = SAMPLE_TEXTURE2D_LOD(_SeaMap, sampler_SeaMap, uv, 0);
     float2 margin = min(uv, 1.0 - uv);
     w.seen = _SeaMapAt.w * smoothstep(0.0, 0.08, min(margin.x, margin.y));
-    w.depth = m.g;
+    w.depth = m.g + _SeaMapRise;
     float phase = _SeaClock.x - m.r / max(_SeaClock.w, 0.1);
     w.wave = floor(phase);
     w.through = phase - w.wave;

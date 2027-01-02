@@ -40,7 +40,7 @@ namespace Hacs.Player
         {
             Settings["dunnottar"] = new StorySetting
             {
-                Place = DunnottarPlace, Hour = "night", Weather = "storm", RainNight = 0.45f, Coast = StoryGround.Coast, Night = Night, StormNight = PlaceWeatherLook.SeaSiege, Flash = 6f, SkyFlash = 2f, Ground = Ground,
+                Place = DunnottarPlace, Hour = "night", Weather = "storm", RainNight = 0.45f, Coast = StorySea.Coast, Night = Night, StormNight = PlaceWeatherLook.SeaSiege, Flash = 6f, SkyFlash = 2f, Ground = Ground,
                 Name = new Localized("Dunnottar", "邓诺特城堡"), When = new Localized("March 1652 · Dunnottar Castle, Scotland", "一六五二年三月 · 苏格兰，邓诺特城堡"), Picture = "dunnottar",
                 About = new Localized("The last castle in Scotland still holding for the King, on its rock in the winter sea. The army around it has one more night of rain to keep watch in.",
                     "苏格兰最后一座仍为国王坚守的城堡，矗立在冬日海中的岩石上。围城的军队还要在雨中守望一夜。"),
@@ -176,7 +176,7 @@ namespace Hacs.Player
                 // (the places' dress table reads each coast's own bare ground as it is first made: made now, before the story's coast stands in)
                 if (Place != null) PlaceDress.For(Place);
                 CoastPlace.StoryCoast = setting.Coast?.Invoke();
-                PlaceSea.StoryFloor = setting.Coast != null ? StoryGround.SeaFloor(StoryPlace.Load(DataFolder.Content(), id)) : null;
+                PlaceSea.StoryFloor = setting.Coast != null ? StorySea.Floor(StoryPlace.Load(DataFolder.Content(), id)) : null;
                 BattleHud.FoeShown = Shown;
                 PlaceDress dress = setting.Ground;
                 PlaceWeatherLook night = setting.Night;

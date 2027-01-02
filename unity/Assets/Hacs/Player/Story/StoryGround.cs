@@ -19,7 +19,7 @@ namespace Hacs.Player
         public string Story;
 
         /// <summary>The sea's level under the story's rock (m; the mainland's neck is 0, the Fiddle Head 18 over it).</summary>
-        public const double Sea = -7;
+        public const double Sea = StorySea.Level;
         /// <summary>How far down a solid that stands on the world's floor is drawn: under the sea's bed, so nothing floats.</summary>
         public const float Deep = -16f;
 
@@ -51,65 +51,6 @@ namespace Hacs.Player
         public static bool MoorTerrain = true;
 
         public static Vector3 At(double x, double y, double z) => new Vector3((float)x, (float)y, (float)Hacs.Sim.SimSpace.Z(z));
-
-        private static double[] V(double x, double z) => new[] { x, Hacs.Sim.SimSpace.Z(z) };
-
-        /// <summary>
-        /// The coast Dunnottar's first night stands on (the simulation's plan, east and north, given through V): the mainland to the west with
-        /// the Black Hill a plateau on it, the low neck, the castle's rock in the sea. Every land lies under the story's own ground (the
-        /// hill 48, the Fiddle Head 18, the court 26), which is drawn over it.
-        /// </summary>
-        public static CoastGround Coast() =>
-            new CoastGround(CoastGround.Kind.Cliff, Sea)
-                // (rings go round with the water on their right in Unity's frame)
-                .Add(Ring(new[] { V(-40, -3000), V(-6000, -3000), V(-6000, 3000), V(-40, 3000), V(-60, 400), V(-34, 120), V(-26, 40), V(-22, 0), V(-28, -46), V(-40, -130), V(-70, -420) }), 0, 0, 0.3, 61)
-                .Add(Ring(new[] { V(-96, -300), V(-700, -420), V(-700, 420), V(-96, 300), V(-92, 60), V(-92, -60) }), 46, 55, 0.2, 67)
-                .Add(Ring(new[] { V(100, -34), V(40, -36), V(8, -26), V(2, 0), V(8, 30), V(50, 52), V(110, 57), V(214, 57), V(228, 10), V(214, -44), V(110, -44) }), 15, 8, 0.3, 71);
-
-        // A shore's corners, written going round with the water on their LEFT in the plan (east right, north up), turned to go with the
-        // water on their right in the picture when the picture is the plan as it is (SimSpace.True), as CoastGround's rings go.
-        private static double[][] Ring(double[][] corners)
-        {
-            if (Hacs.Sim.SimSpace.True) Array.Reverse(corners);
-            return corners;
-        }
-
-        /// <summary>The open ground's height over a story's place, and its sea floor's, at Unity's (x, z): the highest of its solids that stand on the world's floor; NaN past its bounds. For the sea (PlaceSea.StoryFloor).</summary>
-        public static Func<double, double, double> SeaFloor(StoryPlace place)
-        {
-            const double cell = 6, deep = -6;
-            var bins = new Dictionary<(int, int), List<SectionTerrain>>();
-            double x0 = double.PositiveInfinity, x1 = double.NegativeInfinity, z0 = double.PositiveInfinity, z1 = double.NegativeInfinity;
-            foreach (SectionTerrain solid in place.Ground)
-            {
-                if (solid.At == null || solid.Size == null || solid.Bottom > 0.01) continue;
-                // (a beach's ramp is turned by a quarter: its reach either way)
-                double half = Math.Max(solid.Size[0], solid.Size[1]) / 2, hx = Math.Abs(solid.Yaw) > 1e-9 ? half : solid.Size[0] / 2, hz = Math.Abs(solid.Yaw) > 1e-9 ? half : solid.Size[1] / 2;
-                double ax = solid.At[0] - hx, bx = solid.At[0] + hx, az = solid.At[1] - hz, bz = solid.At[1] + hz;
-                x0 = Math.Min(x0, ax); x1 = Math.Max(x1, bx); z0 = Math.Min(z0, az); z1 = Math.Max(z1, bz);
-                for (int i = (int)Math.Floor(ax / cell); i <= (int)Math.Floor(bx / cell); i++)
-                    for (int j = (int)Math.Floor(az / cell); j <= (int)Math.Floor(bz / cell); j++)
-                    {
-                        if (!bins.TryGetValue((i, j), out List<SectionTerrain> list)) bins[(i, j)] = list = new List<SectionTerrain>();
-                        list.Add(solid);
-                    }
-            }
-            return (x, unityZ) =>
-            {
-                double z = Hacs.Sim.SimSpace.Z(unityZ);
-                if (!(x > x0 && x < x1 && z > z0 && z < z1)) return double.NaN;
-                double high = deep;
-                if (bins.TryGetValue(((int)Math.Floor(x / cell), (int)Math.Floor(z / cell)), out List<SectionTerrain> near))
-                    foreach (SectionTerrain solid in near)
-                    {
-                        double dx = x - solid.At[0], dz = z - solid.At[1], c = Math.Cos(solid.Yaw), s = Math.Sin(solid.Yaw), u = dx * c - dz * s, v = dx * s + dz * c;
-                        if (Math.Abs(u) > solid.Size[0] / 2 || Math.Abs(v) > solid.Size[1] / 2) continue;
-                        double top = solid.Kind == "ramp" ? solid.From.Value + (solid.To.Value - solid.From.Value) * (u / solid.Size[0] + 0.5) : solid.Top ?? 0;
-                        high = Math.Max(high, top);
-                    }
-                return high;
-            };
-        }
 
         private void Start()
         {
@@ -205,7 +146,7 @@ namespace Hacs.Player
             if (_iron != null) _kit.Lay("story ironwork", _iron);
             _kit.Build(transform);
             _crag?.Stand(rock, Hacs.Sim.SimSpace.Z, transform);
-            PlaceSea.StoryRocks = _crag != null ? ScotsCrag.Waterline(rock, Hacs.Sim.SimSpace.Z, (float)Sea) : null;
+            PlaceSea.StoryRocks = _crag != null ? ScotsCrag.Waterline(rock, Hacs.Sim.SimSpace.Z, (float)StorySea.Least(_place)) : null;
             foreach (ScotsMoorGround ground in moorGrounds)
                 if (ScotsMoorTerrain.Stand(ground, Hacs.Sim.SimSpace.Z, transform, StoryHost.Setting(Story).Place, PlaceHours.Hour == "night") is ScotsMoorTerrain stood) _moorGrounds.Add(stood);
             // (the night's low cloud: a plain unlit layer over the place)
