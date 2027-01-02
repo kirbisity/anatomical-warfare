@@ -45,29 +45,31 @@ namespace Hacs.Viewer
             var worn = new bool[kit.Parts.Length];
             for (int p = 0; p < worn.Length; p++) worn[p] = off == null || !Array.Exists(off, o => kit.Parts[p] == o || kit.Parts[p].StartsWith(o + ".", StringComparison.Ordinal));
             D3 neck = bind[Rig.Neck].Origin;
-            var done = new Dictionary<int, D3>();
+            if (_on == null || _on.Length < kit.Vertices) { _on = new D3[kit.Vertices]; _seen = new int[kit.Vertices]; _call = 0; }
+            D3[] on = _on;
+            int[] seen = _seen;
+            int call = ++_call;
             D3 On(int v)
             {
-                if (done.TryGetValue(v, out D3 at)) return at;
+                if (seen[v] == call) return on[v];
+                seen[v] = call;
                 var p = new D3(kit.Position[v * 3], kit.Position[v * 3 + 1], kit.Position[v * 3 + 2]);
-                at = new D3(0, 0, 0);
+                var at = new D3(0, 0, 0);
                 for (int s = v * 4; s < v * 4 + 4; s++) if (kit.Weights[s] > 0) at = D3.Add(at, D3.Scale(maps[kit.BoneIndex[s]].Point(p), kit.Weights[s]));
-                return done[v] = at;
+                return on[v] = at;
             }
             bool any = false;
-            for (int t = 0; t < kit.Index.Length; t += 3)
+            for (int p = 0; p < worn.Length; p++)
             {
-                int a = kit.Index[t], b = kit.Index[t + 1], c = kit.Index[t + 2];
-                if (!worn[kit.Part[a]]) continue;
-                bool there = true;
-                foreach (int v in new[] { a, b, c })
+                if (!worn[p]) continue;
+                string part = kit.Parts[p];
+                bool stays = !part.StartsWith("helmet.", StringComparison.Ordinal) && !part.StartsWith("hat.", StringComparison.Ordinal);
+                foreach (Spot spot in SpotsOf(kit, p, bind[Rig.Neck]))
                 {
-                    double x = kit.Position[v * 3] - neck.X, y = kit.Position[v * 3 + 1] - neck.Y, z = kit.Position[v * 3 + 2] - neck.Z;
-                    there &= y > Low - 0.05 && y < High + 0.05 && x * x + z * z < 0.07;
+                    D3 a = On(kit.Index[spot.Triangle]), b = On(kit.Index[spot.Triangle + 1]), c = On(kit.Index[spot.Triangle + 2]);
+                    double u = spot.U, v = spot.V, w = 1 - u - v;
+                    any |= cap.Lay(new D3(a.X * w + b.X * u + c.X * v, a.Y * w + b.Y * u + c.Y * v, a.Z * w + b.Z * u + c.Z * v), stays);
                 }
-                if (!there) continue;
-                string part = kit.Parts[kit.Part[a]];
-                any |= cap.Lay(On(a), On(b), On(c), !part.StartsWith("helmet.", StringComparison.Ordinal) && !part.StartsWith("hat.", StringComparison.Ordinal));
             }
             return any ? cap : null;
         }
@@ -88,6 +90,59 @@ namespace Hacs.Viewer
             return any ? cap : null;
         }
 
+        // (a worker's own, for the vertices of the file it measures)
+        [ThreadStatic] private static D3[] _on;
+        [ThreadStatic] private static int[] _seen;
+        [ThreadStatic] private static int _call;
+
+        /// <summary>A place on a kit's cloth: a triangle (its first place in the index) and how far toward its second and third corner.</summary>
+        private struct Spot { public int Triangle; public float U, V; }
+
+        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<KitFile, Spot[][]> Known = new System.Runtime.CompilerServices.ConditionalWeakTable<KitFile, Spot[][]>();
+
+        /// <summary>
+        /// The places of a part of a kit that make its collar: of all that lie in one cell about the neck (cells half as wide and high as a cap's), the nearest to the neck. Found once a file and part, on the
+        /// body the kit was made on; each man's cap is laid from them. Laid from every triangle of the file for every man, a battle of five hundred stood seconds longer at its card.
+        /// </summary>
+        private static Spot[] SpotsOf(KitFile kit, int part, in BoneFrame neck)
+        {
+            Spot[][] parts = Known.GetValue(kit, k => new Spot[k.Parts.Length][]);
+            lock (parts)
+            {
+                if (parts[part] != null) return parts[part];
+                const int Fine = 2;
+                var near = new Dictionary<int, (double R, Spot At)>();
+                foreach (int t in kit.TrianglesOf[part])
+                {
+                    bool there = true;
+                    for (int c = 0; c < 3; c++)
+                    {
+                        int v = kit.Index[t + c];
+                        double x = kit.Position[v * 3] - neck.Origin.X, y = kit.Position[v * 3 + 1] - neck.Origin.Y, z = kit.Position[v * 3 + 2] - neck.Origin.Z;
+                        there &= y > Low - 0.05 && y < High + 0.05 && x * x + z * z < 0.07;
+                    }
+                    if (!there) continue;
+                    D3 At(int c) => new D3(kit.Position[kit.Index[t + c] * 3], kit.Position[kit.Index[t + c] * 3 + 1], kit.Position[kit.Index[t + c] * 3 + 2]);
+                    D3 a = At(0), b = At(1), d = At(2);
+                    double longest = Math.Max(D3.Length(D3.Sub(a, b)), Math.Max(D3.Length(D3.Sub(b, d)), D3.Length(D3.Sub(d, a))));
+                    int n = Math.Min(60, 1 + (int)(longest / (Row * 0.7)));
+                    for (int i = 0; i <= n; i++)
+                        for (int j = 0; j <= n - i; j++)
+                        {
+                            double u = (double)i / n, v = (double)j / n, w = 1 - u - v;
+                            D3 off = D3.Sub(new D3(a.X * w + b.X * u + d.X * v, a.Y * w + b.Y * u + d.Y * v, a.Z * w + b.Z * u + d.Z * v), neck.Origin);
+                            double x = D3.Dot(off, neck.X), y = D3.Dot(off, neck.Y), z = D3.Dot(off, neck.Z), r = Math.Sqrt(x * x + z * z);
+                            int cell = (int)Math.Floor((y - Low + 0.1) / Row * Fine) * Around * Fine + Math.Min(Around * Fine - 1, (int)((Math.Atan2(z, x) / (2 * Math.PI) + 0.5) * Around * Fine));
+                            if (!near.TryGetValue(cell, out (double R, Spot At) had) || r < had.R) near[cell] = (r, new Spot { Triangle = t, U = (float)u, V = (float)v });
+                        }
+                }
+                var spots = new Spot[near.Count];
+                int at = 0;
+                foreach ((double _, Spot one) in near.Values) spots[at++] = one;
+                return parts[part] = spots;
+            }
+        }
+
         private bool Lay(in D3 a, in D3 b, in D3 c, bool stays)
         {
             double longest = Math.Max(D3.Length(D3.Sub(a, b)), Math.Max(D3.Length(D3.Sub(b, c)), D3.Length(D3.Sub(c, a))));
@@ -97,14 +152,19 @@ namespace Hacs.Viewer
                 for (int j = 0; j <= n - i; j++)
                 {
                     double u = (double)i / n, v = (double)j / n, w = 1 - u - v;
-                    Place(new D3(a.X * w + b.X * u + c.X * v, a.Y * w + b.Y * u + c.Y * v, a.Z * w + b.Z * u + c.Z * v), out double r, out int row, out int around);
-                    if (row < 0 || row >= Rows || r > Widest || r < 0.02) continue;
-                    int at = row * Around + around;
-                    if (r < _near[at]) _near[at] = (float)r;
-                    _stays[at] |= stays;
-                    any = true;
+                    any |= Lay(new D3(a.X * w + b.X * u + c.X * v, a.Y * w + b.Y * u + c.Y * v, a.Z * w + b.Z * u + c.Z * v), stays);
                 }
             return any;
+        }
+
+        private bool Lay(in D3 p, bool stays)
+        {
+            Place(p, out double r, out int row, out int around);
+            if (row < 0 || row >= Rows || r > Widest || r < 0.02) return false;
+            int at = row * Around + around;
+            if (r < _near[at]) _near[at] = (float)r;
+            _stays[at] |= stays;
+            return true;
         }
 
         private void Place(in D3 p, out double r, out int row, out int around)
