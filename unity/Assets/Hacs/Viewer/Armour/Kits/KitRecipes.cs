@@ -192,6 +192,8 @@ namespace Hacs.Viewer
             { "JackCape", Foot(KettleAndCape, Gear, LegsAndMore, new[] { "quilt.cape" }, Jack, new[] { "jack.laces" }, Quilted) },
             // (the brothers of the orders, 1187 to 1291: the flat-topped helm, mail to wrist and foot, the cross sewn on the surcoat; BrotherPale: the coat parted in two colours)
             { "Brother", Brother("surcoat.brother") },
+            // (a knight of the Temple, in the white cloak the Rule gives to knights alone: it hangs from his shoulders on hinges of its own, over his seat and his horse)
+            { "BrotherKnight", Brother("surcoat.brother", "cloak") },
             { "BrotherPale", Brother("surcoat.pale") },
             { "BrotherPlain", Brother("surcoat") },
             // (1500 to 1530, each under his own hat or helmet: the landsknecht in the common breastplate over slashed cloth; the Spaniard in it over a doublet with sleeves of mail, or in a padded
@@ -253,10 +255,10 @@ namespace Hacs.Viewer
             Parts = his.Concat(new[] { "do.maru", "do.straps", "do.cords", "maru.front", "maru.lFront", "maru.rFront", "maru.lSide", "maru.rSide", "maru.lBack", "maru.rBack", "robe", "sash.plain", "lSleeve.short", "rSleeve.short" }).ToArray(),
         };
 
-        private static KitRecipe Brother(string coat) => new KitRecipe
+        private static KitRecipe Brother(string coat, params string[] over) => new KitRecipe
         {
             File = Euro, Roles = new[] { "cloth", "top", "leather", "cloth2" }, Weathered = 0.08f,
-            Parts = new[] { "helmet.great", "mail.cape", "belt.over", coat, "mail.coat", "quilt.yoke", "quilt.collar", "lMail.long", "rMail.long", "lMail.leg", "rMail.leg", "lShoe", "rShoe" },
+            Parts = new[] { "helmet.great", "mail.cape", "belt.over", coat, "mail.coat", "quilt.yoke", "quilt.collar", "lMail.long", "rMail.long", "lMail.leg", "rMail.leg", "lShoe", "rShoe" }.Concat(over).ToArray(),
         };
 
         /// <summary>On his head what the game gives him, or nothing.</summary>

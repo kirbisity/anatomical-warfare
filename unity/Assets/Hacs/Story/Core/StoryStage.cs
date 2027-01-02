@@ -178,7 +178,7 @@ namespace Hacs.Story
         /// </summary>
         public void Make(StoryFacts facts, double[] at, int turn)
         {
-            Place.Bell(StoryClock.BellOfDay(Level, facts));
+            Place.Bell(StoryClock.BellOfDay(Level, facts), facts.Flags);
             Def def = Place.ToDef();
             if (at != null) def.Start.At = at;
             World = StageFns.CreateStageWorld(Tables, def, BodyInputsClone.Of(Player), new StageWorldOptions { Seed = unchecked(Seed + (uint)turn), Awareness = false, Presets = new StoryCast(Tables, Place), HelmetHigh = Hacs.Content.HelmetHeights.Load().Of });
@@ -234,8 +234,12 @@ namespace Hacs.Story
         /// <summary>The world of a save put back: loaded, its hooks bound again, the minds as the save has them.</summary>
         public void Load(StorySave save, StoryFacts facts)
         {
-            Place.Bell(StoryClock.BellOfDay(Level, facts));
+            Place.Bell(StoryClock.BellOfDay(Level, facts), facts.Flags);
             World = save.LoadWorld(new SnapshotCodec(Tables)) ?? throw new FormatException("the save holds no world");
+            // (a loaded world is bare of what its options gave it: the helmets' measured size again, as the unsaved stage has it)
+            World.GiveHeadPieces(HelmetHeights.Load().Of, true);
+            // (what each man wears is made of his clothes as it was when he was: the snapshot has the page's body, which knows no kit of ours)
+            foreach (Fighter man in World.Fighters) man.Body.WornBuild = Bodies.WornBuildOf(Tables, World.Memo, man.Body.Inputs);
             StageHooks.BindHooks(World, this);
             // (the night's weather is the world's rule, as in a battle: in rain a match goes out and a pan is wet, by the simulation's own chances)
             if (World.Rules != null) World.Rules.Rain = Level.Settings.Rain;

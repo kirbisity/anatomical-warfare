@@ -437,7 +437,8 @@ namespace Hacs.Viewer.Showcase.Places
                 {
                     double w = 0.72, h = high * 0.6;
                     m.Pole("log", top - P3.Up * 0.1, top - P3.Up * 0.1 + way * (w + 0.06), 0.02, 0.02, 4);
-                    if (TownMesh.ClothFlags) { m.Flags.Add(new TownMesh.Hung { Top = top - P3.Up * 0.12, Out = way, W = w, H = h, Bar = true, Field = cloth, Stuff = "silk" }); return; }
+                    // (burnt or torn it stays drawn as below: a hung cloth is a whole one)
+                    if (TownMesh.ClothFlags && fate >= 0.53) { m.Flags.Add(new TownMesh.Hung { Top = top - P3.Up * 0.12, Out = way, W = w, H = h, Bar = true, Field = cloth, Stuff = "silk" }); return; }
                     P3 a = top - P3.Up * 0.12, b = a + way * w;
                     P3 a1 = a - P3.Up * (h / 2), b1 = b - P3.Up * (h / 2) + side * 0.16, a2 = a - P3.Up * h, b2 = b - P3.Up * h + side * 0.05 - way * 0.06;
                     if (fate < 0.2)

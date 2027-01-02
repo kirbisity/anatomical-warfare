@@ -47,7 +47,7 @@ namespace Hacs.Story.Tests
             Assert.That(look["faceColor"], Is.EqualTo(look["skinColor"]), "his face is of one skin with his hands");
         }
 
-        [TestCase("scotsFolk", 10)]
+        [TestCase("scotsFolk", 11)]
         [TestCase("scotsGarrison", 10)]
         [TestCase("scotsBuff", 3)]
         [TestCase("scotsPike", 4)]

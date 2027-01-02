@@ -1,3 +1,4 @@
+using System.Threading.Tasks;
 using UnityEngine;
 
 namespace Hacs.Viewer
@@ -54,7 +55,13 @@ namespace Hacs.Viewer
         /// <summary>What the kit he is drawn in puts on his head (<see cref="KitRecipes.OnHead"/>): a linen cap or a hood the record knows nothing of. His hair asks both (HairCards.HelmOf).</summary>
         public HeadCover KitCover;
         /// <summary>The cap or hood itself (null: none): the head is drawn in under it.</summary>
-        public HeadCap KitCap;
+        public HeadCap KitCap { get => CapMade?.Result; set => CapMade = value == null ? null : Task.FromResult(value); }
+        /// <summary>What his kit has round his neck, for the head's skirt under it, and the head's matrix it is measured with (KitShelf.Tell; null: nothing).</summary>
+        public NeckCap KitNeck { get => NeckMade?.Result; set => NeckMade = value == null ? null : Task.FromResult(value); }
+        /// <summary>Both as they are made, on the workers (KitShelf.Tell): asked for where a head is shaped, which for a crowd is a worker too.</summary>
+        public Task<HeadCap> CapMade;
+        public Task<NeckCap> NeckMade;
+        public double[] KitHead;
         /// <summary>facemorph.js faceMorphWeights' inputs: bmi, smi, bodyFat, exercise, frame (-1, 0, 1), age.</summary>
         public readonly double[] Morph = new double[6];
         /// <summary>Null: no photo face (the man is drawn with G1's head).</summary>

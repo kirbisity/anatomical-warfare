@@ -88,7 +88,7 @@ float HacsNoise(float3 x)
 float4 _HacsSkinShine;   // (skin) x the sun's satin, y the sky's mirror, z the glint, w how dark the hollows (SkinMaps.Shine)
 
 #if defined(HACS_SKIN_DETAIL) || defined(HACS_ARMOUR) || defined(HACS_HANDS)
-// (skin) A bare body's skin, made here, laid by its rest point, so it stays on him as he moves; `joint` is how much of a joint a point is. Real skin is not one colour: blood shows through in slow patches and more over the joints (elbows, knees, the shoulders and neck),
+// (skin) A bare body's skin, made here, laid by its rest point, so it stays on him as he moves; `joint` is how much of a joint a point is. Real skin is not one colour: blood shows through in slow patches and more over the joints (elbows, knees, the shoulders; not the neck),
 // melanin and carotene make the rest a little more sallow; its oil lies in patches; its grain (the creases and pores' few millimetres) breaks the light.
 // The grain is a height, turned into the shading normal by its rise from pixel to pixel (Mikkelsen's surface gradient: no tangents needed), and left out
 // where a pixel is wider than it (a man a few metres off, the crowd), so it never shimmers. Three noise calls, six more close to (on the phone one fetch each).
@@ -178,7 +178,8 @@ void HacsSkinRelief(float2 map, float4 lies, inout HacsSkinStep a, inout HacsSur
     s.albedo *= half3(lerp(float3(1, 1, 1), float3(0.74, 0.62, 0.58), hollow * 0.6));
     s.smoothness = half(s.smoothness + 0.10 * proud - 0.14 * hollow);
     // (at the neck's top and the wrists the plain skin's, which the face's skirt and the hands begin with)
-    s.satin = half(lerp(0.6, saturate(0.6 + 0.55 * proud) * (1.0 - 0.9 * hollow) * (1.0 - 0.45 * saturate(shows.y)), own));
+    // (how dry he is, one for the whole man, the trunk's: by each part's own, trunk and arm met in a hard edge over the shoulder)
+    s.satin = half(lerp(0.6, saturate(0.6 + 0.55 * proud) * (1.0 - 0.9 * hollow) * (1.0 - 0.45 * saturate(_SkinBuild[0].y)), own));
     s.hollow = half(hollow);
     a.joint = form.z * own;
 }
@@ -394,7 +395,6 @@ float4 _HacsBadge;   // (BodyRenderer: SignsKit.Sewn)
 #endif
 
 #include "HacsSoot.hlsl"
-
 #include "HacsWet.hlsl"
 // A light held to what a half can hold, whatever it was (max first: it takes the number where the other is none).
 #define HacsMost 60.0h
@@ -494,12 +494,16 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
         half share = half(i.uv1.x - 2.0);
         // (the under-jaw is a surface of its own: the chin's underside and the skirt's first part keep their own normals and paint, lit from below as
         // they face; only the skirt's lower part, where it turns down into the neck, takes the neck's normal and gloss)
+        // (round the sides and the nape there is no chin to keep: the head's wall is the neck's own, and the neck stands out over the skirt's hem, BaseBody.OverHem, so the turn is done by the
+        // jaw line: a centimetre over it, where it is seen, not under the neck. uv1.y is the way the neck faces there, forward 1)
+        half nape = half(1.0 - smoothstep(-0.1, 0.5, i.uv1.y));
+        share += nape * 0.9h;
         half fp = half(smoothstep(0.2, 1.0, share));
         half fn = half(smoothstep(0.4, 1.0, share));
         half3 neck = half3(TransformObjectToWorldNormal(i.uv1.yzw));
         s.normalWS = normalize(lerp(s.normalWS, neck, fn));
         s.smoothness = lerp(s.smoothness, 0.38h, fp);
-        s.albedo = lerp(s.albedo, half3(_HeadSkin.rgb), fp * 0.6);
+        s.albedo = lerp(s.albedo, half3(_HeadSkin.rgb), fp * lerp(0.6h, 1.0h, nape));
         // (and the shine the neck begins with; none of it above the jaw)
         s.satin = 0.6h * half(smoothstep(0.1, 0.8, share));
         s.glossWS = s.normalWS;
@@ -795,7 +799,9 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
         float3 hs = normalize(sun.direction + d.viewDirectionWS);
         float nhs = saturate(dot(s.glossWS, hs)), fs = 0.028 + 0.972 * pow(1.0 - saturate(dot(hs, d.viewDirectionWS)), 5.0);
         float3 shine = sun.color * lit * nlg * fs * (_HacsSkinShine.x * 1.19 * pow(nhs, 22.0) + _HacsSkinShine.z * 5.9 * pow(nhs, 140.0) * (0.25 + 0.75 * s.wet));
-        shine += HacsHeld(GlossyEnvironmentReflection(half3(reflect(-d.viewDirectionWS, s.glossWS)), d.positionWS, 0.45h, 1.0h, d.normalizedScreenSpaceUV)) * _HacsSkinShine.y * (0.035 + 0.25 * pow(1.0 - nv, 4.0)) * s.occlusion;
+        // (the sky's, not the ground's: sunlit grass mirrored in an armpit was a green rim)
+        float skyward = smoothstep(-0.35, 0.15, reflect(-d.viewDirectionWS, s.glossWS).y);
+        shine += skyward * HacsHeld(GlossyEnvironmentReflection(half3(reflect(-d.viewDirectionWS, s.glossWS)), d.positionWS, 0.45h, 1.0h, d.normalizedScreenSpaceUV)) * _HacsSkinShine.y * (0.035 + 0.25 * pow(1.0 - nv, 4.0)) * s.occlusion;
         shine = (shine + fires) * s.satin;
         // (never past a light of its own: a wet back in a low sun shines, it is not a lamp)
         float most = max(shine.r, max(shine.g, shine.b));

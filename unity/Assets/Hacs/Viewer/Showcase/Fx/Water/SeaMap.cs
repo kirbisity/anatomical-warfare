@@ -148,6 +148,43 @@ namespace Hacs.Viewer.Showcase.Fx
             return a + (b - a) * fu + (c - a) * fv + (a - b - c + d) * fu * fv;
         }
 
+        /// <summary>
+        /// The depth under a sea at <paramref name="level"/> over a coast's <paramref name="ground"/>, and over a story's own <paramref name="floor"/> where it has one (null: none;
+        /// NaN: none there): whichever of the two is higher. With a floor, land stands no more than a man over the water: between a cliff's point and the sea's the map's
+        /// depth runs in a straight line, and off a high one it was land for metres out.
+        /// </summary>
+        public static Func<double, double, double> Depths(Func<double, double, double> ground, Func<double, double, double> floor, double level)
+        {
+            if (floor == null) return (x, z) => level - ground(x, z);
+            return (x, z) =>
+            {
+                double g = ground(x, z), own = floor(x, z);
+                return Math.Max(-1.8, level - (double.IsNaN(own) ? g : Math.Max(own, g)));
+            };
+        }
+
+        /// <summary>The floor's depth (m; under 0: land) at the map's point nearest (x, z); the nearest edge's beyond it.</summary>
+        public float DepthAt(float x, float z) => Depth[Near(x, z)];
+
+        /// <summary>The way a wave goes at (x, z) (unit x, z): that of the map's nearest point; nought where the map has none.</summary>
+        public (float X, float Z) WayAt(float x, float z)
+        {
+            int k = Near(x, z);
+            float length = (float)Math.Sqrt(RiseX[k] * RiseX[k] + RiseZ[k] * RiseZ[k]);
+            return length < 1e-5f ? (0f, 0f) : (RiseX[k] / length, RiseZ[k] / length);
+        }
+
+        private int Near(float x, float z) => Cell(z - CentreZ) * N + Cell(x - CentreX);
+        private int Cell(float off) => Math.Min(N - 1, Math.Max(0, (int)((off + Size / 2f) / Size * N)));
+
+        /// <summary>Whether a wave <paramref name="tall"/> m high breaks in water <paramref name="depth"/> m deep, 0..1 (HacsFoam.hlsl SeaBroken: the same numbers).</summary>
+        public static float Broken(double tall, double depth)
+        {
+            double deep = Math.Max(depth, 0.02), shoal = Math.Min(1.5, Math.Max(1, Math.Pow(2.5 * Math.Max(tall, 0.05) / deep, 0.25)));
+            double t = Math.Min(1, Math.Max(0, (tall * shoal - 0.8 * deep + 0.08) / 0.16));
+            return (float)(t * t * (3 - 2 * t));
+        }
+
         /// <summary>How far through its wave a point is at the shore's <paramref name="clock"/> (periods gone by): the whole part names the wave, the rest is how long ago its crest passed, as a share of a period.</summary>
         public float Phase(float clock, float x, float z) => clock - TimeAt(x, z) / Spacing;
 

@@ -287,14 +287,14 @@ namespace Hacs.Menu.Setup.Tests
                         string english = row.Groups[1].Value, chinese = row.Groups[2].Value;
                         // (no words in the English: a sign, or a key's cap that is the same in both)
                         if (!Regex.IsMatch(Regex.Replace(english, @"\{[^}]*\}", ""), "[A-Za-z]{2,}") || english == chinese && Regex.IsMatch(english, "^[A-Z0-9 +]+$")) continue;
-                        Shown(file + ":" + (i + 1), Regex.Replace(chinese, @"\{[^}]*\}|\\[nrt]|\\u[0-9A-Fa-f]{4}|<[^>]*>", ""), english);
+                        Shown(file + ":" + (i + 1), Regex.Replace(Regex.Replace(chinese, @"\\u([0-9A-Fa-f]{4})", u => ((char)Convert.ToInt32(u.Groups[1].Value, 16)).ToString()), @"\{[^}]*\}|\\[nrt]|<[^>]*>", ""), english);
                     }
                     string code = lines[i].TrimStart();
                     if (code.StartsWith("//", StringComparison.Ordinal) || code.StartsWith("Debug.", StringComparison.Ordinal)) continue;
                     foreach (Match bare in Bare.Matches(lines[i]))
                     {
                         string text = bare.Groups[1].Value;
-                        if (Regex.IsMatch(text, "^[a-z][A-Za-z0-9.\\-]*$")) continue;   // (a word's key, a class or an element's name)
+                        if (Regex.IsMatch(text, "^[a-z][A-Za-z0-9._\\-]*$")) continue;   // (a word's key, a class or an element's name)
                         Shown(file + ":" + (i + 1) + " written bare", Regex.Replace(text, @"\{[^}]*\}|<[^>]*>", ""), text);
                     }
                 }

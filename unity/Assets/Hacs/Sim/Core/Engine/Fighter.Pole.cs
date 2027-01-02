@@ -20,6 +20,8 @@ namespace Hacs.Sim.Engine
     {
         double IStroke.T => T;
         MoveSpec IStroke.Spec => Spec;
+        /// <summary>(This port's) A blow checked as it meets, a teacher's: the share of its weight, the weapon's own and his behind it, that he lets through. Null: all of it.</summary>
+        [Js("pulled", Optional = true)] public double? Pulled;
     }
 
     public sealed partial class Weapon : IPoleWeapon

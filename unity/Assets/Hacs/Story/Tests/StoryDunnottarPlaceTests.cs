@@ -96,6 +96,19 @@ namespace Hacs.Story.Tests
             foreach (StorySpot spot in place.Spots) Assert.That(place.AreaAt(spot.At[0], spot.At[1], Terrain.FloorAt(ground, spot.At[0], spot.At[1])), Is.Not.Null, spot.Kind + " " + spot.Id);
         }
 
+        /// <summary>The drawn rock (Tools~/story/make_dunnottar_crag.py) was baked of the ground as it is now: else the boxes it left out and the ones it stands on are others.</summary>
+        [Test]
+        public void TheBakedRockIsOfThisGround()
+        {
+            using var file = new System.IO.BinaryReader(System.IO.File.OpenRead(System.IO.Path.Combine(StoryFiles.Assets, "Hacs", "Viewer", "Resources", "hacs-crag-dunnottar.bytes")));
+            Assert.That(new string(file.ReadChars(4)), Is.EqualTo("CRAG"));
+            Assert.That(file.ReadInt32(), Is.EqualTo(1));
+            file.ReadBytes(24);
+            string[] parts = { "place.json", "place-top.json", "place-sea.json", "place-palace.json", "place-deep.json" };
+            Assert.That(file.ReadInt32(), Is.EqualTo(parts.Length));
+            foreach (string part in parts) Assert.That(file.ReadInt32(), Is.EqualTo(StoryFiles.Content.Parse("stories/dunnottar/" + part)["ground"].Count), part + ": run make_dunnottar_crag.py again");
+        }
+
         [Test]
         public void TheGateLiesNorthOfTheLionsDenInThePictureAndInTheWorld()
         {

@@ -28,6 +28,9 @@ float uWidth;
 float4 uGrass, uDry, uFlowerA, uFlowerB;
 // (final) a dry ground's woody scrub: rgb its grey-brown, a the share of the clumps that are it (0: none); the rest vary pale to straw clump by clump
 float4 uScrub;
+// (2027, Dunnottar) 1: lit by the frame's own ambient and key light, as the ground, the rock and the walls are, and not by the page's sky (a story's night has none: the moor stood in
+// black lumps on lit sand, or glared once its colours were raised against it). A flash of lightning lights it with the rest.
+float uSky;
 // (live6) a petal's albedo against its colour's; a fully trodden blade darkened by this share
 #define PL_PETAL 0.6
 #define PL_TROD_DARK 0.45
@@ -166,6 +169,13 @@ v2f BladeVert(appdata v)
     float sunShare = map.b * cover.y * (_HacsGobo > 1.5 ? BladeCloud(world) : envSunShare(world));
     float3 sunLight = uEnvSunColour * (facing + through) * sunShare;
     float3 skyLight = (lerp(uEnvBounce, uEnvSkyLight, 0.55 + 0.45 * t) + uEnvSkyLight * PL_GRASS_SHEEN * over * t * calm) * cover.x * bodies.z;
+    if (uSky > 0.5)
+    {
+        float3 upU = float3(normal.x, normal.y, -normal.z), sunU = _MainLightPosition.xyz;
+        float throughU = pow(max(dot(float3(view.x, view.y, -view.z), sunU), 0.0), 3.0) * PL_GRASS_THROUGH * t;
+        sunLight = _MainLightColor.rgb * (0.25 + 0.75 * max(dot(upU, sunU), 0.0) + throughU);
+        skyLight = SampleSH(upU) * (0.5 + 0.55 * t) * bodies.z;
+    }
 
     // The haze once a vertex: the lit part and the rest, so the fragment only applies the shadow.
     float distance_ = length(world - cam);

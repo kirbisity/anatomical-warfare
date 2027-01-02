@@ -257,8 +257,13 @@ namespace Hacs.Story
         public bool Lies;
         /// <summary>Freed, he comes along with the player (StoryStage.Free).</summary>
         public bool Follows;
+        /// <summary>He let the man in the coat in himself, or stood by: he has had his look at him, and does not look again while that man bears himself as one of theirs. Over with the first thing that is not so.</summary>
+        public bool Expected;
         internal double StuckSince = double.NaN;
         internal double[] StoodAt;
+        /// <summary>Let go, how far on his way he was when he was last heard, the point he made for and what was left to it (m): held up, he makes no noise.</summary>
+        internal int HeardLeg = -1;
+        internal double HeardLeft;
         /// <summary>Newly up from his bed: until then he stands and looks toward what woke him.</summary>
         public double LooksUntil = double.NegativeInfinity;
         internal string RiseStage;
@@ -320,7 +325,7 @@ namespace Hacs.Story
                 minds.Minds.Add(new StoryMind { Tracker = man.Tracks != null ? new StoryTracker { After = man.Tracks.Value, Reads = man.Reads } : null, Warms = man.Warms, Id = man.Id, Fighter = i + 1, Kind = man.Kind, Post = man.Post, Facing = man.Facing, Patrol = man.Patrol, Lantern = man.Lantern, Lies = man.Sleeps, State = man.LiesDead ? "dead" : man.Sleeps ? "sleep" : man.Patrol != null && man.Patrol.Count > 1 ? "patrol" : "post", Since = world.Time });
             }
             minds.Prints.Trodden = place.Trodden;
-            if (minds.Config.Lee != null) minds.Prints.Lee = new[] { minds.Config.Lee[0], StorySpace.South ? SimSpace.Plan(minds.Config.Lee[1]) : minds.Config.Lee[1] };
+            if (minds.Config.Lee != null) minds.Prints.Lee = StoryPlace.Way(minds.Config.Lee);
             minds.Hold(world);
             return minds;
         }
@@ -746,7 +751,7 @@ namespace Hacs.Story
             double apart = Math.Sqrt(dx * dx + dz * dz);
             double lit = signs.Lit ? 1 : LitOn(world, level, me);
             // (the man in the iron knows that coat: it is his gaolers')
-            if (mind.Kind != "thing" && CoatWorks(signs) && mind.State != "alert" && !(apart <= Config.CoatClose && lit >= Config.CoatLit)) return false;
+            if (mind.Kind != "thing" && CoatWorks(signs) && mind.State != "alert" && !(!mind.Expected && apart <= Config.CoatClose && lit >= Config.CoatLit)) return false;
             if (apart > Config.Near)
             {
                 if (apart > SightRange(mind, fighter, lit, signs, Config.Glare > 0 ? Own(world, level, mind, fighter) : 0)) return false;
@@ -793,7 +798,8 @@ namespace Hacs.Story
         /// <summary>The weight of what he wears (kg).</summary>
         public static double Kit(Fighter man) => man.Body.Gear.ExtraMass * (man.Body.MassKg ?? 0);
 
-        /// <summary>How far a step is heard (m): by its pace and the harness on the man (0 to 1), times the ground it falls on, less what the rain covers.</summary>
+        /// <summary>How far a step is heard (m): by its pace and the harness on the man (0 to 1), times the ground it falls on, less what the rain covers.
+        /// `treads`: he sets his feet down as he likes (the watch on its round: half its pace is three quarters as loud); else a slow step is a quiet one, as the player means it (Soft).</summary>
         public double Step(double speed, bool running, double harness, Fighter on, bool treads = false)
         {
             if (speed < Config.Still) return 0;
@@ -1027,7 +1033,11 @@ namespace Hacs.Story
                 if (fighter.Dormant == true || world.Time < mind.Next) continue;
                 mind.Next = world.Time + Config.Every;
                 if (mind.Follows) { Follow(world, mind, fighter); continue; }
-                if (Grey(mind)) { Stand(fighter, mind.Facing); continue; }
+                if (Grey(mind))
+                {
+                    if (i >= place.Men.Count || place.Men[i].Goes == null || !facts.Flags.Contains(place.Men[i].Goes.When) || !Goes(world, mind, fighter, place.Men[i].Goes)) Stand(fighter, mind.Facing);
+                    continue;
+                }
                 if (mind.Kind == "thing" && facts.Flags.Contains(Config.FreedFlag))
                 {
                     if (mind.State != "free") Set(world, mind, fighter, "free", "freed");
@@ -1145,6 +1155,35 @@ namespace Hacs.Story
                         break;
                 }
             }
+        }
+
+        /// <summary>How far some men on the move together are heard (m), and how often the watch marks it anew (s).</summary>
+        public double Crowd = 11, CrowdEvery = 3;
+        private double _crowd = double.NegativeInfinity;
+
+        // He was let go: his way, a point after a point, to where he stays. The watch hears them and goes after the noise. False once he is there.
+        private bool Goes(World world, StoryMind mind, Fighter fighter, StoryGoes goes)
+        {
+            if (mind.State != "goes")
+            {
+                if (Flat(fighter, new[] { goes.Post[0], goes.Post[2] }) < 1.2) return false;
+                Set(world, mind, fighter, "goes", "let go");
+                mind.Leg = 0;
+            }
+            if (world.Time - mind.Since < goes.After) return false;
+            while (mind.Leg < goes.Way.Count && Flat(fighter, goes.Way[mind.Leg]) < 0.7) mind.Leg++;
+            double[] to = mind.Leg < goes.Way.Count ? goes.Way[mind.Leg] : new[] { goes.Post[0], goes.Post[2] };
+            if (mind.Leg >= goes.Way.Count && Flat(fighter, to) < 0.7) return false;
+            Go(fighter, to, 0.9, false);
+            double left = Flat(fighter, to);
+            if (world.Time >= _crowd + CrowdEvery && (mind.Leg != mind.HeardLeg || left < mind.HeardLeft - 0.7))
+            {
+                _crowd = world.Time;
+                mind.HeardLeg = mind.Leg;
+                mind.HeardLeft = left;
+                Sound(world, X(fighter), Z(fighter), Feet(fighter), Crowd * Hush(fighter), "heard men on the move");
+            }
+            return true;
         }
 
         /// <summary>A roof lower than this over the floor no armed man goes under upright, helmet and all (m); from how near he looks in under it, and how far round it he goes for a side that is open (m).</summary>
@@ -1517,6 +1556,7 @@ namespace Hacs.Story
             }
             mind.State = state;
             mind.Since = world.Time;
+            if (state == "alert" || state == "search") mind.Expected = false;
             if (mind.Lies && state != "sleep" && state != "dead") StageBed.Wake(fighter, state == "alert" ? 0.3 : Config.WakeLies);
             mind.Watch = null;
             mind.Kneels = false;
@@ -1582,6 +1622,7 @@ namespace Hacs.Story
                 text.Append(", \"last\": ").Append(m.Last == null ? "null" : "[" + Num(m.Last[0]) + ", " + Num(m.Last[1]) + "]");
                 text.Append(", \"seen\": ").Append(double.IsNegativeInfinity(m.SeenAt) ? "null" : Num(m.SeenAt));
                 text.Append(", \"hit\": ").Append(double.IsNegativeInfinity(m.HitSeen) ? "null" : Num(m.HitSeen));
+                if (m.Expected) text.Append(", \"expected\": true");
                 if (m.Watch != null) text.Append(", \"watch\": ").Append(Num(m.Watch.Value));
                 text.Append(", \"next\": ").Append(Num(m.Next)).Append(", \"follows\": ").Append(m.Follows ? "true" : "false");
                 if (world != null) text.Append(", \"ease\": ").Append(Num(StageCalm.AtEase(world.Fighters[m.Fighter])));
@@ -1591,7 +1632,9 @@ namespace Hacs.Story
             // The last row is the minds' own: the player's pace as they have it, and where and when they last marked him.
             if (Minds.Count > 0) text.Append(", ");
             text.Append("{\"id\": \"\", \"speed\": ").Append(Num(_speed)).Append(", \"was\": ").Append(_playerWas == null ? "null" : "[" + Num(_playerWas[0]) + ", " + Num(_playerWas[1]) + "]");
-            text.Append(", \"at\": ").Append(double.IsNaN(_playerWasAt) ? "null" : Num(_playerWasAt)).Append('}');
+            text.Append(", \"at\": ").Append(double.IsNaN(_playerWasAt) ? "null" : Num(_playerWasAt));
+            if (!double.IsNegativeInfinity(_crowd)) text.Append(", \"crowd\": ").Append(Num(_crowd));
+            text.Append('}');
             return text.Append(']').ToString();
         }
 
@@ -1608,6 +1651,7 @@ namespace Hacs.Story
                     _speed = row["speed"].Number();
                     _playerWas = row["was"].IsNull ? null : StoryPlace.Numbers(row["was"]);
                     _playerWasAt = row["at"].IsNull ? double.NaN : row["at"].Number();
+                    _crowd = row.Has("crowd") ? row["crowd"].Number() : double.NegativeInfinity;
                     continue;
                 }
                 StoryMind m = Of(row["id"].Text());
@@ -1619,6 +1663,7 @@ namespace Hacs.Story
                 m.SeenAt = row["seen"].IsNull ? double.NegativeInfinity : row["seen"].Number();
                 m.HitSeen = row["hit"].IsNull ? double.NegativeInfinity : row["hit"].Number();
                 m.Next = row["next"].Number();
+                m.Expected = row.Has("expected") && row["expected"].Bool();
                 m.Watch = row.Has("watch") ? row["watch"].Number() : (double?)null;
                 m.Follows = row.Has("follows") && row["follows"].Bool();
                 // (what the man himself is doing says whether he has got up)

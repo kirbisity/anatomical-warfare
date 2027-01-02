@@ -98,6 +98,14 @@ namespace Hacs.Viewer.Showcase.Places
         public float Ao = -1f, AoRadius;
         /// <summary>(live1) The straw's colour (the ground's dry layer, the dry blades) moved this share toward the grass's (0: the land's own).</summary>
         public float DryGreen;
+        /// <summary>
+        /// (1-2, the Pearl River's storm) The standing crops (the paddies' rice) as the weather leaves them, as <see cref="BladeRoot"/> and <see cref="BladeGrey"/> leave the
+        /// sward, whose shader they do not share: their light times <see cref="CropLight"/>, and their colour taken toward its own grey by <see cref="CropGrey"/>. The rice is the web's
+        /// bright young green, three times the sward's own: under the storm's fill, with none of the sward's shade, it glowed.
+        /// </summary>
+        public float CropLight = 1f, CropGrey;
+        /// <summary>(1-2) A soaked paving's sheen under this weather (PlaceDress.WetSheen; 0: the place's own): a storm's film of water on the flags, in which the lanterns stand.</summary>
+        public float PavedSheen;
         /// <summary>(live1) The sun's light and the sky's fill times these in the open air: the lit land against its shade (the storm's break: a bright sun, a dark fill).</summary>
         public float SunGain = 1f, FillGain = 1f;
         /// <summary>(final) The sky's fill on the figures against the land's (HacsUrpForward's _HacsFigureFillMore): over 1 the men in shade keep their shape.</summary>
@@ -491,6 +499,7 @@ namespace Hacs.Viewer.Showcase.Places
             // (12-25, the coordinator after the second look: the near grass a hole in the picture, two thirds of a stop up with a little green left (the fill up,
             // the grey down); the hills lost in the veil is the rainstorm's visibility, WeatherPresets). UNSEEN)
             look.Haze = 3f; look.Aerial = 1.6f; look.CloudDrift = 4f;
+            look.CropLight = 0.38f; look.CropGrey = 0.4f;   // (by the still of 1-1: the rice 144 beside a sward of 74; about 85 to 90 asked. UNSEEN)
             return look;
         }
 
@@ -499,6 +508,22 @@ namespace Hacs.Viewer.Showcase.Places
         /// storm's deck over it for the lightning to light. FIRST VALUES, written offline.
         /// </summary>
         public static PlaceWeatherLook StormNight = StormNightLook();
+        /// <summary>
+        /// Dunnottar's storm by night (the story's; judged live, 1 January 2027): the shared storm's deck over the sea, closed and grey, so that the rock and the walls stand dark against it;
+        /// the land's fill up until a man sees where he sets his foot; the lightning (the story's own strength of it) shows the whole castle for a moment.
+        /// </summary>
+        public static PlaceWeatherLook SeaSiege = SeaSiegeLook();
+        private static PlaceWeatherLook SeaSiegeLook()
+        {
+            PlaceWeatherLook storm = StormNightLook();
+            storm.FillGain = 4.5f; storm.Exposure = -1.5f; storm.Saturation = -25f;
+            storm.NightSky = 1.2f; storm.NightHorizon = 0x252d3c; storm.NightZenith = 0x101824;
+            storm.DeckCover = 3f; storm.DeckShade = 1f; storm.DeckRelief = 0.9f; storm.DeckHaze = 0.07f; storm.NightDome = 0.74f; storm.Haze = 0.004f; storm.NightFog = 0x0b0e12; storm.NightHazeLight = 1f; storm.BreakLight = 0.6f;
+            storm.RimR = 0.03f; storm.RimG = 0.045f; storm.RimB = 0.065f; storm.RimSteel = 0.5f;
+            return storm;
+        }
+        /// <summary>A place's own storm by night, in the shared one's stead (a story played in the dark, where a man must see his footing and the rock stands against the cloud), by its key.</summary>
+        public static readonly Dictionary<string, PlaceWeatherLook> StormNights = new Dictionary<string, PlaceWeatherLook>();
         private static PlaceWeatherLook StormNightLook()
         {
             PlaceWeatherLook look = BlueHour.Copy();
@@ -508,6 +533,7 @@ namespace Hacs.Viewer.Showcase.Places
             look.DeckCover = 1.5f; look.DeckShade = 0.02f; look.BreakLight = 0.3f; look.DeckRims = 0f; look.DeckScale = 0.15f; look.DeckWarp = 0.3f; look.DeckRelief = 3f; look.DeckHaze = 0.03f; look.BladeBlue = 0.67f; look.BladeRed = 0.85f; look.KeyLightLeast = 0.031f; look.KeyLightMost = 0.036f;   // (seen live 12-25 evening: the light of the night's sky was the open sky in the deck's gaps and the haze over it, which NightSky and the dome's colours did not reach: the deck closed (3) and its haze a fifth, the sky a dark blue-grey a little over the black land; a pale band stays along the horizon)   // (seen 12-25: the sky an even grey-violet, lighter than the land; shade and haze halved and more, UNSEEN)
              look.DeckGap = 0.6f;
             look.DeckSoft = 2f; look.DeckVolume = 1f; look.Break = 0.9995f;
+            look.CropLight = 0.38f; look.CropGrey = 0.4f;
             return look;
         }
 
@@ -590,7 +616,7 @@ namespace Hacs.Viewer.Showcase.Places
 
         public static PlaceWeatherLook For(string place, string weatherName, bool ownWeather, bool dry = false, bool night = false, bool hour = false)
         {
-            PlaceWeatherLook look = night && weatherName == "heavysnow" ? SnowfallNight : night && weatherName == "rainstorm" ? StormNight : night ? (place != null && Nights.TryGetValue(place, out PlaceWeatherLook own) ? own : BlueHour)
+            PlaceWeatherLook look = night && weatherName == "heavysnow" ? SnowfallNight : night && weatherName == "rainstorm" ? (place != null && StormNights.TryGetValue(place, out PlaceWeatherLook stormed) ? stormed : StormNight) : night ? (place != null && Nights.TryGetValue(place, out PlaceWeatherLook own) ? own : BlueHour)
                 : place != null && weatherName != null && Named.TryGetValue(place + ":" + weatherName, out PlaceWeatherLook here) ? here   // (a weather's finish at one place only: "sarhu:mist")
                 : weatherName != null && Named.TryGetValue(weatherName, out PlaceWeatherLook named) ? named
                 : dry && weatherName != null && System.Array.IndexOf(DryWeathers, weatherName) >= 0 ? Steppe

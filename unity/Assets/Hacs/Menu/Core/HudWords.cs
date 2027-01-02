@@ -566,7 +566,7 @@ namespace Hacs.Menu
             ["step"] = ("Step", "步骤"),
             ["skippedTitle"] = ("Skipped", "已跳过"),
             ["tut.strikeKeys"] = ("By key: <b>{keys}</b>.", "按键：<b>{keys}</b>。"),
-            ["tut.fell"] = ("A man went down. This step once more.", "有人倒下了。这一步再来一次。"),
+            ["tut.fell"] = ("Both men stand fresh again, hurts mended, arms in hand. This step once more.", "两人重新站好，伤已复原，兵器在手。这一步再来一次。"),
             ["tut.lost"] = ("Your general or your guns were lost. This step once more.", "主将或铁炮队已失。这一步再来一次。"),
             ["doneTitle"] = ("Training complete", "训练完成"),
             ["backToMenu"] = ("Back to menu", "回到菜单"),

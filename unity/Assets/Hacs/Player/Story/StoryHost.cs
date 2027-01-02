@@ -40,7 +40,7 @@ namespace Hacs.Player
         {
             Settings["dunnottar"] = new StorySetting
             {
-                Place = DunnottarPlace, Hour = "night", Weather = "rain", RainNight = 0.22f, Coast = StoryGround.Coast, Night = Night, Ground = Ground,
+                Place = DunnottarPlace, Hour = "night", Weather = "storm", RainNight = 0.45f, Coast = StorySea.Coast, Night = Night, StormNight = PlaceWeatherLook.SeaSiege, Flash = 6f, SkyFlash = 2f, Ground = Ground,
                 Name = new Localized("Dunnottar", "邓诺特城堡"), When = new Localized("March 1652 · Dunnottar Castle, Scotland", "一六五二年三月 · 苏格兰，邓诺特城堡"), Picture = "dunnottar",
                 About = new Localized("The last castle in Scotland still holding for the King, on its rock in the winter sea. The army around it has one more night of rain to keep watch in.",
                     "苏格兰最后一座仍为国王坚守的城堡，矗立在冬日海中的岩石上。围城的军队还要在雨中守望一夜。"),
@@ -66,11 +66,22 @@ namespace Hacs.Player
         public static bool Fresh;
 
         private static string _hour, _weather;
+        private static float _flash, _skyFlash;
         private static bool _armed;
+
+        /// <summary>What a story stood is taken down: its ground, lights, screen, sounds and water hang on one root, kept from the scene's save, which in the editor outlives the play it was made in.</summary>
+        private static void Strike()
+        {
+            foreach (GameObject old in Resources.FindObjectsOfTypeAll<GameObject>()) if (old != null && old.name == "Anatomical Warfare story" && old.transform.parent == null) UnityEngine.Object.DestroyImmediate(old);
+        }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void Hook()
         {
+            // (nothing of a story outlives it: a play ended in the editor without the menu left the castle standing in the next battle's meadow)
+            Strike();
+            Application.quitting -= Strike;
+            Application.quitting += Strike;
             // (12-25: shut to a player until the first night has been seen and stands: its night draws as a white day, its men as no man of 1652. -hacsStory opens it)
             if (Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-hacsStory") >= 0) 
             {
@@ -165,12 +176,15 @@ namespace Hacs.Player
                 // (the places' dress table reads each coast's own bare ground as it is first made: made now, before the story's coast stands in)
                 if (Place != null) PlaceDress.For(Place);
                 CoastPlace.StoryCoast = setting.Coast?.Invoke();
+                PlaceSea.StoryFloor = setting.Coast != null ? StorySea.Floor(StoryPlace.Load(DataFolder.Content(), id)) : null;
                 BattleHud.FoeShown = Shown;
                 PlaceDress dress = setting.Ground;
                 PlaceWeatherLook night = setting.Night;
                 string place = Place;
                 PlaceDress.Over = dress == null ? null : key => key == place ? dress : null;
                 if (night != null && Place != null) PlaceWeatherLook.Nights[Place] = night;
+                if (setting.StormNight != null && Place != null) PlaceWeatherLook.StormNights[Place] = setting.StormNight;
+                if (setting.Flash > 0f) { _flash = ShowcaseDirector.FlashGain; _skyFlash = ShowcaseDirector.SkyFlashGain; ShowcaseDirector.FlashGain = setting.Flash; ShowcaseDirector.SkyFlashGain = setting.SkyFlash; }
                 Hacs.Viewer.Showcase.Fx.WeatherFx.RainNight = setting.RainNight;
                 StoryPlace roofs = null;
                 Hacs.Viewer.Showcase.Fx.WeatherFx.Sheltered = eye => (roofs ??= StoryPlace.Load(DataFolder.Content(), id)).CoveredAt(eye.x, Hacs.Sim.SimSpace.Z(eye.z), eye.y);
@@ -184,17 +198,20 @@ namespace Hacs.Player
             {
                 _armed = false;
                 // (what the story stood goes with it: its screens held a later battle, and its floors and sounds went on for it)
-                foreach (GameObject old in Resources.FindObjectsOfTypeAll<GameObject>()) if (old != null && old.name == "Anatomical Warfare story" && old.transform.parent == null) UnityEngine.Object.DestroyImmediate(old);
+                Strike();
                 bool lit = Setting(Playing).Night != null;
                 Setting(Playing).Off?.Invoke();
                 Playing = null;
                 PlaceHours.Hour = _hour;
                 PlaceHours.Weather = _weather;
                 CoastPlace.StoryCoast = null;
+                PlaceSea.StoryFloor = null;
                 BattleHud.FoeShown = null;
                 PlaceDress.Over = null;
                 // (only the night this story lent the place: one that had its own there has put it back itself)
                 if (Place != null && lit) PlaceWeatherLook.Nights.Remove(Place);
+                if (Place != null) PlaceWeatherLook.StormNights.Remove(Place);
+                if (_flash > 0f) { ShowcaseDirector.FlashGain = _flash; ShowcaseDirector.SkyFlashGain = _skyFlash; _flash = 0f; }
                 Hacs.Viewer.Showcase.Fx.WeatherFx.RainNight = 1f;
                 Hacs.Viewer.Showcase.Fx.WeatherFx.Sheltered = null;
                 HacsAudio.Steps = null;
@@ -227,6 +244,9 @@ namespace Hacs.Player
             night.Haze = 0.01f;
             night.FigureFill = 1.2f;   // (the blue hour lifts the figures 2.5 times over the land: here a face shone like a lamp over black turf. Not seen; up to 1.6 if he sinks)
             night.NightFog = 0x0b0e12; night.NightHorizon = 0x1e262f; night.NightZenith = 0x070a0e; night.NightHazeLight = 1f;
+            // (seen in the player: "the light falls on the companion's pale apron only; Ewan, whom one follows all night, sinks into the ground". A thin cold
+            // edge on the men where they face the sky, the sea's grey; the ground gets none of it. First values, NOT SEEN)
+            night.RimR = 0.03f; night.RimG = 0.045f; night.RimB = 0.065f; night.RimSteel = 0.5f;
             return night;
         }
 
@@ -272,7 +292,7 @@ namespace Hacs.Player
         {
             if (scene.name != LiveLaunch.LiveScene || Playing == null || GameSession.Current.Phase != GamePhase.Loading) return;
             // (in the editor a ground from a play before outlives it, being kept from the scene's save: two grounds drew over each other, the older one's stones and lights on top)
-            foreach (GameObject old in Resources.FindObjectsOfTypeAll<GameObject>()) if (old != null && old.name == "Anatomical Warfare story" && old.transform.parent == null) UnityEngine.Object.DestroyImmediate(old);
+            Strike();
             var stood = new GameObject("Anatomical Warfare story") { hideFlags = HideFlags.DontSave };
             stood.AddComponent<StoryGround>().Story = Playing;
             stood.AddComponent<StoryScreen>().Story = Playing;

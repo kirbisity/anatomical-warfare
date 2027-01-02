@@ -223,7 +223,7 @@ namespace Hacs.Game.Frames
         private static double[] Vector(double[] v) => v != null && v.Length == 3 ? v : null;
 
         /// <summary>hrpl.mjs woundDetail then writeWoundEvent, for an event of WOUND_EVENTS at `frame`.</summary>
-        public static void WriteWound(HrplWriter out_, SimEvent e, int frame)
+        public static void WriteWound(HrplWriter out_, SimEvent e, int frame, double[] drawnAt = null)
         {
             List<string> effects = e.Effects ?? new List<string>();
             bool severed = e.Kind == "severed";
@@ -239,7 +239,7 @@ namespace Hacs.Game.Frames
             out_.Str(e.Kind);
             out_.I16(severed ? e.Fighter ?? -1 : e.Attacker ?? e.Fighter ?? -1);
             out_.I16(severed ? -1 : e.Defender ?? e.Other ?? -1);
-            double[] point = Vector(e.Point) ?? new double[] { 0, 0, 0 };
+            double[] point = Vector(drawnAt ?? e.Point) ?? new double[] { 0, 0, 0 };   // (on the arm as it is drawn: Physics/HandsDrawn.cs)
             foreach (double v in point) out_.F64(v); // js-for-of
             out_.U8(flags);
             out_.Str(severed ? "" : e.Target.IsNullish ? "" : Text(e.Target));

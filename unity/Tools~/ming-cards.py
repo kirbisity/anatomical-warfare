@@ -1,4 +1,4 @@
-"""The Ming and the Qing men's pictures in the portrait sheets, from the player's own drawing (12-23: the sheets were baked through the web page, whose Ming dress is the old one).
+"""The remade men's pictures (the Ming and the Qing first, then the Europeans and the samurai) in the portrait sheets, from the player's own drawing (12-23: the sheets were baked through the web page, whose Ming dress is the old one).
 
 python ming-cards.py STILLS [--sheet OUT.jpg] [--write] [--light 0.8] [--skip NAME,NAME] [--colour 0.9] [--blue 0.5] [--pick NAME=3,NAME=2] [--only NAME,NAME]
 STILLS: the folder of a player run with -hacsWalk cards at 2560x1440 (card-NAME-plain.png). Without --write nothing in the project changes; --sheet draws old beside new.
@@ -11,17 +11,27 @@ from PIL.PngImagePlugin import PngInfo
 HERE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'Assets', 'Hacs', 'GameAssets', 'portraits')
 stills = sys.argv[1]
 MEN = ['mingThreeEyed', 'mingGuandao', 'mingEliteGun', 'mingEliteInfantry', 'mingDangpa', 'mingEliteSpear', 'mingGun', 'mingBrigSpear', 'mingShield', 'mingSpear', 'mingDao', 'mingCrossbow',
-       'bannerGuandao', 'bannerSpear', 'bannerArcher', 'bayara', 'greenStandard']
+       'bannerGuandao', 'bannerSpear', 'bannerArcher', 'bayara', 'greenStandard',
+       'odachi', 'nanban', 'hidalgo', 'joan', 'templar', 'doppelsoeldner', 'rodelero', 'arquebusier', 'oyoroi', 'naginata', 'archer', 'tametomo', 'kanabo', 'sohei']
 SETS = ['mingGarrison/own', 'mingBrigandine/bell', 'mingBrigandine/tube', 'mingEliteInfantry/own', 'mingElite/brigandine', 'mingIronLamellar/own', 'bannerArmour/own', 'bayara/open',
-        'knight/coveredBreast', 'knight/openBascinet', 'footman/mail1200', 'footman/jackPuffed', 'footman/jackMail', 'ashigaru/jingasa', 'ashigaru/headband']
+        'knight/coveredBreast', 'knight/openBascinet', 'footman/mail1200', 'footman/jackPuffed', 'footman/jackMail', 'ashigaru/jingasa', 'ashigaru/headband',
+        'conquistadorPlate/cabasset', 'wokouArmoured/do', 'wokouArmoured/sode', 'wokouArmoured/jingasa']
 RANKS = {'rank:ming/elite': 'mingGuandao', 'rank:ming/brigandine': 'mingBrigSpear', 'rank:ming/garrison': 'mingSpear', 'rank:ming/eliteInfantry': 'mingEliteInfantry',
          'rank:ming/horse': 'set-mingIronLamellar-own', 'rank:qi/eliteInfantry': 'mingEliteInfantry', 'rank:qi/elite': 'mingGuandao', 'rank:ming1449/garrison': 'mingSpear',
          'rank:ming1449/brigandine': 'mingBrigSpear', 'rank:ming1449/elite': 'mingGuandao', 'rank:ming1449/horse': 'set-mingIronLamellar-own',
          # (the mounted Bayara's small picture, rank:banners/bayara, stays as it was: the walk pictures men on foot)
-         'rank:banners/banner': 'bannerSpear', 'rank:banners/bayaraFoot': 'rank-bayaraFoot'}
+         'rank:banners/banner': 'bannerSpear', 'rank:banners/bayaraFoot': 'rank-bayaraFoot',
+         # (the horsemen on foot, as the Ming horse is: the walk pictures no horses)
+         'rank:spanish/hidalgo': 'hidalgo', 'rank:spanish/rodelero': 'rodelero', 'rank:spanish/arquebusier': 'arquebusier', 'rank:spanish/horse': 'set-conquistadorPlate-cabasset',
+         'rank:gonzalo/arquebusier': 'arquebusier', 'rank:gonzalo/pike': 'rank-landsknechtPike', 'rank:gonzalo/rodelero': 'rodelero',
+         'rank:imperial1525/pike': 'rank-landsknechtPike', 'rank:imperial1525/doppelsoeldner': 'doppelsoeldner', 'rank:imperial1525/arquebusier': 'arquebusier',
+         'rank:imperial1525/horse': 'set-conquistadorPlate-cabasset', 'rank:malta1565/spanish': 'arquebusier',
+         'rank:crusaders1187/brother': 'templar', 'rank:crusaders1187/sergeant': 'rank-templarSergeant',
+         'rank:raiders/samurai': 'rank-raiderSamurai', 'rank:raiders/japanese': 'set-wokouArmoured-do'}
 
 # a set worn just so by a man already taken
-SAME = {'set:greenStandard/brigandine': 'greenStandard'}
+SAME = {'set:greenStandard/brigandine': 'greenStandard', 'set:joan/own': 'joan', 'set:templar/own': 'templar', 'set:landsknecht/own': 'doppelsoeldner', 'set:sohei/own': 'sohei',
+        'set:oyoroi/own': 'tametomo', 'set:conquistadorPlate/morion': 'hidalgo', 'set:conquistadorQuilted/morion': 'rodelero', 'set:conquistadorQuilted/cabasset': 'arquebusier'}
 # sets of the table that no man of the roster wears and the menu does not show
 # (and one still without a large picture: the rodelero's own set)
 UNLISTED = ['set:mingElite/lamellar', 'set:footman/rodelero']

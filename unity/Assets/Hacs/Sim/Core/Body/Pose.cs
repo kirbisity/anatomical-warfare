@@ -281,6 +281,18 @@ namespace Hacs.Sim
                 depth = inHead;
                 if (apart < 1e-6) { wx = 1; wy = 0; wz = 0; } else { wx = hx / apart; wy = hy / apart; wz = hz / apart; }
             }
+            // And against what he wears on it (Body/HeadPiece.cs), where the forearm is within its furthest reach.
+            HeadPiece piece = volume.Piece;
+            if (piece != null)
+            {
+                piece.Looks += 1;
+                if (apart < piece.Reach + volume.Forearm + PosedArmRoom
+                    && HeadFrame.From(head[0], head[1], head[2], spine.Px + spine.Ux * spine.Length, spine.Py + spine.Uy * spine.Length, spine.Pz + spine.Uz * spine.Length, spine.Sx, spine.Sy, spine.Sz, out HeadFrame worn)
+                    && piece.Deepest(worn, ex, ey, ez, hand[0], hand[1], hand[2], volume.Forearm + PosedArmRoom, out _, out double px, out double py, out double pz, out double deep) && deep > depth + 1e-6)
+                {
+                    depth = deep; wx = px; wy = py; wz = pz;
+                }
+            }
             return depth;
         }
 
@@ -816,6 +828,20 @@ namespace Hacs.Sim
                     double clear = volume.Head + volume.Forearm + PosedArmRoom;
                     double hx = wanted[0] - headAt[0], hy = wanted[1] - headAt[1], hz = wanted[2] - headAt[2], apart = JsMath.Sqrt(hx * hx + hy * hy + hz * hz);
                     if (apart < clear) wanted = apart < 1e-6 ? pool.Of(headAt[0] + clear, headAt[1], headAt[2]) : pool.Of(headAt[0] + hx * clear / apart, headAt[1] + hy * clear / apart, headAt[2] + hz * clear / apart);
+                    // Nor in what he wears on it (Body/HeadPiece.cs: the helmet's own size): a hand asked to where the visor or the brim is lies against that. Where a
+                    // helmet is wide the guard stands wider by this, and covers what it then covers.
+                    HeadPiece piece = volume.Piece;
+                    if (piece != null)
+                    {
+                        piece.Looks += 1;
+                        double far = piece.Reach + volume.Forearm + PosedArmRoom;
+                        if (apart < far && HeadFrame.From(@out, out HeadFrame worn))
+                            for (int turn = 0; turn < 2; turn++)
+                            {
+                                if (!piece.Deepest(worn, wanted[0], wanted[1], wanted[2], wanted[0], wanted[1], wanted[2], volume.Forearm + PosedArmRoom, out _, out double px, out double py, out double pz, out double deep)) break;
+                                wanted = pool.Of(wanted[0] + px * deep, wanted[1] + py * deep, wanted[2] + pz * deep);
+                            }
+                    }
                 }
                 if (weaponArm)
                 {

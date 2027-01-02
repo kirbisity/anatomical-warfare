@@ -12,7 +12,8 @@ namespace Hacs.Viewer.Showcase.Places
             double lit = PlaceHours.Lit(PlaceLookApplier.Resolve(Key)?.Data);
             foreach (TownPlan.Block block in town.Build(CanalTown.Own(lit))) Kit.Lay(block.Name, block.Mesh, block.Low, block.Cast);
             // (the court lit from its four sides: 9 m of reach from the four lanterns nearest one another left it black)
-            if (lit > 0.2) foreach (double[] at in town.Lamps()) Lamp((float)at[0], (float)at[2], new Color(1f, 0.66f, 0.36f), 17f, (float)at[1], share: 1.6f);
+            // (1-2: and in a storm by day, 0.18: its lanterns light the wet flags)
+            if (lit > 0.15) foreach (double[] at in town.Lamps()) Lamp((float)at[0], (float)at[2], new Color(1f, 0.66f, 0.36f), 17f, (float)at[1], share: 1.6f);
             _canalTown = town;
         }
 

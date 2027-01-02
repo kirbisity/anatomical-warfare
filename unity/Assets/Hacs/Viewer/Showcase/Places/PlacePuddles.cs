@@ -36,19 +36,42 @@ namespace Hacs.Viewer.Showcase.Places
         public static GameObject Lay(Terrain terrain, NearMapData near, double wet, double halfX, double halfZ, Transform parent, Func<double, double, bool> skip = null)
         {
             if (wet < 0.3) return null;
-            double reach = Math.Min(Reach, LandTune.TerrainMapHalf * 0.86);
+            return Sheet(terrain, (x, zUnity) => skip != null && skip(x, zUnity) ? Math.Min(At(near, x, -zUnity), -0.3) : At(near, x, -zUnity), Math.Min(Reach, LandTune.TerrainMapHalf * 0.86), 0, 0, parent);
+        }
+
+        /// <summary>
+        /// (12-25, the coordinator: rain's pools belong to the shared weather at every place, Dunnottar's road and moor too) The rain standing in a place's own lows,
+        /// on any Terrain, the stage's or not: <paramref name="low"/> is the place's map of them, the depth (m) under a low's rim at (Unity x, z), positive inside a
+        /// rut or hollow and nothing or less outside. Laid within <paramref name="reach"/> m of (<paramref name="middleX"/>, <paramref name="middleZ"/>), on level
+        /// ground only, drawn as every place's pools are. <paramref name="wet"/> is the weather's (PlaceLookApplier.Resolve(place).Data.Wet): under 0.3 none stand,
+        /// and a low fills with it, a shallow one last (its rim's <see cref="LowDry"/> m stay dry at 0.3, none at 1). Null: none. Gone with <see cref="Remove"/>.
+        /// </summary>
+        public static GameObject LayLows(Terrain terrain, Func<double, double, double> low, double wet, double reach, double middleX, double middleZ, Transform parent)
+        {
+            if (wet < 0.3 || terrain == null || low == null) return null;
+            double dry = Math.Max(LowLeast, LowDry * (1 - wet) / 0.7);
+            return Sheet(terrain, (x, zUnity) => low(x, zUnity) is double deep && deep > 0.004 ? (deep - dry) / Deep : -0.6, reach, middleX, middleZ, parent);
+        }
+
+        /// <summary>The depth (m) of a low's rim that stays dry on the least wet day that stands pools.</summary>
+        public static double LowDry = 0.03;
+        /// <summary>And on the wettest: the ground drinks the shallowest of it.</summary>
+        public static double LowLeast = 0.012;
+
+        /// <summary>The sheet of water where <paramref name="share"/> (Unity x, z) is positive: its depth there the value times <see cref="Deep"/>.</summary>
+        private static GameObject Sheet(Terrain terrain, Func<double, double, double> share, double reach, double middleX, double middleZ, Transform parent)
+        {
             int n = (int)(2 * reach / Cell) + 1;
             var value = new double[n * n];
             Vector3 origin = terrain.transform.position;
             for (int j = 0; j < n; j++)
                 for (int i = 0; i < n; i++)
                 {
-                    double x = -reach + i * Cell, zUnity = -reach + j * Cell;
-                    double v = At(near, x, -zUnity);
+                    double x = middleX - reach + i * Cell, zUnity = middleZ - reach + j * Cell;
+                    double v = share(x, zUnity);
                     // (level ground only: the terrain's slope here)
                     Vector3 normal = terrain.terrainData.GetInterpolatedNormal((float)((x - origin.x) / terrain.terrainData.size.x), (float)((zUnity - origin.z) / terrain.terrainData.size.z));
                     if (normal.y < 0.97f) v = Math.Min(v, (normal.y - 0.97) * 10 - 0.01);
-                    if (skip != null && skip(x, zUnity)) v = Math.Min(v, -0.3);
                     value[j * n + i] = v;
                 }
             // (2027, the storm: the sheet was cut to the shore on the cells' own lines and drew angular paper. It now lies over every cell the water or its wet rim can
@@ -61,7 +84,7 @@ namespace Hacs.Viewer.Showcase.Places
             {
                 int k = j * n + i;
                 if (at[k] > 0) return at[k] - 1;
-                float x = (float)(-reach + i * Cell), z = (float)(-reach + j * Cell);
+                float x = (float)(middleX - reach + i * Cell), z = (float)(middleZ - reach + j * Cell);
                 vertices.Add(new Vector3(x, terrain.SampleHeight(new Vector3(x, 0, z)) + origin.y + (float)Over, z));
                 at[k] = vertices.Count;
                 return vertices.Count - 1;
@@ -109,7 +132,7 @@ namespace Hacs.Viewer.Showcase.Places
                 map.SetPixelData(texels, 0);
                 map.Apply(false, true);
                 pool.SetTexture("_PoolMap", map);
-                pool.SetVector("_PoolBox", new Vector4((float)(-reach - 0.5 * Cell), (float)(-reach - 0.5 * Cell), (float)(1 / (n * Cell)), n));
+                pool.SetVector("_PoolBox", new Vector4((float)(middleX - reach - 0.5 * Cell), (float)(middleZ - reach - 0.5 * Cell), (float)(1 / (n * Cell)), n));
                 pool.SetFloat("_PoolDeep", (float)Deep);
                 renderer.sharedMaterial = pool;
                 renderer.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;

@@ -35,9 +35,16 @@ namespace Hacs.Viewer
                 return new D3((x * head[0] + y * head[1] + z * head[2]) * over, (x * head[4] + y * head[5] + z * head[6]) * over, (x * head[8] + y * head[9] + z * head[10]) * over);
             }
             var cap = new HeadCap();
-            for (int t = 0; t < kit.Index.Length; t += 3)
+            int[][] triangles = kit.TrianglesOf;
+            for (int p = 0; p < wanted.Length; p++)
             {
-                if (!wanted[kit.Part[kit.Index[t]]]) continue;
+                if (!wanted[p]) continue;
+                foreach (int t in triangles[p]) Cloth(t);
+            }
+            return cap;
+
+            void Cloth(int t)
+            {
                 D3 a = Local(kit.Index[t]), b = Local(kit.Index[t + 1]), c = Local(kit.Index[t + 2]);
                 double longest = Math.Max(D3.Length(D3.Sub(a, b)), Math.Max(D3.Length(D3.Sub(b, c)), D3.Length(D3.Sub(c, a))));
                 int n = Math.Min(200, 1 + (int)(longest / 0.018));
@@ -48,7 +55,6 @@ namespace Hacs.Viewer
                         cap.Lay(a.X * w + b.X * u + c.X * v, a.Y * w + b.Y * u + c.Y * v, a.Z * w + b.Z * u + c.Z * v);
                     }
             }
-            return cap;
         }
 
         private void Lay(double x, double y, double z)

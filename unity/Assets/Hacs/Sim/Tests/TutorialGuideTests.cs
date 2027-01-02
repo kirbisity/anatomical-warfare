@@ -8,6 +8,7 @@ using Hacs.Game.Host;
 using Hacs.Game.Tutorial;
 using Hacs.Sim.AI;
 using Hacs.Sim.Engine;
+using Hacs.Sim.Physics;
 using NUnit.Framework;
 
 namespace Hacs.Sim.Tests
@@ -393,6 +394,74 @@ namespace Hacs.Sim.Tests
             Assert.That(run.Host.World, Is.Not.SameAs(before), "the yard made anew");
             Assert.That(Link.Current.Key, Is.EqualTo(resumes));
             Assert.That(run.Host.World.Fighters[0].State, Is.EqualTo("up"));
+        }
+
+        /// <summary>This port's: Edric's lessons bruise. A pupil who only stands there and is struck, a minute long, is never crippled, and at no time without his sword for long.</summary>
+        [TestCase("guard")]
+        [TestCase("evade")]
+        [TestCase("brawl")]
+        public void EdricsLessonsBruise_APupilWhoDoesNothingIsNotCrippled(string step)
+        {
+            var run = new Run("yard");
+            SkipTo(run, step);
+            World world = run.Host.World;
+            double worst = 0, unarmed = 0, longest = 0;
+            int blows = 0;
+            Punch last = null;
+            for (int i = 0; i < 600 && Link.Current.Key == step; i++)
+            {
+                run.Tick(0.1);
+                Assert.That(run.Host.World, Is.SameAs(world), "set up again after " + i / 10.0 + " s, hurt " + worst);
+                Fighter pupil = world.Fighters[0];
+                worst = Math.Max(worst, Wounding.BodyHarm(world.Tables, pupil));
+                longest = Math.Max(longest, unarmed = pupil.Weapon?.Held == true ? 0 : unarmed + 0.1);
+                if (world.Fighters[1].Punch is Punch p && !ReferenceEquals(p, last)) { blows++; last = p; }
+            }
+            TestContext.WriteLine(step + ": " + blows + " blows, hurt at worst " + worst.ToString("F3") + ", unarmed at longest " + longest.ToString("F1") + " s");
+            Assert.That(blows, Is.GreaterThan(10));
+            Assert.That(worst, Is.LessThan(0.3));
+            Assert.That(run.Errors, Is.Empty);
+        }
+
+        /// <summary>This port's: a pupil crippled, lying there or without his sword is set up again at his step, whole and armed, and the card says so.</summary>
+        [TestCase("evade", "hurt", "evade")]
+        [TestCase("evade", "unarmed", "evade")]
+        [TestCase("shoot", "unarmed", "shoot")]
+        [TestCase("jumpRun", "hurt", "jumpRun")]
+        [TestCase("bigDeflect", "hurt", "deflect")]
+        public void APupilWhoCannotGoOnIsSetUpAgain(string step, string how, string resumes)
+        {
+            var run = new Run("yard");
+            SkipTo(run, step);
+            run.Tick(0.1);
+            World before = run.Host.World;
+            Fighter pupil = before.Fighters[0];
+            if (how == "hurt") pupil.Concussion = 0.9 * Wounding.ConcussionCapacity(before.Tables, pupil);
+            else
+            {
+                pupil.SidearmDrawn = true;   // (no short sword drawn in its place: with that in hand he is armed, and goes on)
+                Arms.DropWeapon(before, pupil, "disarmed", new[] { 0, 0.3, 0.6 });
+            }
+            for (int i = 0; i < 80 && ReferenceEquals(run.Host.World, before); i++) run.Tick(0.1);
+            Assert.That(run.Errors, Is.Empty);
+            Assert.That(run.Host.World, Is.Not.SameAs(before));
+            Assert.That(Link.Current.Key + " " + Link.Current.Fell, Is.EqualTo(resumes + " True"));
+            run.Tick(0.1);
+            pupil = run.Host.World.Fighters[0];
+            Assert.That(Wounding.BodyHarm(run.Host.World.Tables, pupil), Is.LessThan(0.05));
+            Assert.That(pupil.Weapon?.Held, Is.True);
+        }
+
+        /// <summary>This port's: the sword knocked from his hand on purpose (the special button's step) is his to take up, however long he takes.</summary>
+        [Test]
+        public void ThePickUpStepIsNotCutShort()
+        {
+            var run = new Run("yard");
+            SkipTo(run, "pickUp");
+            World world = run.Host.World;
+            for (int i = 0; i < 120; i++) run.Tick(0.1);
+            Assert.That(run.Host.World, Is.SameAs(world));
+            Assert.That(Link.Current.Key, Is.EqualTo("pickUp"));
         }
 
         /// <summary>This port's: a restart asked for in the yard begins at the step he is on, and the card says after a fall, only then and only for that step, that a man went down.</summary>

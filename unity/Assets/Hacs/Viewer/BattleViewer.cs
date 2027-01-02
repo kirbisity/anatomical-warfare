@@ -282,6 +282,8 @@ namespace Hacs.Viewer
             yield return "the buffers";
             _arena.Build(source.Arena);
             yield return "the place's own shapes";
+            // (whose card each duellist is: his headgear may go by it, and it is asked here first)
+            KitShelf.Men(source);
             if (_helmets != null) yield return _helmets.OpenSteps(source);
             LoadSteps.Mark(0.06f);
             yield return _bodies.BuildSteps(source);

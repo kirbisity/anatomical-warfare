@@ -14,7 +14,7 @@ ZONES = ['steel', 'steel_dark', 'gilt', 'stud', 'lacquer', 'cloth', 'cloth_light
          'copper',                 # (a brigandine's rivets)
          'laced', 'laced_wide', 'stitched', 'straw', 'foot', 'lacquer_edge', 'lamed',      # (the samurai family's: lacing drawn, on the coarse levels; straw sandals, a bare foot in them)
          'mail_white', 'leather_print', 'cloth_robe',             # (scoured mail beside a white harness)
-         'horn', 'teeth', 'sooted', 'sooted_light', 'sooted_under', 'worn', 'charred', 'hair_grey']      # (The Last Night's: the patrol samurai, the fugitives)
+         'horn', 'teeth', 'sooted', 'sooted_light', 'sooted_under', 'worn', 'charred', 'hair_grey']      # (The Last Night's; a file carries its own list of names, so the order here binds none baked before)
 FIRST_ZONES = 14
 PARTS = ['helmet.bowl', 'helmet.nape', 'helmet.lCheek', 'helmet.rCheek', 'helmet.plume', 'helmet.pennant', 'lShoulder', 'rShoulder', 'lArm', 'rArm', 'lHand', 'rHand',
          'skirt.lFront', 'skirt.rFront', 'skirt.lBack', 'skirt.rBack', 'skirt.lining', 'coat.hem', 'gorget', 'mirror', 'belt', 'sash', 'lBoot', 'rBoot', 'coat', 'sleeves']

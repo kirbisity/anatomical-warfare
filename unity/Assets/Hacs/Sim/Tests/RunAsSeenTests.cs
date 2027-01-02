@@ -18,7 +18,7 @@ namespace Hacs.Sim.Tests
         private static Tables T => OrdersTool.T;
 
         /// <summary>What is worst in a man over one run.</summary>
-        private sealed class Seen
+        internal sealed class Seen
         {
             internal string Who, Kind, Way;
             internal double Tilt, Hips = 9, Beyond, HandJump, NeckJump, TurnJump, Gap, Fast;
@@ -31,9 +31,9 @@ namespace Hacs.Sim.Tests
         }
 
         private static List<string> Trace;
-        private static object Inner(Fighter he, string name) => typeof(Fighter).GetField(name, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)?.GetValue(he);
+        internal static object Inner(Fighter he, string name) => typeof(Fighter).GetField(name, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)?.GetValue(he);
 
-        [Test]
+        [Test, Explicit("a trace to read, not a test: HACS_ONLY says whose (man:way, by commas), HACS_OUT the file")]
         public void Traced()
         {
             var said = new List<string>();
@@ -48,7 +48,7 @@ namespace Hacs.Sim.Tests
             System.IO.File.WriteAllLines(Environment.GetEnvironmentVariable("HACS_OUT"), said);
         }
 
-        private static IEnumerable<KeyValuePair<string, BodyInputs>> Men()
+        internal static IEnumerable<KeyValuePair<string, BodyInputs>> Men()
         {
             foreach (string preset in T.Body.Presets.Keys) yield return new KeyValuePair<string, BodyInputs>(preset, T.Body.Presets[preset]);
             foreach (UnitEntry unit in EraWorlds.HostData.Value.Game.Rosters.Units()) yield return new KeyValuePair<string, BodyInputs>("unit " + unit.Id, unit.Inputs);
@@ -61,7 +61,7 @@ namespace Hacs.Sim.Tests
                 }
         }
 
-        private static Seen Run(string who, BodyInputs inputs, string way)
+        internal static Seen Run(string who, BodyInputs inputs, string way, Action<Fighter> watch = null)
         {
             var solids = new[] { new SolidSpec { Kind = "slab", At = new[] { 0.0, 0 }, Size = new[] { 800.0, 80 }, Top = 0, Bottom = -2, Style = "grass" } };
             World world = Engine.Sim.CreateWorld(T, new List<WorldEntry> { new WorldEntry { Inputs = BodyInputsClone.Of(inputs), Corner = "red" }, new WorldEntry { Inputs = BodyInputsClone.Of(T.Body.Presets["mingSpear"]), Corner = "blue" } },
@@ -93,6 +93,7 @@ namespace Hacs.Sim.Tests
                     Trace.Add(string.Format(CultureInfo.InvariantCulture, "{0:0.0} run {1:0.00} slope {2:0.00} rest {3:0.00} two {4}/{5} L ask {6} is {7} R ask {8} is {9} want neck {10} is {11} hip {12} dir {13} v {14:0.0}", t, he.RunPose ?? 0, Inner(he, "Slopes"), Inner(he, "Rest"), he.Intent?.TwoHanded, he.Weapon.TwoHanded, at(he.Intent?.LHand), at(mine(P.LHand)), at(he.Intent?.RHand), at(mine(P.RHand)), at(he.Desired?[P.Neck]), at(neck), at(hip), at(he.Intent?.BladeDir), Math.Sqrt(he.RootVelocity[0] * he.RootVelocity[0] + he.RootVelocity[1] * he.RootVelocity[1])));
                 }
                 if (t < 0.5) return;
+                watch?.Invoke(he);
                 // (Down by the fight's own rules, a slip, a swoon, his breath gone: he falls as a man falls, and no more is read of this run. The fault was a man head over heels while "up".)
                 if (he.State != "up" && !seen.Down) { seen.Down = true; seen.Why = string.Join(" ", w.Events.Where(e => e.Fighter == he.Id || e.Defender == he.Id).Select(e => e.Kind + (e.Effects == null ? "" : ":" + string.Join(",", e.Effects)))); }
                 if (seen.Down) return;

@@ -55,6 +55,23 @@ namespace Hacs.Viewer
 
         public const int StopsMost = 4;
 
+        private int[][] _ofPart;
+        private readonly object _sorting = new object();
+
+        /// <summary>
+        /// Each part's triangles (their first places in <see cref="Index"/>), sorted out once a file, on whichever thread asks first. A family's file holds a hundred men's parts, and who asks for one man's
+        /// collar or cap read all of them.
+        /// </summary>
+        public int[][] TrianglesOf { get { lock (_sorting) return _ofPart ??= Sorted(); } }
+
+        private int[][] Sorted()
+        {
+            var lists = new List<int>[Parts.Length];
+            for (int p = 0; p < lists.Length; p++) lists[p] = new List<int>();
+            for (int t = 0; t < Index.Length; t += 3) lists[Part[Index[t]]].Add(t);
+            return Array.ConvertAll(lists, l => l.ToArray());
+        }
+
         public static KitFile Read(byte[] file, string name = "kit")
         {
             byte[] raw;

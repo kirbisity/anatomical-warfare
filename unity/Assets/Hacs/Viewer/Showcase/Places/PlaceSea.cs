@@ -31,8 +31,10 @@ namespace Hacs.Viewer.Showcase.Places
         };
         public static readonly PlaceLandscapeStage.WaterLook North = new PlaceLandscapeStage.WaterLook
         {
-            Sea = true, Shallow = new Color(0.06f, 0.12f, 0.12f), Deep = new Color(0.008f, 0.03f, 0.045f), DeepAt = 2.5f, Clear = 1.2f, Shore = 0.15f, MinAlpha = 0.4f, Ripple = 0.8f, RippleScale = 6f, Rough = 0.14f,
+            Sea = true, Shallow = new Color(0.022f, 0.045f, 0.05f), Deep = new Color(0.005f, 0.015f, 0.022f), DeepAt = 2.5f, Clear = 0.6f, Shore = 0.15f, MinAlpha = 0.4f, Ripple = 0.8f, RippleScale = 6f, Rough = 0.14f,
             SkyGain = 1f, Reflect = 0.8f, SeaRough = 2.8f, Surf = 0.7f, SeaSky = 0.35f, WindLeast = 0.6f, Glitter = 0.5f,
+            // (2027: a winter night's foam is grey, torn and full of sand and water; at the blue seas' white it lay on the dark like a lit lamp)
+            Foam = new Color(0.1f, 0.112f, 0.118f),
         };
 
         /// <summary>The sea's wind asked outright (0 calm .. 1 storm; a knob); under 0: the weather's (<see cref="WindOf"/>).</summary>
@@ -66,6 +68,8 @@ namespace Hacs.Viewer.Showcase.Places
         }
         public static float MapSize = 768f, Fine = 160f, FineStep = 2f;
         public static int MapPoints = 256;
+        /// <summary>The same for a story's own rock, which stands off the place's middle: its foot lies within this of it, and its waves are seen there.</summary>
+        public static float StoryFine = 280f, StoryFineStep = 2.5f;
 
         /// <summary>
         /// The sea's wind (0 calm .. 1 storm) under a weather: from its wind and gusts and the gloom of its sky. A clear day 0.07, a fair one 0.18, an overcast 0.4, the storm breaking
@@ -88,17 +92,22 @@ namespace Hacs.Viewer.Showcase.Places
         private PlaceShore _shore;
         private float _still;
         private readonly System.Collections.Generic.List<Vector4> _due = new System.Collections.Generic.List<Vector4>();   // (a burst to come: where, and when in w)
+        private readonly System.Collections.Generic.List<Vector3> _ways = new System.Collections.Generic.List<Vector3>();   // (and the way its wave goes: inland)
         private string _key;
         private float _least, _wind, _sprayOwed, _last = -1f;
         private int _frame = -1, _seed = 1;
         private readonly List<Vector3> _rocks = new List<Vector3>();
         private static readonly int WindId = Shader.PropertyToID("_SeaWind"), WayId = Shader.PropertyToID("_SeaWay"), RainId = Shader.PropertyToID("_HacsRain");
-        private static readonly int MapId = Shader.PropertyToID("_SeaMap"), MapAtId = Shader.PropertyToID("_SeaMapAt"), ClockId = Shader.PropertyToID("_SeaClock"), FineId = Shader.PropertyToID("_SeaFine");
+        private static readonly int MapId = Shader.PropertyToID("_SeaMap"), MapAtId = Shader.PropertyToID("_SeaMapAt"), ClockId = Shader.PropertyToID("_SeaClock"), DeckId = Shader.PropertyToID("uHacsSkyDeck"), CloudId = Shader.PropertyToID("uEnvCloudDark"), FineId = Shader.PropertyToID("_SeaFine"), BedId = Shader.PropertyToID("_SeaBed"), RiseId = Shader.PropertyToID("_SeaMapRise");
 
         /// <summary>The sea that stands now, or null.</summary>
         public static PlaceSea Current { get; private set; }
 
-        private float _rise;
+        private float _rise, _mapRise;
+        private CoastPlace _coast;
+        private Func<double, double, double> _floor;
+        /// <summary>How far (m) a tide moves before its map is made again (its depths follow the tide at once; the crests' ways only then).</summary>
+        private const float Remake = 1.7f;
         /// <summary>How far its surface stands over the level its coast was made for (m): a story's tide. 0 anywhere else.</summary>
         public float Rise
         {
@@ -124,13 +133,14 @@ namespace Hacs.Viewer.Showcase.Places
             float At(int i) { float t = 2f * i / cells - 1f; return Mathf.Sign(t) * t * t * reach; }
             var coarse = new List<float>();
             for (int i = 0; i <= cells; i++) coarse.Add(At(i));
-            bool breakers = Breakers && Fine > 0f && FineStep > 0.2f;
+            float fine = StoryFloor != null ? StoryFine : Fine, step = StoryFloor != null ? StoryFineStep : FineStep;
+            bool breakers = Breakers && fine > 0f && step > 0.2f;
             var lines = new List<float>();
             if (breakers)
             {
-                foreach (float c in coarse) if (c < -Fine - FineStep) lines.Add(c);
-                for (float c = -Fine; c <= Fine + 0.01f; c += FineStep) lines.Add(c);
-                foreach (float c in coarse) if (c > Fine + FineStep) lines.Add(c);
+                foreach (float c in coarse) if (c < -fine - step) lines.Add(c);
+                for (float c = -fine; c <= fine + 0.01f; c += step) lines.Add(c);
+                foreach (float c in coarse) if (c > fine + step) lines.Add(c);
             }
             else lines = coarse;
             Mesh Sheet(List<float> at, string name)
@@ -160,7 +170,8 @@ namespace Hacs.Viewer.Showcase.Places
             }
             sea._mesh = Sheet(lines, "Place sea " + coast.Key);
             sea._bedMesh = breakers ? Sheet(coarse, "Place sea bed " + coast.Key) : sea._mesh;
-            material.SetFloat(FineId, breakers ? Fine : 0f);
+            material.SetFloat(FineId, breakers ? fine : 0f);
+            material.SetFloat(BedId, StoryFloor != null ? 1f : 0f);
             if (breakers) sea.MakeMap(coast);
             sea._root = new GameObject("Place sea " + coast.Key) { hideFlags = HideFlags.DontSave };
             sea._root.transform.SetParent(parent, false);
@@ -189,8 +200,13 @@ namespace Hacs.Viewer.Showcase.Places
                 : SystemInfo.IsFormatSupported(GraphicsFormat.R16G16B16A16_SFloat, FormatUsage.Linear) ? TextureFormat.RGBAHalf : TextureFormat.Alpha8;
             if (format == TextureFormat.Alpha8) { Debug.LogWarning("[places] no float texture that filters here: the sea has no breakers"); return; }
             int n = Mathf.Clamp(MapPoints, 32, 512);
-            double sea = coast.Coast.Sea;
-            _map = new SeaMap((x, z) => sea - coast.GroundAt(x, z), 0f, 0f, MapSize, n, WayX, WayZ);
+            // (the water's level now: a story's tide stands over the level its plain coast was made for, and its floor is measured from the tide)
+            double sea = coast.Coast.Sea + _rise;
+            _coast = coast;
+            _mapRise = _rise;
+            _floor ??= StoryFloor;
+            _map = new SeaMap(SeaMap.Depths(coast.GroundAt, _floor, sea), 0f, 0f, MapSize, n, WayX, WayZ);
+            if (_mapTexture != null) UnityEngine.Object.DestroyImmediate(_mapTexture);
             var pixels = new Color[n * n];
             for (int k = 0; k < pixels.Length; k++) pixels[k] = new Color(_map.Time[k], _map.Depth[k], _map.RiseX[k], _map.RiseZ[k]);
             _mapTexture = new Texture2D(n, n, format, false, true) { name = "Place sea map " + coast.Key, hideFlags = HideFlags.DontSave, wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
@@ -235,8 +251,20 @@ namespace Hacs.Viewer.Showcase.Places
                 double mx = (p[0] + q[0]) / 2, mz = (p[1] + q[1]) / 2;
                 if (mx * mx + mz * mz < 130.0 * 130.0 && (q[0] - p[0]) * (q[0] - p[0]) + (q[1] - p[1]) * (q[1] - p[1]) > 36) _rocks.Add(new Vector3((float)mx, (float)coast.Coast.Sea, (float)mz));
             }
-            if (_rocks.Count == 0) return;
-            Color foam = look.Foam;
+            _foam = look.Foam;
+            if (_rocks.Count > 0) MakeSpray();
+        }
+
+        /// <summary>Where a story's own rock meets its water (ScotsCrag.Waterline; Unity's world): the waves break there and not on the plain coast's corners. Null: the coast's.</summary>
+        public static List<Vector3> StoryRocks;
+        /// <summary>The height (m) of a story's own ground or sea floor at (Unity x, z), NaN past its place: the swell rises over its sands and breaks on its rock, not on the plain coast's. Null: the coast's. Read once, as the sea is stood.</summary>
+        public static Func<double, double, double> StoryFloor;
+        private List<Vector3> _given;
+        private Color _foam;
+
+        private void MakeSpray()
+        {
+            Color foam = _foam;
             _sprayMaterial = ImpactFx.ParticleMaterial(FxParts.Soft(64), false, new Color(foam.r, foam.g, foam.b, 1f), true);
             _spray = FxParts.Make(_root.transform, "Sea spray", _sprayMaterial, 800, 0.55f);
             // (pass 3: the foam left on the rock, sliding back to the sea: low, slow, weightless, long in fading)
@@ -268,6 +296,8 @@ namespace Hacs.Viewer.Showcase.Places
             float level = _still + (_root != null ? _root.transform.position.y : 0f);
             _shore?.Drive(level, _wind, Shader.GetGlobalFloat(RainId), dt, camera != null ? camera.transform.position : Vector3.zero);
             // (the breakers' clock is the shore's: the swash arrives with the crest)
+            if (_map != null && Mathf.Abs(_rise - _mapRise) > Remake) MakeMap(_coast);
+            Shader.SetGlobalFloat(RiseId, _map != null ? _rise - _mapRise : 0f);
             bool mapped = Breakers && _map != null && _mapTexture != null && _shore != null;
             if (mapped)
             {
@@ -275,6 +305,11 @@ namespace Hacs.Viewer.Showcase.Places
                 Shader.SetGlobalVector(ClockId, new Vector4(_shore.Clock, ShoreRules.Period(_wind), SeaMap.Height(_wind), SeaMap.Spacing));
             }
             Shader.SetGlobalVector(MapAtId, mapped ? new Vector4(_map.CentreX, _map.CentreZ, 1f / _map.Size, 1f) : Vector4.zero);
+            if (!ReferenceEquals(_given, StoryRocks))
+            {
+                _given = StoryRocks;
+                if (StoryRocks != null) { _rocks.Clear(); _rocks.AddRange(StoryRocks); if (_spray == null && _rocks.Count > 0) MakeSpray(); }
+            }
             if (_spray == null) return;
             float storm = Spray ? Mathf.Clamp01((_wind - SprayFrom) / Mathf.Max(0.01f, 1f - SprayFrom)) : 0f;
             if (storm > 0f && dt > 0f && camera != null && _shore != null && PlaceShore.On)
@@ -289,7 +324,15 @@ namespace Hacs.Viewer.Showcase.Places
                     float high;
                     if (mapped ? !_map.Arrives(_shore.Before, _shore.Clock, rock.x, rock.z, out high) : !ShoreRules.Peaks(_shore.Before, _shore.Clock, rock.x, rock.z, out high)) continue;
                     if (high < 1f - 0.5f * storm) continue;
-                    Strike(new Vector3(rock.x, level, rock.z));
+                    Vector3 way = new Vector3(-rock.x, 0f, -rock.z).normalized;
+                    if (mapped && _given != null)
+                    {
+                        // (a story's rock has faces on dry sand and in its own caves, and the place's middle is no way inland there: the wave's own way in, and water before it)
+                        (float X, float Z) goes = _map.WayAt(rock.x, rock.z);
+                        if (_map.DepthAt(rock.x - goes.X * 5f, rock.z - goes.Z * 5f) + _rise - _mapRise < 0.5f) continue;
+                        way = new Vector3(goes.X, 0f, goes.Z);
+                    }
+                    Strike(new Vector3(rock.x, level, rock.z), way);
                 }
             }
             else if (storm > 0f && dt > 0f && camera != null)
@@ -299,7 +342,7 @@ namespace Hacs.Viewer.Showcase.Places
                 while (_sprayOwed >= 1f) { _sprayOwed -= 1f; Burst(eye, camera.transform.forward, storm); }
             }
             for (int k = _due.Count - 1; k >= 0; k--)
-                if (_due[k].w <= now) { Vector4 d = _due[k]; _due.RemoveAt(k); Throw(new Vector3(d.x, d.y, d.z), storm, 0.55f + 0.45f * Mathf.Abs(Mathf.Sin(d.w * 37f))); }
+                if (_due[k].w <= now) { Vector4 d = _due[k]; Vector3 way = _ways[k]; _due.RemoveAt(k); _ways.RemoveAt(k); Throw(new Vector3(d.x, d.y, d.z), way, storm, 0.55f + 0.45f * Mathf.Abs(Mathf.Sin(d.w * 37f))); }
             if (dt > 0f && _spray.particleCount > 0) _spray.Simulate(dt, false, false, false);
             if (dt > 0f && _wash != null && _wash.particleCount > 0) _wash.Simulate(dt, false, false, false);
         }
@@ -322,33 +365,43 @@ namespace Hacs.Viewer.Showcase.Places
             {
                 Vector3 p = at + along * (side * b * (2.2f + 2.6f * R())) + new Vector3(R() - 0.5f, 0f, R() - 0.5f) * 1.5f;
                 _due.Add(new Vector4(p.x, p.y + _rise, p.z, now + b * (0.18f + 0.3f * R())));
+                _ways.Add(new Vector3(-p.x, 0f, -p.z).normalized);
             }
         }
 
         // (a wave strikes the rock at a point: three to five bursts a few metres apart along the shore, each in its own time over a second)
-        private void Strike(Vector3 at)
+        private void Strike(Vector3 at, Vector3 way)
         {
             var rng = new System.Random(_seed++ * 7919);
             float R() => (float)rng.NextDouble();
-            Vector3 along = new Vector3(at.z, 0f, -at.x).normalized;
+            Vector3 along = new Vector3(-way.z, 0f, way.x);
             int bursts = 3 + rng.Next(3);
             float now = Time.time, side = R() < 0.5f ? -1f : 1f;
             for (int b = 0; b < bursts; b++)
             {
                 Vector3 p = at + along * (side * b * (2.2f + 2.6f * R())) + new Vector3(R() - 0.5f, 0f, R() - 0.5f) * 1.5f;
                 _due.Add(new Vector4(p.x, p.y, p.z, now + b * (0.18f + 0.3f * R())));
+                _ways.Add(way);
             }
         }
 
+        private static readonly Vector3[] Up = { Vector3.up };
+        private static readonly Color[] Lit = new Color[1];
+
         // (one burst of a breaking sea: the column, then its foam left on the rock and sliding back)
-        private void Throw(Vector3 at, float storm, float strength)
+        private void Throw(Vector3 at, Vector3 inland, float storm, float strength)
         {
             var rng = new System.Random(_seed++ * 104729);
             float R() => (float)rng.NextDouble();
-            Vector3 inland = new Vector3(-at.x, 0f, -at.z).normalized;
             int puffs = (int)((14 + 12 * storm) * strength);
             float up = SprayUp * (0.6f + 0.6f * storm) * (0.7f + 0.6f * R()) * strength;
-            Color foam = new Color(SprayLight, SprayLight, SprayLight, 1f);
+            // (it is lit by what lights the sea: by night it is a grey ghost, white for the moment of a flash)
+            RenderSettings.ambientProbe.Evaluate(Up, Lit);
+            float air = 0.2126f * Lit[0].r + 0.7152f * Lit[0].g + 0.0722f * Lit[0].b + (RenderSettings.sun != null ? 0.4f * RenderSettings.sun.intensity * RenderSettings.sun.color.grayscale : 0f);
+            // (a story's night under its storm: what lights the sea's foam is the deck (HacsFoam.hlsl FoamLight), so it lights the spray)
+            if (_given != null) { Vector4 deck = Shader.GetGlobalVector(DeckId), cloud = Shader.GetGlobalVector(CloudId); air = Mathf.Max(air, 0.85f * Mathf.Clamp01(deck.x) * deck.y * (0.2126f * cloud.x + 0.7152f * cloud.y + 0.0722f * cloud.z)); }
+            float light = SprayLight * Mathf.Clamp(air / 0.45f, 0.06f, 1f);
+            Color foam = new Color(light, light, light, 1f);
             for (int k = 0; k < puffs; k++)
             {
                 float turn = R() * 6.2832f, wide = 0.4f + 1.6f * R(), rise = up * (0.35f + 0.65f * R());
@@ -382,6 +435,7 @@ namespace Hacs.Viewer.Showcase.Places
             _shore?.Dispose();
             _shore = null;
             Shader.SetGlobalVector(MapAtId, Vector4.zero);
+            Shader.SetGlobalFloat(RiseId, 0f);
             if (_mapTexture != null) UnityEngine.Object.DestroyImmediate(_mapTexture);
             if (_bedMesh != null && _bedMesh != _mesh) UnityEngine.Object.DestroyImmediate(_bedMesh);
             _mapTexture = null; _bedMesh = null; _map = null;

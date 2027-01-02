@@ -88,12 +88,38 @@ namespace Hacs.Sim.AI
             var spec = d.Ai.Ai.Panic;
             double deadlier = Js.Max(0, Js.Min(1, (Lethality(opponent) - Js.Max(1, spec.OwnWeapon * Lethality(fighter))) / spec.LethalSpan));
             if (deadlier == 0 || double.IsNaN(deadlier)) return 0;
+            double felt = Js.Min(1, (fighter.AiFelt?.Count ?? 0) / spec.Proven);
+            return deadlier * UponHim(d, fighter, opponent) * (spec.Unproven + (1 - spec.Unproven) * felt);
+        }
+
+        /// <summary>
+        /// How far this enemy is upon him, 0 to 1 (AI.panic): whole within the enemy's reach and `dreadNear`, fading over `dreadFade`; one who shoots, `dreadAtRange` at any
+        /// distance. His weapon is dreaded so (weaponDread), and he himself (outmatched).
+        /// </summary>
+        private static double UponHim(AiData d, Fighter fighter, Fighter opponent)
+        {
+            var spec = d.Ai.Ai.Panic;
             double apart = JsMath.Hypot(opponent.X[P.Pelvis * 3] - fighter.X[P.Pelvis * 3], opponent.X[P.Pelvis * 3 + 2] - fighter.X[P.Pelvis * 3 + 2]);
             double near = Js.Max(0, Js.Min(1, 1 - (apart - Wounding.ReachOf(opponent) - spec.DreadNear) / spec.DreadFade));
             bool shoots = opponent.Weapon != null && opponent.Weapon.Held && (opponent.Weapon.Spec.Ranged == true || opponent.Weapon.Spec.Shot != null);
-            double felt = Js.Min(1, (fighter.AiFelt?.Count ?? 0) / spec.Proven);
-            return deadlier * Js.Max(near, shoots ? spec.DreadAtRange : 0) * (spec.Unproven + (1 - spec.Unproven) * felt);
+            return Js.Max(near, shoots ? spec.DreadAtRange : 0);
         }
+
+        /// <summary>
+        /// How outmatched he feels, 0 to 1 (Unity's own): as his nerve against this man says, by as much as the man is upon him. The man in the third rank, or the one who has
+        /// run clear, is not fighting the knight the front rank fights. (The web felt it whole at any distance: every man of the weaker-armed side stood at half his
+        /// breaking fear from the first, and no runner was ever calm enough to stop.)
+        /// </summary>
+        public static double Outmatched(AiData d, Fighter fighter, double nerve, Fighter opponent)
+        {
+            double outmatched = Js.Max(0, -nerve);
+            return outmatched > 0 && opponent != null ? outmatched * UponHim(d, fighter, opponent) : outmatched;
+        }
+
+        /// <summary>A broken man crawling off who is not hurt enough to crawl for his wounds (AI.crawl `from`): afraid, not down. On his knees or not, he runs, and he may come back.</summary>
+        public static bool CrawlsAfraid(AiData d, World world, Fighter fighter) =>
+            fighter.Panicked == true && fighter.Yielded == null && fighter.Fled != true && fighter.Dormant != true && IntentFns.CrawlingAway(fighter) && (fighter.State == "up" || fighter.State == "rising")
+            && Js.Max(HurtShare(d, world.Tables, fighter), Wounding.LegShare(world, fighter)) <= d.Ai.Ai.Crawl.From;
 
         /// <summary>A ring bout: the ropes, and nobody armed.</summary>
         public static bool RingBout(World world, Fighter fighter, Fighter opponent) =>

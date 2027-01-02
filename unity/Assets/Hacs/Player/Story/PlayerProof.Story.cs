@@ -76,6 +76,8 @@ namespace Hacs.Player
             }
             Line("started: " + view.Story + ", in " + view.Area + ", bell " + view.Bell + "/" + view.Bells + ", light on him " + view.Lit.ToString("F2", CultureInfo.InvariantCulture));
             yield return Shot("story-00");
+            // (-hacsView NAME=ex,ey,ez,ax,ay,az[,fov]: the place from any eye, in its own plan's numbers as it is drawn: east, height, north)
+            yield return NamedViews("view");
             // (-hacsHold, the kept editor only: the live tuner answers from here on, while the night plays and its stills are taken and after, until it lets go: unity/Docs~/lead/live-tune.md. It was
             // asked only when the seconds were over: with -hacsSeconds 75000 never, and by itself after a minute and more.)
             bool hold = Array.IndexOf(args, "-hacsHold") >= 0;

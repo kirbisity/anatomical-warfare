@@ -132,6 +132,7 @@ def build(kit):
 
 pair = lambda *names: [t + n for n in names for t in 'lr']
 OUTFITS = {
+    'knightbrother': ['helmet.great', 'mail.cape', 'mail.coat', 'surcoat.brother', 'belt.over', 'quilt.yoke', 'quilt.collar', 'cloak'] + pair('Mail.long', 'Mail.leg', 'Shoe'),
     'brother': ['helmet.great', 'mail.cape', 'mail.coat', 'surcoat.brother', 'belt.over', 'quilt.yoke', 'quilt.collar'] + pair('Mail.long', 'Mail.leg', 'Shoe'),
     'landsknecht': ['breast', 'back', 'fauld', 'breast.straps', 'quilt.laces', 'quilt.skirt', 'belt.low', 'quilt.body', 'quilt.collar'] + pair('Sleeve.slashed', 'Hose.slashed', 'Shoe'),
     'conquistador': ['breast', 'back', 'fauld', 'breast.straps', 'quilt.laces', 'quilt.skirt', 'belt.low', 'quilt.body', 'quilt.collar'] + pair('Mail.sleeve', 'Sleeve.under', 'Hose', 'AnkleBoot'),

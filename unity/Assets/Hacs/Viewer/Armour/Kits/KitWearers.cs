@@ -40,5 +40,14 @@ namespace Hacs.Viewer
             if (_level != null && (_kits.TryGetValue(look + "@" + _level, out kit) || _kits.TryGetValue(any + "@" + _level, out kit))) return kit;
             return _kits.TryGetValue(look, out kit) ? kit : null;
         }
+
+        /// <summary>The design whose headgear a man has in place of his own design's (<see cref="Headgear"/>), or null. An armour the player picked for a card keeps its own.</summary>
+        public int? HeadOf(string kind, int corner = -1, string roster = null, string man = null)
+        {
+            if (kind != "conquistadorPlate" && kind != "conquistadorQuilted") return null;
+            string card = corner < 0 || _chosen[corner] ? null : _cards[corner];
+            foreach (string key in new[] { card, corner < 0 ? roster : null, man }) if (!string.IsNullOrEmpty(key) && Headgear.TryGetValue(key, out int design)) return design;
+            return null;
+        }
     }
 }

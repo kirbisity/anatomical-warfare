@@ -95,6 +95,13 @@ namespace Hacs.Sim.AI
             bool onSlot = opponent.State == "up" && FormationFns.FromSlot(fighter, formation, opponent) < reach + drill.Engage;
             bool squad = formation.Drill.Squad == true && opponent.State == "up" && FormationFns.FromSlot(fighter, formation, opponent) < reach + drill.SquadEngage;
             if (onHim || squad || (fighter.InFront == true && onSlot) || HeldByMyBrush(d, world, fighter) == opponent) return false;
+            // (Unity's own: a shooter with nothing left to shoot joins the fight beside him.)
+            if (JoinsTheFight(d, world, fighter, formation)) return false;
+            if (TakesHisBowAgain(d, world, fighter))
+            {
+                fighter.Move = 0;
+                return true;
+            }
             FormationFns.WalkToSlot(d, fighter, formation, opponent);
             return true;
         }
@@ -254,7 +261,9 @@ namespace Hacs.Sim.AI
                 return true;
             }
             bool wantsShield = !string.IsNullOrEmpty(StyleNamed(t, fighter.Style)?.Shield) && fighter.Shield == null && !Arms.ArmGone(t, fighter, "l");
-            bool wrestling = fighter.Style == "ringen" && opponent?.State == "up";
+            // (Unity's own: at grips with him, or about to be (AI.grips `within`). His man a dozen paces off, he stood there bare-handed with his weapon at his feet.)
+            bool wrestling = fighter.Style == "ringen" && opponent?.State == "up"
+                && JsMath.Hypot(HipX(opponent) - HipX(fighter), HipZ(opponent) - HipZ(fighter)) <= Wounding.ReachOf(fighter) + Wounding.ReachOf(opponent) + d.Ai.Ai.Grips.Within;
             bool wantsWeapon = !Held(fighter) && !wrestling && !fighter.Body.Gear.Unarmed && !(Arms.ArmGone(t, fighter, "l") && Arms.ArmGone(t, fighter, "r"));
             bool loose = false;
             for (int i = 0; world.Debris != null && i < world.Debris.Count && !loose; i++)

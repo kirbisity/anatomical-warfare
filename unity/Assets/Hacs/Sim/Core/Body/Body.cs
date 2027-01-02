@@ -98,6 +98,13 @@ namespace Hacs.Sim
             return inputs;
         }
 
+        /// <summary>What the kit he wears is made of, place by place (Gear/ArmourBuild.cs); null for a kind not written so, or none.</summary>
+        public static ArmourBuild WornBuildOf(Tables t, MemoTables memo, BodyInputs inputs)
+        {
+            string kind = Outfits.OutfitOf(t, memo, inputs).Look?.Armor?.Kind;
+            return t.ArmourBuild.Has(kind) ? t.ArmourBuild.Of(kind) : null;
+        }
+
         /// <summary>
         /// buildBody(rawInputs) (body.js:1117): the full body model from a character's inputs. `moves` and `memo` are what gearTraits reads (the
         /// world's memos); `settled` the world's settleComposition memo (physiology.js settledBodies; null computes every time, the same numbers).
@@ -343,7 +350,7 @@ namespace Hacs.Sim
                 BodyMassKg = massKg,
                 GearKg = gearKg,
                 Gear = gear,
-                WornBuild = t.ArmourBuild.Has(Outfits.OutfitOf(t, memo, inputs).Look?.Armor?.Kind) ? t.ArmourBuild.Of(Outfits.OutfitOf(t, memo, inputs).Look.Armor.Kind) : null,
+                WornBuild = WornBuildOf(t, memo, inputs),
                 LeanKg = leanKg,
                 MuscleKg = muscleKg,
                 BoneKg = boneKg,

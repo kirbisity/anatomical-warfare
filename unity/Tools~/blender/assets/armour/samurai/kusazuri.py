@@ -63,7 +63,7 @@ def bones(kit, name, panels=PANELS):
     E = f(np.array([0.0]), np.array([1.0]))[0] + out * INNER * k
     d = unit(E - J)
     parent = 'pelvis'
-    h = hang.chain(kit, 'skirt.' + name, parent, [J, E], axis=unit(np.cross(d, out)), limits=(4 if 'Side' in name else 8,), stops=[thighs(kit, which, full)], halves=(.090 if 'Back' in name else .070 if panels is PANELS else max(.070, .75 * np.linalg.norm(f(np.array([1.0]), np.array([.7])) - f(np.array([-1.0]), np.array([.7]))) / 2 / k),), pushed=112, hang=1.0, slide=SLIDE, ground=True)[0]
+    h = hang.chain(kit, 'skirt.' + name, parent, [J, E], axis=unit(np.cross(d, out)), limits=(4 if 'Side' in name else 8,), stops=[thighs(kit, which, full)], halves=(.090 if 'Back' in name else .070 if panels is PANELS else max(.070, (1.15 if name.startswith("o") else .75) * np.linalg.norm(f(np.array([1.0]), np.array([.7])) - f(np.array([-1.0]), np.array([.7]))) / 2 / k),), pushed=112, hang=1.0, slide=SLIDE, ground=True)[0]
     return h
 
 

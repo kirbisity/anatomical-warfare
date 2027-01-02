@@ -415,8 +415,11 @@ namespace Hacs.Viewer.Showcase.Places
                 d.HazeHeight = weather.HazeHeight ?? day.AirHazeHeight;
                 EnvAirState state = EnvAir.State(day, weather);
                 d.SunColour = state.SunColour;
-                d.MeterStops = MeterStopsOf(state, weather, day);
-                d.HazeStops = d.MeterStops - MeterStopsOf(state, weather, day, false);
+                // (1-2, the canal town's storm: a town tells the meter of its dark wet flags under half a sky, and the meter answered by opening the lens a stop over every other
+                // place's storm: a rainy noon. A storm is as dark in a street as on a meadow: under one the meter reads the open land. Every other weather as the place tells it)
+                EnvPlace metered = weather.Gloom >= StormGloom ? day.OpenToTheMeter() : day;
+                d.MeterStops = MeterStopsOf(state, weather, metered);
+                d.HazeStops = d.MeterStops - MeterStopsOf(state, weather, metered, false);
                 d.HazeExtinction = state.Extinction * state.HazeHue[1];
                 d.Night = day.Night != null;
                 Grade(d, weather);
@@ -455,6 +458,9 @@ namespace Hacs.Viewer.Showcase.Places
             }
             return d;
         }
+
+        /// <summary>The gloom from which a weather is a storm to the meter (the rainstorm's 0.9; the meadow's breaking cloud, 0.85, is not).</summary>
+        public const double StormGloom = 0.88;
 
         /// <summary>The page's meter (EnvToneMath.Meter) for the place, its grade's stops taken out, averaged (as stops) over the eight level ways a camera looks.</summary>
         public static double MeterStopsOf(EnvAirState state, EnvWeather weather, EnvPlace day, bool haze = true)

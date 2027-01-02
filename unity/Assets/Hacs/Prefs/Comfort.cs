@@ -17,7 +17,7 @@ namespace Hacs.Prefs
         /// <summary>What the setting adds to the picture's exposure (stops); 0 as made.</summary>
         public static double Stops { get; private set; }
 
-        /// <summary>A setting as it is kept (its pref's key and value); another is let by.</summary>
+        /// <summary>A setting as it is kept (its pref's key and value); one that is not the brightness is let by.</summary>
         public static void Take(string prefKey, string value)
         {
             if (prefKey == PrefKeys.Brightness) Stops = StopsOf(value);

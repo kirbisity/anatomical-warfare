@@ -332,6 +332,7 @@ namespace Hacs.Viewer.Showcase.Places
             var random = new System.Random(4121);
             double R() => random.NextDouble();
             _kit.Begin("Landscape paddy bunds", low: true);
+            if (PlaceLookApplier.WeatherLook(Plan.Key) is PlaceWeatherLook weather) { _kit.CropLight = weather.CropLight; _kit.CropGrey = weather.CropGrey; }
             // (final, the canal town: Jiangnan's bunds are grey loam under grass, not Canton's red earth, which drew orange lines round every plot from above)
             string bund = CanalTown.Has(Plan.Key) ? "bund-loam" : "bund-earth";
             foreach (PlaceWater.Paddy p in Plan.Paddies)

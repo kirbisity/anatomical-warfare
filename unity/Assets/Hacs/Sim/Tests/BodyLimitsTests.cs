@@ -90,6 +90,8 @@ namespace Hacs.Sim.Tests
         public void AClearBodyIsLeftAlone()
         {
             Fighter man = Standing(out _);
+            // (Without his helmet, which his guard may lie against by a tenth of a millimetre: Body/HeadPiece.cs.)
+            BodyVolume.Of(man.Body).Piece = null;
             double[] x = (double[])man.X.Clone(), prev = (double[])man.Prev.Clone();
             Solver.KeepLimbsOutOfTrunk(man);
             Assert.That(man.X, Is.EqualTo(x));

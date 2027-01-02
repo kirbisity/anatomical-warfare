@@ -30,6 +30,12 @@ namespace Hacs.Game.Tutorial
         public const string Swing = "naginataCut";
         public const string Fist = "cross";
         public const double Reach = 1.9;
+        // (This port's, 1-2: the web's Edric strikes the bareheaded pupil's skull with all he has, and heals nothing: a beginner was left crippled and without his sword in the lesson.)
+        /// <summary>His lesson's blows are pulled: this share of the staff's and his own weight let through (Punch.Pulled; his fists, Punch.Weak), and laid on the body, not the bare head. They bruise.</summary>
+        public const double Pulled = 0.04;
+        public const string LessonZone = "body";
+        /// <summary>The pupil is set up again, whole and armed, when he is this hurt (Wounding.BodyHarm, 0 to 1) in a lesson, or in the knight's own fight; or down, or without the weapon the step needs, this long (s).</summary>
+        public const double HurtMost = 0.45, HurtMostKnight = 0.8, DownMost = 8, UnarmedMost = 6;
         /// <summary>The kit the harness puts on him: a tōsei gusoku and its kabuto, the katana in his hands.</summary>
         public const string ArmouredKind = "samuraiTosei";
 
@@ -170,7 +176,8 @@ namespace Hacs.Game.Tutorial
             partner.GoTo = null;
             if (partner.Punch == null && world.Time >= (SwingAt ?? 0) && trainee.State == "up")
             {
-                IntentFns.ThrowPunch(world, partner, partner.Weapon?.Held == true ? YardSpec.Swing : YardSpec.Fist, "head");
+                IntentFns.ThrowPunch(world, partner, partner.Weapon?.Held == true ? YardSpec.Swing : YardSpec.Fist, YardSpec.LessonZone);
+                if (partner.Punch != null) { if (partner.Weapon?.Held == true) partner.Punch.Pulled = YardSpec.Pulled; else partner.Punch.Weak = YardSpec.Pulled; }
                 SwingAt = world.Time + TutorialSpec.SwingEvery;
             }
         }
@@ -264,6 +271,26 @@ namespace Hacs.Game.Tutorial
             }
         }
 
+        private double? _downAt, _unarmedAt;
+
+        /// <summary>
+        /// (This port's) Whether the pupil can no longer do his step: crippled, lying there, or without the weapon it needs. Then the yard begins again at the step (Restart),
+        /// both men whole and armed, and the card says so. In the steps before "pickUp" and in the knight's he needs a weapon in hand, at the shooting his bow, in hand or slung.
+        /// </summary>
+        private bool PupilSpent(Fighter trainee)
+        {
+            string step = Run?.Step?.Key;
+            if (step == null || Run.Done || World == null) return false;
+            bool knight = From(step, TutorialSpec.RestartFrom);
+            bool held = trainee.Weapon?.Held == true;
+            bool lacks = step == "shoot" ? !(held && trainee.Weapon.Spec?.Bow == true) && (trainee.Stowed.Object as Keep)?.Weapon?.Spec?.Bow != true
+                : (knight || !From(step, TutorialSteps.SecondFrom)) && !held;
+            _downAt = trainee.State == "up" ? null : _downAt ?? World.Time;
+            _unarmedAt = lacks ? _unarmedAt ?? World.Time : null;
+            return Wounding.BodyHarm(_t, trainee) >= (knight ? YardSpec.HurtMostKnight : YardSpec.HurtMost)
+                || World.Time - _downAt >= YardSpec.DownMost || World.Time - _unarmedAt >= YardSpec.UnarmedMost;
+        }
+
         /// <summary>main.js:4789 observeYard(): what the tutorial sees of the yard, each frame (the events since the last look read once).</summary>
         public YardSeen Observe()
         {
@@ -303,6 +330,7 @@ namespace Hacs.Game.Tutorial
                 if (e.Kind == "putOn" && his) putOn = true;
             }
             if (putOn) PutOn();
+            if (!Executed && PupilSpent(trainee)) Restart = true;
             // The knight's steps: he is not the yard's to watch for a man out (Step), so here (KnightWatch): the player dead, or the knight dead but
             // not of the execution, and the yard begins again at the knight; dead of it, the finale is done.
             if (Knight && !Executed)

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -48,6 +49,8 @@ namespace Hacs.Viewer
         public string Name;
         public readonly KitModel[] Levels = new KitModel[3];
         public BoneFrame[] Bind;
+        /// <summary>Whether it is modelled on the mended body (<see cref="KitBodies.Mended"/>): its wearer's skin is then mended as any man's, else it keeps the old shape.</summary>
+        public bool OnMended;
         public double HeadRadius;
         /// <summary>The girths of the body it was made on (<see cref="KitBodies.GirthOf"/>).</summary>
         public double[] Girths;
@@ -74,6 +77,9 @@ namespace Hacs.Viewer
         /// <summary>The switch, on; <c>-hacsNoKits</c> turns it off.</summary>
         public static bool On = Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-hacsNoKits") < 0;
 
+        /// <summary>Necks drawn in under what is worn round them (<see cref="NeckCap"/>), on; <c>-hacsNoNeckCap</c> turns it off.</summary>
+        public static bool NecksIn = Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-hacsNoNeckCap") < 0;
+
         /// <summary><c>-hacsKitFolder DIR</c>: kit files are looked for there first (a modeller's, not yet imported).</summary>
         public static string Folder = Asked("-hacsKitFolder");
 
@@ -86,9 +92,9 @@ namespace Hacs.Viewer
 
         /// <summary>Whose outfit wears a kit, and in which fights (<see cref="KitWearers.Table"/>).</summary>
         public static Dictionary<string, string> Wearers => KitWearers.Table;
-        private static readonly KitWearers Worn = new KitWearers(KitWearers.Table);
         /// <summary>The kits made on a woman's body: a woman wears these and no other, a man none of them.</summary>
         private static readonly HashSet<string> Womens = new HashSet<string> { "FugitiveDaughter" };
+        private static readonly KitWearers Worn = new KitWearers(KitWearers.Table);
         // (each duellist's corner by his dress record: the shelf is asked with that alone)
         private static readonly Dictionary<DressInputs, int> Carded = new Dictionary<DressInputs, int>();
 
@@ -115,6 +121,8 @@ namespace Hacs.Viewer
             { "NightPatrol", new[] { "lace", "top", "cloth2", "armor" } },
             // (the jupon in his side's colour and, in its shade, the arming cotte; the jupon's sleeves; his belt)
             { "KnightBascinet", new[] { "cloth", "cloth2", "leather", "armor" } },
+            // (his jacket; his shirt; -; his breeches)
+            { "ScotsFisher", new[] { "cloth", "cloth2", "leather", "kit" } },
         };
         /// <summary>
         /// The kits whose hands are whole and closed, and what the game's own jointed ones wear in their place (HandForm.HandWear) on a man it draws those of: the gauntlets of the kit's
@@ -196,6 +204,9 @@ namespace Hacs.Viewer
             return set;
         }
 
+        /// <summary>The design whose headgear a man has, his own or the one he was shown to the owner in (<see cref="KitWearers.Headgear"/>).</summary>
+        public static double HeadDesignOf(DressInputs dress) => Worn.HeadOf(dress.Kind, Carded.TryGetValue(dress, out int corner) ? corner : -1, dress.Raw("rosterKey").AsString(""), NameOfMan(dress)) ?? dress.Design;
+
         private static string NameOf(DressInputs dress)
         {
             string roster = dress.Raw("rosterKey").AsString("");
@@ -208,24 +219,43 @@ namespace Hacs.Viewer
         /// <summary>What the kit a man of this dress is drawn in puts on his head (<see cref="KitRecipes.OnHead"/>); none where he wears no kit.</summary>
         public static HeadCover CoverOf(DressInputs dress) => KitRecipes.OnHead(Array.Find(Of(dress)?.Levels ?? Array.Empty<KitModel>(), l => l != null)?.File.Parts, LessOf(dress));
 
-        private static readonly Dictionary<string, HeadCap> Caps = new Dictionary<string, HeadCap>();
+        private static readonly Dictionary<string, Task<HeadCap>> Caps = new Dictionary<string, Task<HeadCap>>();
 
         /// <summary>The cap or hood of the kit a man of this dress is drawn in, as it lies round the head (<see cref="HeadCap"/>); null where he has none. Made once for each kit and choice of parts; the main thread's.</summary>
-        public static HeadCap CapOf(DressInputs dress)
+        public static Task<HeadCap> CapOf(DressInputs dress)
         {
             KitSet set = Of(dress);
             KitFile file = set == null ? null : Array.Find(set.Levels, l => l != null)?.File;
             if (file == null || !Array.Exists(file.Parts, KitRecipes.IsCap)) return null;
             string[] off = LessOf(dress);
             string key = set.Name + (off == null ? "" : "-" + string.Join("-", off));
-            if (Caps.TryGetValue(key, out HeadCap cap)) return cap;
+            if (Caps.TryGetValue(key, out Task<HeadCap> cap)) return cap;
             var head = new double[16];
             HelmetPlacement.Head(set.Bind[Rig.Head], set.HeadRadius, head);
-            return Caps[key] = HeadCap.Of(file, part => KitRecipes.IsCap(part) && (off == null || Array.IndexOf(off, part) < 0), head, set.HeadRadius);
+            double radius = set.HeadRadius;
+            return Caps[key] = Task.Run(() => HeadCap.Of(file, part => KitRecipes.IsCap(part) && (off == null || Array.IndexOf(off, part) < 0), head, radius));
         }
 
         /// <summary>A man's head told what his kit puts on it: for his hair, and for the head under it.</summary>
-        public static void Tell(FaceRecord face, DressInputs dress) { face.KitCover = CoverOf(dress); face.KitCap = CapOf(dress); }
+        public static void Tell(FaceRecord face, DressInputs dress, double headRadius = 0) { face.KitCover = CoverOf(dress); face.CapMade = CapOf(dress); face.NeckMade = NeckOf(dress, headRadius, out face.KitHead); }
+
+        private static readonly Dictionary<string, Task<NeckCap>> Necks = new Dictionary<string, Task<NeckCap>>();
+
+        /// <summary>What a man of this dress wears round his neck, for the skirt of his head (<see cref="NeckCap"/>), on the kit's own body with his head on it; <paramref name="head"/>: that head's matrix. Null where he wears no kit. The main thread's.</summary>
+        private static Task<NeckCap> NeckOf(DressInputs dress, double radius, out double[] head)
+        {
+            head = null;
+            KitSet set = Of(dress);
+            KitFile file = set == null ? null : Array.Find(set.Levels, l => l != null)?.File;
+            if (!NecksIn || file == null || radius <= 0) return null;
+            // (a head's size in steps of two hundredths: men of one size share it)
+            double ratio = Math.Round(radius / set.HeadRadius * 50) / 50;
+            head = new double[16];
+            HelmetPlacement.Head(set.Bind[Rig.Head], radius, head);
+            string[] off = LessOf(dress);
+            string key = set.Name + (off == null ? "" : "-" + string.Join("-", off)) + "|" + ratio.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            return Necks.TryGetValue(key, out Task<NeckCap> cap) ? cap : Necks[key] = Task.Run(() => NeckCap.Of(file, off, set.Bind, set.Bind, null, ratio, set.Most));
+        }
 
         private static string NameOfMan(DressInputs dress) => dress.Raw("name").AsString("");
 
@@ -295,6 +325,7 @@ namespace Hacs.Viewer
                     KitFile read = FileOf(name, LevelNames[level]);
                     if (read == null) continue;
                     set.Bind ??= KitBodies.Bind(read, out set.HeadRadius, out set.Girths) ?? throw new InvalidDataException(file + ": made on a body '" + read.Body + "' not known here");
+                    if (read.Body == KitBodies.Mended) set.OnMended = true;
                     set.Levels[level] = new KitModel(read, set.Bind);
                     // (the nearest level's covers and what it brings are the kit's: its levels are one kit)
                     set.Covers ??= read.Covers;
@@ -334,6 +365,7 @@ namespace Hacs.Viewer
             KitSet kit = dress == null ? null : Of(record);
             if (kit == null) return dress;
             dress.Kit = kit;
+            dress.KitOff = LessOf(record);
             dress.Worn = dress.Look;
             foreach (string piece in new[] { "armor", "top", "bottom", "feet" }) if (kit.Takes(piece)) dress.Look = Js2.With(dress.Look, piece, DressValue.Null);
             return dress;
@@ -363,11 +395,22 @@ namespace Hacs.Viewer
         }
 
         /// <summary>The finished body less what the kit's covers hide (plain arrays: a worker's).</summary>
-        public static FitFinal Cut(FitFinal f, KitSet kit, BoneFrame[] frames, double[] girth)
+        /// <param name="off">The parts of it he goes without.</param><param name="head">His head's size over the kit's body's.</param><param name="crowd">A crowd man's: the coarser level is on him too.</param>
+        public static FitFinal Cut(FitFinal f, KitSet kit, BoneFrame[] frames, double[] girth, string[] off = null, double head = 1, bool crowd = false)
         {
             if (kit.Covers == null || kit.Covers.Length == 0) return f;
-            int[] indices = KitCovers.Kept(f.Indices, KitCovers.Inside(f.Positions, f.Regions, f.SkinIndex, f.SkinWeight, frames, kit.Covers), out int[] order);
-            float[] positions = KitCovers.Pick(f.Positions, order, 3);
+            bool[] inside = KitCovers.Inside(f.Positions, f.Regions, f.SkinIndex, f.SkinWeight, frames, kit.Covers);
+            var drawn = (float[])f.Positions.Clone();
+            bool Arm(int v)
+            {
+                double rides = 0;
+                for (int s = v * 4; s < v * 4 + 4; s++) if (f.SkinIndex[s] == Rig.LUpperArm || f.SkinIndex[s] == Rig.RUpperArm) rides += f.SkinWeight[s];
+                return rides > 0.5;
+            }
+            if (NecksIn) NeckCap.Of(kit.Levels[KitLevels.Near].File, off, kit.Bind, frames, girth, head, kit.Most)?.TuckIn(drawn, f.Regions, inside, f.Indices, Arm);
+            if (NecksIn && crowd && kit.Levels[KitLevels.Crowd] != kit.Levels[KitLevels.Near]) NeckCap.Of(kit.Levels[KitLevels.Crowd].File, off, kit.Bind, frames, girth, head, kit.Most)?.TuckIn(drawn, f.Regions, inside, f.Indices, Arm);
+            int[] indices = KitCovers.Kept(f.Indices, inside, out int[] order);
+            float[] positions = KitCovers.Pick(drawn, order, 3);
             KitTuck[] tucks = Tucked.TryGetValue(MadeAs(kit.Name), out KitTuck[] his) ? his : KitRecipes.All.TryGetValue(kit.Name, out KitRecipe recipe) ? recipe.Bare ? null : recipe.File == KitRecipes.Family ? SkirtTucked : FamilyTucked : null;
             if (tucks != null) KitCovers.TuckIn(positions, KitCovers.Pick(f.SkinIndex, order, 4), KitCovers.Pick(f.SkinWeight, order, 4), frames, tucks, girth, kit.Most);
             return new FitFinal

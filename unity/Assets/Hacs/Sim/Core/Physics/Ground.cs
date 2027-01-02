@@ -121,7 +121,10 @@ namespace Hacs.Sim.Physics
                     }
                 }
             }
-            RestTrunk(world, fighter, h, friction, pelvisGround, neckGround, pelvisDown, neckDown, spec.Rise * h);
+            // (Lifted a little each substep: who lies or creeps, rolled against a step. Who stands has his feet under him, and is set where his flesh is clear at once, as ever: lifted slowly, a
+            // man stood close by a wall hung in the floor's edge and was carried off across the yard.)
+            bool lies = fighter.State != FighterStates.Up || fighter.Crawling == true;
+            RestTrunk(world, fighter, h, friction, pelvisGround, neckGround, pelvisDown, neckDown, lies ? spec.Rise * h : double.PositiveInfinity);
         }
 
         /// <summary>
@@ -238,7 +241,7 @@ namespace Hacs.Sim.Physics
                 // In a face of the works, not come down onto it from above, the part is put back out of its side, as a wall stops it.
                 if (works != null && fighter.X[@base + 1] < floor && fighter.Prev[@base + 1] < floor - 1e-4)
                 {
-                    FaceExit face = FieldWorks.FaceOutside(works, fighter.X[@base], fighter.X[@base + 2], fighter.X[@base + 1] - fighter.Radius[index]);
+                    FaceExit face = FieldWorks.FaceOutside(works, fighter.X[@base], fighter.X[@base + 2], fighter.X[@base + 1] - fighter.Radius[index], out double gx, out double gz);
                     if (face != null)
                     {
                         PushOutOfFace(fighter, @base, face);
@@ -246,9 +249,10 @@ namespace Hacs.Sim.Physics
                     }
                     // In a slope under a face's steepness, gone into it sideways: out along the slope's normal, its speed into the slope gone,
                     // and none made. (On flat ground this is the lift below and nothing else: FieldWorks.OutOfSlope.)
-                    else if (works.Relief)
+                    // (The grade is the face test's own reading, not read again; level, nothing more is done.)
+                    else if (gx != 0 || gz != 0)
                     {
-                        FieldWorks.OutOfSlope(works, fighter.X[@base], fighter.X[@base + 2], floor - fighter.X[@base + 1], out double dx, out double dy, out double dz);
+                        FieldWorks.OutOfSlope(gx, gz, floor - fighter.X[@base + 1], out double dx, out double dy, out double dz);
                         if (dx != 0 || dz != 0)
                         {
                             slid = true;

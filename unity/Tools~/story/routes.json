@@ -214,6 +214,19 @@
    "text": "Raise the portcullis from the guardroom windlass."
   },
   {
+   "id": "let_out",
+   "at": "whigs",
+   "needs": {
+    "items": [
+     "ring"
+    ]
+   },
+   "sets": "held_out",
+   "aside": true,
+   "unlocks": "eastrange-whigs",
+   "text": "Let them out."
+  },
+  {
    "id": "kill",
    "at": "sump",
    "needs": {

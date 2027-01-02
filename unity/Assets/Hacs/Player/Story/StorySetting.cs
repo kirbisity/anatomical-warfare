@@ -13,6 +13,9 @@ namespace Hacs.Player
         public string Hour = "night", Weather = "rain";
         /// <summary>Its own night's finish over the place's, and its own ground's dress; null: the place's.</summary>
         public PlaceWeatherLook Night;
+        /// <summary>Its own storm by night (PlaceWeatherLook.StormNights), and how strong its lightning is on the land and in the cloud (ShowcaseDirector.FlashGain, SkyFlashGain; 0: the battles').</summary>
+        public PlaceWeatherLook StormNight;
+        public float Flash, SkyFlash;
         public PlaceDress Ground;
         /// <summary>The coast its ground stands on, where the place is a coast; null: none.</summary>
         public Func<CoastGround> Coast;

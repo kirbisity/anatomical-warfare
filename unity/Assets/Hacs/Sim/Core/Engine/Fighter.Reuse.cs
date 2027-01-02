@@ -13,6 +13,13 @@ namespace Hacs.Sim.Engine
         /// </summary>
         internal bool MarchesAtEase;
 
+        /// <summary>The man he means to close with and wrestle, by id; NaN: none (AiFns.GoesToGrips).</summary>
+        internal double ClosesOn = double.NaN;
+
+        /// <summary>A shooter with nothing left to shoot has left his place in the ranks for the fight beside it, and when he looks again whether to (AiFns.JoinsTheFight).</summary>
+        internal bool Joins;
+        internal double JoinsLookAt = double.NegativeInfinity;
+
         /// <summary>
         /// The place ([x, z]) an order sends him to while his think fights the enemy who is on him: his feet go there, his hands are the fight's (CommandFns.KeepWay). Said by ObeyOrder, taken by
         /// KeepPlace after the same think.
@@ -29,6 +36,19 @@ namespace Hacs.Sim.Engine
         internal double Rest, ClearFor;
         /// <summary>Whether he is settling to his ease this step (<see cref="Rest"/> rising), not waking from it: IntentFns.EaseRest.</summary>
         internal bool Settling;
+
+        /// <summary>How far his other hand is drawn onto the weapon both hold, 0 to 1 (-1: not yet drawn at all), and his body's points as they are drawn then: Physics/HandsDrawn.cs. Nothing in the fight reads them.</summary>
+        internal double HandDrawn = -1;
+        internal double[] DrawnJoints;
+        /// <summary>Which hand that is, and how far from where it is (m).</summary>
+        internal bool HandDrawnLeft;
+        internal double[] HandDrawnBy;
+
+        /// <summary>How far he has settled on one leg, 0 to 1: at ease and going nowhere (IntentFns.EaseRest). A man held on his way stands upright with his weapon carried, on both feet.</summary>
+        internal double RestsLeg;
+
+        /// <summary>A man begins as he has been standing: with no foe near, at ease from his first step, not coming down from a guard nobody asked of him. 0: no step yet; 1: his hands have begun (IntentFns.RunCarry); 2: his stance too (IntentFns.EaseRest).</summary>
+        internal byte Began;
 
         /// <summary>How far he runs with his long weapon sloped in the one hand, 0 (in both, as a charge has it) to 1: a run with no foe near (IntentFns.EaseSlope).</summary>
         internal double Slopes;

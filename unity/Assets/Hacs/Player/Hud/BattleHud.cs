@@ -545,7 +545,7 @@ namespace Hacs.Player
             // (on a phone the wheel has its place: the line waits till it closes)
             bool waits = Touch && WheelOpen;
             if (waits) _newsAt += Time.unscaledDeltaTime;
-            _news.style.opacity = latest != null && !waits && !InStory && !(Touch && Lessons) && !_logOpen && !PauseOpen && Time.unscaledTime - _newsAt < stays ? 1f : 0f;
+            _news.style.opacity = latest != null && !InStory && !waits && !(Touch && Lessons) && !_logOpen && !PauseOpen && Time.unscaledTime - _newsAt < stays ? 1f : 0f;
             // (over the man's plate while one is played; on a phone clear of the thumbs, under the corner)
             bool above = watch.Played && !Touch;
             // (his plate grows by a line or two when something ails him)

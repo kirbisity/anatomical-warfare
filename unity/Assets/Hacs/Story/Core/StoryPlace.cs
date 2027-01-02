@@ -109,6 +109,8 @@ namespace Hacs.Story
         public int FreedDesign;
         /// <summary>Where he is at some bells of the day instead of at his post.</summary>
         public List<StoryHour> Hours;
+        /// <summary>Where he goes once somebody lets him; null: he stays.</summary>
+        public StoryGoes Goes;
         /// <summary>The lantern he carries: [reach (m), lit]: a light that goes where he goes; null: none.</summary>
         public double[] Lantern;
     }
@@ -148,6 +150,16 @@ namespace Hacs.Story
         };
     }
 
+    /// <summary>Where a man goes once a deed is done (`goes`: a door is opened to him): the fact, his way there, a point after a point, and where he stands from then on.</summary>
+    public sealed class StoryGoes
+    {
+        public string When, Area;
+        public readonly List<double[]> Way = new List<double[]>();
+        public double[] Post, Stood;
+        public double After;
+        public string StoodIn;
+    }
+
     /// <summary>A man's other post, at some bells of the day.</summary>
     public sealed class StoryHour
     {
@@ -182,12 +194,18 @@ namespace Hacs.Story
             return box;
         }
 
-        /// <summary>It is this bell of the day: each man who has another post at it stands there; the others, and he at every other bell, at their own.</summary>
-        public void Bell(int bell)
+        /// <summary>It is this bell of the day: each man who has another post at it stands there; the others, and he at every other bell, at their own. And who has been let go stands where he went (`flags`).</summary>
+        public void Bell(int bell, ICollection<string> flags)
         {
             for (int i = 0; i < Men.Count; i++)
             {
                 StoryMan man = Men[i];
+                if (man.Goes != null)
+                {
+                    bool gone = flags.Contains(man.Goes.When);
+                    man.Area = gone ? man.Goes.Area : man.Goes.StoodIn;
+                    man.Post = (double[])(gone ? man.Goes.Post : man.Goes.Stood).Clone();
+                }
                 if (man.Hours == null) continue;
                 StoryHour hour = man.Hours.Find(h => h.Bells.Contains(bell)) ?? man.Hours[0];
                 man.Area = hour.Area;
@@ -259,8 +277,11 @@ namespace Hacs.Story
         public string Climate;
         public bool GroundChill;
 
+        /// <summary>A direction written in the story's plan, turned as its places are (StorySpace).</summary>
+        public static double[] Way(double[] plan) => StorySpace.Way(plan[0], plan[1]);
+
         /// <summary>The files a place may be written in after its first, place.json: each holds a part of the same ground in the same form (the top of the rock), without a start.</summary>
-        public static string[] Parts() => new[] { "place-top.json", "place-sea.json", "place-palace.json", "place-deep.json", "place-looks.json", "place-people.json", "place-ground.json" };
+        public static string[] Parts() => new[] { "place-top.json", "place-sea.json", "place-palace.json", "place-deep.json", "place-looks.json", "place-people.json", "place-ground.json", "place-crag.json" };
 
         /// <summary>The story's plan made the one its numbers are turned by (StorySpace), before any file of it is read: its place's, and its level's stops and sounds.</summary>
         public static void Plan(DataFolder content, string id) => StorySpace.Read(content, id);
@@ -340,6 +361,7 @@ namespace Hacs.Story
                     DataNode s = root["spots"][i];
                     var spot = new StorySpot { Kind = s["kind"].Text(), Id = s["id"].Text(), Area = s.Has("area") ? s["area"].Text() : null, At = Numbers(s["at"]) };
                     if (s.Has("y")) spot.Y = s["y"].Number();
+                    if (spot.Kind == "rest") spot.Reach = 2.4;   // (a fire is sat down by, not stood in)
                     if (s.Has("reach")) spot.Reach = s["reach"].Number();
                     if (s.Has("loud")) spot.Loud = s["loud"].Number();
                     if (s.Has("rings")) spot.Rings = Numbers(s["rings"]);
@@ -369,6 +391,12 @@ namespace Hacs.Story
                     if (m.Has("outfit")) { man.Outfit = m["outfit"][0].Text(); man.Design = (int)m["outfit"][1].Number(); }
                     if (m.Has("style")) man.Style = m["style"].Text();
                     if (m.Has("lies")) man.LiesDead = m["lies"].Text() == "dead";
+                    if (m.Has("goes"))
+                    {
+                        DataNode g = m["goes"];
+                        man.Goes = new StoryGoes { When = g["when"].Text(), Area = g["area"].Text(), Post = Numbers(g["post"]), Stood = man.Post, StoodIn = man.Area, After = g["after"].Number() };
+                        for (int k = 0; k < g["way"].Count; k++) man.Goes.Way.Add(Numbers(g["way"][k]));
+                    }
                     if (m.Has("work")) man.Work = StoryWork.Of(m["work"]);
                     if (m.Has("sleeps")) man.Sleeps = m["sleeps"].Bool();
                     if (m.Has("tracks")) man.Tracks = m["tracks"].Number();
@@ -412,7 +440,7 @@ namespace Hacs.Story
                 ulong hash = 14695981039346656037;
                 void Add(string text) { unchecked { foreach (char c in text ?? "-") { hash ^= c; hash *= 1099511628211; } hash ^= 31; hash *= 1099511628211; } }
                 void Number(double? value) => Add(value == null ? null : value.Value.ToString("R", System.Globalization.CultureInfo.InvariantCulture));
-                foreach (StoryMan man in Men) { Add(man.Id); Add(man.Preset); Add(man.Kind); Add(man.Outfit); }
+                foreach (StoryMan man in Men) { Add(man.Id); Add(man.Preset); Add(man.Kind); Add(man.Outfit); if (man.Goes != null) { Add(man.Goes.When); foreach (double v in man.Goes.Post) Number(v); } }
                 foreach (SectionTerrain solid in Ground)
                 {
                     Add(solid.Kind);
@@ -469,6 +497,14 @@ namespace Hacs.Story
                         hour.Post = new[] { there[0], hour.Post[1], there[1] };
                         hour.Facing = StorySpace.Yaw(hour.Facing);
                     }
+                if (Men[i].Goes != null)
+                {
+                    StoryGoes goes = Men[i].Goes;
+                    goes.Stood = (double[])Men[i].Post.Clone();
+                    double[] there = StorySpace.Ground(goes.Post[0], goes.Post[2]);
+                    goes.Post = new[] { there[0], goes.Post[1], there[1] };
+                    for (int k = 0; k < goes.Way.Count; k++) goes.Way[k] = StorySpace.Ground(goes.Way[k][0], goes.Way[k][1]);
+                }
                 if (Men[i].Patrol != null) for (int k = 0; k < Men[i].Patrol.Count; k++) Men[i].Patrol[k] = StorySpace.Ground(Men[i].Patrol[k][0], Men[i].Patrol[k][1]);
             }
         }

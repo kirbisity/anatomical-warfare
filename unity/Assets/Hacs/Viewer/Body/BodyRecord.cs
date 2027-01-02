@@ -20,6 +20,8 @@ namespace Hacs.Viewer
             LThighSegment = 5, RThighSegment = 6, LShankSegment = 7, RShankSegment = 8;
 
         public int Flags;
+        /// <summary>(Unity) He wears a kit modelled on the unmended body: his skin keeps that shape (<see cref="BodyForm"/>), so the kit sits on him as its modeller saw it.</summary>
+        public bool KitShape;
         /// <summary>What the base body needs of the man (HRPL v3's BASE block), or null (a v1 or v2 file, or a man drawn on the crowd's skin).</summary>
         public BaseRecord Base;
         /// <summary>

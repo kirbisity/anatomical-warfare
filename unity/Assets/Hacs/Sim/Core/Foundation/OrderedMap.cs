@@ -17,6 +17,10 @@ namespace Hacs.Sim.Foundation
     /// </summary>
     public sealed class OrderedMap<K, V> : IEnumerable<KeyValuePair<K, V>>
     {
+        // Whether a key can be null at all. A number asked "== null" in generic code is put in a box first, and only an optimising compiler takes the box away again: some 7,000 a step of a
+        // battle of 150 men, 170 KB, in a debug build (and wherever else it is not folded).
+        private static readonly bool Nullable = default(K) == null;
+
         private readonly Dictionary<K, int> _at;
         // The null key's slot in _entries, or -1 (a Dictionary refuses a null key; a JS Map holds one).
         private int _nullAt = -1;
@@ -47,7 +51,7 @@ namespace Hacs.Sim.Foundation
         // The key's slot in _entries; the null key's is kept apart from the Dictionary.
         private bool Find(K key, out int slot)
         {
-            if (key != null) return _at.TryGetValue(key, out slot);
+            if (!Nullable || key != null) return _at.TryGetValue(key, out slot);
             if (_objectKeys) throw new ArgumentNullException(nameof(key), "a JS Object's keys are strings: it has no null key");
             slot = _nullAt;
             return slot >= 0;
@@ -55,7 +59,7 @@ namespace Hacs.Sim.Foundation
 
         private void Place(K key, int slot)
         {
-            if (key == null) _nullAt = slot;
+            if (Nullable && key == null) _nullAt = slot;
             else _at[key] = slot;
         }
 
@@ -63,7 +67,7 @@ namespace Hacs.Sim.Foundation
         {
             get
             {
-                if (!Find(key, out int i)) throw new KeyNotFoundException("The given key '" + (key == null ? "null" : Convert.ToString(key, CultureInfo.InvariantCulture)) + "' was not present in the map.");
+                if (!Find(key, out int i)) throw new KeyNotFoundException("The given key '" + (Nullable && key == null ? "null" : Convert.ToString(key, CultureInfo.InvariantCulture)) + "' was not present in the map.");
                 return _entries[i].Value;
             }
             set
@@ -89,7 +93,7 @@ namespace Hacs.Sim.Foundation
         public bool Remove(K key)
         {
             if (!Find(key, out int i)) return false;
-            if (key == null) _nullAt = -1;
+            if (Nullable && key == null) _nullAt = -1;
             else _at.Remove(key);
             _live[i] = false;
             _entries[i] = default;

@@ -52,9 +52,11 @@ LOOKS = [
  ("turret", "look", "gallery", (182.7, 41.4), 50, "The turret door", "角楼的门",
   "The smoke of the candles bends and goes under this door. There is open sky behind it.", "烛烟弯过去，钻进这扇门下。门后是露天。"),
  ("muster", "read", "silver", (186.7, -1.6), 50, "The muster roll", "名册与饷账",
-  "Forty-three names, nine months unpaid. Each month the sum is carried over in the same careful hand, and nobody has signed for it.", "四十三个名字，九个月没有发饷。每个月的数目都用同一笔工整的字结转下去，没有一个人签收。"),
+  # (43 is the commission of July 1651: a lieutenant, two sergeants, forty men. Struck out: John Mill, the drowned deserter, the four who would not stand watch unpaid. What is left is who stands on the rock.)
+  "Forty-three names of July 1651, eleven more in other inks, six struck out. Nine months unpaid: each month the sum is carried over, and nobody has signed for it.", "一六五一年七月的名字四十三个，后来用别的墨添了十一个，划掉六个。九个月没有发饷：数目月月结转，没有一个人签收。"),
  ("order", "read", "silver", (180.3, 1.0), 50, "An order, June 1651", "一道命令，一六五一年六月",
-  "“Receive the Honours of the kingdom, and keep them from the enemy.” It does not say for how long, or with what bread.", "“收存王国之器，勿使落入敌手。”没有说要守多久，也没有说拿什么吃。"),
+  # (told, not quoted: no source gives its wording)
+  "An order of June 1651. The Honours of the kingdom are to be received here and kept from the enemy. It does not say for how long, or with what bread.", "一六五一年六月的一道命令：王国之器要收存在这里，不可落入敌手。没有说要守多久，也没有说拿什么吃。"),
  ("chest", "look", "litroom", (216.2, 54.2), 50, "The chest", "箱子",
   "Three seals on the chest, and dust on all three. The men on the stair have never seen it opened.", "箱上三道封印，三道都落了灰。守楼梯的人，从没见过它打开。"),
  ("window_lamp", "look", "litroom", (212.8, 52.6), 50, "The lamp in the window", "窗里的灯",

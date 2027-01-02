@@ -17,6 +17,17 @@ namespace Hacs.Viewer
             { "Henry V", "GeneralEngland" }, { "Charles d'Albret", "GeneralAlbret" }, { "Jean de Beaumanoir", "GeneralBeaumanoir" }, { "Robert Bemborough", "GeneralBemborough" },
         };
 
+        /// <summary>
+        /// Whose headgear is the one on the owner's sheet whatever design the dice dealt him, by his card or his name: the design of his outfit whose hat or helmet that is. The Spaniards' 0 is the
+        /// morion, 2 the cabasset; a helmet that comes with a kit needs no entry.
+        /// </summary>
+        public static readonly Dictionary<string, int> Headgear = new Dictionary<string, int>
+        {
+            { "hidalgo", 0 }, { "Charles de Lannoy", 0 }, { "Hernán Cortés", 0 }, { "Gonzalo de Sandoval", 0 }, { "Cristóbal de Olid", 0 }, { "Pedro de Alvarado", 0 }, { "Juan de Salamanca", 0 },
+            { "Francisco Pizarro", 2 }, { "Hernando Pizarro", 2 }, { "Juan Pizarro", 2 }, { "Gonzalo Pizarro", 2 }, { "Hernando de Soto", 2 }, { "Sebastián de Benalcázar", 2 },
+            { "Pedro Pizarro", 0 }, { "Pedro de Candia", 0 },
+        };
+
         /// <summary>Whose outfit wears a kit, and in which fights , to the kit's name.</summary>
         public static readonly Dictionary<string, string> Table = new Dictionary<string, string>
         {
@@ -38,7 +49,7 @@ namespace Hacs.Viewer
             { "footman/6", "Foot1200" }, { "footman/7", "Foot1200" }, { "footman/8", "Foot1200" }, { "footman/9", "JackPuffed" }, { "footman/10", "JackMail" },
             { "archer/0", "Jack" }, { "archer/1", "JackBare" }, { "archer/2", "Jack" }, { "archer/3", "JackSallet" }, { "archer/5", "Jack" }, { "levy/0", "Jack" }, { "levy/1", "JackCape" },
             // (the brothers of the orders; the landsknechts and the Spaniards of 1503 to 1536, in their own hats and helmets; the Dutch of the next century and the jousters keep what they wore)
-            { "templar/0", "Brother" }, { "templar/1", "Brother" }, { "templar/2", "BrotherPale" }, { "templar/3", "BrotherPlain" },
+            { "templar/0", "BrotherKnight" }, { "templar/1", "Brother" }, { "templar/2", "BrotherPale" }, { "templar/3", "BrotherPlain" },
             { "landsknecht/0", "Landsknecht" }, { "landsknecht/1", "Landsknecht" }, { "landsknecht/2", "Landsknecht" },
             { "conquistadorPlate/0", "Conquistador" }, { "conquistadorPlate/1", "Conquistador" }, { "conquistadorPlate/2", "Conquistador" }, { "conquistadorPlate/4", "Conquistador" },
             { "conquistadorQuilted/0", "Escaupil" }, { "conquistadorQuilted/1", "Escaupil" }, { "conquistadorQuilted/2", "Escaupil" }, { "conquistadorQuilted/4", "Escaupil" },
@@ -51,12 +62,13 @@ namespace Hacs.Viewer
             { "knight/8", "KnightBascinet-surcoat-belt-dagger" },
             { "knight/9", "KnightBascinet-lShoulder-rShoulder-mail.skirt" },
             // (the pointed kabuto and black dou of about 1590 to 1600: the One-Eyed Dragon on his cards, and his outfit in the battles of those years)
+            // (Ewan Mill of Dunnottar, 1652: short jacket, breeches gathered at the knee, the shirt's collar over it, bare shins and feet; Tools~ scotsline/fisher.py)
+            { "scotsFolk/10", "ScotsFisher" },
+            // (The Last Night: its big men all in black under buffalo horns and a snarling mask; the father and the daughter, each kit made on that one's own starved body)
+            { "samuraiTosei/9", "NightPatrol" },
+            { "joseonCivilian/0", "FugitiveFather" }, { "joseonCivilian/1", "FugitiveDaughter" },
             { "samuraiTosei/*@tosei", "SamuraiTosei" },
             { "samuraiTosei/*@duel-sengoku", "SamuraiTosei" },
-            // (all black, under buffalo horns and a snarling mask: The Last Night's big men, demonOdachi and torchSamurai)
-            { "samuraiTosei/9", "NightPatrol" },
-            // (the father and the daughter of The Last Night, each kit made on that one's own starved body)
-            { "joseonCivilian/0", "FugitiveFather" }, { "joseonCivilian/1", "FugitiveDaughter" },
             // (the other samurai of those battles, KitRecipes.Japan; his duel cards wear what they wore)
             { "samuraiTosei/0@nagashino", "SamuraiSuji" }, { "samuraiTosei/3@nagashino", "SamuraiZunari" }, { "samuraiTosei/4@nagashino", "SamuraiAntlers" },
             { "samuraiTosei/1@nagashino", "SamuraiZunari-helmet.crest.sun" }, { "samuraiTosei/2@nagashino", "SamuraiSuji" },
