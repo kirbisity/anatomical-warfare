@@ -30,6 +30,8 @@ namespace Hacs.Viewer
         public FitSpec Spec;
         public IFitParts Parts;
         public bool Armoured;
+        /// <summary>(Unity) A crowd man's coarser loft on the crowd's base mesh (LoftDetail given).</summary>
+        public bool Coarse;
         public int Start, Count;
         /// <summary>
         /// The sides the pieces were lofted with, and how many cells round a part a layer's surface is looked for in: the page's (LOFT.sides, layers.spread),
@@ -97,7 +99,7 @@ namespace Hacs.Viewer
             double sampling = detail != null && detail.Sampling != 1 ? spec.Sampling * detail.Sampling : spec.Sampling;
             long lap = System.Diagnostics.Stopwatch.GetTimestamp();
             void Lap(string step) { if (Laps != null) { Laps(step, lap); lap = System.Diagnostics.Stopwatch.GetTimestamp(); } }
-            var ctx = new FitContext { Mesh = mesh, Spec = spec, Parts = parts, Armoured = armoured, Start = mesh.Base.Start, Count = mesh.Base.Count };
+            var ctx = new FitContext { Mesh = mesh, Spec = spec, Parts = parts, Armoured = armoured, Coarse = detail != null, Start = mesh.Base.Start, Count = mesh.Base.Count };
             ctx.Sides = detail != null ? detail.Fewer(spec.Sides) : spec.Sides;
             ctx.Spread = ctx.Sides == spec.Sides ? spec.LaySpread : (int)Math.Ceiling(spec.LaySpread * spec.Sides / (double)ctx.Sides);
             int start = ctx.Start, count = ctx.Count;

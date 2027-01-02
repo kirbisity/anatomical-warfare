@@ -27,6 +27,11 @@ namespace Hacs.Viewer
 
         // ================================================================================================================ raiseCollars
 
+        /// <summary>(Unity) The crowd's neckline read within the skin's faces too (<c>-hacsCrowdNeckPoints</c>: off its points only, as before).</summary>
+        public static bool CrowdNeckline = Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-hacsCrowdNeckPoints") < 0;
+        /// <summary>How far apart (m) the crowd's skin is read within a face for the neckline: a sector of the neck's root is about as wide.</summary>
+        private const double NecklineApart = 0.01;
+
         /// <summary>Every trunk piece reaching the trunk's top follows the base skin up to the neckline all round (LOFT.collar).</summary>
         public static void RaiseCollars(FitContext ctx)
         {
@@ -53,6 +58,41 @@ namespace Hacs.Viewer
                 int sector = SectorOf(place.Angle);
                 if (highest[sector] == null || place.T > highest[sector].T) highest[sector] = place;
             }
+            // (Unity, the crowd) The neckline is read off the skin's points, a sector of 7.5 degrees at a time. The crowd's base mesh has a fifth of the points:
+            // most sectors hold none of the neck's root, the throat's fell to the breast under it (7 cm low in front, 4 at the side), and the coat's neck
+            // stood open round a bare shoulder in torn triangles. There the skin is read within its faces too, a centimetre apart.
+            var within = new List<Place>();
+            if (ctx.Coarse && CrowdNeckline)
+                for (int index = mesh.Base.TrianglesFrom; index < mesh.Base.TrianglesTo; index += 3)
+                {
+                    int c0 = mesh.Indices[index], c1 = mesh.Indices[index + 1], c2 = mesh.Indices[index + 2];
+                    bool Skin(int v)
+                    {
+                        if (v < start || v >= start + count) return false;
+                        string name = ctx.NameOf[v];
+                        if (name != "trunk" && name != "neck") return false;
+                        string flesh = mesh.Base.ArmFlesh[v - start];
+                        return flesh == null || flesh == "trunk";
+                    }
+                    if (!Skin(c0) || !Skin(c1) || !Skin(c2)) continue;
+                    D3 p0 = mesh.P(c0), p1 = mesh.P(c1), p2 = mesh.P(c2);
+                    double longest = Math.Max(Math.Max(D3.Length(D3.Sub(p0, p1)), D3.Length(D3.Sub(p1, p2))), D3.Length(D3.Sub(p2, p0)));
+                    int n = (int)Math.Min(8, Math.Ceiling(longest / NecklineApart));
+                    if (n < 2) continue;
+                    for (int i = 0; i <= n; i++)
+                        for (int j = 0; j <= n - i; j++)
+                        {
+                            if ((i == 0 || i == n) && (j == 0 || j == n - i) && (i + j == 0 || i + j == n)) continue;
+                            double u = (double)i / n, v = (double)j / n, w = 1 - u - v;
+                            Place place = PlaceOnTrunk(trunk, new D3(p0.X * w + p1.X * u + p2.X * v, p0.Y * w + p1.Y * u + p2.Y * v, p0.Z * w + p1.Z * u + p2.Z * v));
+                            // (it is of the part its nearest corner is)
+                            place.Vertex = w >= u && w >= v ? c0 : u >= v ? c1 : c2;
+                            within.Add(place);
+                            if (place.R < neckFoot || ctx.NameOf[place.Vertex] != "trunk") continue;
+                            int sector = SectorOf(place.Angle);
+                            if (highest[sector] == null || place.T > highest[sector].T) highest[sector] = place;
+                        }
+                }
             var tops = new Place[sectors];
             for (int sector = 0; sector < sectors; sector++)
             {
@@ -83,12 +123,13 @@ namespace Hacs.Viewer
             Place TopOf(int sector) => bridged[((sector % sectors) + sectors) % sectors];
             // In front the neckline is the trunk's own skin's highest, the neck's foot at the throat, by sector.
             var throat = new Place[sectors];
-            foreach (Place place in skinPlaces)
-            {
-                if (ctx.NameOf[place.Vertex] != "trunk") continue;
-                int sector = SectorOf(place.Angle);
-                if (throat[sector] == null || place.T > throat[sector].T) throat[sector] = place;
-            }
+            foreach (List<Place> places in new[] { skinPlaces, within })
+                foreach (Place place in places)
+                {
+                    if (ctx.NameOf[place.Vertex] != "trunk") continue;
+                    int sector = SectorOf(place.Angle);
+                    if (throat[sector] == null || place.T > throat[sector].T) throat[sector] = place;
+                }
             Place ThroatOf(int sector)
             {
                 Place top = null;
@@ -103,6 +144,7 @@ namespace Hacs.Viewer
             var skinBy = new List<Place>[sectors];
             for (int i = 0; i < sectors; i++) skinBy[i] = new List<Place>();
             foreach (Place place in skinPlaces) skinBy[SectorOf(place.Angle)].Add(place);
+            foreach (Place place in within) skinBy[SectorOf(place.Angle)].Add(place);
             double SkinOut(double angle, double t, out bool found)
             {
                 double most = 0;
