@@ -251,8 +251,8 @@ namespace Hacs.Sim.AI
         public static bool SettleAim(AiData d, World world, Fighter fighter, Fighter target, Finisher state, bool shift = false)
         {
             Tables t = world.Tables;
-            Plan plan = PlanFinisher(d, t, fighter, target, new PlanFinisherOptions { Places = new double?[] { null }, Sides = new double[] { 1, -1 }, Kneeling = PointOf(fighter, P.Pelvis), Current = state });
-            Plan round = shift ? PlanFinisher(d, t, fighter, target) : null;
+            Plan plan = PlanFinisher(d, t, fighter, target, new PlanFinisherOptions { Places = new double?[] { null }, Sides = new double[] { 1, -1 }, Kneeling = PointOf(fighter, P.Pelvis), Current = state, Skidded = state.Skidded });
+            Plan round = shift ? PlanFinisher(d, t, fighter, target, new PlanFinisherOptions { Skidded = state.Skidded }) : null;
             if (round != null && (plan == null || round.Stops < plan.Stops - d.Finisher.Finisher.Alike))
             {
                 round.Entry = OneRegion(world, round.Entry);
@@ -330,6 +330,17 @@ namespace Hacs.Sim.AI
             {
                 double[] place = state.Standing ? StandingPlace(d, t, fighter, target, state.Entry.Move) : KneelingPlace(d, fighter, target, aim, state.Place?.Along);
                 double apart = JsMath.Hypot(place[0] - hips[0], place[2] - hips[2]);
+                // (Unity's own: nor does he kneel down short of a man still sliding or rolling from him; he follows him.)
+                if (!state.Standing && apart > spec.Arrived && !Rising.OverHim(world, fighter, target))
+                {
+                    if (state.T > 2 * spec.ApproachMost)
+                    {
+                        EndFinisher(world, fighter, "cannot come at him", target);
+                        return false;
+                    }
+                    StepTowards(d, world, fighter, place, aim);
+                    return true;
+                }
                 if (apart <= spec.Arrived || state.T > (state.Standing ? ExecuteSteps(d, fighter, target, place) : spec.ApproachMost))
                 {
                     // (Standing before him: no kneeling, the point straight in.)
@@ -350,6 +361,14 @@ namespace Hacs.Sim.AI
                     StepTowards(d, world, fighter, place, aim);
                     return true;
                 }
+            }
+            // (Unity's own: the man has slid or rolled out from under him: up, and after him. Before, he knelt on where the man had been and stabbed the ground.)
+            if (!state.Standing && (state.Phase == "kneel" || state.Phase == "thrust") && !Truthy(state.ThrustAt) && !Rising.OverHim(world, fighter, target, true))
+            {
+                state.Phase = "approach";
+                state.Kneeling = 0;
+                state.T = 0;
+                return true;
             }
             fighter.GoTo = null;
             fighter.JsSet("goTo");
@@ -372,6 +391,8 @@ namespace Hacs.Sim.AI
                 state.Kneeling = Js.Min(1, state.Kneeling + dt / spec.KneelSeconds);
                 PinWeightOn(d, target);
                 if (state.Kneeling < 1) return true;
+                // (Unity's own: he was getting up, his hands on the floor: his knee bears him down, if he cannot lift him.)
+                Rising.BorneDown(world, target, fighter);
                 state.Phase = "thrust";
                 state.T = 0;
             }
@@ -387,7 +408,8 @@ namespace Hacs.Sim.AI
                 bool ready = state.Standing
                     ? (Turned(fighter, place) < spec.Squared || state.T > spec.Execute.SettleMost) && (LineClear(d, t, fighter, target, place) || state.T > spec.Execute.ClearMost)
                     : (drift < spec.SettledBelow && Turned(fighter, place) < spec.Squared) || state.T > spec.SettleMost;
-                if (fighter.Punch == null && !Truthy(state.ThrustAt) && ready)
+                // (Unity's own: his hand held off, he waits: Rising.Heave.)
+                if (fighter.Punch == null && !Truthy(state.ThrustAt) && ready && !(state.T < 0))
                 {
                     if (IntentFns.ThrowPunch(world, fighter, state.Entry.Move, state.Entry.Key == "head" ? "head" : "body", at: place, man: target))
                     {
@@ -420,6 +442,23 @@ namespace Hacs.Sim.AI
                         state.Punch = null;
                         state.Phase = "approach";
                         state.T = 0;
+                        return true;
+                    }
+                    // (Unity's own: the man under him not dead of it, he stays down on him and stabs again; before, he got up off him after one stab and let him get up too.)
+                    if (!state.Standing && target.State == "down" && !Engaged(d, world, fighter, true) && !(state.SpareCall?.Invoke(target) ?? false))
+                    {
+                        if (SkiddedSince(world, fighter, target, state.ThrustAt.Value)) state.Skidded |= 1 << RegionIndex(state.Entry.Region);
+                        if (state.Skidded == (1 << RegionCount) - 1) state.Skidded = 0;
+                        state.HeldOff = false;
+                        state.ThrustAt = null;
+                        state.Punch = null;
+                        state.T = 0;
+                        // (A better gap to be had from a little round him: he goes round to it, on his knees.)
+                        if (!state.Asked && SettleAim(d, world, fighter, target, state, true))
+                        {
+                            state.Phase = "approach";
+                            state.T = spec.ApproachMost - spec.ShiftSeconds;
+                        }
                         return true;
                     }
                     state.Phase = "withdraw";

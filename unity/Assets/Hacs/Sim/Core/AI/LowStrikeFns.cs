@@ -327,6 +327,9 @@ namespace Hacs.Sim.AI
             fighter.Strafe = 0;
         }
 
+        /// <summary>How fast a stroke already thrown down is still steered after the place it is meant for (m/s): a crawling man's pace.</summary>
+        private const double Corrects = 0.7;
+
         // ---- lowstrike.js:223 updateLowStrike -----------------------------------------------------------------------------------------------
 
         /// <summary>
@@ -405,7 +408,14 @@ namespace Hacs.Sim.AI
                 if (fighter.Punch == punch)
                 {
                     // Kept on the place as it moves (as far off it as the blow went: its miss), until the blow is out.
-                    if (punch.T < (punch.Spec.ExtendUntil ?? double.NaN) && punch.At != null) punch.At = V3.Add(mark, punch.Miss);
+                    // (Unity's own: once it is thrown his hands still correct it, but no faster than hands correct a stroke: a man who rolls out from under it is missed. Before, the blow followed him
+                    // wherever he rolled.)
+                    if (punch.T < (punch.Spec.ExtendUntil ?? double.NaN) && punch.At != null)
+                    {
+                        double[] to = V3.Add(mark, punch.Miss), by = V3.Sub(to, punch.At);
+                        double far = V3.Length(by), most = punch.T < (punch.Spec.Windup ?? 0) ? double.PositiveInfinity : Corrects * dt;
+                        punch.At = far > most ? V3.Add(punch.At, V3.Scale(by, most / far)) : to;
+                    }
                     return true;
                 }
                 state.Phase = "recover";
