@@ -17,7 +17,20 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Compile Include="Records.cs" />
+    <Compile Include="Unity.cs" />
+    <Compile Include="..\Assets\Hacs\Viewer\Env\Plants\RoundedSin.cs" Link="Env\RoundedSin.cs" />
+    <Compile Include="DecalTests.cs" />
+    <Compile Include="..\Assets\Hacs\Viewer\Armour\Loft\*.cs" Exclude="..\Assets\Hacs\Viewer\Armour\Loft\ArmourFinish.cs;..\Assets\Hacs\Viewer\Armour\Loft\ArmourSkins.cs;..\Assets\Hacs\Viewer\Armour\Loft\BuildSculpt.cs;..\Assets\Hacs\Viewer\Armour\Loft\FitFinishTables.g.cs;..\Assets\Hacs\Viewer\Armour\Loft\KitGear.cs;..\Assets\Hacs\Viewer\Armour\Loft\SkinCoords.cs;..\Assets\Hacs\Viewer\Armour\Loft\SkinMaps.cs;..\Assets\Hacs\Viewer\Armour\Loft\SkinRelief.cs;..\Assets\Hacs\Viewer\Armour\Loft\SplitMaterials.cs;..\Assets\Hacs\Viewer\Armour\Loft\SplitMeshes.cs;..\Assets\Hacs\Viewer\Armour\Loft\SplitParts.cs" Link="Loft\%(Filename)%(Extension)" />
+    <Compile Include="..\Assets\Hacs\Viewer\Body\BaseRig.cs" Link="Body\BaseRig.cs" />
+    <Compile Include="..\Assets\Hacs\Viewer\Body\BaseBody.cs" Link="Body\BaseBody.cs" />
+    <Compile Include="..\Assets\Hacs\Viewer\Body\BodyForm.cs" Link="Body\BodyForm.cs" />
+    <Compile Include="..\Assets\Hacs\Viewer\Face\FaceData.cs" Link="Face\FaceData.cs" />
+    <Compile Include="..\Assets\Hacs\Viewer\Face\FaceMorph.cs" Link="Face\FaceMorph.cs" />
+    <Compile Include="..\Assets\Hacs\Viewer\Face\HeadJaw.cs" Link="Face\HeadJaw.cs" />
+    <Compile Include="..\Assets\Hacs\Viewer\Frames\DressRecord.cs" Link="Frames\DressRecord.cs" />
+    <Compile Include="..\Assets\Hacs\Viewer\Kit\HandsFeetDress.cs" Link="Kit\HandsFeetDress.cs" />
+    <Compile Include="..\Assets\Hacs\Prefs\EditorArgs.cs" Link="Prefs\EditorArgs.cs" />
+    <Compile Include="..\Assets\Hacs\Prefs\PrefKeys.cs" Link="Prefs\PrefKeys.cs" />
     <Compile Include="FootOnTheGroundTests.cs" />
     <Compile Include="SkinReliefTests.cs" />
     <Compile Include="HandSkinTests.cs" />

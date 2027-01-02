@@ -31,9 +31,12 @@ namespace Hacs.Viewer
         /// <summary>The layout, read off the mesh being laid (the build's, or the fit's when relaid).</summary>
         public Func<IDecalMesh, DecalTarget[][]> Layout;
         public double Lift;
+        public string Role;
         public int Facing;
         public bool Taut;
         public int Start;
+        /// <summary>The first of its rows that found its cloth as it was last laid (0: as it should be; -1: none did, and it is not drawn).</summary>
+        public int FirstOn;
     }
 
     /// <summary>A face of a noted piece in its frame, boxed (pieceFace's cache).</summary>
@@ -231,17 +234,43 @@ namespace Hacs.Viewer
             return placed;
         }
 
-        /// <summary>Lay a decal's points (decalOn's `lay`): pushed as new points (`fresh`) or moved where they are.</summary>
-        private static void LayDecal(IDecalMesh view, ArmourMesh fresh, DecalLaid decal, string role, BonesFunc bones, int stiffFrom, Dictionary<int, (int, double)[]> hosts)
+        /// <summary>(Unity) Told of a decal that has no place on its cloth and is left off, once a role and way of lying; the workers' too. (The viewer writes it in its log: Render/DecalsSaid.cs.)</summary>
+        internal static Action<string> Say;
+        private static readonly HashSet<string> Said = new HashSet<string>();
+
+        private static void LeftOff(DecalLaid decal)
+        {
+            string what = "[loft] a decal (" + decal.Role + (decal.Facing < 0 ? ", behind" : "") + ") has no place on its cloth and is left off";
+            lock (Said) if (!Said.Add(what)) return;
+            Say?.Invoke(what);
+        }
+
+        /// <summary>
+        /// Lay a decal's points (decalOn's `lay`): pushed as new points (`fresh`) or moved where they are. A row off the piece stands by the nearest row before it that is on it, those before the
+        /// first by that one. False where none of it is on the piece: nothing is pushed then, and what was laid before is drawn together into one point of the cloth, where nothing of it is seen.
+        /// </summary>
+        private static bool LayDecal(IDecalMesh view, ArmourMesh fresh, DecalLaid decal, string role, BonesFunc bones, int stiffFrom, Dictionary<int, (int, double)[]> hosts)
         {
             NotedPiece piece = decal.Piece;
             int vertex = decal.Start;
-            DecalFace last = null;
             DecalTarget[][] grid = decal.Layout(view);
+            var rows = new DecalFace[grid.Length][];
+            for (int index = 0; index < grid.Length; index++) rows[index] = DecalRow(view, piece, grid[index], decal.Lift, decal.Facing, decal.Taut);
+            decal.FirstOn = Array.FindIndex(rows, row => Array.Exists(row, point => point != null));
+            if (decal.FirstOn < 0)
+            {
+                LeftOff(decal);
+                if (fresh != null) return false;
+                // (its points are in the mesh: on the cloth's own first point they have no breadth)
+                D3 at = view.Point(piece.From);
+                foreach (DecalTarget[] row in grid) foreach (DecalTarget _ in row) { hosts[vertex] = new[] { (piece.From, 1.0) }; view.Move(vertex++, at, at); }
+                return false;
+            }
+            DecalFace last = Array.Find(rows[decal.FirstOn], point => point != null);
             for (int index = 0; index < grid.Length; index++)
-                foreach (DecalFace point in DecalRow(view, piece, grid[index], decal.Lift, decal.Facing, decal.Taut))
+                foreach (DecalFace point in rows[index])
                 {
-                    DecalFace use = point ?? last ?? throw new InvalidOperationException("decalOn: the first point is off the piece");
+                    DecalFace use = point ?? last;
                     last = use;
                     if (use.Host != null) hosts[vertex] = use.Host;
                     ArmourRing ring = RingAt(piece.Rings, PlaceAt(piece.Rings, use.T));
@@ -259,6 +288,7 @@ namespace Hacs.Viewer
                     else view.Move(vertex, use.At, weighed);
                     vertex++;
                 }
+            return true;
         }
 
         /// <summary>
@@ -269,10 +299,11 @@ namespace Hacs.Viewer
         internal static void DecalOn(ArmourMesh mesh, NotedPiece piece, Func<IDecalMesh, DecalTarget[][]> layout, double lift, string role, BonesFunc bones, int facing = 1, bool taut = false,
             int stiffFrom = int.MaxValue, Func<double[], double[]> uv = null, double loose = 0)
         {
-            var decal = new DecalLaid { Piece = piece, Layout = layout, Lift = lift, Facing = facing, Taut = taut, Start = mesh.Count };
-            mesh.DecalPieces.Add(piece);
+            var decal = new DecalLaid { Piece = piece, Layout = layout, Lift = lift, Facing = facing, Taut = taut, Start = mesh.Count, Role = role };
             var view = new BuildDecalMesh(mesh);
             DecalTarget[][] grid = layout(view);
+            if (!LayDecal(view, mesh, decal, role, bones, stiffFrom, mesh.DecalHosts)) return;
+            mesh.DecalPieces.Add(piece);
             // (`loose`: the least it hangs, 0..1, however close the cloth under it lies: a fold standing well off it; `uv`: each point's texture
             // coordinates from its place in the layout)
             int flat = decal.Start;
@@ -283,7 +314,6 @@ namespace Hacs.Viewer
                     if (uv != null && target.Place != null) mesh.Uvs[flat] = uv(target.Place);
                     flat++;
                 }
-            LayDecal(view, mesh, decal, role, bones, stiffFrom, mesh.DecalHosts);
             int columns = grid[0].Length;
             int start = decal.Start;
             int At(int row, int column) => start + row * columns + column;
@@ -453,12 +483,25 @@ namespace Hacs.Viewer
             const int steps = 26;
             Func<IDecalMesh, DecalTarget[][]> Band(int hand, Func<double, double> to, double shift, int columns = 4) => current =>
             {
-                double top = Edge(current)(hand * reach) - 0.004;
-                double slope = reach / (top - crossAt);
-                double level = wide / PageMath.Cos(PageMath.Atan(slope));
-                // (Unity: the under-robe's edge only as wide as shows, and a finger's breadth under the robe's own band: the bands lie 2 mm apart, and as he moved the whole width
-                // of it came through the robe in ragged patches)
-                double shows = shift > 0 ? Math.Min(level, (shift + 0.006) * level / wide) : level, from = hand > 0 ? -level / 2 : level / 2 - shows;
+                Func<double, double> edge = Edge(current);
+                double top, slope, shows, from;
+                void Head(double high)
+                {
+                    top = high - 0.004;
+                    slope = reach / (top - crossAt);
+                    double level = wide / PageMath.Cos(PageMath.Atan(slope));
+                    // (Unity: the under-robe's edge only as wide as shows, and a finger's breadth under the robe's own band: the bands lie 2 mm apart, and as he moved the whole width
+                    // of it came through the robe in ragged patches)
+                    shows = shift > 0 ? Math.Min(level, (shift + 0.006) * level / wide) : level;
+                    from = hand > 0 ? -level / 2 : level / 2 - shows;
+                }
+                double head = edge(hand * reach);
+                Head(head);
+                // (Unity: a band begins no higher than the robe does where the band is. At the side of a neck the edge climbs steeply, and on a slender one's (BodyForm) it stands 4 cm higher at `reach`
+                // than a finger's breadth inside it, where the under-robe's edge lies: that began in the air over the robe, with no cloth under any of its first row.)
+                double highest = double.NegativeInfinity;
+                for (int column = 0; column <= columns; column++) highest = Math.Max(highest, edge(hand * (reach - shift) + from + (column / (double)columns) * shows));
+                if (highest < head) Head(highest);
                 var grid = new DecalTarget[steps + 1][];
                 for (int step = 0; step <= steps; step++)
                 {
