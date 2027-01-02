@@ -272,6 +272,24 @@ def door(yard):
     return doors[yard]
 
 
+def landed(w):
+    """The points between a way's ends, and where it climbs one more at the top of the stones and one a metre on: the second of a pair, a step behind, turns toward the next point once he is near this one,
+    and would leave the stones by their side."""
+    points = []
+    for p, q in zip(w, w[1:]):
+        far = math.dist(p[:2], q[:2])
+        if q[2] - p[2] > 0.2 and far > 1.2:
+            for k in range(1, int(far / 0.15)):
+                s = k * 0.15 / far
+                at = [round(p[i] + (q[i] - p[i]) * s, 2) for i in (0, 1)]
+                c = land.near(at, q[2], land.MAN, 0.25)
+                if c and abs(c[2] - q[2]) < 0.05:
+                    points += [[round(p[i] + (q[i] - p[i]) * (s + on / far), 2) for i in (0, 1)] for on in (0.3, 1.3) if s + on / far < 0.95]
+                    break
+        points.append(q[:2])
+    return points[:-1]
+
+
 def house_stops(house, first):
     """The way in, the stops and the way out of one house; None where a searcher cannot come in."""
     fronts = [o for o in house["openings"] if o["kind"] in ("door", "open", "gap") and "front" in o["id"]] or [dict(at=h["from"], y=0.0) for h in ground["hides"] if h["house"] == house["id"]]
@@ -294,7 +312,7 @@ def house_stops(house, first):
             break
         _, _, w, t = min(ways)
         todo.remove(t)
-        stops += [{"do": "pass", "at": p[:2]} for p in w[1:-1]]
+        stops += [{"do": "pass", "at": p[:2]} for p in landed(w)]
         spot, h = w[-1], t[3]
         stop = {"do": t[2], "at": spot[:2], "seconds": SECONDS[t[2]]}
         to = h["at"] if h else [2 * t[0][0] - at[0], 2 * t[0][1] - at[1]]

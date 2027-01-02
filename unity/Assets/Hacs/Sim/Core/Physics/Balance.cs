@@ -73,7 +73,7 @@ namespace Hacs.Sim.Physics
             vec.Release(mark);
             double legLength = body.Lengths.Thigh + body.Lengths.Shank;
             // Heels make it easy to go over; riot gear's wide stance and weight, hard. (Wet clay, a ladder's rails, spent legs.)
-            double tired = 1 - w.Rise.LegFatigue * (1 - Overdraft.FatigueScale(config, fighter.Stamina) * HeatFns.HeatStrength(config, fighter));
+            double tired = 1 - w.Rise.LegFatigue * (1 - Overdraft.FatigueScale(config, fighter.Stamina) * HeatFns.LegStrength(config, fighter));
             double footing = legs * tired * body.Gear.Balance * (fighter.Netted != null ? world.Tables.Weapons.Net.Footing : 1) * (fighter.Mired != null ? fighter.Mired.Footing : 1)
                 * (fighter.Climbing != null ? RootsFeetPlaceholders.LaddersClimbHold() : 1);
             // Knocked about in armour: reeling, not falling, unless it is too much.

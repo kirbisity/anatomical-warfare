@@ -624,7 +624,7 @@ namespace Hacs.Story.Tests
 
         // Whoever lies down in the snow beside his way gets up again: for how long he may lie there, and what is left of his legs by then.
         [Test]
-        public void WhoLiesInTheSnowGetsUpAgain([Values("father", "daughter")] string who, [Values(20, 60, 120)] int seconds)
+        public void WhoLiesInTheSnowGetsUpAgain([Values("father", "daughter")] string who, [Values(20, 60, 120, 240, 480)] int seconds)
         {
             StoryRun run = Night(who, 1, true, out StoryStage stage, out StoryLevel _);
             World world = stage.World;
@@ -635,7 +635,7 @@ namespace Hacs.Story.Tests
             Fighters.PlaceOnFloor(me, at[0], at[1], 0, 0);
             me.State = "up"; me.RootVelocity = new double[] { 0, 0 };
             var tale = new List<string>();
-            string Now() => world.Time.ToString("0") + "s " + me.State + (me.Crawling == true ? " creeping" : "") + " stand " + Hacs.Sim.Physics.Rising.RiseMargins(world, me).Stand.ToString("0.00") + " cold " + Hacs.Sim.Physics.Afflictions.ColdStrength(me).ToString("0.00") + (me.Rise != null && Hacs.Sim.Physics.Rising.RiseMargins(world, me, me.Rise.Strength ?? 1, me.Rise.Lead) is var m ? " " + me.Rise.Stage + " " + me.Rise.T.ToString("0.0") + " of " + me.Rise.Seconds.ToString("0.0") + ", push " + m.Push.ToString("0.00") + " step " + m.Step.ToString("0.00") + " kneel " + m.Kneel.ToString("0.00") + (m.Braced ? " braced" : "") + " hips " + me.X[P.Pelvis * 3 + 1].ToString("0.00") + " best " + (me.Rise.Best ?? 0).ToString("0.00") + " motor " + me.MotorScale.ToString("0.00") : "");
+            string Now() => world.Time.ToString("0") + "s " + me.State + (me.Crawling == true ? " creeping" : "") + " stand " + Hacs.Sim.Physics.Rising.RiseMargins(world, me).Stand.ToString("0.00") + " cold " + Hacs.Sim.Physics.Afflictions.ColdStrength(me).ToString("0.00") + " legs " + Hacs.Sim.Physics.Afflictions.ColdLegs(me).ToString("0.00") + (me.Rise != null && Hacs.Sim.Physics.Rising.RiseMargins(world, me, me.Rise.Strength ?? 1, me.Rise.Lead) is var m ? " " + me.Rise.Stage + " " + me.Rise.T.ToString("0.0") + " of " + me.Rise.Seconds.ToString("0.0") + ", push " + m.Push.ToString("0.00") + " step " + m.Step.ToString("0.00") + " kneel " + m.Kneel.ToString("0.00") + (m.Braced ? " braced" : "") + " hips " + me.X[P.Pelvis * 3 + 1].ToString("0.00") + " best " + (me.Rise.Best ?? 0).ToString("0.00") + " motor " + me.MotorScale.ToString("0.00") : "");
             tale.Add(Now());
             me.CrawlChosen = true; Hacs.Sim.Physics.IntentFns.StartCrawl(world, me, "goes down", keep: true);
             for (int s = 0; s < seconds; s++) { Hacs.Sim.Engine.Sim.Advance(world, 1, (w, dt) => { think(w, dt); me.Move = 0; me.GoTo = null; }); if (s % 20 == 19) tale.Add(Now()); }

@@ -345,7 +345,7 @@ namespace Hacs.Sim.Physics
             LimbCache cache = fighter.LimbCache;
             if (cache != null && cache.Stamp == stepStamp && cache.Stamina == fighter.Stamina && cache.Left == fighter.LegDamage.L && cache.Right == fighter.LegDamage.R && cache.Limp == fighter.Limp.Count) return cache.Shares;
             double fatigue = Overdraft.FatigueScale(t.Config, fighter.Stamina) * HeatFns.HeatStrength(t.Config, fighter);
-            double legFatigue = 1 - t.Config.World.Rise.LegFatigue * (1 - fatigue);
+            double legFatigue = 1 - t.Config.World.Rise.LegFatigue * (1 - Overdraft.FatigueScale(t.Config, fighter.Stamina) * HeatFns.LegStrength(t.Config, fighter));
             double capacity = SolverPending.LegCapacity(t);
             // (His cache written over: what it gives is read at once by whoever asks, never kept.)
             if (cache == null) fighter.LimbCache = cache = new LimbCache { Shares = new Shares { Arm = new Sided<double>(), Leg = new Sided<double>() } };

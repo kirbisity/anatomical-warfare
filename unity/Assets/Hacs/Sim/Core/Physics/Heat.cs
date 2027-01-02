@@ -231,11 +231,18 @@ namespace Hacs.Sim.Physics
         }
 
         /// <summary>heatStrength(fighter): his muscles' drive for his heat (1 to `weakFrom`, falling to `strengthAtLimit` at the limit), and for the cold in his hands.</summary>
-        public static double HeatStrength(Config config, Fighter fighter)
+        public static double HeatStrength(Config config, Fighter fighter) => StrengthIn(config, fighter, Afflictions.ColdStrength(fighter));
+
+        /// <summary>
+        /// The drive of his legs: the heat's share as HeatStrength's, and for the cold that of the legs themselves. Their muscles are large, lie deep and cool with his body's shell; the cold in
+        /// his fingers is not in his thighs (a woman who had lain two minutes in the snow, her hands cold in it, could not get up off it again though nothing but her hands was cold).
+        /// </summary>
+        public static double LegStrength(Config config, Fighter fighter) => StrengthIn(config, fighter, Afflictions.ColdLegs(fighter));
+
+        private static double StrengthIn(Config config, Fighter fighter, double cold)
         {
             CfgWorldHeat spec = config.World.Heat;
             double core = fighter.Heat != null ? fighter.Heat.Core : spec.Core;
-            double cold = Afflictions.ColdStrength(fighter);
             if (core <= spec.WeakFrom) return cold;
             return cold * (1 - (1 - spec.StrengthAtLimit) * Js.Min(1, (core - spec.WeakFrom) / (spec.Limit - spec.WeakFrom)));
         }

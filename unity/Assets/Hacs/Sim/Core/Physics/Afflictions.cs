@@ -161,6 +161,12 @@ namespace Hacs.Sim.Physics
         /// <summary>afflictions.js:230 coldStrength: his muscles' drive for the cold: 1 warm, `strengthAt1` numb.</summary>
         public static double ColdStrength(Fighter fighter) => 1 - (1 - AfflictCold.StrengthAt1) * ChillOf(fighter);
 
+        /// <summary>
+        /// His legs' drive for the cold: less by 3 % a degree his shell has cooled (an estimate: a cooled muscle's greatest force falls by some 2 % a degree, its power by 4 to 5 %), no less than
+        /// `strengthAt1`.
+        /// </summary>
+        public static double ColdLegs(Fighter fighter) => fighter.Cold == null ? 1 : Js.Max(AfflictCold.StrengthAt1, 1 - 0.03 * Js.Max(0, fighter.Cold.Shell));
+
         /// <summary>afflictions.js:233 groundChills: whether a world's ground chills a man down on it.</summary>
         public static bool GroundChills(World world) => AfflictCold.GroundEverywhere || GroundChill(world);
 
