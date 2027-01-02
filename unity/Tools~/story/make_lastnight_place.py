@@ -507,7 +507,7 @@ def carries(db): return round(10 ** ((db - 25) / 20))
 
 place = {
     "version": 1, "kind": "story-place", "id": "lastnight", "source": "Tools~/story/make_lastnight_place.py", "frame": "the town's own numbers: x east, z south, streets at y 0",
-    "climate": "pyongyangNight", "ground_chill": True, "start": {"at": [20.75, 0.85, 28.7], "facing": -0.9, "low": True},
+    "climate": "pyongyangNight", "ground_chill": True, "start": {"at": [21.55, 0.85, 28.2], "facing": -0.9, "low": True},
     "opening": {"path": [[40, 4], [50, 4], [70, 3], [86, 2], [110, 2], [134, 2]], "speed": 4, "from": 4, "breath": 0.8, "calls": 18, "heard": carries(95), "black": [7, 6]},
     "areas": {
         "house": {"at": [22.2, 27.8], "size": [9.8, 5.0]}, "hide1": {"at": [48, 48], "size": [3.4, 3.4], "y": [-1.5, 0.7]}, "hide2": {"at": [42.7, 113.2], "size": [11.6, 11.0], "y": [-1.5, 0.9]},

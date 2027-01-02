@@ -282,7 +282,7 @@ namespace Hacs.Player
         private const string TaughtKey = Hacs.Prefs.PrefKeys.Prefix + "story.taught";
         private const float TeachFor = 6.5f, TeachRest = 5f;
         private string _taught, _teaching;
-        private float _teachAt = -100f, _crept;
+        private float _teachAt = -100f, _crept, _openAt = -1f;
 
         private bool Untaught(string what) => _taught.IndexOf(" " + what + " ", System.StringComparison.Ordinal) < 0;
 
@@ -298,7 +298,10 @@ namespace Hacs.Player
             if (view.Low && goes) _crept += Time.unscaledDeltaTime;
             if (now - _teachAt > TeachFor + TeachRest || (_teaching != "breath" && view.Nearest < 6 && Untaught("breath")) || (view.TooLow && _teaching != "creep" && Untaught("creep")))
             {
-                string next = view.Nearest < 6 && view.Air != null && Untaught("breath") ? "breath"
+                // (the first of them while he still lies where he woke: how he gets about at all)
+                if (_openAt < 0f) _openAt = now;
+                string next = view.Low && !goes && Untaught("go") ? (now - _openAt > 2.5f ? "go" : null)
+                    : view.Nearest < 6 && view.Air != null && Untaught("breath") ? "breath"
                     : view.TooLow && Untaught("creep") ? "creep"
                     : view.Low && !goes && view.Nearest < 16 && Untaught("still") ? "still"
                     : !view.Low && goes && view.Nearest < 20 && Untaught("soft") ? "soft"
@@ -316,7 +319,7 @@ namespace Hacs.Player
             if (_teaching == null || since > TeachFor) return;
             string line = Say("teach." + _teaching + (_teachPad ? ".pad" : "")) ?? Say("teach." + _teaching);
             if (line == null) return;
-            string key = _teaching == "soft" ? BattleHud.Book.KeyOf("quiet") : _teaching == "up" || _teaching == "creep" ? BattleHud.Book.KeyOf("crawl") : "x";
+            string key = _teaching == "soft" ? BattleHud.Book.KeyOf("quiet") : _teaching == "up" || _teaching == "creep" || _teaching == "go" ? BattleHud.Book.KeyOf("crawl") : "x";
             Color keep = GUI.color;
             GUI.color = new Color(1f, 1f, 1f, Mathf.Clamp01(since / 1.2f) * Mathf.Clamp01((TeachFor - since) / 1.5f));
             GUI.Label(new Rect(0, h * 0.86f, w, 34f * scale), line.Replace("{key}", string.IsNullOrEmpty(key) ? "" : char.ToUpperInvariant(key[0]) + key.Substring(1)), _teach);

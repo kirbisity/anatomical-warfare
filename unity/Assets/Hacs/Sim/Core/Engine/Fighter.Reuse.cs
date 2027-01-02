@@ -42,6 +42,10 @@ namespace Hacs.Sim.Engine
         // both at his legs' speed. NaN: not yet asked.
         // (How flat a man on hands and knees has gone under what hangs over him: 0 on his knees, 1 on his belly. Physics/Roots.cs CrawlUnder.)
         internal double CrawlLow;
+        /// <summary>How far he lies down of his own will while he creeps and does not go anywhere (0: on hands and knees, 1: flat on his belly): a story's (StoryMinds.LiesStill). Nothing else sets it.</summary>
+        public double CrawlRest;
+        /// <summary>Where his head turns as he lies so (-1 right to 1 left).</summary>
+        public double CrawlLooks;
         // (Creeping: how high the lowest thing over him or close before him hangs over his floor, m.)
         internal double CrawlClear = double.PositiveInfinity;
         /// <summary>How far he stoops under a low lintel, beam or ceiling: 0 as he walks, 1 as low as a man goes on his feet (Physics/Intent.LowOver.cs); and how high that hangs over his floor (m; Infinity: nothing).</summary>

@@ -59,7 +59,7 @@ namespace Hacs.Viewer.Tests
             var cloth = new FlagCloth(0.7f, 0.9f, 0, FlagHold.Bar, FlagStuff.Linen, 11, 9, 1);
             float least = float.MaxValue, most = float.MinValue, off = 0;
             // (the wind across the rail, a third of it along)
-            Run(cloth, 20, t => Upright(0, 1.1f), t => { FlagAir w = Wind(1.6f, t, 0, 0.5f); return new FlagAir { X = w.X * 0.33f, Z = w.X * 0.94f, Frost = w.Frost, Time = t }; }, new FlagBodies { StaffRadius = 0, Ground = -10 }, 3, t =>
+            Run(cloth, 20, t => Upright(0, 1.1f), t => { FlagAir w = Wind(1.1f, t, 0, 0.5f); return new FlagAir { X = w.X * 0.33f, Z = w.X * 0.94f, Frost = w.Frost, Time = t }; }, new FlagBodies { StaffRadius = 0, Ground = -10 }, 3, t =>
             {
                 float hem = cloth.At[((cloth.Down - 1) * cloth.Across + cloth.Across / 2) * 3 + 2];
                 off = Math.Max(off, Math.Abs(cloth.At[2]) + Math.Abs(cloth.At[1] - 1.1f));

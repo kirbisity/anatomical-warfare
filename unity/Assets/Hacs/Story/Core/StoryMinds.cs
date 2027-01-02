@@ -266,6 +266,8 @@ namespace Hacs.Story
         /// <summary>He stands at the mouth of a hole the player is in and strikes into it; when his next blow may come.</summary>
         internal bool Takes;
         internal double Blow;
+        internal double Pulled, ViaAt;
+        internal double[] Via;
         /// <summary>Spent by a chase: he does not run until his breath is back. When he last paid for it.</summary>
         internal bool Spent;
         internal double Paid = double.PositiveInfinity;
@@ -980,6 +982,7 @@ namespace Hacs.Story
             Sounds.CoughReach = Config.Cough;
             Sounds.Step(world, place);
             if (Tracked) Prints.Step(world);
+            if (Config.Screams) LiesStill(world, me);
             if (Config.Screams) (Scream ??= new StoryScream()).Step(world, this, world.Fighters[0].Body?.Inputs?.Sex);
             if (Config.Breath)
             {
@@ -1117,29 +1120,35 @@ namespace Hacs.Story
             }
         }
 
-        /// <summary>A roof lower than this over the floor no armed man goes under (m); from how near he looks in under it, and how far round it he goes for a side that is open (m).</summary>
-        private const double TooLow = 1.45, PeersFrom = 2.4, Round = 1.6, TakesFrom = 1.1;
+        /// <summary>A roof lower than this over the floor no armed man goes under upright, helmet and all (m); from how near he looks in under it, and how far round it he goes for a side that is open (m).</summary>
+        private const double TooLow = 1.7, PeersFrom = 2.4, Round = 1.6, TakesFrom = 1.1;
 
         private static bool Low(World world, Fighter fighter, double x, double z)
         {
             TerrainData terrain = world.Arena.Terrain;
-            double floor = Terrain.FloorAt(terrain, x, z, Feet(fighter) + 0.6);
+            double floor = Terrain.FloorAt(terrain, x, z, Feet(fighter) + 1);
             return Terrain.UndersideAt(terrain, x, z, floor, 0.3, 0.45) - floor < TooLow;
         }
 
         // Whether he comes straight there on his feet: nothing at his hips or knees on either side, and no step on the way higher than a man climbs.
-        private static bool Gets(World world, Fighter fighter, double tx, double tz)
+        private static bool Gets(World world, Fighter fighter, double tx, double tz) => Gets(world, X(fighter), Z(fighter), Feet(fighter), tx, tz);
+
+        private static bool Gets(World world, double x, double z, double feet, double tx, double tz)
         {
             TerrainData terrain = world.Arena.Terrain;
-            double x = X(fighter), z = Z(fighter), dx = tx - x, dz = tz - z, far = Math.Sqrt(dx * dx + dz * dz), floor = Terrain.FloorAt(terrain, x, z, Feet(fighter) + 0.5);
+            double dx = tx - x, dz = tz - z, far = Math.Sqrt(dx * dx + dz * dz), floor = Terrain.FloorAt(terrain, x, z, feet + 0.5);
             if (far < 0.2) return true;
             double sx = -dz / far * 0.3, sz = dx / far * 0.3, high = Math.Max(floor, Terrain.FloorAt(terrain, tx, tz, floor + 1)) + 0.7;
             for (int side = -1; side <= 1; side += 2)
                 if (Terrain.RayBlocked(terrain, new[] { x + sx * side, z + sz * side }, new[] { tx + sx * side, tz + sz * side }, high, high)) return false;
             for (double along = 0.2; along < far; along += 0.2)
             {
-                double next = Terrain.FloorAt(terrain, x + dx * along / far, z + dz * along / far, floor + 0.5);
+                // (looked for from a man's hips up, or a stone too high for a step is not seen as one)
+                double next = Terrain.FloorAt(terrain, x + dx * along / far, z + dz * along / far, floor + 1.1);
                 if (!(Math.Abs(next - floor) < 0.46)) return false;
+                // (and for his hips on either side: past a stone he does not step onto he goes a hip's width off)
+                for (int side = along < 0.5 ? 2 : -1; side <= 1; side += 2)   // (not at once: he may stand against one now)
+                    if (Terrain.FloorAt(terrain, x + dx * along / far + sx * side, z + dz * along / far + sz * side, floor + 1.1) - floor > 0.46) return false;
                 floor = next;
             }
             return true;
@@ -1162,6 +1171,74 @@ namespace Hacs.Story
             return best;
         }
 
+        // A man who creeps and stays where he is lies down on his belly after a moment, breathing, and his head turns to what he hears nearest (or, where it is quiet, slowly one way and the other). He is up on
+        // his hands and knees again as soon as he goes on.
+        private double _stays = double.NaN;
+        private void LiesStill(World world, Fighter me)
+        {
+            if (me.Crawling != true || me.State != "up" || me.Burning != null || Math.Abs(me.Move) > 0.05) { _stays = double.NaN; me.CrawlRest = 0; me.CrawlLooks = 0; return; }
+            if (double.IsNaN(_stays)) _stays = world.Time;
+            double lain = world.Time - _stays;
+            if (lain < 1.5 && world.Time > 2) { me.CrawlRest = 0; return; }
+            // (a breath in four seconds, his back a finger's breadth up and down; held, it stands)
+            me.CrawlRest = 0.95 + (Breath?.Held == true ? 0 : 0.05 * Math.Sin(world.Time * 2 * Math.PI / 4));
+            double looks = 0.55 * Math.Sin(world.Time * 2 * Math.PI / 11) * Math.Sin(world.Time * 2 * Math.PI / 29 + 1), least = 18;
+            foreach (StoryMind mind in Minds)
+            {
+                Fighter man = world.Fighters[mind.Fighter];
+                double far = mind.State == "dead" ? 99 : Flat(man, new[] { X(me), Z(me) });
+                if (far >= least) continue;
+                least = far;
+                double to = Math.Atan2(-(Z(man) - Z(me)), X(man) - X(me)) - me.Yaw;
+                looks = Math.Max(-1, Math.Min(1, Math.Sin(to) * (Math.Cos(to) < 0 ? 1.4 : 1)));
+            }
+            me.CrawlLooks += (looks - me.CrawlLooks) * 0.03;
+        }
+
+        // What he strikes into a hole with: his blade, of its moves that go down the one his style makes most of; null: he has none in hand (a kick, a stamp: LowStrikeFns' own choice). The choice left to the
+        // steepest move alone was a stamp, and a man with a drawn sword kicked at who lay before him.
+        private static string Edge(World world, Fighter fighter)
+        {
+            Hacs.Sim.Engine.Tables t = world.Tables;
+            OrderedMap<string, double> own = Arms.StyleOf(t, fighter.Style)?.Attacks;
+            string best = null;
+            double most = 0;
+            if (own != null)
+                foreach (KeyValuePair<string, double> move in own) // js-for-of
+                    if (move.Value > most && t.Moves.All.TryGetValue(move.Key, out MoveSpec spec) && spec.Path == "blade" && Hacs.Sim.AI.LowStrikeFns.LowMove(t, fighter, move.Key) == move.Key) { best = move.Key; most = move.Value; }
+            return best;
+        }
+
+        // No place by the hole he comes to straight: by one turn, round the steps or the wall's end (asked again each second; the first turn that does). Null: not by one turn.
+        private static double[] Turns(World world, StoryMind mind, Fighter fighter, double x, double z)
+        {
+            if (mind.Via != null && Flat(fighter, mind.Via) < 0.35) { mind.Via = null; mind.ViaAt = 0; }
+            if (world.Time < mind.ViaAt) return mind.Via;
+            mind.ViaAt = world.Time + 1;
+            mind.Via = null;
+            TerrainData terrain = world.Arena.Terrain;
+            double feet = Feet(fighter), least = double.PositiveInfinity;
+            var mouths = new List<double[]>();
+            for (int i = 0; i < 16; i++)
+            {
+                double turn = i * Math.PI / 8, sx = x + Math.Cos(turn) * TakesFrom, sz = z + Math.Sin(turn) * TakesFrom, floor = Terrain.FloorAt(terrain, sx, sz, feet + 1.4);
+                if (!double.IsInfinity(floor) && !Low(world, fighter, sx, sz) && !Terrain.RayBlocked(terrain, new[] { sx, sz }, new[] { x, z }, floor + 0.45, floor + 0.45)) mouths.Add(new[] { sx, sz });
+            }
+            for (int k = 0; k < 48; k++)
+            {
+                double turn = k * Math.PI / 8, far = 0.8 * (1 + k / 16), mx = X(fighter) + Math.Cos(turn) * far, mz = Z(fighter) + Math.Sin(turn) * far;
+                double floor = Terrain.FloorAt(terrain, mx, mz, feet + 1.1);
+                foreach (double[] mouth in mouths)
+                {
+                    double all = far + Math.Sqrt((mouth[0] - mx) * (mouth[0] - mx) + (mouth[1] - mz) * (mouth[1] - mz));
+                    if (all >= least || !Gets(world, fighter, mx, mz) || !Gets(world, mx, mz, floor, mouth[0], mouth[1])) continue;
+                    least = all;
+                    mind.Via = new[] { mx, mz };
+                }
+            }
+            return mind.Via;
+        }
+
         // He has him, and the man lies where he cannot go in: he stands off at the open side, bends and strikes in under it (the simulation's own low blow, the player's too), and does not push against the roof's edge.
         private void Takes(World world, StoryMind mind, Fighter fighter, Fighter me)
         {
@@ -1169,7 +1246,7 @@ namespace Hacs.Story
             if (fighter.State != "up" || blow) return;
             double x = X(me), z = Z(me), apart = Flat(fighter, new[] { x, z });
             if (apart > PeersFrom + 1.5 || !Low(world, fighter, x, z)) { if (mind.Takes) { mind.Takes = false; fighter.Driven = false; } return; }
-            double[] at = Mouth(world, fighter, x, z, TakesFrom);
+            double[] at = Mouth(world, fighter, x, z, TakesFrom) ?? Turns(world, mind, fighter, x, z);
             if (at == null) { if (mind.Takes) { mind.Takes = false; fighter.Driven = false; } return; }
             mind.Takes = true;
             fighter.Driven = true;
@@ -1179,10 +1256,23 @@ namespace Hacs.Story
             bool here = apart < TakesFrom + 0.15 && !Low(world, fighter, X(fighter), Z(fighter)) && !Terrain.RayBlocked(ground, new[] { X(fighter), Z(fighter) }, new[] { x, z }, knee, knee);
             if (!here && Flat(fighter, at) > 0.3) { Go(fighter, at, 1, false); return; }
             Stand(fighter, Math.Atan2(-(z - Z(fighter)), x - X(fighter)));
+            // (down, with no strength left to keep him off: he is taken by the foot and dragged out to where there is room to finish it. An estimate: what a man in harness pulls with both hands, 550 N,
+            // and no faster than a step back)
+            if (me.State == "down" && apart < TakesFrom + 0.5)
+            {
+                double dx = X(fighter) - x, dz = Z(fighter) - z, far = Math.Max(0.05, Math.Sqrt(dx * dx + dz * dz)), pace = (me.V[P.Pelvis * 3] * dx + me.V[P.Pelvis * 3 + 2] * dz) / far, dt = Math.Max(0, Math.Min(0.05, world.Time - mind.Pulled));
+                mind.Pulled = world.Time;
+                bool left = Flat(fighter, new[] { me.X[P.LFoot * 3], me.X[P.LFoot * 3 + 2] }) < Flat(fighter, new[] { me.X[P.RFoot * 3], me.X[P.RFoot * 3 + 2] });
+                if (pace < 0.8 && dt > 0)
+                    world.PendingImpulses.Add(new Impulse { Fighter = me, Shares = new List<double[]> { new double[] { left ? P.LFoot : P.RFoot, 0.4 }, new double[] { left ? P.LKnee : P.RKnee, 0.6 }, new double[] { P.Pelvis, 1 } },
+                        Direction = new[] { dx / far, 0.2, dz / far }, ImpulseValue = 550 * dt });
+                return;
+            }
+            mind.Pulled = world.Time;
             if (world.Time < mind.Blow) return;
             // (a blow and its breath: an estimate, the pace of a man who chops into a hole)
-            mind.Blow = world.Time + 2.2;
-            fighter.Driven = !Hacs.Sim.AI.LowStrikeFns.StartLowStrike(world, fighter, me, null);
+            mind.Blow = world.Time + 1.5;
+            fighter.Driven = !Hacs.Sim.AI.LowStrikeFns.StartLowStrike(world, fighter, me, Edge(world, fighter));
         }
 
         // Where he lost him is a place he cannot go into on his feet (under a fallen roof, under a floor): he goes to its open side and bends down to it with his light. False: it is no such place, or not yet near.

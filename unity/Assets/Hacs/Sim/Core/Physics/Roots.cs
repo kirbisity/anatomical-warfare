@@ -639,6 +639,7 @@ namespace Hacs.Sim.Physics
                     }
                 }
             }
+            if (fighter.CrawlRest > wanted) wanted = Js.Min(1, fighter.CrawlRest);
             const double seconds = 0.8;
             double most = dt / seconds;
             fighter.CrawlLow = Js.Max(fighter.CrawlLow - most, Js.Min(fighter.CrawlLow + most, wanted));
