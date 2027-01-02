@@ -1591,7 +1591,7 @@ namespace Hacs.Viewer
                     // (a pleat's fold lies in its neighbour's shade)
                     double pleat = PleatAt(ring, angle);
                     if ((double.IsNaN(pleat) ? 1 : pleat) < hakamaSpec.Get("shade").Number) return "trim2";
-                    if (stripe && Math.Abs(PageMath.Sin(angle)) > 0.9) return "trim2";
+                    if (stripe && PageMath.Sin(angle) * outer > 0.9) return "trim2"; // (Unity: down the outside only; the page paints the inside too, and where the legs meet it showed as a white scrap in front)
                     if (bottomKind == "cargo" && ring.T > 0.35 && ring.T < 0.62 && PageMath.Sin(angle) * outer > 0.55) return "trim2";
                     return "kit";
                 };
@@ -1624,7 +1624,7 @@ namespace Hacs.Viewer
                 {
                     bool underRobe = Js2.Num(topShape.Get("skirt"), 0) >= 1;
                     ArmourRings thighCloth = OnLimb(ThighRings(-0.05, legReach[0], ragLeg != null ? (int)ragLeg.Get("thigh").Number : FoldRows(Count(Math.Max(3, Js.Round(9 * legReach[0]))), drapedLeg)), longHakama ? 0 : LooseCloth.Thigh, left);
-                    Loft(mesh, thighCloth, ragLeg != null ? (int)ragLeg.Get("sides").Number : creased ? sides * 2 : FoldSides(drapedLeg), paint: underRobe ? topPattern : legPattern, inflate: underRobe ? Math.Min(legLoose, 1.05) : legLoose, capStart: false, capEnd: false, shape: creased ? creaseShape : null);
+                    Loft(mesh, thighCloth, ragLeg != null ? (int)ragLeg.Get("sides").Number : creased || stripe && !lowDetail ? sides * 2 : FoldSides(drapedLeg), paint: underRobe ? topPattern : legPattern, inflate: underRobe ? Math.Min(legLoose, 1.05) : legLoose, capStart: false, capEnd: false, shape: creased ? creaseShape : null);
                 }
                 // :6091 hakama bloused out at the knee, where they are tied over the shin guards
                 if (bottomKind == "hakama" && !skirted && !longHakama) Loft(mesh, ThighRings(0.72, 1.06, Count(3)), sides, color: "kit", inflate: 1.48, capStart: false, capEnd: false);

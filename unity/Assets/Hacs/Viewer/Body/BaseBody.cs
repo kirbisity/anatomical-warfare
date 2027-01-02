@@ -104,8 +104,8 @@ namespace Hacs.Viewer
 
         private static LoftMesh BuildWith(BodyRecord body, BaseRecord rec, BaseRig rig, FaceData face, bool photoHead)
         {
-            float[] placed = Placed(body, rec, rig, face, photoHead, out BoneFrame[] frames, out BoneFrame[] bindFrames, out NeckJoin join, out D3[] skinJoints);
-            float[] drawn = Shaped(body, rig, placed, skinJoints);
+            float[] placed = Placed(body, rec, rig, face, photoHead, out BoneFrame[] frames, out BoneFrame[] bindFrames, out NeckJoin join, out D3[] skinJoints, out float[] open);
+            float[] drawn = Shaped(body, rig, placed, open, join, skinJoints);
             int count = rig.Render;
             // addBaseSkin :3397-3426: the drawn points, then the triangles
             var positions = new float[count * 3];
@@ -149,9 +149,10 @@ namespace Hacs.Viewer
 
         /// <summary>The placed points of the rig's sources (placeBaseBody), the neck's top run up under the photo head where the man has one.</summary>
         private static float[] Placed(BodyRecord body, BaseRecord rec, BaseRig rig, FaceData face, bool photoHead, out BoneFrame[] frames, out BoneFrame[] bindFrames, out NeckJoin join)
-            => Placed(body, rec, rig, face, photoHead, out frames, out bindFrames, out join, out _);
+            => Placed(body, rec, rig, face, photoHead, out frames, out bindFrames, out join, out _, out _);
 
-        private static float[] Placed(BodyRecord body, BaseRecord rec, BaseRig rig, FaceData face, bool photoHead, out BoneFrame[] frames, out BoneFrame[] bindFrames, out NeckJoin join, out D3[] skinJoints)
+        /// <summary>As above; <paramref name="open"/>: the points before the neck's top is run up under the head (the same array where no head is drawn or nothing is to be mended).</summary>
+        private static float[] Placed(BodyRecord body, BaseRecord rec, BaseRig rig, FaceData face, bool photoHead, out BoneFrame[] frames, out BoneFrame[] bindFrames, out NeckJoin join, out D3[] skinJoints, out float[] open)
         {
             var rigBody = new Rig(body);
             D3[] bindPoints = Rig.BindPoints(body);
@@ -166,7 +167,11 @@ namespace Hacs.Viewer
                 ? new NeckJoin { Data = face, Frame = bindFrames[Rig.Head], Morph = FaceMorph.Weights(body.Has(BodyRecord.Female), body.Face.Morph) }
                 : null;
             skinJoints = joints.Skin;
-            return Place(rig, rec, body, joints, frames, join);
+            float[] placed = open = Place(rig, rec, body, joints, frames);
+            if (join == null) return placed;
+            if (Mended(body, rig)) open = (float[])placed.Clone();
+            join.Walls = NeckUnderHead(rig, placed, join, body.HeightM);
+            return placed;
         }
 
         /// <summary>
@@ -174,16 +179,20 @@ namespace Hacs.Viewer
         /// points as placed themselves where nothing is mended (the switch off, the crowd's mesh, a man under a kit modelled on the old body). The bone
         /// weights are made from the points as placed, so a man moves as he did.
         /// </summary>
-        private static float[] Shaped(BodyRecord body, BaseRig rig, float[] placed, D3[] skinJoints)
+        private static float[] Shaped(BodyRecord body, BaseRig rig, float[] placed, float[] open, NeckJoin join, D3[] skinJoints)
         {
-            if (!BodyForm.On || body.KitShape || (rig.Crowd ? !BodyForm.Crowd : rig.BuildCoords.Length == 0)) return placed;
-            var shaped = (float[])placed.Clone();
-            BodyForm.Mend(shaped, rig, skinJoints, body.HeightM, body.SkinRadius(BodyRecord.LUpperArmSegment));
-            // (the neck to the man's own girth: on the points as drawn, below where the neck's top is run up into the head, which stays as placed)
-            if (BodyForm.Neck && !NeckSlim && body.Base != null)
-                SlimNeck(rig, shaped, FrameOf(skinJoints[AxisFrom[BaseRig.Neck]], skinJoints[AxisTo[BaseRig.Neck]], D3.UnitX), body.HeightM, body.Base.NeckGirth, rig.Female);
+            if (!Mended(body, rig)) return placed;
+            var shaped = (float[])open.Clone();
+            BodyForm.Mend(shaped, rig, skinJoints, body, Neighbours(rig));
+            // (the mended neck run up under the head by itself: its top meets the head's wall, whatever was mended below)
+            if (join != null) join.Walls = NeckUnderHead(rig, shaped, join, body.HeightM, OverHem);
             return shaped;
         }
+
+        /// <summary>How far the mended neck's top stands out over the hem of the head's skirt (head radii): <see cref="NeckUnderHead"/>.</summary>
+        private const double OverHem = 0.045;
+
+        private static bool Mended(BodyRecord body, BaseRig rig) => BodyForm.On && !body.KitShape && (rig.Crowd ? BodyForm.Crowd : rig.BuildCoords.Length > 0);
 
         /// <summary>
         /// The base skin as the lofted armour adds it (loftbody.js addBaseSkin :3393): the drawn points (float32, rig.Render of them, by
@@ -196,8 +205,8 @@ namespace Hacs.Viewer
         /// <summary>As above, and <paramref name="weightPoints"/>: the drawn points as placed, before <see cref="BodyForm"/> (the same array where nothing is mended), which the weights are made from.</summary>
         internal static float[] DrawnForLoft(BodyRecord body, BaseRig rig, out int[] neckSources, out double[] neckShares, out double[] neckNormals, out float[] weightPoints)
         {
-            float[] asPlaced = Placed(body, body.Base ?? throw new InvalidOperationException("no base record"), rig, body.Face != null ? FaceData.Shared() : null, true, out _, out _, out NeckJoin join, out D3[] skinJoints);
-            float[] placed = Shaped(body, rig, asPlaced, skinJoints);
+            float[] asPlaced = Placed(body, body.Base ?? throw new InvalidOperationException("no base record"), rig, body.Face != null ? FaceData.Shared() : null, true, out _, out _, out NeckJoin join, out D3[] skinJoints, out float[] open);
+            float[] placed = Shaped(body, rig, asPlaced, open, join, skinJoints);
             var drawn = new float[rig.Render * 3];
             for (int i = 0; i < rig.Render; i++) Array.Copy(placed, rig.RenderSource[i] * 3, drawn, i * 3, 3);
             weightPoints = drawn;
@@ -309,7 +318,7 @@ namespace Hacs.Viewer
         private static D3 At(float[] a, int v) => new D3(a[v * 3], a[v * 3 + 1], a[v * 3 + 2]);
 
         /// <summary>The placed points of <paramref name="rig"/>'s sources (basebody.js placeBaseBody's `placed`, float32 as the JS's Float32Array).</summary>
-        private static float[] Place(BaseRig rig, BaseRecord rec, BodyRecord body, BindJoints bind, BoneFrame[] boneFrames, NeckJoin join)
+        private static float[] Place(BaseRig rig, BaseRecord rec, BodyRecord body, BindJoints bind, BoneFrame[] boneFrames)
         {
             double height = body.HeightM;
             D3[] joints = bind.Skin;
@@ -540,7 +549,6 @@ namespace Hacs.Viewer
             if (rig.BuildCoords.Length > 0) Family(rig, rec, frames, placed, height, AlongOf, bind.GameHead, rec.Across);
             if (NeckSlim && rig.BuildCoords.Length > 0) SlimNeck(rig, placed, frames[BaseRig.Neck], height, rec.NeckGirth, rig.Female);
             NeckToHead(rig, placed, bind.BoundHead, bind.BoundNeck, frames[BaseRig.Neck], height, bind.GameHead);
-            if (join != null) join.Walls = NeckUnderHead(rig, placed, join, height);
             return placed;
         }
 
@@ -788,7 +796,7 @@ namespace Hacs.Viewer
         /// basebody.js neckUnderHead (:1469-1568): the neck's top (and the trunk's points that climb it) run up into the head over its jaw line
         /// (BASE_BODY.neckUnder), on the placed points (changed in place), round the head's upright axis. Returns each changed point's wall normal.
         /// </summary>
-        private static Dictionary<int, NeckWall> NeckUnderHead(BaseRig rig, float[] placed, NeckJoin join, double height)
+        private static Dictionary<int, NeckWall> NeckUnderHead(BaseRig rig, float[] placed, NeckJoin join, double height, double overHem = 0)
         {
             const double Seat = 0.18;
             BoneFrame frame = join.Frame;
@@ -867,7 +875,11 @@ namespace Hacs.Viewer
                 double over = lifted - line.Y;
                 // (less the under-jaw's inset: the neck's top lies in under the jaw's body, where the head's skirt now ends, HeadJaw.Inset)
                 double edge = line.Fill - line.Inset + line.Slope * over - HeadJaw.MarginAt(line) * Smooth(-HeadJaw.Clear, 0, over) - (HeadJaw.Inward * JsMath.Pow(Math.Max(0, over), 2)) / HeadJaw.Rise;
-                double toward = Smooth(baseY, line.Y, lifted) * (edge / Math.Max(1e-6, rho) - 1);
+                // (Unity: on a mended neck just under the line the neck stands this much out over the skirt's hem, where the head's wall is the neck's own, so no lip of the head shows round the nape)
+                if (overHem > 0) edge += overHem * line.Wall * Smooth(-0.35, -0.1, over) * (1 - Smooth(-0.04, 0.02, over));
+                // (Unity: and the mended neck keeps its own girth nearer up to the line there: drawn to the head's from 4 cm under it, a true neck was a stalk under the nape)
+                double firm = overHem > 0 && rho > edge ? line.Y - HeadJaw.Band * (1 - 0.5 * line.Wall) : baseY;
+                double toward = Smooth(firm, line.Y, lifted) * (edge / Math.Max(1e-6, rho) - 1);
                 double drawnIn = Math.Max(weight, Smooth(line.Y - HeadJaw.Band / 2, line.Y, lifted)) * toward;
                 double kept = Smooth(0, HeadJaw.Tuck * HeadJaw.Rise, over) * (edge / Math.Max(1e-6, rho) - 1);
                 double scale = 1 + (rho > edge ? drawnIn + (kept - drawnIn) * (HeadJaw.Tuck != 0 ? line.Wall * weight : 0) : weight * toward);

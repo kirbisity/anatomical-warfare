@@ -23,16 +23,12 @@ namespace Hacs.Viewer
         /// <summary>The switch (off: the page's body, bit for bit). A run started with <c>-bodyFormOff</c> draws the old body (before-and-after sheets).</summary>
         public static bool On = Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-bodyFormOff") < 0;
 
-        /// <summary>NOT YET SEEN, off: the crowd's base mesh mended with the same three measures. On for a run started with <c>-bodyFormCrowd</c>.</summary>
-        public static bool Crowd = Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-bodyFormCrowd") >= 0;
+        /// <summary>The crowd's base mesh mended by the same measures (<c>-bodyFormCrowdOff</c>: not).</summary>
+        public static bool Crowd = Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-bodyFormCrowdOff") < 0;
 
         /// <summary>NOT YET SEEN, off: the clothes cut to the mended body (FitCloth: the sleeve's head closed on the shoulder's cap, the cloth drawn in under a belt).
         /// On for a run started with <c>-bodyFormCut</c>.</summary>
         public static bool Cut = Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-bodyFormCut") >= 0;
-
-        /// <summary>PROTOTYPE, off until it has been seen (collars are lofted from the record, not drawn in with it): the neck drawn in to the man's own neck girth
-        /// on the drawn points (BaseBody.SlimNeck), under where it runs up into the head. On for a run started with <c>-neckDrawn</c>.</summary>
-        public static bool Neck = Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-neckDrawn") >= 0;
 
         /// <summary>The shoulder joint's middle to the deltoid's side, less the upper arm's radius, over the reference height: the humeral head's half and the muscle's thickness over the arm's own.</summary>
         public const double DeltoidOverJoint = 0.022;
@@ -56,9 +52,11 @@ namespace Hacs.Viewer
         /// Mend <paramref name="placed"/> (xyz a point, float32, the JS world's axes: x forward, y up, z to his left; at rest, upright) in place.
         /// <paramref name="joints"/>: the joints the skin is placed on, by <see cref="P"/>; <paramref name="armRadius"/>: his upper arm's skin radius (m).
         /// </summary>
-        public static void Mend(float[] placed, BaseRig rig, D3[] joints, double height, double armRadius)
+        public static void Mend(float[] placed, BaseRig rig, D3[] joints, BodyRecord body, List<int>[] neighbours)
         {
             int n = rig.Sources;
+            double height = body.HeightM, armRadius = body.SkinRadius(BodyRecord.LUpperArmSegment);
+            Man man = Man.Of(body, rig);
             double s = height / ReferenceHeight;
             // how much of each point is the arm's (the waist leaves the hanging forearm alone)
             var notArm = new double[n];
@@ -71,8 +69,236 @@ namespace Hacs.Viewer
             }
             Shoulders(placed, n, joints, s, armRadius);
             Waist(placed, n, notArm, height, s);
+            SmallOfTheBack(placed, n, notArm, height, s);
             Legs(placed, rig, joints);
+            Shins(placed, rig, joints, man);
+            Arms(placed, rig, joints, man);
+            NeckAndTrapezius(placed, rig, joints, notArm, s, man);
+            Ease(placed, rig, joints, s, neighbours);
         }
+
+        /// <summary>The joints of the modelled builds left ledges where one part's shape runs into the next: round the shoulder's point and at the pit of the throat each point is brought toward its neighbours' middle, so the
+        /// trapezius runs over the shoulder into the deltoid in one line and the collar bones' heads are no spikes. What a round of it takes from a round shoulder is given back by a push outward.</summary>
+        private const int EaseRounds = 6;
+
+        private static void Ease(float[] placed, BaseRig rig, D3[] joints, double s, List<int>[] neighbours)
+        {
+            int n = rig.Sources;
+            var share = new double[n];
+            D3 neck = joints[P.Neck];
+            for (int v = 0; v < n; v++)
+            {
+                var at = new D3(placed[v * 3], placed[v * 3 + 1], placed[v * 3 + 2]);
+                for (int side = 0; side < 2; side++)
+                {
+                    double off = D3.Length(D3.Sub(at, joints[side == 0 ? P.LShoulder : P.RShoulder]));
+                    // (the armpit's fold stays: only what lies over the joint and beside it)
+                    share[v] = Math.Max(share[v], (1 - Smooth(0.07 * s, 0.13 * s, off)) * Smooth(-0.07 * s, 0.0, at.Y - joints[side == 0 ? P.LShoulder : P.RShoulder].Y));
+                }
+                double x = at.X - neck.X, y = at.Y - (neck.Y + 0.03 * s), z = at.Z;
+                if (x > 0) share[v] = Math.Max(share[v], 0.8 * (1 - Smooth(0.03 * s, 0.10 * s, Math.Sqrt(y * y * 0.5 + z * z))));
+            }
+            var at0 = new D3[n];
+            for (int round = 0; round < EaseRounds; round++)
+            {
+                for (int v = 0; v < n; v++)
+                {
+                    at0[v] = new D3(placed[v * 3], placed[v * 3 + 1], placed[v * 3 + 2]);
+                    if (share[v] <= 0 || neighbours[v].Count < 3) continue;
+                    double x = 0, y = 0, z = 0;
+                    foreach (int w in neighbours[v]) { x += placed[w * 3]; y += placed[w * 3 + 1]; z += placed[w * 3 + 2]; }
+                    double k = 0.5 * share[v], m = neighbours[v].Count;
+                    at0[v] = new D3(at0[v].X + (x / m - at0[v].X) * k, at0[v].Y + (y / m - at0[v].Y) * k, at0[v].Z + (z / m - at0[v].Z) * k);
+                }
+                for (int v = 0; v < n; v++) { placed[v * 3] = (float)at0[v].X; placed[v * 3 + 1] = (float)at0[v].Y; placed[v * 3 + 2] = (float)at0[v].Z; }
+            }
+        }
+
+        /// <summary>The man's own numbers, by which his girths are judged.</summary>
+        private struct Man
+        {
+            public double Height, Bmi, Starved;
+            public bool Female;
+
+            public static Man Of(BodyRecord body, BaseRig rig)
+            {
+                double bmi = body.Face?.Morph[0] ?? 0;
+                // (a man with no face's record: his mass from his segments' muscle and fat: bone, organs and skin go with the muscle)
+                if (!(bmi > 0))
+                {
+                    double muscle = 0, fat = 0;
+                    for (int k = 0; k < BodyRecord.SegmentCount; k++) { muscle += body.Muscle(k); fat += body.Fat(k); }
+                    bmi = (1.8 * muscle + fat) / (body.HeightM * body.HeightM) + 2.4;
+                }
+                return new Man { Height = body.HeightM, Bmi = Math.Min(45, Math.Max(13, bmi)), Starved = Math.Min(1, Math.Max(0, (body.Base ?? body.CrowdBase)?.Starve ?? 0)), Female = rig.Female };
+            }
+
+            /// <summary>A girth of soldiers of his sex (ANSUR II's mean man of 1.756 m and BMI 27.7, woman of 1.629 m and 25.5) brought to his height and weight; <paramref name="by"/>: how much it goes with weight.</summary>
+            public double Girth(double his, double her, double by)
+                => (Female ? her * Height / 1.629 : his * Height / 1.756) * Math.Pow(Bmi / (Female ? 25.5 : 27.7), by);
+
+            /// <summary>The neck's girth under the larynx (ANSUR II by BMI: men 35.3 cm under 20, 42.4 over 30; women 30.4 and 35.7).</summary>
+            public double Neck => Female ? (0.227 + 0.0040 * Bmi) * Height / 1.629 : (0.247 + 0.00545 * Bmi) * Height / 1.756;
+        }
+
+        /// <summary>The body cut across at <paramref name="at"/>: where the sides of the triangles of the points <paramref name="of"/> cross the plane, in its two ways (pairs); nothing farther from it than <paramref name="reach"/>.</summary>
+        private static void Section(float[] placed, BaseRig rig, Func<int, bool> of, in D3 at, in D3 axis, in D3 ahead, in D3 side, double reach, List<double> ring)
+        {
+            ring.Clear();
+            int[] triangles = rig.Triangles;
+            for (int t = 0; t < triangles.Length; t++)
+            {
+                int a = rig.RenderSource[triangles[t]], b = rig.RenderSource[triangles[t % 3 == 2 ? t - 2 : t + 1]];
+                if (a >= b) continue;
+                double pa = (placed[a * 3] - at.X) * axis.X + (placed[a * 3 + 1] - at.Y) * axis.Y + (placed[a * 3 + 2] - at.Z) * axis.Z;
+                double pb = (placed[b * 3] - at.X) * axis.X + (placed[b * 3 + 1] - at.Y) * axis.Y + (placed[b * 3 + 2] - at.Z) * axis.Z;
+                if (pa * pb > 0 || pa == pb || !of(a) || !of(b)) continue;
+                double f = pa / (pa - pb);
+                var c = new D3(placed[a * 3] + (placed[b * 3] - placed[a * 3]) * f - at.X, placed[a * 3 + 1] + (placed[b * 3 + 1] - placed[a * 3 + 1]) * f - at.Y, placed[a * 3 + 2] + (placed[b * 3 + 2] - placed[a * 3 + 2]) * f - at.Z);
+                double x = D3.Dot(c, ahead), y = D3.Dot(c, side);
+                if (x * x + y * y > reach * reach) continue;
+                ring.Add(x); ring.Add(y);
+            }
+        }
+
+        /// <summary>A section's girth and its middle (0: no whole section there).</summary>
+        private static double Girth(List<double> ring, out double cx, out double cy)
+        {
+            cx = cy = 0;
+            if (ring.Count < 16) return 0;
+            double x0 = ring[0], x1 = x0, y0 = ring[1], y1 = y0;
+            for (int j = 0; j < ring.Count; j += 2) { x0 = Math.Min(x0, ring[j]); x1 = Math.Max(x1, ring[j]); y0 = Math.Min(y0, ring[j + 1]); y1 = Math.Max(y1, ring[j + 1]); }
+            cx = (x0 + x1) / 2; cy = (y0 + y1) / 2;
+            return HullGirth(ring);
+        }
+
+        /// <summary>
+        /// The calf and the ankle brought out to his own girths (never in): the modelled ankle was a third thinner than a man's, the calf of a lean man a stick. Measured where each is, the swell
+        /// run smoothly from one to the next and let go at the knee and at the foot; behind the shin bone more than before it, as the calf lies.
+        /// </summary>
+        private static void Shins(float[] placed, BaseRig rig, D3[] joints, in Man man)
+        {
+            for (int side = 0; side < 2; side++)
+            {
+                D3 knee = joints[side == 0 ? P.LKnee : P.RKnee], foot = joints[side == 0 ? P.LFoot : P.RFoot];
+                int upper = side == 0 ? BaseRig.LThigh : BaseRig.RThigh, lower = side == 0 ? BaseRig.LShin : BaseRig.RShin;
+                double[] at = { 0.0, 0.30, 0.62, 0.82, 1.0 };
+                double calf = man.Girth(0.392, 0.373, 0.42), ankle = man.Girth(0.229, 0.215, 0.3);
+                double[] want = { 0, calf, 0.45 * calf + 0.55 * ankle, ankle, ankle * 1.04 };
+                Fill(placed, rig, upper, lower, knee, foot, at, want, 1 - 0.6 * man.Starved, 0.35, 1.3);
+            }
+        }
+
+        /// <summary>The arm from the deltoid's end to the wrist brought out to his own girths where it is thinner (never in): a trained man's arm stands past them already; the crowd's women had half an arm.</summary>
+        private static void Arms(float[] placed, BaseRig rig, D3[] joints, in Man man)
+        {
+            double arm = man.Girth(0.330, 0.295, 0.55), elbow = man.Girth(0.272, 0.240, 0.35), fore = man.Girth(0.295, 0.255, 0.42), wrist = man.Girth(0.174, 0.152, 0.2), fed = 1 - 0.7 * man.Starved;
+            for (int side = 0; side < 2; side++)
+            {
+                D3 shoulder = joints[side == 0 ? P.LShoulder : P.RShoulder], bend = joints[side == 0 ? P.LElbow : P.RElbow], hand = joints[side == 0 ? P.LHand : P.RHand];
+                int upper = side == 0 ? BaseRig.LUpper : BaseRig.RUpper, lower = side == 0 ? BaseRig.LFore : BaseRig.RFore;
+                Fill(placed, rig, upper, lower, shoulder, bend, new[] { 0.16, 0.60, 0.90, 1.0 }, new[] { 0, arm, elbow, elbow }, fed, 0, 1.5, 1.0);
+                Fill(placed, rig, upper, lower, bend, hand, new[] { 0.0, 0.18, 0.34, 0.62, 0.80, 1.0 }, new[] { elbow, fore, fore, 0.45 * fore + 0.55 * wrist, wrist, wrist }, fed, 0, 1.5);
+            }
+        }
+
+        /// <summary>A limb's girth brought out to <paramref name="want"/> (0: left) at the places <paramref name="at"/> along it, where it is thinner. <paramref name="back"/>: how much more behind than before.</summary>
+        private static void Fill(float[] placed, BaseRig rig, int upper, int lower, in D3 from, in D3 to, double[] at, double[] want, double share, double back, double most, double until = double.PositiveInfinity)
+        {
+            int n = rig.Sources;
+            D3 axis = D3.Sub(to, from);
+            double length = D3.Length(axis);
+            if (length <= 0) return;
+            axis = D3.Scale(axis, 1 / length);
+            D3 ahead = D3.Normalize(D3.Sub(D3.UnitX, D3.Scale(axis, axis.X))), side = D3.Cross(axis, ahead);
+            int stops = at.Length;
+            double[] k = new double[stops], cx = new double[stops], cy = new double[stops];
+            var ring = new List<double>();
+            for (int i = 0; i < stops; i++)
+            {
+                Section(placed, rig, v => OfLeg(rig, v, upper, lower) > 0.3, D3.Add(from, D3.Scale(axis, at[i] * length)), axis, ahead, side, 0.3, ring);
+                double girth = Girth(ring, out cx[i], out cy[i]);
+                if (Trace && want[i] > 0) Console.WriteLine(FormattableString.Invariant($"   {BaseRig.Names[upper]}/{BaseRig.Names[lower]} t {at[i]:0.00} girth {girth * 100:0.0} of {want[i] * 100:0.0} ({ring.Count / 2} points)"));
+                k[i] = want[i] > 0 && girth > 0 ? (Math.Min(most, Math.Max(1, want[i] / girth)) - 1) * share : want[i] > 0 && i > 0 ? k[i - 1] : 0;
+            }
+            for (int v = 0; v < n; v++)
+            {
+                double own = OfLeg(rig, v, upper, lower);
+                if (own <= 0) continue;
+                D3 rel = D3.Sub(new D3(placed[v * 3], placed[v * 3 + 1], placed[v * 3 + 2]), from);
+                double t = D3.Dot(rel, axis) / length;
+                if (t <= at[0] || t > until) continue;
+                int i = 0;
+                while (i < stops - 2 && t > at[i + 1]) i++;
+                double u = Smooth(at[i], at[i + 1], t), grow = k[i] + (k[i + 1] - k[i]) * u;
+                if (grow <= 0) continue;
+                double x = D3.Dot(rel, ahead) - (cx[i] + (cx[i + 1] - cx[i]) * u), y = D3.Dot(rel, side) - (cy[i] + (cy[i + 1] - cy[i]) * u);
+                double r = Math.Sqrt(x * x + y * y);
+                if (r < 1e-6) continue;
+                double g = own * grow * (1 - back * x / r);
+                placed[v * 3] = (float)(placed[v * 3] + (ahead.X * x + side.X * y) * g);
+                placed[v * 3 + 1] = (float)(placed[v * 3 + 1] + (ahead.Y * x + side.Y * y) * g);
+                placed[v * 3 + 2] = (float)(placed[v * 3 + 2] + (ahead.Z * x + side.Z * y) * g);
+            }
+        }
+
+        /// <summary>How far the collar bones, the pit of the throat and the trapezius between neck and shoulder are let down (m at the reference height), and the share of it behind: the pit stood 2 cm under the chin, a man's
+        /// stands 8 (ANSUR II: 0.82 of his height), and the trapezius ran from the jaw to the shoulder in one slope.</summary>
+        public const double CollarDown = 0.026, CollarBehind = 0.45;
+
+        /// <summary>
+        /// The neck. The collar's height is let down (most at the pit of the throat and beside the neck, nothing at the shoulder's point, the breast and under the jaw: the chest's top is pressed and the
+        /// neck above it drawn out, no point passes another), then the column between it and the jaw brought out to his own girth. Its top is run up under the head after this.
+        /// </summary>
+        private static void NeckAndTrapezius(float[] placed, BaseRig rig, D3[] joints, double[] notArm, double s, in Man man)
+        {
+            int n = rig.Sources;
+            D3 neck = joints[P.Neck], head = joints[P.Head], axis = D3.Normalize(D3.Sub(head, neck));
+            double shoulder = (joints[P.LShoulder].Y + joints[P.RShoulder].Y) / 2, half = Math.Abs(joints[P.LShoulder].Z - joints[P.RShoulder].Z) / 2;
+            for (int v = 0; v < n; v++)
+            {
+                if (notArm[v] <= 0) continue;
+                double y = placed[v * 3 + 1] - shoulder, x = placed[v * 3] - neck.X, l = Math.Abs(placed[v * 3 + 2]) / half;
+                double down = Smooth(-0.07 * s, 0.045 * s, y) * (1 - Smooth(0.065 * s, 0.14 * s, y)) * (1 - Smooth(0.5, 1.0, l)) * notArm[v];
+                down *= CollarBehind + (1 - CollarBehind) * Smooth(-0.05 * s, 0.02 * s, x);
+                placed[v * 3 + 1] = (float)(placed[v * 3 + 1] - CollarDown * s * down);
+            }
+            double length = D3.Length(D3.Sub(head, neck));
+            D3 ahead = D3.Normalize(D3.Sub(D3.UnitX, D3.Scale(axis, axis.X))), side = D3.Cross(axis, ahead);
+            double reach = 0.095 * s;
+            const int Stops = 7;
+            const double First = 0.16, Last = 0.64;
+            double[] k = new double[Stops], cx = new double[Stops], cy = new double[Stops];
+            var ring = new List<double>();
+            for (int i = 0; i < Stops; i++)
+            {
+                double t = First + (Last - First) * i / (Stops - 1);
+                Section(placed, rig, v => rig.Part[v] == BaseRig.Neck || rig.Part[v] == BaseRig.Trunk, D3.Add(neck, D3.Scale(axis, t * length)), axis, ahead, side, reach, ring);
+                double girth = Girth(ring, out cx[i], out cy[i]);
+                k[i] = girth > 0 ? Math.Min(0.3, Math.Max(0, man.Neck / girth - 1)) : i > 0 ? k[i - 1] : 0;
+                if (Trace) Console.WriteLine(FormattableString.Invariant($"   neck t {t:0.00} girth {girth * 100:0.0} of {man.Neck * 100:0.0} ({ring.Count / 2} points) y {neck.Y + axis.Y * t * length:0.000}"));
+            }
+            if (Trace) Console.WriteLine(FormattableString.Invariant($"   neck joint {neck.X:0.000} {neck.Y:0.000} head {head.X:0.000} {head.Y:0.000} shoulder {shoulder:0.000} half {half:0.000} bmi {man.Bmi:0.0} starved {man.Starved:0.00}"));
+            for (int v = 0; v < n; v++)
+            {
+                if (rig.Part[v] != BaseRig.Neck && rig.Part[v] != BaseRig.Trunk) continue;
+                D3 rel = D3.Sub(new D3(placed[v * 3], placed[v * 3 + 1], placed[v * 3 + 2]), neck);
+                double t = D3.Dot(rel, axis) / length, f = Math.Min(Stops - 1.001, Math.Max(0, (t - First) / (Last - First) * (Stops - 1)));
+                int i = (int)f;
+                f -= i;
+                double x = D3.Dot(rel, ahead) - (cx[i] + (cx[i + 1] - cx[i]) * f), y = D3.Dot(rel, side) - (cy[i] + (cy[i + 1] - cy[i]) * f);
+                double grow = k[i] + (k[i + 1] - k[i]) * f;
+                double w = Smooth(-0.02, 0.25, t) * (1 - Smooth(0.07 * s, 0.12 * s, Math.Sqrt(x * x + y * y))) * notArm[v];
+                if (w <= 0) continue;
+                x *= grow * w; y *= grow * w;
+                placed[v * 3] = (float)(placed[v * 3] + ahead.X * x + side.X * y);
+                placed[v * 3 + 1] = (float)(placed[v * 3 + 1] + ahead.Y * x + side.Y * y);
+                placed[v * 3 + 2] = (float)(placed[v * 3 + 2] + ahead.Z * x + side.Z * y);
+            }
+        }
+
+        /// <summary>Print the measures (the offline pictures).</summary>
+        public static bool Trace;
 
         private static void Shoulders(float[] placed, int n, D3[] joints, double s, double armRadius)
         {
@@ -151,6 +377,52 @@ namespace Hacs.Viewer
                 if (w <= 0) continue;
                 placed[v * 3 + 2] = (float)(placed[v * 3 + 2] * (1 + grow * w * 0.7));
                 placed[v * 3] = (float)(bestX + (placed[v * 3] - bestX) * (1 + grow * w * 1.3));
+            }
+        }
+
+        /// <summary>How deep the small of the back lies under a rule laid from the shoulder blades to the seat (m at the reference height), at most: a man's stands 3 to 4 cm in.</summary>
+        public const double BackHollow = 0.034;
+
+        /// <summary>The lean builds' small of the back was a hollow a fist fits in, the seat a shelf under it: what is past <see cref="BackHollow"/> is filled, two parts at the back and one taken off the seat.</summary>
+        private static void SmallOfTheBack(float[] placed, int n, double[] notArm, double height, double s)
+        {
+            const int Rows = 30;
+            double from = 0.46 * height, to = 0.80 * height, row = (to - from) / Rows;
+            var back = new double[Rows];
+            for (int i = 0; i < Rows; i++) back[i] = double.MaxValue;
+            for (int v = 0; v < n; v++)
+            {
+                if (notArm[v] < 0.9 || Math.Abs(placed[v * 3 + 2]) > 0.09 * s || placed[v * 3] > -0.02 * s) continue;
+                int i = (int)Math.Floor((placed[v * 3 + 1] - from) / row);
+                if (i >= 0 && i < Rows) back[i] = Math.Min(back[i], placed[v * 3]);
+            }
+            int seat = -1, blades = -1;
+            for (int i = 0; i < Rows; i++)
+            {
+                if (back[i] == double.MaxValue) continue;
+                if (i < Rows * 0.35 && (seat < 0 || back[i] < back[seat])) seat = i;
+                if (i > Rows * 0.55 && (blades < 0 || back[i] < back[blades])) blades = i;
+            }
+            if (seat < 0 || blades <= seat) return;
+            double most = 0, at = 0;
+            for (int i = seat; i <= blades; i++)
+            {
+                if (back[i] == double.MaxValue) continue;
+                double hollow = back[i] - (back[seat] + (back[blades] - back[seat]) * (i - seat) / (blades - seat));
+                if (hollow > most) { most = hollow; at = from + (i + 0.5) * row; }
+            }
+            if (Trace) Console.WriteLine(FormattableString.Invariant($"   small of the back {most * 100:0.0} cm in at {at:0.00}; seat {back[seat] * 100:0.0} at {from + seat * row:0.00}, blades {back[blades] * 100:0.0} at {from + blades * row:0.00}"));
+            double past = Math.Min(most - BackHollow * s, 0.025 * s);
+            if (past <= 0) return;
+            double low = from + (seat + 0.5) * row, high = from + (blades + 0.5) * row;
+            for (int v = 0; v < n; v++)
+            {
+                double y = placed[v * 3 + 1];
+                // (only the back half: full at the back, none at the flank's middle)
+                double behind = (1 - Smooth(-0.07 * s, 0.0, placed[v * 3])) * notArm[v];
+                if (behind <= 0) continue;
+                double fill = Smooth(low, at, y) * (1 - Smooth(at, high, y)), trim = 1 - Smooth(0.06 * s, 0.16 * s, Math.Abs(y - low));
+                placed[v * 3] = (float)(placed[v * 3] + behind * past * (0.34 * trim - 0.66 * fill));
             }
         }
 

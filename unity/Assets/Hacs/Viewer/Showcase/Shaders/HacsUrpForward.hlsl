@@ -491,12 +491,16 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
         half share = half(i.uv1.x - 2.0);
         // (the under-jaw is a surface of its own: the chin's underside and the skirt's first part keep their own normals and paint, lit from below as
         // they face; only the skirt's lower part, where it turns down into the neck, takes the neck's normal and gloss)
+        // (round the sides and the nape there is no chin to keep: the head's wall is the neck's own, and the neck stands out over the skirt's hem, BaseBody.OverHem, so the turn is done by the
+        // jaw line: a centimetre over it, where it is seen, not under the neck. uv1.y is the way the neck faces there, forward 1)
+        half nape = half(1.0 - smoothstep(-0.1, 0.5, i.uv1.y));
+        share += nape * 0.9h;
         half fp = half(smoothstep(0.2, 1.0, share));
         half fn = half(smoothstep(0.4, 1.0, share));
         half3 neck = half3(TransformObjectToWorldNormal(i.uv1.yzw));
         s.normalWS = normalize(lerp(s.normalWS, neck, fn));
         s.smoothness = lerp(s.smoothness, 0.38h, fp);
-        s.albedo = lerp(s.albedo, half3(_HeadSkin.rgb), fp * 0.6);
+        s.albedo = lerp(s.albedo, half3(_HeadSkin.rgb), fp * lerp(0.6h, 1.0h, nape));
         // (and the shine the neck begins with; none of it above the jaw)
         s.satin = 0.6h * half(smoothstep(0.1, 0.8, share));
         s.glossWS = s.normalWS;

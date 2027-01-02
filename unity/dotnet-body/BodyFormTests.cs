@@ -190,25 +190,35 @@ namespace Hacs.Body.Tests
         }
 
         [Test]
-        public void TheHeadTheWristsAndTheFeetAreLeftAlone()
+        public void TheNeckAndTheAnkleAreAMansRound()
         {
+            // (ANSUR II: a man's neck 35 to 42 cm from slight to stout, his ankle 20 to 25)
             foreach (string name in Builds)
             {
                 LoftMesh old = Skin(name, false), m = Skin(name, true);
-                double most = 0;
+                double neck = NeckGirth(m, 1.515), ankle = LegGirth(m, 0.14);
+                Assert.That(neck, Is.InRange(0.345, 0.44), name + ": the neck over the collar bones");
+                Assert.That(ankle, Is.InRange(0.195, 0.27), name + ": the ankle");
+                Assert.That(ankle, Is.GreaterThanOrEqualTo(LegGirth(old, 0.14) - 1e-6), name + ": an ankle is never made thinner");
                 for (int v = 0; v < m.Vertices; v++)
-                {
-                    double y = old.Positions[v * 3 + 1], z = Math.Abs(old.Positions[v * 3 + 2]);
-                    double moved = Math.Sqrt(Math.Pow(m.Positions[v * 3] - old.Positions[v * 3], 2) + Math.Pow(m.Positions[v * 3 + 1] - y, 2) + Math.Pow(m.Positions[v * 3 + 2] - old.Positions[v * 3 + 2], 2));
-                    most = Math.Max(most, moved);
-                    // the neck's top where it runs up into the head, the leg under the calf's top, and the arm from the elbow down (the forearm hangs outside 0.21 m under 1.06 m)
-                    bool kept = y > 1.60 || y < 0.39 || (y < 1.06 && z > 0.21 && y > 0.75);
-                    if (kept) Assert.That(moved, Is.LessThan(1e-7), name + ": point " + v + " at height " + y);
-                    // the neck is drawn in, never out, and by no more than a quarter (BaseBody.SlimNeck's least)
-                    if (y > 1.50 && y <= 1.60 && z < 0.09) Assert.That(Math.Sqrt(Math.Pow(m.Positions[v * 3] - old.Positions[v * 3], 2) + Math.Pow(m.Positions[v * 3 + 2] - old.Positions[v * 3 + 2], 2)), Is.LessThan(0.025), name + ": neck point " + v);
-                }
-                Assert.That(most, Is.LessThan(0.05), name + ": no point moves 5 cm");
+                    Assert.That(D3.Length(D3.Sub(new D3(m.Positions[v * 3], m.Positions[v * 3 + 1], m.Positions[v * 3 + 2]), new D3(old.Positions[v * 3], old.Positions[v * 3 + 1], old.Positions[v * 3 + 2]))), Is.LessThan(0.065), name + ": point " + v);
             }
+        }
+
+        private static double NeckGirth(LoftMesh m, double y)
+        {
+            var ring = new List<double>();
+            float[] p = m.Positions;
+            for (int t = 0; t < m.Indices.Length; t += 3)
+                for (int k = 0; k < 3; k++)
+                {
+                    int a = m.Indices[t + k], b = m.Indices[t + (k + 1) % 3];
+                    double da = p[a * 3 + 1] - y, db = p[b * 3 + 1] - y;
+                    if (da * db >= 0) continue;
+                    double f = da / (da - db);
+                    ring.Add(p[a * 3] + (p[b * 3] - p[a * 3]) * f); ring.Add(p[a * 3 + 2] + (p[b * 3 + 2] - p[a * 3 + 2]) * f);
+                }
+            return BodyForm.HullGirth(ring);
         }
 
         [Test]

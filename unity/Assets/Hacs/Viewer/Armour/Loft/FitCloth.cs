@@ -70,6 +70,11 @@ namespace Hacs.Viewer
         /// <summary>How far aside of a point's line the crowd's fit looks for the skin under its sides (m): half a side of a six-sided skirt.</summary>
         public const double SpanReach = 0.10;
 
+        /// <summary>(Unity) A piece on an arm that starts farther down it than this (t) is a band tied round it, not a sleeve.</summary>
+        private const double BandFrom = 0.15;
+        /// <summary>(Unity) How far out such a band looks for the arm (times the radius a third of the arm's skin there lies within): past this lies the breast, some of whose skin goes by the arm's name.</summary>
+        private const double BandReach = 1.45;
+
         internal static double Sign(double x) => double.IsNaN(x) ? double.NaN : x > 0 ? 1 : x < 0 ? -1 : 0;
         private static bool IsArmName(string name) => name.Contains("Upper") || name.Contains("Fore");
         private static bool IsLeg(string name) => name.Length > 1 && (name[0] == 'l' || name[0] == 'r') && (After(name, "Thigh") || After(name, "Shin") || After(name, "Foot"));
@@ -322,6 +327,32 @@ namespace Hacs.Viewer
                 if (ring == null || !ringsSeen.Add(ring.Id)) continue;
                 ctx.PieceTop[ring.Piece] = ctx.PieceTop.TryGetValue(ring.Piece, out double top) ? Math.Max(top, ring.T) : ring.T;
             }
+            // (Unity) The lowest ring of each piece: a band tied round the upper arm starts under the armpit, and wraps the arm and nothing of the breast beside it (below).
+            var pieceFrom = new Dictionary<int, double>();
+            ringsSeen.Clear();
+            for (int vertex = 0; vertex < mesh.Count; vertex++)
+            {
+                FitRing ring = mesh.RingOfVertex(vertex);
+                if (ring == null || !ringsSeen.Add(ring.Id)) continue;
+                pieceFrom[ring.Piece] = pieceFrom.TryGetValue(ring.Piece, out double low) ? Math.Min(low, ring.T) : ring.T;
+            }
+            var bandReaches = new Dictionary<int, double>();
+            double BandReachOf(FitRing ring, string name)
+            {
+                if (bandReaches.TryGetValue(ring.Id, out double known)) return known;
+                D3 axis = ctx.Frames[name].Axis;
+                var off = new List<double>();
+                foreach (List<Sample> list in cells.Values)
+                    foreach (Sample s in list)
+                    {
+                        if (s.Name != name) continue;
+                        D3 rel = D3.Sub(s.Point, ring.Center);
+                        double up = D3.Dot(rel, axis);
+                        if (Math.Abs(up) <= spec.AlongBand) off.Add(D3.Length(D3.Sub(rel, D3.Scale(axis, up))));
+                    }
+                off.Sort();
+                return bandReaches[ring.Id] = off.Count == 0 ? 0 : BandReach * off[off.Count / 3];
+            }
             double capTop = spec.ClosedTopTrunk;
             foreach (List<Sample> list in cells.Values)
                 foreach (Sample s in list) s.Side = Sign(D3.Dot(D3.Sub(s.Point, trunkFrame.Part.A), trunkFrame.WidthAxis));
@@ -405,6 +436,8 @@ namespace Hacs.Viewer
                 FitFrame ownFrame = ctx.Frames[name];
                 // (half the angle of one side of the point's ring; 0: the page's fit, on its own line only)
                 double span = sided && !double.IsNaN(mesh.RingA[vertex]) && ring.Depth > 0 && ring.Width > 0 && sidesOf.TryGetValue(ring.Id, out HashSet<double> turns) && turns.Count >= 3 ? Math.PI / turns.Count : 0;
+                bool band = onArm && pieceFrom[ring.Piece] > BandFrom;
+                double bandReach = band ? BandReachOf(ring, name) : 0;
                 bool nameLeg = IsLeg(name), ribCut = RibCut(vertex, name);
                 for (double step = -inward; step <= Math.Min(past, spec.Farthest); step += size)
                 {
@@ -468,6 +501,9 @@ namespace Hacs.Viewer
                                     }
                                     // (The arm's flesh fits a piece on the arm, the rest of the skin a piece on the rest.)
                                     if (s.Arm != onArm && !(s.Arm && overCap)) continue;
+                                    // (Unity: the breast beside a hanging arm counts as the arm's flesh, so a sleeve is cut over the armpit; a band tied under it took the breast in with the
+                                    // arm, and stood off both as two red pads)
+                                    if (band && (!s.ArmName || along > bandReach)) continue;
                                     past = Math.Max(past, along - radius + spec.Deeper);
                                     if (along > need) { need = along; capped = s.Arm && !onArm; legs = name == "trunk" && s.Leg != '\0'; }
                                 }
@@ -720,6 +756,17 @@ namespace Hacs.Viewer
                 if (ring.T < held[0].T) held[0] = ring;
                 if (ring.T > held[1].T) held[1] = ring;
             }
+            // (Unity: a waistband over the trousers it is sewn to is one garment with them: each taken alone, a band 7 cm high had no stretch far enough in from both its edges, and the
+            // flank was drawn under it and came through as he turned)
+            var garments = new List<FitRing[]>();
+            foreach (FitRing[] held in ends.Values) if (held[0] != held[1]) garments.Add(new[] { held[0], held[1] });
+            garments.Sort((a, b) => a[0].T.CompareTo(b[0].T));
+            for (int i = 1; i < garments.Count; i++)
+            {
+                if (garments[i][0].T > garments[i - 1][1].T + 0.01) continue;
+                if (garments[i][1].T > garments[i - 1][1].T) garments[i - 1][1] = garments[i][1];
+                garments.RemoveAt(i--);
+            }
             D3 axis = ctx.Frames[name].Axis;
             double tuck = ctx.Spec.Tuck;
             var open = new byte[ctx.Count];
@@ -728,8 +775,8 @@ namespace Hacs.Viewer
                 if (ctx.NameOf[vertex] != name) continue;
                 D3 point = mesh.P(vertex);
                 bool under = false;
-                foreach (FitRing[] held in ends.Values)
-                    if (held[0] != held[1] && HeightOverRing(point, held[0], axis) >= tuck && HeightOverRing(point, held[1], axis) <= -tuck) { under = true; break; }
+                foreach (FitRing[] held in garments)
+                    if (HeightOverRing(point, held[0], axis) >= tuck && HeightOverRing(point, held[1], axis) <= -tuck) { under = true; break; }
                 if (!under) open[vertex - ctx.Start] = 1;
             }
             return open;
