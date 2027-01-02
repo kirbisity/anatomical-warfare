@@ -35,11 +35,13 @@ put(ground["hides"], {"id": "m2h-store3-straw", "house": "m2h", "kind": "straw",
 put(ground["dress"], {"kind": "straw", "id": "m2h-store3-straw", "at": [47.4, 62.6], "size": [0.8, 1.2], "y": [0.0, 0.9], "house": "m2h"})
 put(ground["ground"], {"kind": "wall", "id": "lane-cart", "at": [36.9, 65.75], "size": [2.6, 1.3], "yaw": 0, "bottom": -0.3, "top": 1.0, "style": "wood", "stone": "timber"})
 put(ground["dress"], {"kind": "cart", "id": "lane-cart", "at": [36.9, 65.75], "size": [2.6, 1.3], "y": [0, 1.0], "burnt": True})
-put(ground["ground"], {"kind": "slab", "id": "lane-rubble", "at": [38.6, 64.85], "size": [0.7, 1.8], "yaw": 0, "bottom": -0.3, "top": 0.9, "style": "rubble"})
+put(ground["ground"], {"kind": "slab", "id": "lane-rubble", "at": [38.6, 65.2], "size": [0.7, 2.5], "yaw": 0, "bottom": -0.3, "top": 0.9, "style": "rubble"})
 # (The same in the lane before the river, z 99, where two pairs and the black ones go by: a cart against its north wall, closed to the east.)
 put(ground["ground"], {"kind": "wall", "id": "river-lane-cart", "at": [29.2, 98.7], "size": [2.6, 1.3], "yaw": 0, "bottom": -0.3, "top": 1.0, "style": "wood", "stone": "timber"})
 put(ground["dress"], {"kind": "cart", "id": "river-lane-cart", "at": [29.2, 98.7], "size": [2.6, 1.3], "y": [0, 1.0]})
 put(ground["ground"], {"kind": "slab", "id": "river-lane-rubble", "at": [30.9, 97.85], "size": [0.7, 1.8], "yaw": 0, "bottom": -0.3, "top": 0.9, "style": "rubble"})
+# (And in the yard before that lane, east of the gate one leaves it by: firewood stacked out from the wall, with room behind it. Who waits for the lane there is not in the house when the pair comes to search it.)
+put(ground["ground"], {"kind": "wall", "id": "l1b-stack", "at": [26.6, 95.15], "size": [0.8, 2.6], "yaw": 0, "bottom": -0.3, "top": 1.1, "style": "wood", "stone": "timber"})
 GAP, LINES = (9, 15), (124.5, 130)
 PI = math.pi
 
