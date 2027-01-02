@@ -2,7 +2,7 @@
 // stood at ease is loaded on his guard, and one who crept on his belly is loaded on his knees.
 using System;
 using System.Collections.Generic;
-using System.Globalization;
+using Hacs.Sim.Foundation;
 
 namespace Hacs.Sim.Engine
 {
@@ -19,7 +19,7 @@ namespace Hacs.Sim.Engine
                 Is(Swims), At(RestsOnA), At(RestsOnB), RestsLeg, Began,
             };
             var words = new string[numbers.Length];
-            for (int i = 0; i < numbers.Length; i++) words[i] = numbers[i].ToString("R", CultureInfo.InvariantCulture);
+            for (int i = 0; i < numbers.Length; i++) words[i] = Js.NumberToString(numbers[i]);
             return string.Join(" ", words);
         }
 
@@ -29,7 +29,7 @@ namespace Hacs.Sim.Engine
             string[] words = bearing.Split(' ');
             if (words.Length != 20 && words.Length != 18) throw new FormatException("a man's bearing has 20 numbers (18 before 2 January 2027), not " + words.Length);
             int next = 0;
-            double Number() => double.Parse(words[next++], NumberStyles.Float, CultureInfo.InvariantCulture);
+            double Number() => Js.ParseNumber(words[next++]);
             bool Yes() => Number() != 0;
             Fighter Man() { int at = (int)Number(); return at >= 0 && at < world.Fighters.Count ? world.Fighters[at] : null; }
             Rest = Number(); ClearFor = Number(); Settling = Yes(); Slopes = Number(); Sloping = Yes(); CameUnder = Number(); CrawlLow = Number(); CrawlClear = Number();
