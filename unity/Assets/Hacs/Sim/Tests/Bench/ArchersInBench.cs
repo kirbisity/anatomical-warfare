@@ -38,7 +38,7 @@ namespace Hacs.Sim.Tests.Bench
             return before > 0.5 ? "front" : before > -0.5 ? "side" : "behind";
         }
 
-        private sealed class Blow { public double At; public Fighter On, By; public string Key; public string Zone; public bool Down; public double Harm; }
+        private sealed class Blow { public double At; public Fighter On, By; public string Key; public string Zone; public double Harm; public string Stood; public double Dazed, Wind; public int Foes, Mates; }
 
         private static void Fought(int seed, SortedDictionary<string, double> f, StringBuilder men)
         {
@@ -50,11 +50,18 @@ namespace Hacs.Sim.Tests.Bench
             var gone = new bool[n];
             var last = new Blow[n];
             var open = new List<Blow>();
+            var held = new string[n];
+            var downAt = new double[n];
+            var downHad = new bool[n];
+            for (int i = 0; i < n; i++) downAt[i] = -1;
+            var met = new HashSet<(int, int)>();
             string F(double x, string how = "0.0") => x.ToString(how, CultureInfo.InvariantCulture);
             int On(Fighter man, string corner, double within) => world.Fighters.Count(m => m != man && m.Corner == corner && Up(m) && !Shoots(m) && Apart(m, man) < within);
             while (world.Time < 480 && world.Verdict == null)
             {
                 var stood = world.Fighters.Select(m => m.State).ToArray();
+                var dazed = world.Fighters.Select(m => m.Dazed).ToArray();
+                for (int i = 0; i < n; i++) if (stood[i] == "up") held[i] = Shoots(world.Fighters[i]) ? "his bow" : Weapon(world.Fighters[i]);
                 SimStep.StepSim(play, world, sim.Command, sim.Orders.Orders, null, sim.Hooks);
                 BattleEnd.JudgeBattle(play.Ai, world);
                 double now = world.Time;
@@ -65,7 +72,8 @@ namespace Hacs.Sim.Tests.Bench
                     if (e.Attacker == null || e.Defender == null || !(e.Attacker >= 0) || !(e.Defender >= 0) || e.Attacker >= n || e.Defender >= n) continue;
                     Fighter by = world.Fighters[(int)e.Attacker.Value], on = world.Fighters[(int)e.Defender.Value];
                     if (e.Kind != "landed" && e.Kind != "blocked" && e.Kind != "arrow") continue;
-                    var blow = new Blow { At = now, By = by, On = on, Zone = e.Target.ToString() + (e.Gap == null ? "" : " gap"), Harm = e.Harm ?? 0, Key = (e.Kind == "arrow" ? "arrow" : e.Weapon ?? "bare hands") + " " + e.Punch };
+                    var blow = new Blow { At = now, By = by, On = on, Zone = (e.Target.Text ?? "") + (e.Gap == null ? "" : " gap"), Harm = e.Harm ?? 0, Key = (e.Kind == "arrow" ? "arrow" : e.Weapon ?? "bare hands") + " " + e.Punch, Stood = stood[(int)on.Id], Dazed = dazed[(int)on.Id], Wind = on.Stamina };
+                    if (archer[(int)on.Id] && e.Harm > 0 && e.Kind != "arrow") { blow.Foes = On(on, "red", 3); blow.Mates = On(on, "blue", 3); }
                     if (e.Harm > 0) last[(int)on.Id] = blow;
                     if (!archer[(int)by.Id] || !foot[(int)on.Id] || e.Kind == "arrow" || Shoots(by)) continue;
                     string weapon = e.Weapon ?? "bare hands";
@@ -73,12 +81,14 @@ namespace Hacs.Sim.Tests.Bench
                     Add("blow " + weapon + " landed");
                     Add("blow " + weapon + " harm", blow.Harm);
                     Add("blow " + weapon + " from " + Side(on, by));
-                    string zone = e.Target.ToString();
+                    string zone = (e.Target.Text ?? "");
                     Add("blow zone " + (zone.IndexOf("head", StringComparison.OrdinalIgnoreCase) >= 0 ? "head" : zone.IndexOf("trunk", StringComparison.OrdinalIgnoreCase) >= 0 ? "trunk" : zone.IndexOf("Thigh", StringComparison.Ordinal) >= 0 || zone.IndexOf("Shin", StringComparison.Ordinal) >= 0 || zone.IndexOf("Foot", StringComparison.Ordinal) >= 0 ? "leg" : "arm"));
                     if (e.Gap != null) Add("blow into a gap");
                     if (!(blow.Harm > 0.02)) Add("blow " + weapon + " did nothing (under 0.02)");
                     if (on.Dazed > 0) Add("blow " + weapon + " he is dazed");
                     if (on.Stagger > 0) Add("blow " + weapon + " he reels");
+                    Add("blow " + weapon + (stood[(int)on.Id] == "up" ? " on a man standing" : " on a man down"));
+                    if (stood[(int)on.Id] == "up" && dazed[(int)on.Id] > 0) Add("blow on a man already dazed");
                     if (stood[(int)on.Id] == "up") open.Add(blow);
                 }
                 for (int k = open.Count - 1; k >= 0; k--)
@@ -86,6 +96,28 @@ namespace Hacs.Sim.Tests.Bench
                     Blow blow = open[k];
                     if (blow.On.State != "up") { Add("blow " + blow.Key.Split(' ')[0] + " and he is down within a second"); open.RemoveAt(k); }
                     else if (now - blow.At > 1) open.RemoveAt(k);
+                }
+                // A French foot soldier gone down with archers by him: how long he lies, whether any strikes him there, whether he gets up.
+                for (int i = 0; i < n; i++)
+                {
+                    Fighter man = world.Fighters[i];
+                    if (!foot[i] || gone[i]) continue;
+                    if (downAt[i] < 0)
+                    {
+                        if (stood[i] != "up" || man.State == "up" || man.State == "out") continue;
+                        downAt[i] = now;
+                        downHad[i] = world.Fighters.Any(m => archer[(int)m.Id] && Up(m) && !Shoots(m) && Apart(m, man) < 2.5);
+                        if (downHad[i]) Add("down with archers by him");
+                    }
+                    else if (man.State == "up" || man.State == "out")
+                    {
+                        if (downHad[i])
+                        {
+                            Add("down with archers by him: " + (man.State == "up" ? "up again" : "his end"));
+                            Add("down with archers by him: seconds till " + (man.State == "up" ? "up again" : "his end"), now - downAt[i]);
+                        }
+                        downAt[i] = -1;
+                    }
                 }
                 for (int i = 0; i < n; i++)
                 {
@@ -96,12 +128,11 @@ namespace Hacs.Sim.Tests.Bench
                     Fighter by = blow?.By;
                     if (archer[i])
                     {
-                        bool shot = Shoots(man);
                         double off = JsMath.Hypot(man.X[P.Pelvis * 3] - from[i][0], man.X[P.Pelvis * 3 + 2] - from[i][1]);
                         string how = man.Fled == true ? "fled" : by == null ? "by nobody" : now - blow.At > 5 ? "of a wound" : "struck down";
                         Add("archer out");
                         Add("archer out " + how);
-                        Add("archer out with " + (shot ? "his bow" : Weapon(man) == "bare hands" ? "bare hands" : "a weapon in his hands"));
+                        Add("archer out with " + (held[i] ?? "?"));
                         Add("archer out " + (off > 2.5 ? "away from his place" : "at his place"));
                         if (by != null)
                         {
@@ -111,8 +142,12 @@ namespace Hacs.Sim.Tests.Bench
                             Add("archer out, his killer mounted", by.Mount != null ? 1 : 0);
                             Add("archer out, Frenchmen near him", On(man, "red", 3));
                             Add("archer out, killers");
+                            Add("archer out, struck last " + (blow.Stood == "up" ? blow.Dazed > 0 ? "standing dazed" : "standing" : "lying"));
+                            Add("archer out, struck last with " + (blow.Foes >= 3 ? "3+" : blow.Foes.ToString()) + " Frenchmen within 3 m");
+                            Add("archer out, struck last with " + (blow.Mates >= 3 ? "3+" : blow.Mates.ToString()) + " comrades within 3 m");
+                            Add("archer out, struck last blown (wind under 0.3)", blow.Wind < 0.3 ? 1 : 0);
                             Add("archer out by " + blow.Key + " on " + blow.Zone);
-                            men.Append("s").Append(seed).Append(' ').Append(F(now)).Append(" ARCHER ").Append(i).Append(' ').Append(how).Append(", ").Append(Weapon(man)).Append(", wind ").Append(F(man.Stamina, "0.00")).Append(", ").Append(F(off)).Append(" m from his place; by ").Append(by.Id)
+                            men.Append("s").Append(seed).Append(' ').Append(F(now)).Append(" ARCHER ").Append(i).Append(' ').Append(how).Append(", ").Append(held[i]).Append(", struck last ").Append(blow.Stood).Append(", wind ").Append(F(man.Stamina, "0.00")).Append(", ").Append(F(off)).Append(" m from his place; by ").Append(by.Id)
                                 .Append(by.Mount != null ? " mounted" : "").Append(" with ").Append(blow.Key).Append(" on ").Append(blow.Zone).Append(" harm ").Append(F(blow.Harm, "0.00")).Append(", his wind ").Append(F(by.Stamina, "0.00")).Append(", sunk ").Append(F(by.Mired?.Sunk ?? 0, "0.00"))
                                 .Append(", English on him ").Append(mates).Append(", French by the archer ").Append(On(man, "red", 3)).Append(", from ").Append(Side(man, by)).Append('\n');
                         }
@@ -121,6 +156,7 @@ namespace Hacs.Sim.Tests.Bench
                     {
                         string who = by == null ? "nobody" : archer[(int)by.Id] ? (blow.Key.StartsWith("arrow", StringComparison.Ordinal) ? "an arrow" : "an archer hand to hand") : by.Corner == "red" ? "his own" : "a man-at-arms";
                         Add("french out " + (man.Fled == true ? "fled" : "by " + who));
+                        if (who == "an archer hand to hand") Add("french out by an archer, " + blow.Key + " on " + blow.Zone + (blow.Stood == "up" ? " standing" : " lying"));
                         men.Append("s").Append(seed).Append(' ').Append(F(now)).Append(" FRENCH ").Append(i).Append(man.Fled == true ? " fled" : " by " + who + " " + blow?.Key + " on " + blow?.Zone).Append(", English on him ").Append(On(man, "blue", 2.5)).Append('\n');
                     }
                 }
@@ -128,12 +164,43 @@ namespace Hacs.Sim.Tests.Bench
                 if (steps++ % 15 != 0) continue;
                 foreach (Fighter man in world.Fighters)
                 {
+                    // (He lies there: what keeps the nearest archer from making an end of him.)
+                    if (foot[(int)man.Id] && !gone[(int)man.Id] && (man.State == "down" || man.State == "rising"))
+                    {
+                        Fighter near = null;
+                        foreach (Fighter m in world.Fighters) if (archer[(int)m.Id] && Up(m) && !Shoots(m) && Apart(m, man) < 2.5 && (near == null || Apart(m, man) < Apart(near, man))) near = m;
+                        if (near != null)
+                        {
+                            double reach = play.Ai.Finisher.Finisher.Reach;
+                            string why = near.Finisher != null || near.Punch?.Finisher != null ? "is at it"
+                                : man.State == "rising" ? "the man is getting up"
+                                : near.Stagger > 0 || near.Dazed > 0 ? "he reels or is dazed"
+                                : !FinisherFns.CanFinish(near) ? "he is not free (hurting, in a hold, picking up)"
+                                : !FinisherFns.HelplessOnFloor(man) ? "not reckoned helpless"
+                                : Apart(near, man) > reach ? "out of the reach it is offered from"
+                                : FinisherFns.Engaged(play.Ai, world, near, true) ? "an enemy near has his eyes on him"
+                                : FinisherFns.FinishTarget(play.Ai, world, near, new FinishTargetOptions { Watched = true, SparedOnFloor = true }) == null ? "he spares him"
+                                : FinisherFns.ClaimedNear(play.Ai, world, near, reach).Contains(man.Id) ? "a comrade is at it"
+                                : "nothing: he may";
+                            Add("lying", 0.25);
+                            Add("lying: " + why, 0.25);
+                            Add("lying: archers within 2.5 m", 0.25 * world.Fighters.Count(m => archer[(int)m.Id] && Up(m) && !Shoots(m) && Apart(m, man) < 2.5));
+                            if (near.Focus == man.Id) Add("lying: his eyes on the fallen man", 0.25);
+                            if (near.AiBreather != null) Add("lying: he is getting his wind", 0.25);
+                        }
+                        continue;
+                    }
                     if (!foot[(int)man.Id] || !Up(man)) continue;
                     Fighter[] on = world.Fighters.Where(m => archer[(int)m.Id] && Up(m) && !Shoots(m) && m.Focus == man.Id && Apart(m, man) < 2.5).ToArray();
                     if (on.Length == 0) continue;
                     Add("target seconds", 0.25);
                     Add("target seconds with " + (on.Length >= 4 ? "4+" : on.Length.ToString()) + " archers on him", 0.25);
                     Add("target wind", 0.25 * man.Stamina);
+                    if (man.Punch != null) Add("target striking", 0.25);
+                    if (man.AiBreather != null) Add("target getting his wind", 0.25);
+                    if (man.Dazed > 0) Add("target dazed", 0.25);
+                    if (man.Focus != null && on.Any(m => m.Id == man.Focus)) Add("target with his eyes on one of them", 0.25);
+                    if (On(man, "blue", 2.5) > on.Length) Add("target with other English on him too", 0.25);
                     if (man.Stamina < play.Ai.Ai.Ai.Breather.Below) Add("target blown (under 0.3)", 0.25);
                     if (man.Stamina >= play.Ai.Ai.Ai.Breather.Until) Add("target fresh (0.7 and more)", 0.25);
                     Add("target sunk", 0.25 * (man.Mired?.Sunk ?? 0));
@@ -145,6 +212,19 @@ namespace Hacs.Sim.Tests.Bench
                         Add("archer seconds from " + Side(man, m), 0.25);
                         Add("archer seconds with " + (Weapon(m) == "bare hands" ? "bare hands" : Weapon(m)), 0.25);
                         Add("archer wind", 0.25 * m.Stamina);
+                        if (m.Stamina < 0.3) Add("archer seconds blown (under 0.3)", 0.25);
+                        if (m.AiBreather != null) Add("archer seconds getting his wind", 0.25);
+                        int foes = On(m, "red", 3);
+                        Add("archer seconds with " + (foes >= 3 ? "3+" : foes.ToString()) + " Frenchmen within 3 m", 0.25);
+                        if (met.Add(((int)m.Id, (int)man.Id)))
+                        {
+                            Add("met");
+                            Add("met: his wind", m.Stamina);
+                            Add("met: the target's wind", man.Stamina);
+                            Add("met: the target blown", man.Stamina < 0.3 ? 1 : 0);
+                            Add("met: the target sunk", man.Mired?.Sunk ?? 0);
+                            Add("met: archers on him, this one too", on.Length);
+                        }
                         if (m.Punch != null) Add("archer seconds striking", 0.25);
                         if (m.WaitingAt != null && now - m.WaitingAt.Value < 0.2) Add("archer seconds waiting his turn", 0.25);
                     }
