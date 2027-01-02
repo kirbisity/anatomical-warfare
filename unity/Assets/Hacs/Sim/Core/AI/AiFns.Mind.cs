@@ -82,12 +82,23 @@ namespace Hacs.Sim.AI
             AiRout spec = d.Ai.Ai.Rout;
             Side side = SideOf(world, fighter.Corner);
             if (side == null || side.Men < spec.MinSide) return 0;
-            double losses = spec.Losses * Js.Max(0, Js.Min(1, (side.Lost - spec.LossesFrom) / (spec.LossesFull - spec.LossesFrom)));
-            // (`side.shock ?? 0`: the census' Side always holds a number.)
-            double shock = d.Ai.Ai.Morale.Shock * Js.Min(1, side.Shock / d.Ai.Ai.Morale.ShockFull);
+            double losses = LossesFear(d, side);
+            double shock = ShockOfLosses(d, side);
             double beaten = SideBeaten(d, world, fighter.Corner) ? spec.Beaten : 0;
             return losses + shock + beaten + Js.Min(spec.ContagionMost, spec.Contagion * RunnersSeen(d, world, fighter));
         }
+
+        /// <summary>AI.rout `losses`: fear of the share of his side down, whenever it went.</summary>
+        private static double LossesFear(AiData d, Side side)
+        {
+            AiRout spec = d.Ai.Ai.Rout;
+            return spec.Losses * Js.Max(0, Js.Min(1, (side.Lost - spec.LossesFrom) / (spec.LossesFull - spec.LossesFrom)));
+        }
+
+        /// <summary>AI.morale `shock`: fear of what went of his side in the last few seconds.</summary>
+        private static double ShockOfLosses(AiData d, Side side) => d.Ai.Ai.Morale.Shock * Js.Min(1, side.Shock / d.Ai.Ai.Morale.ShockFull);
+
+        private static double TallyFear(AiData d, Side side) => Js.Max(LossesFear(d, side), ShockOfLosses(d, side));
 
         /// <summary>battleend.js `world.verdict` (the census's Verdict, A11c): its winner, or null with no verdict.</summary>
         internal static BattleCall VerdictOf(World world) => world.Verdict != null ? new BattleCall(world.Verdict.Winner) : null;
@@ -151,11 +162,21 @@ namespace Hacs.Sim.AI
             }
             double fear = friends != 0 ? -Js.Min(spec.SupportMost, spec.Support * friends) : spec.Alone;
             fear += Js.Min(spec.FormedMost, spec.Formed * formed);
-            // The exchange where he stands: his own down round him, lately, against theirs.
-            Side others = SideOf(world, fighter.Corner == "red" ? "blue" : "red");
-            double net = FallenSeen(d, world, side.Fallen, at) - FallenSeen(d, world, others?.Fallen, at);
             v.Release(mark);
-            return fear + (net > 0 ? Js.Min(spec.FallenMost, spec.Fallen * net) : -Js.Min(spec.FelledMost, spec.Felled * -net));
+            return fear + KillingFear(d, world, fighter);
+        }
+
+        /// <summary>companyFear's exchange where he stands: his own down round him, lately, against theirs; more of his, fear, more of theirs, heart.</summary>
+        private static double KillingFear(AiData d, World world, Fighter fighter)
+        {
+            AiMorale spec = d.Ai.Ai.Morale;
+            Side side = SideOf(world, fighter.Corner), others = SideOf(world, fighter.Corner == "red" ? "blue" : "red");
+            V3Pool v = world.Engine.Physics.Vec;
+            int mark = v.Mark();
+            double[] at = v.Of(HipX(fighter), HipZ(fighter), 0);
+            double net = FallenSeen(d, world, side?.Fallen, at) - FallenSeen(d, world, others?.Fallen, at);
+            v.Release(mark);
+            return net > 0 ? Js.Min(spec.FallenMost, spec.Fallen * net) : -Js.Min(spec.FelledMost, spec.Felled * -net);
         }
 
         /// <summary>`world.formations?.[key]` (a JS object read by a key that may be undefined: none then).</summary>

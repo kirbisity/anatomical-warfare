@@ -38,6 +38,8 @@ namespace Hacs.Sim.Tests.Bench
             int n = world.Fighters.Count, read = 0, steps = 0;
             string[] arm = world.Fighters.Select(ArmOf).ToArray(), side = world.Fighters.Select(m => m.Corner).ToArray();
             var gone = new bool[n];
+            var wrestled = new HashSet<int>();
+            var down = new bool[n];
             var struckBy = new double?[n];
             var struckWith = new string[n];
             var busyAt = Enumerable.Repeat(-1e9, n).ToArray();
@@ -73,11 +75,21 @@ namespace Hacs.Sim.Tests.Bench
                         if (contact < 0) Add(side[by] + " wounds before contact");
                     }
                     else if (by >= 0 && (e.Kind == "landed" || e.Kind == "blocked" || e.Kind == "parry" || e.Kind == "clash")) busyAt[by] = now;
+                    // (Who lets his weapon fall to wrestle, and has none in his hands at the end, or when he goes out.)
+                    if (e.Kind == "grips" && e.Fighter.HasValue && wrestled.Add((int)e.Fighter.Value)) Add(side[(int)e.Fighter.Value] + " " + arm[(int)e.Fighter.Value] + " went to grips");
+                    if (e.Kind == "takedown" || e.Kind == "throw") Add("throws and takedowns");
                     if (e.Kind == "fled" && e.Fighter.HasValue) Add(side[(int)e.Fighter.Value] + " fled");
                     if (e.Kind == "yield" && e.Fighter.HasValue) Add(side[(int)e.Fighter.Value] + " yielded");
                     if (e.Kind == "panic" && e.Fighter.HasValue) Add(side[(int)e.Fighter.Value] + " broke");
                     if (e.Kind == "charge") Add("charges");
                     if (e.Kind == "finalCharge") Add((e.Corner ?? "") + " last charge");
+                }
+                // (How often a man goes to the ground: a duel's figure above all.)
+                for (int i = 0; i < n; i++)
+                {
+                    bool lies = world.Fighters[i].State == "down";
+                    if (lies && !down[i]) Add(side[i] + " went down");
+                    down[i] = lies;
                 }
                 for (int i = 0; i < n; i++)
                     if (!gone[i] && Gone(world.Fighters[i]))
@@ -85,6 +97,7 @@ namespace Hacs.Sim.Tests.Bench
                         gone[i] = true;
                         if (firstGone < 0) firstGone = now;
                         Add(side[i] + " lost");
+                        Add(side[i] + " " + arm[i] + " lost");
                         if (contact < 0) Add(side[i] + " lost before contact");
                         if (world.Fighters[i].Fled != true)
                         {
@@ -136,6 +149,8 @@ namespace Hacs.Sim.Tests.Bench
                     if (contact >= 0 && near < 3) Add("close", every);
                 }
             }
+            foreach (int i in wrestled) if (world.Fighters[i].Weapon?.Held != true) Add(side[i] + " " + arm[i] + " never armed again");
+            for (int i = 0; i < n; i++) if (!gone[i] && world.Fighters[i].State == "up" && world.Fighters[i].Weapon?.Held != true) Add(side[i] + " " + arm[i] + " bare-handed at the end");
             f["contact"] = contact; f["first shot"] = firstShot; f["first wound"] = firstHarm; f["first out"] = firstGone; f["half gone"] = half; f["decided"] = decided;
             f["ends"] = world.Time; f["quiets"] = quiets; f["quiet"] = quiet;
             f["last wound"] = lastHarm;

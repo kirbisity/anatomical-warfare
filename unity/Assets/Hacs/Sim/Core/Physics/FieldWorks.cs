@@ -672,7 +672,9 @@ namespace Hacs.Sim.Physics
                 }
                 double rate = FieldWorksSpec.Mud.SinkRate * dt;
                 mired.Sunk += Js.Max(-rate, Js.Min(rate, sink - mired.Sunk));
-                mired.Footing = soft.Area != null ? 1 - (1 - soft.Area.Footing) * soft.Share : 1;
+                // (Unity's own: the place's `footing` is the reference man's, sunk to `depth`; the deeper a man has gone in, the worse his, for a foot he must first draw out saves him from no fall. So
+                // a man in full harness stands, is shoved and gets up worse in it than an archer in his jack. It was one number for everybody.)
+                mired.Footing = soft.Area != null ? Js.Max(0, 1 - (1 - soft.Area.Footing) * mired.Sunk / soft.Area.Depth) : 1;
                 // (A jump holds the stance itself; a rider's is the saddle's; a man on a ladder stands on its rungs: physics/ladders.js.)
                 if (fighter.Jump == null && fighter.Climbing == null)
                 {
