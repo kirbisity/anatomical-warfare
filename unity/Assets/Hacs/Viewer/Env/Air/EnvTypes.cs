@@ -86,6 +86,15 @@ namespace Hacs.Viewer.Env
             return p;
         }
 
+        /// <summary>(1-2) This day to a meter that reads open land under the whole sky, whatever the place tells it of its own ground and walls.</summary>
+        public EnvPlace OpenToTheMeter()
+        {
+            if (MeterSky == null && MeterAlbedo == null && MeterFrame == null) return this;
+            var p = (EnvPlace)MemberwiseClone();
+            p.MeterSky = null; p.MeterAlbedo = null; p.MeterFrame = null;
+            return p;
+        }
+
         /// <summary>(live10) This day with its sun at <paramref name="degrees"/> over the horizon (the showcase's finish: the steppe's low sun and long shadows).</summary>
         public EnvPlace SunAt(double degrees)
         {

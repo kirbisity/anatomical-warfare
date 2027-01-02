@@ -204,7 +204,13 @@ namespace Hacs.Player
             new[] { "set-bayara-open", "bayara", "bayara", "2" }, new[] { "rank-bayaraFoot", "bayara", "bayara", "3" },
             new[] { "set-knight-coveredBreast", "plate", "knight", "11" }, new[] { "set-knight-openBascinet", "plate", "knight", "15" }, new[] { "set-footman-mail1200", "footSpear", "footman", "6" },
             new[] { "set-footman-jackPuffed", "footSpear", "footman", "9" }, new[] { "set-footman-jackMail", "footSpear", "footman", "10" }, new[] { "set-ashigaru-jingasa", "ashigaruSpear", "ashigaru", "0" },
-            new[] { "set-ashigaru-headband", "ashigaruSpear", "ashigaru", "5" }, new[] { "mingSpear" },   // (they are pictured in pairs)
+            new[] { "set-ashigaru-headband", "ashigaruSpear", "ashigaru", "5" },
+            // (1-2: the cards, sets and ranks whose armour was remade on 25 and 26 December; the cards in the great armour and the daimyo's go by their own names: CardPair)
+            new[] { "odachi" }, new[] { "nanban" }, new[] { "hidalgo" }, new[] { "joan" }, new[] { "templar" }, new[] { "doppelsoeldner" }, new[] { "rodelero" }, new[] { "arquebusier" },
+            new[] { "oyoroi" }, new[] { "naginata" }, new[] { "archer" }, new[] { "tametomo" }, new[] { "kanabo" }, new[] { "sohei" },
+            new[] { "set-conquistadorPlate-cabasset", "hidalgo", "conquistadorPlate", "2" }, new[] { "rank-templarSergeant", "templar", "templar", "1" }, new[] { "rank-landsknechtPike", "footSpear", "footman", "3" },
+            new[] { "rank-raiderSamurai", "tosei", "samuraiTosei", "3" }, new[] { "set-wokouArmoured-do", "wokou", "wokouArmoured", "0" }, new[] { "set-wokouArmoured-sode", "wokou", "wokouArmoured", "1" },
+            new[] { "set-wokouArmoured-jingasa", "wokou", "wokouArmoured", "2" },   // (they are pictured in pairs: an even number of them)
         };
 
         private IEnumerator WalkCards()
@@ -243,6 +249,9 @@ namespace Hacs.Player
             Hacs.Prefs.BattleSky.PickWeather(place, Argument("-hacsCardWeather"));
             Hacs.Prefs.BattleSky.Pick(place, Argument("-hacsCardHour") ?? "noon");
             var request = new GameRequest { Mode = GameModeKeys.Versus, Place = place, Seed = 1, PlayAs = -1, Title = "cards", FightersJson = "{\"red\":[" + CardMan(content, MingCards[first]) + "],\"blue\":[" + CardMan(content, MingCards[first + 1]) + "]}" };
+            // (the men go in by their inputs, which win over these; the key beside them says whose card it is, for the kits only that card wears: KitWearers "samurai/*@oyoroi". A man in a picked set has none)
+            if (MingCards[first].Length == 1) request.Red.Add(MingCards[first][0]);
+            if (MingCards[first + 1].Length == 1) request.Blue.Add(MingCards[first + 1][0]);
             Expect(MenuRouter.StartGame(request), "the bout was refused");
             GameSession session = GameSession.Current;
             yield return Until(() => session.Phase != GamePhase.Loading && session.Phase != GamePhase.Menu, 240, "loading");

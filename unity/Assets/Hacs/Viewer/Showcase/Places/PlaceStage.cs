@@ -379,7 +379,7 @@ namespace Hacs.Viewer.Showcase.Places
             int nearSplat = Near.Samples, farSplat = (Far.Samples - 1) / 2 + 1;
             _layers = PlaceGround.Layers(Family, land, PlaceGround.RolesFor(Key, Family), PlaceLookApplier.WeatherLook(Key)?.DryGreen ?? 0f, PlaceLookApplier.WeatherLook(Key)?.GroundTile ?? 1f,
                 PlaceLookApplier.WeatherLook(Key)?.GroundNormal ?? 1f);
-            PlaceGround.Wetten(_layers, PlaceLookApplier.Resolve(Key)?.Data?.Wet ?? 0, dress.WetDark, PlaceDress.SheenKnob >= 0f && dress.WetSheen > 0f ? PlaceDress.SheenKnob : dress.WetSheen);
+            PlaceGround.Wetten(_layers, PlaceLookApplier.Resolve(Key)?.Data?.Wet ?? 0, dress.WetDark, PlaceDress.SheenKnob >= 0f && dress.WetSheen > 0f ? PlaceDress.SheenKnob : dress.WetSheen > 0f && PlaceLookApplier.WeatherLook(Key) is PlaceWeatherLook film && film.PavedSheen > 0f ? film.PavedSheen : dress.WetSheen);
             // (next20: the weather's warmth on the ground, not on the frame: the steppe's dun earth under a pale sky)
             PlaceGround.Warm(_layers, PlaceLookApplier.GroundTint(Key), PlaceLookApplier.WeatherLook(Key)?.SoilWarm ?? 1f);
             LoadLap.Add("stands: stage: ground: its layers", lap);
