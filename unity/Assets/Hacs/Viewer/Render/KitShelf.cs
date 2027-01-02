@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -208,29 +209,30 @@ namespace Hacs.Viewer
         /// <summary>What the kit a man of this dress is drawn in puts on his head (<see cref="KitRecipes.OnHead"/>); none where he wears no kit.</summary>
         public static HeadCover CoverOf(DressInputs dress) => KitRecipes.OnHead(Array.Find(Of(dress)?.Levels ?? Array.Empty<KitModel>(), l => l != null)?.File.Parts, LessOf(dress));
 
-        private static readonly Dictionary<string, HeadCap> Caps = new Dictionary<string, HeadCap>();
+        private static readonly Dictionary<string, Task<HeadCap>> Caps = new Dictionary<string, Task<HeadCap>>();
 
         /// <summary>The cap or hood of the kit a man of this dress is drawn in, as it lies round the head (<see cref="HeadCap"/>); null where he has none. Made once for each kit and choice of parts; the main thread's.</summary>
-        public static HeadCap CapOf(DressInputs dress)
+        public static Task<HeadCap> CapOf(DressInputs dress)
         {
             KitSet set = Of(dress);
             KitFile file = set == null ? null : Array.Find(set.Levels, l => l != null)?.File;
             if (file == null || !Array.Exists(file.Parts, KitRecipes.IsCap)) return null;
             string[] off = LessOf(dress);
             string key = set.Name + (off == null ? "" : "-" + string.Join("-", off));
-            if (Caps.TryGetValue(key, out HeadCap cap)) return cap;
+            if (Caps.TryGetValue(key, out Task<HeadCap> cap)) return cap;
             var head = new double[16];
             HelmetPlacement.Head(set.Bind[Rig.Head], set.HeadRadius, head);
-            return Caps[key] = HeadCap.Of(file, part => KitRecipes.IsCap(part) && (off == null || Array.IndexOf(off, part) < 0), head, set.HeadRadius);
+            double radius = set.HeadRadius;
+            return Caps[key] = Task.Run(() => HeadCap.Of(file, part => KitRecipes.IsCap(part) && (off == null || Array.IndexOf(off, part) < 0), head, radius));
         }
 
         /// <summary>A man's head told what his kit puts on it: for his hair, and for the head under it.</summary>
-        public static void Tell(FaceRecord face, DressInputs dress, double headRadius = 0) { face.KitCover = CoverOf(dress); face.KitCap = CapOf(dress); face.KitNeck = NeckOf(dress, headRadius, out face.KitHead); }
+        public static void Tell(FaceRecord face, DressInputs dress, double headRadius = 0) { face.KitCover = CoverOf(dress); face.CapMade = CapOf(dress); face.NeckMade = NeckOf(dress, headRadius, out face.KitHead); }
 
-        private static readonly Dictionary<string, NeckCap> Necks = new Dictionary<string, NeckCap>();
+        private static readonly Dictionary<string, Task<NeckCap>> Necks = new Dictionary<string, Task<NeckCap>>();
 
         /// <summary>What a man of this dress wears round his neck, for the skirt of his head (<see cref="NeckCap"/>), on the kit's own body with his head on it; <paramref name="head"/>: that head's matrix. Null where he wears no kit. The main thread's.</summary>
-        private static NeckCap NeckOf(DressInputs dress, double radius, out double[] head)
+        private static Task<NeckCap> NeckOf(DressInputs dress, double radius, out double[] head)
         {
             head = null;
             KitSet set = Of(dress);
@@ -242,7 +244,7 @@ namespace Hacs.Viewer
             HelmetPlacement.Head(set.Bind[Rig.Head], radius, head);
             string[] off = LessOf(dress);
             string key = set.Name + (off == null ? "" : "-" + string.Join("-", off)) + "|" + ratio.ToString(System.Globalization.CultureInfo.InvariantCulture);
-            return Necks.TryGetValue(key, out NeckCap cap) ? cap : Necks[key] = NeckCap.Of(file, off, set.Bind, set.Bind, null, ratio, set.Most);
+            return Necks.TryGetValue(key, out Task<NeckCap> cap) ? cap : Necks[key] = Task.Run(() => NeckCap.Of(file, off, set.Bind, set.Bind, null, ratio, set.Most));
         }
 
         private static string NameOfMan(DressInputs dress) => dress.Raw("name").AsString("");
