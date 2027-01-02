@@ -74,6 +74,9 @@ namespace Hacs.Viewer
             // (the whole head's points: the skull's are moved each frame, the ears' kept as they were made: a mesh given fewer vertices than its triangles reference is
             // an error in this Unity, logged every frame and the faces left as they were)
             head.Points = head.Mesh.vertices;
+            // (the head as it is, not as it lies under his cap: with the cap knocked off it is drawn so)
+            if (head.Tuck != null)
+                for (int v = 0; v < head.Points.Length && v * 3 + 2 < geometry.Positions.Length; v++) head.Points[v] = new Vector3(geometry.Positions[v * 3], geometry.Positions[v * 3 + 1], SimDrawn.Z(geometry.Positions[v * 3 + 2]));
             if (head.Points.Length < geometry.SkullVertices) head.Points = new Vector3[geometry.SkullVertices];
             head.BaseSkin = head.Block.GetColor(ColourId);
             head.Mesh.MarkDynamic();
@@ -142,7 +145,7 @@ namespace Hacs.Viewer
             if (face.Changed && drawn)
             {
                 face.WriteVertices(head.Points);
-                head.Mesh.SetVertices(head.Points, 0, head.Points.Length);
+                head.Mesh.SetVertices(Tucked(head), 0, head.Points.Length);
                 // (lane hair: the hair moves with the scalp and the jaw it is rooted on)
                 FollowFace(head.Hair, head.Points);
                 FaceMouth mouth = face.Mouth;

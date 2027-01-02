@@ -245,14 +245,17 @@ namespace Hacs.Viewer.Showcase.Fx
 
         private void Open(FrameBuffer drawn, int n, float rain, float groundWet)
         {
-            // a fight opening in rain opens on men who have stood in it: wet by how hard it falls
-            float top = rain > 0f ? Mathf.Clamp01(0.45f + 0.55f * rain) : 0f;
+            // a fight opening in rain opens on men who have stood in it a little while: head, shoulders, backs and thigh fronts wet, the rest to follow as they fight
+            float top = rain > 0f ? Opened(rain) : 0f;
             _men = new WetMan[n]; _was = new Vector3[n]; _owedDrip = new float[n]; _owedRing = new float[n]; _owedSpray = new float[n]; _owedStep = new float[n]; _stepsOut = new int[n];
             for (int i = 0; i < n; i++) { _men[i].Top = top; _was[i] = drawn.Particle(i, P.Pelvis); _stepsOut[i] = 99; }
             _open = top;
             Wet = top > 0f ? n : 0;
             _drips.Clear(); _spray.Clear(); _rings.Clear(); _foam.Clear(); _printMarks.Clear();
         }
+
+        /// <summary>How wet the rain has made a man when the fight opens (1 is wet through: no dry cloth was left on him for the wet to be seen against).</summary>
+        public static float Opened(float rain) => Mathf.Clamp01(0.3f + 0.35f * rain);
 
         private static void Step(ParticleSystem s, float dt) { if (dt > 0f && s.particleCount > 0) s.Simulate(Mathf.Min(dt, 0.5f), false, false, false); }
 

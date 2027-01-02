@@ -197,7 +197,7 @@ namespace Hacs.Viewer
         public bool SkinOf(int i, out SkinPose skin)
         {
             BoneFrame[] frames = Culled(i) ? null : FramesOf(i);
-            skin = frames == null ? default : new SkinPose(_men[i].Rest, _men[i].Inverses, frames);
+            skin = frames == null ? default : new SkinPose(_men[i].Rest, _men[i].Inverses, frames, PartsOf(i));
             return frames != null;
         }
 

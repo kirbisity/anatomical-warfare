@@ -55,6 +55,14 @@ float hhStrand(float x, float w)
 
 // The clip under which a hair fragment is dropped: where a pixel holds several strands (blur) the coverage is the strands' mean and goes to alpha to
 // coverage as it is, so a thinning mass at a distance is an even blend, not islands cut at the clip.
+// (2027) The clumps of hair combed from a whorl at ca (the way round it in the atlas's cells, at the round hhKnotFrom) and run: as its strands do, each parts in two
+// as the way from the whorl doubles (t its doublings), from the one count into the next over the way between.
+float hhLocks(float ca, float t, float run, float fine, float far, float seed)
+{
+    float j = floor(t), f = frac(t);
+    return lerp(hhNoise(float2(ca * exp2(j) * fine, run * far) + seed + j), hhNoise(float2(ca * exp2(j + 1.0) * fine, run * far) + seed + j + 1.0), f * f * (3.0 - 2.0 * f));
+}
+
 float HairCut(float cutoff, float blur) { return lerp(cutoff, 0.08, blur); }
 
 // What of a hair fragment shows (alpha), how far along its strand it is (0 root, 1 tip), its strand's own number (0..1), its shade (cavities), and how
@@ -84,25 +92,35 @@ void HairStrands(float4 uv4, float2 uv2, float4 col, float scalpCover, float see
         // and the nape (glitter) and many to a pixel elsewhere (an even enamel). On its own place the strands run straight to the knot, a ring of them
         // every hhKnotCells to the radian, twice as many in each doubling of the way (each strand of a ring split in two at its own way along, as hair
         // joins a bundle), so they stay 0.75 to 1.5 of the atlas's cells wide; the angle cut per pixel, so its seam is a parting, never a smear.
-        float bound = step(5.0, uv4.z) * step(kind, 0.5);
-        float2 kq = uv4.zw - 10.0;
+        // (2027) A cap combed from its whorl has its place about that (30 + d (cos a, sin a)), laid the same way: a short cut's crown was one even glossy sheet.
+        float placed = step(5.0, uv4.z) * step(kind, 0.5);
+        float whorl = placed * step(20.0, uv4.z);
+        float bound = placed - whorl;
+        float2 kq = uv4.zw - lerp(10.0, 30.0, whorl);
         float kd = max(length(kq), 1e-4);
         float2 kdir = kq / kd;
         float kRate = length(fwidth(kdir));
         float acrossRate = -1.0;
         float clumpAcross = 0.0;
-        if (bound > 0.5)
+        float fineness = lerp(1.0, 0.6, whorl);   // (a short cut's hairs are drawn in the coarser cells they always had)
+        float parting = 1.0;
+        float doublings = 0.0;
+        if (placed > 0.5)
         {
             float a = atan2(kdir.y, kdir.x);
             float t = log2(max(kd, hhKnotFrom) / hhKnotFrom);
+            doublings = t;
             float j = floor(t);
             float split = hhHash(float2(floor(a * hhKnotCells * exp2(j + 1.0) * 0.9), j + seed * 3.1));
             j += step(split, frac(t));
-            float cells = hhKnotCells * exp2(j);
+            float cells = hhKnotCells * fineness * exp2(j);
             p = float2(a * cells, -kd / 0.00511);
             comb = float2(0, -1);
             acrossRate = 0.9 * cells * kRate;
-            clumpAcross = a * kd / 0.00335;
+            clumpAcross = a * (whorl > 0.5 ? hhKnotFrom * 1.4 : kd) / 0.00335;
+            // (the parting: where the two sides' strands turn from each other, from the whorl to the brow, the scalp's shade between them, its line not ruled)
+            float apart = (3.14159 - abs(a)) * kd + (hhNoise(float2(kd * 14.0, seed)) - 0.5) * 0.02;
+            parting = 1.0 - whorl * 0.45 * exp(-apart * apart / 0.0009) * hhStep(0.1, 0.3, kd);
         }
         // (round 20, showcase: a beard's hairs coarser, a third of the cap's cells: at a close view its 0.55 put several hairs in a pixel, so the shell
         // was drawn as their mean, solid, one slab; a beard's hairs are thicker and wirier than the scalp's)
@@ -130,16 +148,28 @@ void HairStrands(float4 uv4, float2 uv2, float4 col, float scalpCover, float see
             // (hair 2: hair drawn to a knot averaged by the time a strand is a pixel wide: past one, each strand's own shade glittered; a short cut's as it was)
             blur = hhStep(lerp(0.6, 0.3, bound), lerp(2.5, 1.1, bound), rate);
             float h0 = hhHash(float2(column, seed));
-            float segment = floor(run / 9.0 + h0 * 7.0);
+            float segment = floor(run * fineness / 9.0 + h0 * 7.0);
             float h = hhHash(float2(column * 1.37 + segment, segment * 0.71 + seed));
             // (lane hair 2: near the hairline the strands thin out and shorten, wisps over the painted scalp, not a hard edge)
             float edgeK = saturate(cover * 1.25);
-            float reach = lerp(0.3, 1.05, h) * edgeK * (1.0 - 0.15 * hhWet);
+            // (hair 2) Clumps, lying along the strands three times as long as wide: some 3 mm across and, combed, ridges of some 9 mm; each evened out
+            // where it is under two pixels, so the shine is broken at every distance at which it can be without speckle
+            // (2027: loose hair lies in them too, and in locks of some 25 mm besides, which stand a little higher or lower than one another)
+            float ca = placed > 0.5 ? clumpAcross : across;
+            float cellRate = rate / fineness;
+            float clumpN = 0.5;
+            if (whorl > 0.5) clumpN = saturate(0.5 + (hhLocks(ca, doublings, run, 0.12, 0.03, seed * 1.3) - 0.5) * (1.0 - hhStep(0.45, 0.9, cellRate * 0.15))
+                + (hhLocks(ca, doublings, run, 0.04, 0.012, seed * 2.9) - 0.5) * 1.2 * (1.0 - hhStep(0.45, 0.9, cellRate * 0.05))
+                + (hhLocks(ca, doublings, run, 0.014, 0.006, seed * 4.1) - 0.5) * 0.8 * (1.0 - hhStep(0.45, 0.9, cellRate * 0.018)));
+            else if (placed > 0.5) clumpN = saturate(0.5 + (hhNoise(float2(ca * 0.12, run * 0.04) + seed * 1.3) - 0.5) * (1.0 - hhStep(0.45, 0.9, cellRate * 0.15))
+                + (hhNoise(float2(ca * 0.04, run * 0.013) + seed * 2.9) - 0.5) * 1.2 * (1.0 - hhStep(0.45, 0.9, cellRate * 0.05)));
+            float stand = lerp(1.0, lerp(0.68, 1.12, clumpN), whorl);
+            float reach = lerp(0.3, 1.05, h) * edgeK * stand * (1.0 - 0.15 * hhWet);
             float width = lerp(0.95, 0.35, layer) * lerp(0.55, 1.0, hhStep(0.0, 0.45, cover));
             float sparse = step(hhHash(float2(column * 0.37, seed + 4.1)), hhStep(0.0, 0.4, cover) * 1.1);
             alpha = saturate((reach - layer) * 8.0) * hhStrand(x, width) * sparse;
             // far: the strands' mean coverage, a little fuller (the eye sums the strands into a mass)
-            float mean = saturate((0.95 * edgeK - layer) * 3.5) * hhStep(0.0, 0.5, cover);
+            float mean = saturate((0.95 * edgeK * stand - layer) * 3.5) * hhStep(0.0, 0.5, cover);
             if (hhShowcase > 0.5 && beard > 0.5)
             {
                 // finer strands with gaps (the painted beard's skin shows between them), fewer in the outer layers, shorter and sparser toward the
@@ -154,14 +184,8 @@ void HairStrands(float4 uv4, float2 uv2, float4 col, float scalpCover, float see
                 mean *= hhStep(0.3, 0.55, clump + (cover - 1.0) * 0.6 + (0.5 - layer) * 0.3);
             }
             alpha = lerp(alpha, mean, blur);
-            // (hair 2) Clumps, lying along the strands three times as long as wide: some 3 mm across and, combed, ridges of some 9 mm; each evened out
-            // where it is under two pixels, so the shine is broken at every distance at which it can be without speckle
-            float ca = bound > 0.5 ? clumpAcross : across;
-            float clumpN = 0.5;
-            if (bound > 0.5) clumpN = saturate(0.5 + (hhNoise(float2(ca * 0.12, run * 0.04) + seed * 1.3) - 0.5) * (1.0 - hhStep(0.45, 0.9, rate * 0.15))
-                + (hhNoise(float2(ca * 0.04, run * 0.013) + seed * 2.9) - 0.5) * 1.2 * (1.0 - hhStep(0.45, 0.9, rate * 0.05)));
-            strand = hhShowcase > 0.5 && beard > 0.5 ? lerp(h, hhNoise(p * 0.15 + seed * 1.7), blur) : lerp(h, lerp(0.5, clumpN, bound), blur);
-            shade = lerp(lerp(0.8, 1.0, h), 0.9, blur);
+            strand = hhShowcase > 0.5 && beard > 0.5 ? lerp(h, hhNoise(p * 0.15 + seed * 1.7), blur) : lerp(h, lerp(0.5, clumpN, placed), blur);
+            shade = lerp(lerp(0.8, 1.0, h), 0.9, blur) * lerp(1.0, lerp(0.55, 1.08, clumpN), whorl) * parting;
             // (showcase) a beard's inner layers lie in the shadow of the outer ones: the depth, not one flat tone
             if (hhShowcase > 0.5 && beard > 0.5) shade *= lerp(0.55, 1.0, layer) * lerp(0.7, 1.15, strand);
         }
@@ -259,6 +283,7 @@ void HairStrands(float4 uv4, float2 uv2, float4 col, float scalpCover, float see
 
 // (hair 2) Whether a fragment is hair bound up (a cap combed to its knot, a plait, a knot or a tail): the hair whose averaged strands carry their clumps'
 // numbers and whose sheen and strand normal follow them; short cuts, loose hair and beards are drawn as before. uv4: HairStrands's.
+// (2027: a cap combed from its whorl too)
 float HairBound(float4 uv4, float kind) { return kind < 0.5 ? step(5.0, uv4.z) : (kind > 3.5 && kind < 4.5) || (kind > 5.5 && kind < 6.5) ? 1.0 : 0.0; }
 
 // (hair 2) The highlight of bound hair where a pixel holds many strands: broken by the clumps (`strand` is the clump's number there) and dimmer, since
@@ -294,6 +319,16 @@ float2 HairCardSpec(float hang, float3 albedo, float shade, float blur)
     float fair = saturate(dot(albedo / max(shade, 1e-3), float3(0.2126, 0.7152, 0.0722)) * 6.0);
     return lerp(float2(1.0, 1.0), float2(lerp(0.1, 0.5, fair), lerp(0.3, 1.0, fair)) * lerp(1.0, 0.5, blur), hang);
 }
+
+// (2027) The highlights' share on a loose cap (1, 1 elsewhere), as on a hanging card by the hair's fairness: on dark hair a dim glint along the strands, not a glaze.
+float2 HairCapSpec(float4 uv4, float kind, float3 albedo, float shade)
+{
+    float fair = saturate(dot(albedo / max(shade, 1e-3), float3(0.2126, 0.7152, 0.0722)) * 6.0);
+    return lerp(float2(1.0, 1.0), float2(lerp(0.2, 0.6, fair), lerp(0.45, 0.9, fair)), step(20.0, uv4.z) * step(kind, 0.5));
+}
+
+// (2027) And its strands' lean in and out of it, near and, clump by clump, far: the highlight falls in broken pieces and not in one ring round the crown.
+float HairCapShift(float4 uv4, float kind, float strand) { return step(20.0, uv4.z) * step(kind, 0.5) * (strand - 0.5) * 0.45; }
 
 // A hanging card's light by its ring's depth (0.6 the innermost, 1 the outermost) and its strand's own (1 elsewhere).
 float HairCardOcclusion(float hang, float colA, float strand, float blur) { return lerp(1.0, colA / 0.98 * lerp(lerp(0.9, 1.0, strand), 0.95, blur), hang); }

@@ -365,29 +365,48 @@ namespace Hacs.Viewer.Showcase.Blood
         {
             int id = e.A;
             string side = e.Side;
-            int baseParticle, from, stays;
+            int baseParticle, from, stays, goes = -1;
             bool left = side == "l";
             switch (e.Joint)
             {
-                case "shoulder": baseParticle = left ? P.LShoulder : P.RShoulder; from = baseParticle; stays = Rig.Chest; break;
-                case "elbow": baseParticle = left ? P.LElbow : P.RElbow; from = left ? P.LShoulder : P.RShoulder; stays = left ? Rig.LUpperArm : Rig.RUpperArm; break;
+                case "shoulder": baseParticle = left ? P.LShoulder : P.RShoulder; from = baseParticle; stays = Rig.Chest; goes = left ? Rig.LUpperArm : Rig.RUpperArm; break;
+                case "elbow": baseParticle = left ? P.LElbow : P.RElbow; from = left ? P.LShoulder : P.RShoulder; stays = left ? Rig.LUpperArm : Rig.RUpperArm; goes = left ? Rig.LForearm : Rig.RForearm; break;
                 case "wrist": baseParticle = left ? P.LHand : P.RHand; from = left ? P.LElbow : P.RElbow; stays = left ? Rig.LForearm : Rig.RForearm; break;
-                case "hip": baseParticle = left ? P.LHip : P.RHip; from = baseParticle; stays = Rig.Pelvis; break;
-                case "knee": baseParticle = left ? P.LKnee : P.RKnee; from = left ? P.LHip : P.RHip; stays = left ? Rig.LThigh : Rig.RThigh; break;
-                case "ankle": baseParticle = left ? P.LFoot : P.RFoot; from = left ? P.LKnee : P.RKnee; stays = left ? Rig.LShin : Rig.RShin; break;
-                case "neck": baseParticle = P.Head; from = P.Neck; stays = Rig.Chest; break;
-                default: return; // the trunk cut through (waist, chest): its halves are not in the record
+                case "hip": baseParticle = left ? P.LHip : P.RHip; from = baseParticle; stays = Rig.Pelvis; goes = left ? Rig.LThigh : Rig.RThigh; break;
+                case "knee": baseParticle = left ? P.LKnee : P.RKnee; from = left ? P.LHip : P.RHip; stays = left ? Rig.LThigh : Rig.RThigh; goes = left ? Rig.LShin : Rig.RShin; break;
+                case "ankle": baseParticle = left ? P.LFoot : P.RFoot; from = left ? P.LKnee : P.RKnee; stays = left ? Rig.LShin : Rig.RShin; goes = left ? Rig.LFoot : Rig.RFoot; break;
+                case "neck": baseParticle = P.Head; from = P.Neck; stays = Rig.Chest; goes = Rig.Head; break;
+                default: if (e.Has(WoundRecord.FlagTrunk)) SeverTrunk(e, frame); return;
             }
             int piece = e.Debris < _pieceOf.Length ? _pieceOf[e.Debris] : -1;
             if (piece < 0 || frame < Wounds.Pieces[piece].First) return;
             Blood.SetSite(id, baseParticle, from);
             BoneFrame[] frames = FramesOf(id);
+            double reach = Math.Min(0.07, Wounds.Pieces[piece].Radius * 0.7 + 0.015);
             if (frames != null)
-                Marks[id].Add(stays, frames[stays], e.Point[0], e.Point[1], e.Point[2], null, null, BloodMarks.Wound, 0, 0, Math.Min(0.07, Wounds.Pieces[piece].Radius * 0.7 + 0.015), 0, 0, (frame - 1) * Dt);
+            {
+                Marks[id].Add(stays, frames[stays], e.Point[0], e.Point[1], e.Point[2], null, null, BloodMarks.Wound, 0, 0, reach, 0, 0, (frame - 1) * Dt);
+                // (and the part's own cut end, by the bones as they were before it: his are no longer the part's)
+                if (goes >= 0) Marks[id].Add(goes, _previous[id][goes], e.Point[0], e.Point[1], e.Point[2], null, null, BloodMarks.Wound, 0, 0, reach, 0, 0, (frame - 1) * Dt);
+            }
             bool head = e.Joint == "neck";
             Blood.AddPieceEmitter(Wounds.Pieces[piece], _pieceDebris[piece], head ? BloodSim.HeadSeconds : BloodSim.PieceSeconds, head ? 1.6 : 1);
             Blood.Spawn(e.Point[0], e.Point[1], e.Point[2], 0, 1, 0, 40, 3.2);
             // (a neck's burst and jet: not transcribed, no fight here has one; the golden throws if one comes)
+        }
+
+        /// <summary>The trunk cut through: both halves bloody at the cut, a burst out of each, and his blood from there run out of the lower, up off the legs.</summary>
+        private void SeverTrunk(WoundRecord.Wound e, int frame)
+        {
+            int id = e.A;
+            Blood.SetSite(id, P.Pelvis, P.LKnee);
+            BoneFrame[] frames = FramesOf(id);
+            if (frames != null)
+                foreach (int bone in new[] { Rig.Spine, Rig.Chest })
+                    Marks[id].Add(bone, _previous[id][bone], e.Point[0], e.Point[1], e.Point[2], null, null, BloodMarks.Wound, 0, 0, 0.11, 0, 0, (frame - 1) * Dt);
+            double[] n = e.Normal ?? new double[] { 0, 1, 0 };
+            Blood.Spawn(e.Point[0], e.Point[1], e.Point[2], n[0], n[1], n[2], 60, 2.4);
+            Blood.Spawn(e.Point[0], e.Point[1], e.Point[2], -n[0], -n[1], -n[2], 60, 2.4);
         }
     }
 }
