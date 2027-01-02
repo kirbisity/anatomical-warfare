@@ -29,8 +29,7 @@ The brigandine's rivet rows behind follow its plates (92); no photograph shows a
 | surcoat.brother, surcoat.pale | the surcoat with a cross sewn before and behind; parted in two colours | 02 to 04 | the orders' brothers |
 | lMail.long, lMail.leg | mail to the wrist; mail hose | 01 to 04 | the orders' brothers |
 | lSleeve.slashed, lHose.slashed | stuffed sleeves and hose in bands of two colours, one colour below the knee | 20, 21 | landsknechts |
-
-The brothers' cloaks (photographs 01, 04) are not made: no field man of ours fights in one.
+| cloak | white half circle of wool on three chains of hinges from between the shoulders, a cord across the breast, the cross on its left shoulder; it lies on seat, thighs and horse | 01, 04 | knights of the Temple, not sergeants |
 
 ## Bones
 

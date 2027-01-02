@@ -108,7 +108,8 @@ namespace Hacs.Viewer.Tests
             var table = new KitWearers(KitWearers.Table);
             table.Fight("hattin");
             for (int design = 0; design < 4; design++) Assert.That(table.Of("templar", design, -1, null, name), Is.Null, "design " + design);
-            Assert.That(table.Of("templar", 0, -1, null, "Guillaume"), Is.EqualTo("Brother"));
+            Assert.That(table.Of("templar", 0, -1, null, "Guillaume"), Is.EqualTo("BrotherKnight"), "a knight in his cloak");
+            Assert.That(table.Of("templar", 1, -1, null, "Guillaume"), Is.EqualTo("Brother"), "a sergeant in none");
         }
 
         /// <summary>Every name is one the battles' casts write, letter for letter, or the man would be passed over unseen.</summary>

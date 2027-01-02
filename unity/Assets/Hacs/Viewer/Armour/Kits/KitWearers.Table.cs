@@ -38,7 +38,7 @@ namespace Hacs.Viewer
             { "footman/6", "Foot1200" }, { "footman/7", "Foot1200" }, { "footman/8", "Foot1200" }, { "footman/9", "JackPuffed" }, { "footman/10", "JackMail" },
             { "archer/0", "Jack" }, { "archer/1", "JackBare" }, { "archer/2", "Jack" }, { "archer/3", "JackSallet" }, { "archer/5", "Jack" }, { "levy/0", "Jack" }, { "levy/1", "JackCape" },
             // (the brothers of the orders; the landsknechts and the Spaniards of 1503 to 1536, in their own hats and helmets; the Dutch of the next century and the jousters keep what they wore)
-            { "templar/0", "Brother" }, { "templar/1", "Brother" }, { "templar/2", "BrotherPale" }, { "templar/3", "BrotherPlain" },
+            { "templar/0", "BrotherKnight" }, { "templar/1", "Brother" }, { "templar/2", "BrotherPale" }, { "templar/3", "BrotherPlain" },
             { "landsknecht/0", "Landsknecht" }, { "landsknecht/1", "Landsknecht" }, { "landsknecht/2", "Landsknecht" },
             { "conquistadorPlate/0", "Conquistador" }, { "conquistadorPlate/1", "Conquistador" }, { "conquistadorPlate/2", "Conquistador" }, { "conquistadorPlate/4", "Conquistador" },
             { "conquistadorQuilted/0", "Escaupil" }, { "conquistadorQuilted/1", "Escaupil" }, { "conquistadorQuilted/2", "Escaupil" }, { "conquistadorQuilted/4", "Escaupil" },

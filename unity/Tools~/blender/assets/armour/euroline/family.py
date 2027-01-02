@@ -36,7 +36,7 @@ from kitfile import ZONES, corners, read
 
 NAME = 'EuroFamily'
 BODY = 'standard'
-MODULES = ['padding', 'hose', 'brigandine', 'mail', 'jack', 'breast', 'hats', 'gear', 'knight1480', 'whiteharness', 'marks', 'brothers']      # (the last two: euro-knight's; skipped while they are not there)
+MODULES = ['padding', 'hose', 'brigandine', 'mail', 'jack', 'breast', 'hats', 'gear', 'knight1480', 'whiteharness', 'marks', 'brothers', 'cloak']      # (the last two: euro-knight's; skipped while they are not there)
 REPLACES = ['armor', 'top', 'feet', 'head']
 ALL = (-180, 180)
 
