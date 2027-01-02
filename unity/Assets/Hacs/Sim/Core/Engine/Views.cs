@@ -138,7 +138,7 @@ namespace Hacs.Sim.Engine
         int IFighterView.Id => Id;
         string IFighterView.Side => Corner;
         string IFighterView.Condition => State;
-        IReadOnlyList<double> IFighterView.Joints => X;
+        IReadOnlyList<double> IFighterView.Joints => HandDrawn > 0 && DrawnJoints != null ? DrawnJoints : X;
         IReadOnlyList<double> IFighterView.Radii => Radius;
         IRigView IFighterView.Rig => Body;
         IHeldView IFighterView.MainHeld => Weapon;
