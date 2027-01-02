@@ -6,7 +6,6 @@
 //   width, eyeRow, mouthRow  -1..1;  stubble, freckles, moles, redness, wrinkles  0..1.
 using System.Collections.Generic;
 using Hacs.Content;
-using Hacs.Content;
 using Hacs.Sim;
 using Hacs.Sim.Body;
 using Hacs.Sim.Engine;
