@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Draws men outside Unity (BodyView.cs): `dotnet build unity/dotnet-body/view -p:UnityManaged=(Editor/Data/Managed/UnityEngine) -p:Assemblies=(a folder with Hacs.GameAssets.dll and Hacs.Prefs.dll)`.
+       The viewer's own sources are compiled in; nothing of Unity's is called on the path it runs. -->
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+    <NoWarn>$(NoWarn);0649;0436;0169;0414;0618;0108;0067;8632;MSB3277;CS1701;CS1702</NoWarn>
+    <DefineConstants>UNITY_6000;UNITY_6000_0_OR_NEWER;UNITY_2023_1_OR_NEWER;UNITY_2022_2_OR_NEWER;UNITY_STANDALONE_WIN</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="BodyView.cs" />
+    <Compile Include="Stubs.cs" />
+    <Compile Include="../../Assets/Hacs/Viewer/**/*.cs" Exclude="../../Assets/Hacs/Viewer/**/Editor/**;../../Assets/Hacs/Viewer/Showcase/**;../../Assets/Hacs/Viewer/**/Tests/**" LinkBase="Viewer" />
+    <Reference Include="$(UnityManaged)/*.dll" />
+    <Reference Include="$(Assemblies)/Hacs.GameAssets.dll" />
+    <Reference Include="$(Assemblies)/Hacs.Prefs.dll" />
+    <ProjectReference Include="../../dotnet-sim/core/Hacs.Sim.csproj" />
+  </ItemGroup>
+
+</Project>

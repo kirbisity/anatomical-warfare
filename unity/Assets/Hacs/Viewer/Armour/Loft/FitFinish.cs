@@ -831,7 +831,7 @@ namespace Hacs.Viewer
             if (mesh.UnderLayer != null) foreach (int vertex in mesh.UnderLayer) inside[vertex] = 1;
             FitBase b = mesh.Base;
             // (The belly's dome is never left out under a waistband, to its very edge.)
-            for (int index = 0; index < b.Count; index++) if (b.Swell[index] > 0) inside[b.Start + index] = 0;
+            for (int index = 0; index < b.Count; index++) if (b.Swell[index] > spec.Overhang) inside[b.Start + index] = 0; // (Unity: only the dome that hangs over the band, which the band was fitted under; a lean flank under it was drawn, and came through it in spots as he turned)
             // (Nor, on a family body, the trunk's skin no piece lies over: skinInTheOpen.)
             if (b.Open != null) for (int index = 0; index < b.Open.Length; index++) if (b.Open[index] != 0) inside[b.Start + index] = 0;
             if (b.ArmFlesh != null)

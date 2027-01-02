@@ -106,6 +106,8 @@ namespace Hacs.Viewer
     {
         public int Count;
         public double[] Positions, WeightPositions;
+        /// <summary>(Unity) His skin is the mended one and the clothes are cut to it (<see cref="BodyForm.Cut"/>; FitCloth: the sleeve's head, the cloth under a belt).</summary>
+        public bool Mended;
         public List<int> Indices = new List<int>();
         /// <summary>Each vertex's role (mesh.colors).</summary>
         public string[] Colors;

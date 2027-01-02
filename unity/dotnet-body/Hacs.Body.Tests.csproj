@@ -1,0 +1,48 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Runs the drawn body's skin outside Unity: `dotnet test unity/dotnet-body`.
+       Linked (not copied): the base body (Viewer/Body: BaseBody, BaseRig, BodyForm, the rig), the head's data its neck reads, and its tests here, on the
+       baked base mesh (Viewer/Resources/hacs-basebody.bytes) and the page's own records of three builds (records.json: dump_records.mjs).
+       HACS_BODY_OUT=<dir> makes the tests also write each build's skin, mended and not, for the offline pictures (tools/). -->
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>Hacs.Body.Tests</AssemblyName>
+    <RootNamespace>Hacs.Body.Tests</RootNamespace>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <LangVersion>9.0</LangVersion>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="Stubs.cs" />
+    <Compile Include="BodyFormTests.cs" />
+    <Compile Include="..\Assets\Hacs\Viewer\Body\D3.cs" Link="Body\D3.cs" />
+    <Compile Include="..\Assets\Hacs\Viewer\Body\Rig.cs" Link="Body\Rig.cs" />
+    <Compile Include="..\Assets\Hacs\Viewer\Body\Skinning.cs" Link="Body\Skinning.cs" />
+    <Compile Include="..\Assets\Hacs\Viewer\Body\BodyRecord.cs" Link="Body\BodyRecord.cs" />
+    <Compile Include="..\Assets\Hacs\Viewer\Body\BaseRig.cs" Link="Body\BaseRig.cs" />
+    <Compile Include="..\Assets\Hacs\Viewer\Body\BaseBody.cs" Link="Body\BaseBody.cs" />
+    <Compile Include="..\Assets\Hacs\Viewer\Body\BodyForm.cs" Link="Body\BodyForm.cs" />
+    <Compile Include="..\Assets\Hacs\Viewer\Body\LoftBody.cs" Link="Body\LoftBody.cs" />
+    <Compile Include="..\Assets\Hacs\Viewer\Face\FaceData.cs" Link="Face\FaceData.cs" />
+    <Compile Include="..\Assets\Hacs\Viewer\Face\FaceMorph.cs" Link="Face\FaceMorph.cs" />
+    <Compile Include="..\Assets\Hacs\Viewer\Body\FootRoll.cs" Link="Body\FootRoll.cs" />
+    <Compile Include="..\Assets\Hacs\Viewer\Face\HeadJaw.cs" Link="Face\HeadJaw.cs" />
+    <Compile Include="..\Assets\Hacs\Prefs\EditorArgs.cs" Link="Prefs\EditorArgs.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\dotnet-sim\core\Hacs.Sim.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
+    <PackageReference Include="NUnit" Version="4.3.2" />
+    <PackageReference Include="NUnit3TestAdapter" Version="4.6.0" />
+  </ItemGroup>
+
+</Project>

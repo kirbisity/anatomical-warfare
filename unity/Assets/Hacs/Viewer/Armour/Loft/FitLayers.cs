@@ -526,7 +526,8 @@ namespace Hacs.Viewer
                         if (!cells.TryGetValue(KeyOf(name, row + dr, column + dc), out List<Layer> list)) continue;
                         foreach (Layer outer in list)
                         {
-                            if ((outer.Rank <= layer.Rank + gap && !(LoftRoles.Band.Contains(mesh.Colors[outer.Vertex]) && LegOf(layer))) || (layer.Dome && outer.Under)) continue;
+                            // (Unity: not its own piece's, whose stripe down the side is of the waistband's colour: a boxer's trunks were left out beside their own stripe, and the thigh showed in the gap)
+                            if ((outer.Rank <= layer.Rank + gap && !(outer.Piece != layer.Piece && LoftRoles.Band.Contains(mesh.Colors[outer.Vertex]) && LegOf(layer))) || (layer.Dome && outer.Under)) continue;
                             Dictionary<int, Layer> side = outer.T <= placeT ? below : above;
                             if (!side.TryGetValue(outer.Piece, out Layer held) || Math.Abs(outer.T - placeT) < Math.Abs(held.T - placeT) || (Math.Abs(outer.T - held.T) < 1e-6 && outer.R < held.R)) side[outer.Piece] = outer;
                         }
