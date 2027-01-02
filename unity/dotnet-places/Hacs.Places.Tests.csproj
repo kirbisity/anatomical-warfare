@@ -46,6 +46,7 @@
     <Compile Include="..\Assets\Hacs\Viewer\Showcase\TouchLook.cs" Link="TouchLook.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\WeatherPresets.cs" Link="Places\WeatherPresets.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\PlaceHours.cs" Link="Places\PlaceHours.cs" />
+    <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\Lent.cs" Link="Places\Lent.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\PlaceWeatherLook.Snow.cs" Link="Places\PlaceWeatherLook.Snow.cs" />
     <Compile Include="..\Assets\Hacs\Prefs\BattleSky.cs" Link="Prefs\BattleSky.cs" />
     <Compile Include="..\Assets\Hacs\Prefs\EditorArgs.cs" Link="Prefs\EditorArgs.cs" />

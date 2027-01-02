@@ -9,8 +9,8 @@ namespace Hacs.Viewer.Showcase.Places
     /// <summary>
     /// The town in its burnt state, for a story (12-25, The Last Night: the south quarter of Pyongyang the night after it burnt). A state of its own: while it is
     /// <see cref="On"/> the town's own drawing leaves the yards the story's file stands again (<see cref="GiwaPlace.Replaced"/>), no window is lit, no lantern burns
-    /// and no house blazes (it burnt yesterday: smoke stands over it and no flame), and the place's night is this one's (<see cref="Burnt"/>). <see cref="Off"/> puts
-    /// the siege's night back: the town's battles by day and by night are as they were.
+    /// and no house blazes (it burnt yesterday: smoke stands over it and no flame), and the place's night is this one's (<see cref="Burnt"/>). All of it is lent
+    /// (<see cref="Lent"/>): given back, the town's battles by day and by night are as they were.
     /// </summary>
     public static class GiwaNight
     {
@@ -36,11 +36,9 @@ namespace Hacs.Viewer.Showcase.Places
         public static PlaceWeatherLook Night;
         /// <summary>The exposure key of the burnt night (EV over the finish's own: what the meter gave by the coals, 12-25) and a flake's light in it.</summary>
         public static float Key = 0.5f, FlakeLight = 0.2f;   // (the flake's light is ADDED here, WeatherFx.NightAdded: at 0.12 laid over, the flakes were black dots on the lit snow)
-        private static float[] _flakes, _tracks;
-        private static bool _added;
         /// <summary>
         /// A footprint in this night: its floor darker than by day (one of the searchers goes by them, and so must the player be able to) and its shade without the day
-        /// sky's blue, for the light here is a coal's or a torch's. Live knobs; what the shared prints had is put back in <see cref="Off"/>.
+        /// sky's blue, for the light here is a coal's or a torch's. Live knobs; what the shared prints had is given back with the rest.
         /// </summary>
         public static float PrintShade = 0.8f, PrintRelief = 0.8f, PrintCool = 0f;
 
@@ -55,38 +53,35 @@ namespace Hacs.Viewer.Showcase.Places
         /// <summary>(12-26, seen from the yard and the wall) The sky near black overhead, the low cloud in the night's red: a town burning under its own smoke.</summary>
         public static float SkyOver = 0.12f, CloudLow = 0.6f;
 
-        public static void On(DataNode file)
+        /// <summary>The burnt state on, lent by <paramref name="lent"/>: given back with all else a story has.</summary>
+        public static void On(DataNode file, Lent lent)
         {
-            Leave = GiwaPlace.Replaced(file);
-            Walk = GiwaPlace.Walked(file);
-            PlaceWeatherLook.Nights[Place] = Night = Burnt();
-            PlaceHours.ClosedSky = true;
+            lent.Put(() => Leave, v => Leave = v, GiwaPlace.Replaced(file));
+            lent.Put(() => Walk, v => Walk = v, GiwaPlace.Walked(file));
+            lent.Row(PlaceWeatherLook.Nights, Place, Night = Burnt());
+            lent.Put(() => PlaceHours.ClosedSky, v => PlaceHours.ClosedSky = v, true);
             // (no moon behind this smoke: at the night's exposure the light's glare in the sky was a blown white disc over the west wall; and the sky's fill is taken
             // over the roofs, not under them: taken in the room he wakes in, 2.5 m over its floor, it halved the whole picture, the lane seen through the door too,
             // some 15 s after the start)
-            ShowcaseDirector.NightGlareOff = 1f; ShowcaseDirector.ProbeOver = ProbeOver; ShowcaseDirector.ProbeMan = ProbeMan; ShowcaseLeaves.None = true; global::Hacs.Viewer.FlagCloths.Frost = ClothFrost; ShowcaseDirector.NightSkyMost = SkyMost; ShowcaseDirector.NightSkyOver = SkyOver; ShowcaseDirector.NightCloudLow = CloudLow;
-            PlaceLookApplier.KeyFixed = Key;
+            lent.Put(() => ShowcaseDirector.NightGlareOff, v => ShowcaseDirector.NightGlareOff = v, 1f);
+            lent.Put(() => ShowcaseDirector.ProbeOver, v => ShowcaseDirector.ProbeOver = v, ProbeOver);
+            lent.Put(() => ShowcaseDirector.ProbeMan, v => ShowcaseDirector.ProbeMan = v, ProbeMan);
+            lent.Put(() => ShowcaseLeaves.None, v => ShowcaseLeaves.None = v, true);
+            lent.Put(() => FlagCloths.Frost, v => FlagCloths.Frost = v, ClothFrost);
+            lent.Put(() => ShowcaseDirector.NightSkyMost, v => ShowcaseDirector.NightSkyMost = v, SkyMost);
+            lent.Put(() => ShowcaseDirector.NightSkyOver, v => ShowcaseDirector.NightSkyOver = v, SkyOver);
+            lent.Put(() => ShowcaseDirector.NightCloudLow, v => ShowcaseDirector.NightCloudLow = v, CloudLow);
+            lent.Put(() => PlaceLookApplier.KeyFixed, v => PlaceLookApplier.KeyFixed = v, Key);
+            lent.Put(() => TownPlan.Settings.Paths, v => TownPlan.Settings.Paths = v, GiwaPlace.Paths(file));
+            lent.Put(() => GroundTracks.Shade, v => GroundTracks.Shade = v, PrintShade);
+            lent.Put(() => GroundTracks.Relief, v => GroundTracks.Relief = v, PrintRelief);
+            lent.Put(() => GroundTracks.Cool, v => GroundTracks.Cool = v, PrintCool);
             // (the shared snow's flakes by night are three quarters of white, a town's lamps on them; here nothing lights them and they read as stars: dark, small and few, as ash)
-            // (kept once: a night begun again from the pause comes here without an Off, and its own values would be kept as the battles')
-            if (_flakes == null) { _added = WeatherFx.NightAdded; }
-            _flakes ??= new[] { WeatherFx.NightLight, WeatherFx.BigShare, WeatherFx.FarShare, WeatherFx.NearShare };
-            TownPlan.Settings.Paths = GiwaPlace.Paths(file);
-            _tracks ??= new[] { GroundTracks.Shade, GroundTracks.Relief, GroundTracks.Cool };
-            GroundTracks.Shade = PrintShade; GroundTracks.Relief = PrintRelief; GroundTracks.Cool = PrintCool;
-            WeatherFx.NightAdded = true;
-            WeatherFx.NightLight = FlakeLight; WeatherFx.BigShare = 0.02f; WeatherFx.FarShare = 0.7f; WeatherFx.NearShare = 0.8f;
-        }
-
-        public static void Off()
-        {
-            Leave = null; Walk = null;
-            PlaceWeatherLook.Nights[Place] = PlaceWeatherLook.SiegeNight;
-            PlaceHours.ClosedSky = false;
-            ShowcaseDirector.NightGlareOff = 0f; ShowcaseDirector.ProbeOver = 2.5f; ShowcaseDirector.ProbeMan = -1; ShowcaseLeaves.None = false; global::Hacs.Viewer.FlagCloths.Frost = 0f; ShowcaseDirector.NightSkyMost = 0f; ShowcaseDirector.NightSkyOver = 0f; ShowcaseDirector.NightCloudLow = 0f;
-            PlaceLookApplier.KeyFixed = null;
-            TownPlan.Settings.Paths = null;
-            if (_tracks != null) { GroundTracks.Shade = _tracks[0]; GroundTracks.Relief = _tracks[1]; GroundTracks.Cool = _tracks[2]; _tracks = null; }
-            if (_flakes != null) { WeatherFx.NightLight = _flakes[0]; WeatherFx.BigShare = _flakes[1]; WeatherFx.FarShare = _flakes[2]; WeatherFx.NearShare = _flakes[3]; WeatherFx.NightAdded = _added; _flakes = null; }
+            lent.Put(() => WeatherFx.NightAdded, v => WeatherFx.NightAdded = v, true);
+            lent.Put(() => WeatherFx.NightLight, v => WeatherFx.NightLight = v, FlakeLight);
+            lent.Put(() => WeatherFx.BigShare, v => WeatherFx.BigShare = v, 0.02f);
+            lent.Put(() => WeatherFx.FarShare, v => WeatherFx.FarShare = v, 0.7f);
+            lent.Put(() => WeatherFx.NearShare, v => WeatherFx.NearShare = v, 0.8f);
         }
 
         /// <summary>

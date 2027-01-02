@@ -276,6 +276,7 @@ namespace Hacs.Viewer.Showcase
             Shader.SetGlobalVector(AirCoolId, Vector4.zero);
             Shader.SetGlobalVector(SkyFlashId, Vector4.zero);   // (the hunt, 12-25: a battle left in a flash left the next sky lit)
             Hacs.Viewer.Env.Plants.PlantField.TreesCast = false;
+            Places.PlaceSea.Squall = -1f;   // (the storm's gusts on the sea go with the storm, whoever had it)
             RenderPipelineManager.beginContextRendering -= OnBeginRendering;
             RenderPipelineManager.beginCameraRendering -= OnBeginCamera;
             _volumetric?.Destroy(); _volumetric = null;

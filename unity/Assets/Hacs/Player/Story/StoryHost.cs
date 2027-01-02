@@ -13,6 +13,7 @@ using Hacs.Story;
 using Hacs.Viewer;
 using Hacs.Viewer.Audio;
 using Hacs.Viewer.Showcase;
+using Hacs.Viewer.Showcase.Fx;
 using Hacs.Viewer.Showcase.Places;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -51,8 +52,8 @@ namespace Hacs.Player
         /// <summary>The setting of a story: its row, or a plain one (the place its level names is the viewer's to find).</summary>
         public static StorySetting Setting(string id) => id != null && Settings.TryGetValue(id, out StorySetting s) ? s : new StorySetting();
 
-        // The place of the story armed now (its overrides are taken off by this key at the menu).
-        private static string Place;
+        /// <summary>Every shared setting the story played has changed: given back as one, whichever way it is left (<see cref="GiveBack"/>).</summary>
+        private static readonly Lent Loan = new Lent();
 
         /// <summary>The story's card and the player's presses, between the host's thread and the screen's.</summary>
         public static readonly StoryWire Wire = new StoryWire();
@@ -65,9 +66,16 @@ namespace Hacs.Player
         /// <summary>The next run begins the story from its start, whatever is saved (Begin again sets it; one run).</summary>
         public static bool Fresh;
 
-        private static string _hour, _weather;
-        private static float _flash, _skyFlash;
-        private static bool _armed;
+        /// <summary>
+        /// The story played now is over, by whatever way: to the menu, out of the game, into another run (begun anew, another story, a battle). What it stood goes with it (its screens held a later battle,
+        /// and its floors and sounds went on for it), and every setting it changed is as it was.
+        /// </summary>
+        private static void GiveBack()
+        {
+            Strike();
+            Loan.GiveBack();
+            Playing = null;
+        }
 
         /// <summary>What a story stood is taken down: its ground, lights, screen, sounds and water hang on one root, kept from the scene's save, which in the editor outlives the play it was made in.</summary>
         private static void Strike()
@@ -79,9 +87,9 @@ namespace Hacs.Player
         private static void Hook()
         {
             // (nothing of a story outlives it: a play ended in the editor without the menu left the castle standing in the next battle's meadow)
-            Strike();
-            Application.quitting -= Strike;
-            Application.quitting += Strike;
+            GiveBack();
+            Application.quitting -= GiveBack;
+            Application.quitting += GiveBack;
             // (12-25: shut to a player until the first night has been seen and stands: its night draws as a white day, its men as no man of 1652. -hacsStory opens it)
             if (Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-hacsStory") >= 0) 
             {
@@ -152,75 +160,51 @@ namespace Hacs.Player
         public static string StoryOf(GameRequest request) =>
             request != null && request.Mode == GameModeKeys.Story && request.Key != null && request.Key.StartsWith("story-", StringComparison.Ordinal) ? request.Key.Substring(6) : null;
 
-        // A story's run begins: the night and the rain over the place, the coast its ground stands on, the story's game handed to the host.
-        // Back at the menu: all of it put back, so the battles at Dunnottar are as they were.
+        // A story's run begins: the night and the rain over the place, the coast its ground stands on, the story's game handed to the host: each of them lent, by Loan and by nothing else.
+        // Any other run, and the menu: all of it put back, so the battles at Dunnottar are as they were.
         private static void Phase(GamePhase phase)
         {
+            // (into another run what the last one stood is struck as the scene opens, Loaded: a card of its own may be what asked for it)
+            if (phase == GamePhase.Menu && Playing != null) GiveBack();
+            else if (phase == GamePhase.Loading) { Loan.GiveBack(); Playing = null; }
             string id = StoryOf(GameSession.Current.Request);
-            if (phase == GamePhase.Loading && id != null)
+            if (phase != GamePhase.Loading || id == null) return;
+            Playing = id;
+            // (the last fire's save as it is now, whoever asks: the menu, the pause's Restart, which returns him to the last fire; none after Begin again)
+            LostNight = !Fresh && SaveLost(id);
+            GameSession.Current.Request.Fight = Request(id, Fresh).Fight;
+            Fresh = false;
+            Continued = GameSession.Current.Request.Fight.Contains("\"save\":\"");
+            StorySetting setting = Setting(id);
+            string place = setting.Place;
+            // (the wire says nothing before its game does, nor after it)
+            Loan.Switch(() => Wire.Publish(null), () => Wire.Publish(null));
+            Loan.Put(() => PlaceHours.Hour, v => PlaceHours.Hour = v, setting.Hour);
+            Loan.Put(() => PlaceHours.Weather, v => PlaceHours.Weather = v, setting.Weather);
+            setting.Lend?.Invoke(Loan);
+            // (the places' dress table reads each coast's own bare ground as it is first made: made now, before the story's coast stands in)
+            if (place != null) PlaceDress.For(place);
+            Loan.Put(() => CoastPlace.StoryCoast, v => CoastPlace.StoryCoast = v, setting.Coast?.Invoke());
+            Loan.Put(() => PlaceSea.StoryFloor, v => PlaceSea.StoryFloor = v, setting.Coast != null ? StorySea.Floor(StoryPlace.Load(DataFolder.Content(), id)) : null);
+            Loan.Put(() => BattleHud.FoeShown, v => BattleHud.FoeShown = v, Shown);
+            PlaceDress dress = setting.Ground;
+            Loan.Put(() => PlaceDress.Over, v => PlaceDress.Over = v, dress == null ? (Func<string, PlaceDress>)null : key => key == place ? dress : null);
+            if (setting.Night != null && place != null) Loan.Row(PlaceWeatherLook.Nights, place, setting.Night);
+            if (setting.StormNight != null && place != null) Loan.Row(PlaceWeatherLook.StormNights, place, setting.StormNight);
+            if (setting.Flash > 0f)
             {
-                if (!_armed) { _hour = PlaceHours.Hour; _weather = PlaceHours.Weather; }
-                _armed = true;
-                Playing = id;
-                // (the last fire's save as it is now, whoever asks: the menu, the pause's Restart, which returns him to the last fire; none after Begin again)
-                LostNight = !Fresh && SaveLost(id);
-                GameSession.Current.Request.Fight = Request(id, Fresh).Fight;
-                Fresh = false;
-                Continued = GameSession.Current.Request.Fight.Contains("\"save\":\"");
-                Wire.Publish(null);
-                StorySetting setting = Setting(id);
-                Place = setting.Place;
-                PlaceHours.Hour = setting.Hour;
-                PlaceHours.Weather = setting.Weather;
-                setting.On?.Invoke();
-                // (the places' dress table reads each coast's own bare ground as it is first made: made now, before the story's coast stands in)
-                if (Place != null) PlaceDress.For(Place);
-                CoastPlace.StoryCoast = setting.Coast?.Invoke();
-                PlaceSea.StoryFloor = setting.Coast != null ? StorySea.Floor(StoryPlace.Load(DataFolder.Content(), id)) : null;
-                BattleHud.FoeShown = Shown;
-                PlaceDress dress = setting.Ground;
-                PlaceWeatherLook night = setting.Night;
-                string place = Place;
-                PlaceDress.Over = dress == null ? null : key => key == place ? dress : null;
-                if (night != null && Place != null) PlaceWeatherLook.Nights[Place] = night;
-                if (setting.StormNight != null && Place != null) PlaceWeatherLook.StormNights[Place] = setting.StormNight;
-                if (setting.Flash > 0f) { if (_flash <= 0f) { _flash = ShowcaseDirector.FlashGain; _skyFlash = ShowcaseDirector.SkyFlashGain; } ShowcaseDirector.FlashGain = setting.Flash; ShowcaseDirector.SkyFlashGain = setting.SkyFlash; }
-                Hacs.Viewer.Showcase.Fx.WeatherFx.RainNight = setting.RainNight;
-                StoryPlace roofs = null;
-                Hacs.Viewer.Showcase.Fx.WeatherFx.Sheltered = eye => (roofs ??= StoryPlace.Load(DataFolder.Content(), id)).CoveredAt(eye.x, Hacs.Sim.SimSpace.Z(eye.z), eye.y);
-                HacsAudio.Steps = StepCarries;
-                // (on a pad the sidearm's button puts the steel up and draws it: a story's man carries one blade)
-                BattleHud.PadTakes = action => { if (action != "sidearm") return false; Wire.RequestSteel(); return true; };
-                ShowcaseDirector.PlaceCameraWorld = () => StoryCameraWorld.Of(StoryPlace.Load(DataFolder.Content(), id));
-                CSharpSim.Data.Stage = new StoryGame(CSharpSim.Data.T, DataFolder.Content(), Wire);
+                Loan.Put(() => ShowcaseDirector.FlashGain, v => ShowcaseDirector.FlashGain = v, setting.Flash);
+                Loan.Put(() => ShowcaseDirector.SkyFlashGain, v => ShowcaseDirector.SkyFlashGain = v, setting.SkyFlash);
             }
-            else if (phase == GamePhase.Menu && _armed)
-            {
-                _armed = false;
-                // (what the story stood goes with it: its screens held a later battle, and its floors and sounds went on for it)
-                Strike();
-                bool lit = Setting(Playing).Night != null;
-                Setting(Playing).Off?.Invoke();
-                Playing = null;
-                PlaceHours.Hour = _hour;
-                PlaceHours.Weather = _weather;
-                CoastPlace.StoryCoast = null;
-                PlaceSea.StoryFloor = null;
-                BattleHud.FoeShown = null;
-                PlaceDress.Over = null;
-                // (only the night this story lent the place: one that had its own there has put it back itself)
-                if (Place != null && lit) PlaceWeatherLook.Nights.Remove(Place);
-                if (Place != null) PlaceWeatherLook.StormNights.Remove(Place);
-                if (_flash > 0f) { ShowcaseDirector.FlashGain = _flash; ShowcaseDirector.SkyFlashGain = _skyFlash; _flash = 0f; }
-                Hacs.Viewer.Showcase.Fx.WeatherFx.RainNight = 1f;
-                Hacs.Viewer.Showcase.Fx.WeatherFx.Sheltered = null;
-                HacsAudio.Steps = null;
-                BattleHud.PadTakes = null;
-                ShowcaseDirector.PlaceCameraWorld = null;
-                // (and the wire says nothing, no stage game stands: a battle after it is a battle)
-                Wire.Publish(null);
-                CSharpSim.Data.Stage = null;
-            }
+            Loan.Put(() => WeatherFx.RainNight, v => WeatherFx.RainNight = v, setting.RainNight);
+            StoryPlace roofs = null;
+            Loan.Put(() => WeatherFx.Sheltered, v => WeatherFx.Sheltered = v, eye => (roofs ??= StoryPlace.Load(DataFolder.Content(), id)).CoveredAt(eye.x, Hacs.Sim.SimSpace.Z(eye.z), eye.y));
+            Loan.Put(() => HacsAudio.Steps, v => HacsAudio.Steps = v, StepCarries);
+            // (on a pad the sidearm's button puts the steel up and draws it: a story's man carries one blade)
+            Loan.Put(() => BattleHud.PadTakes, v => BattleHud.PadTakes = v, action => { if (action != "sidearm") return false; Wire.RequestSteel(); return true; });
+            Loan.Put(() => ShowcaseDirector.PlaceCameraWorld, v => ShowcaseDirector.PlaceCameraWorld = v, () => StoryCameraWorld.Of(StoryPlace.Load(DataFolder.Content(), id)));
+            // (given back, no stage game stands: a battle after it is a battle)
+            Loan.Put(() => CSharpSim.Data.Stage, v => CSharpSim.Data.Stage = v, new StoryGame(CSharpSim.Data.T, DataFolder.Content(), Wire));
         }
 
         // Dunnottar's ground under the coastal fort's key: dark wet turf on the mainland, the rock's own brown-red pudding stone, no sand.
@@ -290,9 +274,10 @@ namespace Hacs.Player
 
         private static void Loaded(Scene scene, LoadSceneMode mode)
         {
-            if (scene.name != LiveLaunch.LiveScene || Playing == null || GameSession.Current.Phase != GamePhase.Loading) return;
-            // (in the editor a ground from a play before outlives it, being kept from the scene's save: two grounds drew over each other, the older one's stones and lights on top)
+            if (scene.name != LiveLaunch.LiveScene || GameSession.Current.Phase != GamePhase.Loading) return;
+            // (a ground outlives its scene, being kept from the scene's save: two grounds drew over each other, the older one's stones and lights on top; and a battle next would have it too)
             Strike();
+            if (Playing == null) return;
             var stood = new GameObject("Anatomical Warfare story") { hideFlags = HideFlags.DontSave };
             stood.AddComponent<StoryGround>().Story = Playing;
             stood.AddComponent<StoryScreen>().Story = Playing;
