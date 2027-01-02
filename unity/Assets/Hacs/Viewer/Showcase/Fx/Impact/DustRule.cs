@@ -13,7 +13,7 @@ namespace Hacs.Viewer.Showcase.Fx
     public sealed class DustRule
     {
         /// <summary>How far clear of the ground a part must have been to come down on it (m); the falls that raise nothing and the most (m/s, downward).</summary>
-        public const float Lift = 0.25f, FallSoft = 1.4f, FallHard = 5f;
+        public const float Lift = 0.25f, FallSoft = 1.4f, FallHard = 4f;
         /// <summary>A patch of ground (m across), how long it takes to lie still again (s, to a third), and the least worth a puff (strength times weight).</summary>
         public const float Patch = 0.7f, Lies = 3f, Least = 0.06f;
         /// <summary>A man runs from this pace (m/s, his hips over the ground); he is on his feet with his hips this high (m).</summary>

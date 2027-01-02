@@ -117,7 +117,7 @@ namespace Hacs.Viewer.Showcase.Fx
 
         /// <summary>The dust that settles (<see cref="ImpactPlan.Ground.Settles"/>): a puff's size (m) and life (s) at the lightest and the heaviest, its rise over the page's, and how thick the lightest is
         /// (the whole of it from a strength of <see cref="SettleWhole"/>). A fall's cloud stands a second or so, under the knee.</summary>
-        public static readonly float[] SettleSize = { 0.3f, 0.75f }, SettleLife = { 0.7f, 1.2f };
+        public static readonly float[] SettleSize = { 0.3f, 1.35f }, SettleLife = { 0.7f, 1.7f };
         public const float SettleRise = 0.5f, SettleThin = 0.2f, SettleWhole = 0.5f;
         public static float SettleThick(float strength) => SettleThin + (1f - SettleThin) * Clamp01(strength / SettleWhole);
 
