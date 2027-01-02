@@ -41,7 +41,7 @@ namespace Hacs.Story
         public bool Steel;
         /// <summary>He has a weapon in a hand, drawn or put up (false: bare hands; the same test as a stage's for who can guard, StoryStage).</summary>
         public bool Armed;
-        /// <summary>The word for what his hands hold (Hacs.Menu HudWords): steel drawn, steel put up, or none at all.</summary>
+        /// <summary>The word for what his hands hold (the HUD has it in both languages): steel drawn, steel put up, or none at all.</summary>
         public string SteelWord => !Armed ? "story.steelNone" : Steel ? "story.steelDrawn" : "story.steelUp";
         public string[] Held;
         /// <summary>The ending reached (its word is "end." + this), or null.</summary>

@@ -103,7 +103,7 @@ namespace Hacs.Story.Tests
                 Tick(played, 2);
                 StoryView view = played.Link.Current;
                 Fighter me = played.Game.Run.Stage.World.Fighters[0];
-                Assert.That(view.Armed, Is.EqualTo(armed), story + ": " + me.Weapon?.Key);
+                Assert.That(view.Armed, Is.EqualTo(armed), story + ": held " + me.Weapon?.Held);
                 Assert.That(view.SteelWord, Is.EqualTo(!armed ? "story.steelNone" : view.Steel ? "story.steelDrawn" : "story.steelUp"), story);
             }
             Assert.That(new StoryView { Armed = true, Steel = true }.SteelWord, Is.EqualTo("story.steelDrawn"));
