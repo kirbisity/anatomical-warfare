@@ -13,7 +13,8 @@ ZONES = ['steel', 'steel_dark', 'gilt', 'stud', 'lacquer', 'cloth', 'cloth_light
          'steel_white',            # (a white harness: mirror-bright beside a common smith's steel)
          'copper',                 # (a brigandine's rivets)
          'laced', 'laced_wide', 'stitched', 'straw', 'foot', 'lacquer_edge', 'lamed',      # (the samurai family's: lacing drawn, on the coarse levels; straw sandals, a bare foot in them)
-         'mail_white', 'leather_print', 'cloth_robe']             # (scoured mail beside a white harness)
+         'mail_white', 'leather_print', 'cloth_robe',             # (scoured mail beside a white harness)
+         'horn', 'teeth', 'sooted', 'sooted_light', 'sooted_under', 'worn', 'charred', 'hair_grey']      # (The Last Night's; a file carries its own list of names, so the order here binds none baked before)
 FIRST_ZONES = 14
 PARTS = ['helmet.bowl', 'helmet.nape', 'helmet.lCheek', 'helmet.rCheek', 'helmet.plume', 'helmet.pennant', 'lShoulder', 'rShoulder', 'lArm', 'rArm', 'lHand', 'rHand',
          'skirt.lFront', 'skirt.rFront', 'skirt.lBack', 'skirt.rBack', 'skirt.lining', 'coat.hem', 'gorget', 'mirror', 'belt', 'sash', 'lBoot', 'rBoot', 'coat', 'sleeves']
@@ -60,9 +61,9 @@ def corners(mesh, sharp=38.0, parts=PARTS, cords=None):
     return {'position': v[src], 'normal': N[first], 'uv': mesh.uv[src], 'W': mesh.W[src], 'zone': rep(zone), 'part': rep(part), 'sway': mesh.sway[src], 'side': rep(side), 'index': inv.reshape(-1, 3)}
 
 
-def write(path, mesh, kit, name, replaces, covers, height=1.742, parts=PARTS, cords=None):
+def write(path, mesh, kit, name, replaces, covers, height=1.742, parts=PARTS, cords=None, sharp=38.0, own=None, soot=None):
     """`parts`: the set's own list, those a blow can take off or the game may hide among its first 24."""
-    d = corners(mesh, parts=parts, cords=cords)
+    d = corners(mesh, sharp, parts=parts, cords=cords)
     W = d.pop('W')
     top = np.argsort(-W, axis=1)[:, :4]
     w = np.take_along_axis(W, top, 1)
@@ -73,6 +74,8 @@ def write(path, mesh, kit, name, replaces, covers, height=1.742, parts=PARTS, co
     assert kit.bones <= 255
     arrays = {'position': (d['position'], '<f4', 'f32', 3), 'normal': (d['normal'], '<f4', 'f32', 3), 'uv': (d['uv'], '<f4', 'f32', 2), 'bones': (top, 'u1', 'u8', 4), 'weights': (w, '<f4', 'f32', 4),
               'zone': (d['zone'], 'u1', 'u8', 1), 'part': (d['part'], 'u1', 'u8', 1), 'sway': (d['sway'], '<f4', 'f32', 1), 'side': (d['side'], 'u1', 'u8', 1), 'index': (d['index'], '<u4', 'u32', 3)}
+    if soot is not None:
+        arrays['soot'] = (np.round(np.clip(soot(d['position']), 0, 1) * 255), 'u1', 'u8', 1)
     blob, where = b'', {}
     for k, (a, t, kind, width) in arrays.items():
         blob += b'\0' * (-len(blob) % 4)
@@ -80,6 +83,8 @@ def write(path, mesh, kit, name, replaces, covers, height=1.742, parts=PARTS, co
         blob += np.ascontiguousarray(a, dtype=t).tobytes()
     head = {'kit': name, 'level': kit.level, 'body': kit.body.name, 'heightM': height, 'bones': BONES + [b.record() for b in kit.own], 'parts': parts, 'zones': ZONES[:max(FIRST_ZONES, int(d['zone'].max()) + 1)], 'replaces': replaces, 'covers': covers,
             'vertices': len(d['position']), 'triangles': len(d['index']), 'arrays': where}
+    if own:                                   # (made on somebody's own body, not the standard: his bind frames, lengths and girths, KitBodies.cs)
+        head.update(own)
     text = json.dumps(head).encode()
     text += b' ' * (-len(text) % 4)
     os.makedirs(os.path.dirname(path), exist_ok=True)

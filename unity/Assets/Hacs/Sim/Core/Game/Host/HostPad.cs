@@ -843,7 +843,13 @@ namespace Hacs.Game.Host
             {
                 View = view,
                 Stick = new SimStick { Keys = keys, Ahead = (double[])_viewAhead.Clone(), Right = (double[])_viewRight.Clone(), Running = _walkRunning, Throttle = ControlFns.KeyThrottle(_k.C, realNow - (_runHeldSince ?? realNow)) },
-                Walk = new SimWalk { Keys = walk, Look = (double[])_viewLook.Clone(), Running = _walkRunning },
+                Walk = new SimWalk
+                {
+                    Keys = walk, Look = (double[])_viewLook.Clone(), Running = _walkRunning,
+                    // (a stick thrown while he walks with his steel up: its way and its pace; none from the keys alone, as ever)
+                    Stick = _orders.Stick != null && Me().Walking == true && _orders.Stick.Amount >= _k.C.Control.Stick.DeadZone ? (double[])_orders.Stick.Dir.Clone() : null,
+                    Pace = _orders.Stick != null && Me().Walking == true && _orders.Stick.Amount >= _k.C.Control.Stick.DeadZone && !_walkRunning ? ControlFns.WalkPace(_k.C, _world, Me(), _orders.Stick.Amount) : (double?)null,
+                },
             };
         }
 

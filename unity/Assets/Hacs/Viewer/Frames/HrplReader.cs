@@ -195,6 +195,7 @@ namespace Hacs.Viewer
                     cast.HairScalp = r.Str();
                     cast.HairStubble = r.F64();
                     face.Cast = cast;
+                    Hardship.Wear(face, info.Dress);
                     // the body, hands and neck are drawn in the cast's skin
                     info.Skin = cast.Skin;
                 }

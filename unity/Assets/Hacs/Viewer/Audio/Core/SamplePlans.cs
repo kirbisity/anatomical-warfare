@@ -82,7 +82,10 @@ namespace Hacs.Viewer.Audio
 
         // ---- steps
 
-        private struct Ground { public string Walk, Run; public double Trim, Rate, SynthGain; }
+        /// <summary>Whether the recorded steps in snow are there to be played (the stories' own, loaded with them): else snow is the grass takes slowed, as on the page.</summary>
+        public static bool SnowSteps;
+
+        private struct Ground { public string Walk, Run, Creep, Heavy; public double Trim, Rate, SynthGain; }
 
         private static bool GroundOf(string surface, bool heels, out Ground g)
         {
@@ -105,6 +108,7 @@ namespace Hacs.Viewer.Audio
                 case "water": g = new Ground { Walk = "step-water", Run = "step-water", Trim = 1, Rate = 1 }; return true;
                 case "wood": g = new Ground { Walk = "step-stone-walk", Run = "step-stone-run", Trim = 0.8, Rate = 0.86, SynthGain = 0.6 }; return true;
                 case "sand": g = new Ground { Walk = "step-grass-walk", Run = "step-grass-run", Trim = 0.85, Rate = 0.92, SynthGain = 0.45 }; return true;
+                case "snow" when SnowSteps: g = new Ground { Walk = "step-snow-walk", Run = "step-snow-run", Creep = "step-snow-creep", Heavy = "step-snow-heavy", Trim = 1.25, Rate = 1 }; return true;
                 case "snow": g = new Ground { Walk = "step-grass-walk", Run = "step-grass-run", Trim = 0.85, Rate = 0.8, SynthGain = 0.6 }; return true;
                 default: g = default; return false;
             }
@@ -232,7 +236,7 @@ namespace Hacs.Viewer.Audio
             double paceDb = run ? 3 : p.Pace < 0.8 ? -3 : 0;
             var layers = new List<SamplePlan>();
             ShoeStep(e.Shoe, p.Surface, Strength(p.Pace, 0.5, 6), jitter, out double shoeTrim, out double shoeRate, out double shoeLowpass, out double shoeLength, layers);
-            var plan = new SamplePlan { Set = run ? ground.Run : ground.Walk };
+            var plan = new SamplePlan { Set = run ? ground.Run : p.Pace < 0.8 && ground.Creep != null ? ground.Creep : w > 0.75 && ground.Heavy != null ? ground.Heavy : ground.Walk };
             plan.Rate = ground.Rate * shoeRate * Lerp(1.08, 0.87, w) * (run ? 1.04 : 1) * jitter.Of(0.04);
             plan.Trim = ground.Trim * shoeTrim * JsMath.Pow(10, (Lerp(-4, 4, w) + paceDb) / 20) * SoundMath.Or(p.GroundGain, 1);
             plan.Seconds = double.NaN;

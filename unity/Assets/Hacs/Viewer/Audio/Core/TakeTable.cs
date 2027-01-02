@@ -36,6 +36,9 @@ namespace Hacs.Viewer.Audio
             return table;
         }
 
+        /// <summary>A take the game made itself (its length in seconds), to be found as the recorded ones are.</summary>
+        public void Put(string name, double seconds) => _entries[name] = new Entry { Length = (int)Math.Round(seconds * SampleRate), First = 0, Rms = double.NaN };
+
         public bool Has(string name) => _entries.ContainsKey(name);
 
         public bool TryTake(string name, out TakeInfo take)

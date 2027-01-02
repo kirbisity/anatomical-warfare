@@ -61,6 +61,7 @@ Shader "Hacs/Showcase/Water"
         _SeaCaps ("Sea: whitecaps", Float) = 1
         _SeaSurf ("Sea: depth the shore's lace lies over (m)", Float) = 0.5
         _SeaFine ("Sea: how far from its middle the sheet's corners stand close (m)", Float) = 0
+        _SeaBed ("Sea: 1 its colour goes by the map's floor, not by what the frame holds under it", Float) = 0
         _SeaGlitter ("Sea: the sun's road", Float) = 1
         _SeaRough ("Sea: the far water's mean slope", Float) = 1
         _SeaSky ("Sea: the sky's hue in the body (0 grey .. 1 the sky's)", Float) = 0.5
@@ -123,6 +124,7 @@ Shader "Hacs/Showcase/Water"
             half _SeaCaps;
             float _SeaSurf;
             float _SeaFine;
+            float _SeaBed;
             half _SeaGlitter;
             half _SeaRough;
             half _SeaSky;
@@ -455,7 +457,12 @@ Shader "Hacs/Showcase/Water"
                 float4 shadowCoord = TransformWorldToShadowCoord(positionWS);
                 Light sun = GetMainLight(shadowCoord, positionWS, half4(1, 1, 1, 1));
                 half shade = sun.shadowAttenuation * sun.distanceAttenuation;
-                half deep = 1.0 - exp(-down / max(_DeepAt, 0.01));
+                float downTint = down;
+                #if defined(_SEA)
+                // (a story's ground ends in the water in straight steps eleven metres down: a lit box stood in its bay. Past the shallows the floor's own fall)
+                downTint = lerp(down, max(sea.depth, 0.3), _SeaBed * sea.seen * saturate(down - 0.5));
+                #endif
+                half deep = 1.0 - exp(-downTint / max(_DeepAt, 0.01));
                 half3 body = lerp(_Shallow.rgb, _Deep.rgb, deep);
                 #if defined(_SEA)
                 // (a sea under a wind is steel: its green and blue greyed as the wind rises, the pictures' storm water against their calm harbour's)

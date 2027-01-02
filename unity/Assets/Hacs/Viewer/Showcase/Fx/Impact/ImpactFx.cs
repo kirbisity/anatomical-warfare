@@ -69,6 +69,9 @@ namespace Hacs.Viewer.Showcase.Fx
             return new ImpactFx(director, cut, source, plan) { _growOptions = options };
         }
 
+        /// <summary>Set by who knows the floors of the place played (a story: Player/Story/StoryGround): whether the ground at a point keeps the mark of a foot; null: everywhere the place has marks.</summary>
+        public static System.Func<Vector3, bool> KeepsMarks;
+
         /// <summary>
         /// The effects of a live fight (slice LS3): the plan starts empty and takes in each frame's events as they come (<see cref="ImpactPlan.Extend"/>), the clash's sparks and
         /// the ground's dust struck as the picture reaches them, the camera's jolt and narrowing (<see cref="ApplyLiveFeel"/>) aged in real seconds. Both men are "the player" (a watch).
@@ -86,6 +89,7 @@ namespace Hacs.Viewer.Showcase.Fx
                 Wet = open ? wet : 0f,
                 Ground = ShowcaseDirector.GroundAt,
                 Tracks = place != null && Places.PlaceDress.For(place).Tracks > 0f,
+                Keeps = at => KeepsMarks == null || KeepsMarks(at),
             };
             ShowcaseSparks.Superseded = true;
             ShowcaseDust.Superseded = true;

@@ -23,11 +23,11 @@ namespace Hacs.Viewer.Audio
         private AudioClip _thud;
         private AudioJson _music;
 
-        /// <summary>Every set's takes and the beds' loops, queued to load.</summary>
+        /// <summary>Every set's takes and the beds' loops, queued to load; the stories' own wait for a story (<see cref="OpenStory"/>).</summary>
         public HacsAudioClips()
         {
             var seen = new HashSet<string>();
-            foreach (string[] files in SampleBank.Sets.Values) foreach (string file in files) if (seen.Add(file)) _toLoad.Enqueue(file);
+            foreach (string[] files in SampleBank.Sets.Values) foreach (string file in files) if (!SampleBank.StoryFiles.Contains(file) && seen.Add(file)) _toLoad.Enqueue(file);
             foreach (string file in AmbiencePlan.BedFiles) if (seen.Add(file)) _toLoad.Enqueue(file);
         }
 
@@ -40,6 +40,38 @@ namespace Hacs.Viewer.Audio
             for (int i = 0; i < count && _toLoad.Count > 0; i++) Sample(_toLoad.Dequeue());
         }
 
+        /// <summary>A story opens: its own takes and loops queued to load, a few a frame as the others were (one wanted sooner loads at once).</summary>
+        public void OpenStory()
+        {
+            foreach (string file in SampleBank.StoryFiles) if (!_clips.ContainsKey(file) && !_toLoad.Contains(file)) _toLoad.Enqueue(file);
+        }
+
+        /// <summary>Whether every take of a set is loaded and can be played at once.</summary>
+        public bool Ready(string set)
+        {
+            if (set == null || !SampleBank.Sets.TryGetValue(set, out string[] files)) return false;
+            foreach (string file in files) if (!_clips.TryGetValue(file, out AudioClip clip) || clip == null || clip.loadState != AudioDataLoadState.Loaded) return false;
+            return true;
+        }
+
+        /// <summary>The story is closed: what it had loaded, or was still to load, let go.</summary>
+        public void CloseStory()
+        {
+            for (int left = _toLoad.Count; left > 0; left--)
+            {
+                string file = _toLoad.Dequeue();
+                if (!SampleBank.StoryFiles.Contains(file)) _toLoad.Enqueue(file);
+            }
+            foreach (string file in SampleBank.StoryFiles)
+            {
+                _clips.TryGetValue(file, out AudioClip clip);
+                if (_periods.TryGetValue(file, out AudioClip period) && period != null && period != clip) UnityEngine.Object.Destroy(period);
+                _periods.Remove(file);
+                if (clip != null) clip.UnloadAudioData();
+                _clips.Remove(file);
+            }
+        }
+
         /// <summary>A sample's clip by its file name ("clash-1"), loaded now if it was not; null where the game has no such file.</summary>
         public AudioClip Sample(string name)
         {
@@ -48,6 +80,15 @@ namespace Hacs.Viewer.Audio
             clip = Load("samples/" + name);
             _clips[name] = clip;
             return clip;
+        }
+
+        /// <summary>A clip of the game's own making, kept under that name as a sample is.</summary>
+        public void Put(string name, float[] samples, int rate)
+        {
+            if (_clips.TryGetValue(name, out AudioClip had) && had != null) return;
+            AudioClip clip = AudioClip.Create(name, samples.Length, 1, rate, false);
+            clip.SetData(samples, 0);
+            _clips[name] = clip;
         }
 
         private AudioClip Load(string key)

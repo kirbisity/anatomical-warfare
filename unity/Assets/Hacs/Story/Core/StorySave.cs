@@ -12,15 +12,20 @@ namespace Hacs.Story
     {
         public string Level;
         public StoryFacts Facts;
+        /// <summary>The place the world was made of, by its stamp (StoryPlace.Stamp); null in a save older than that.</summary>
+        public string Place;
         /// <summary>The minds' line (StoryMinds.ToJson); null where the story had none.</summary>
         public string Minds;
         /// <summary>The world's snapshot as JSON; null for a story with no world (the graph alone).</summary>
         public string World;
 
+        /// <summary>How each man of the world carried himself (Fighter.Bearing), in its order; null in a save older than that.</summary>
+        public System.Collections.Generic.List<string> Bearings;
+
         /// <summary>The save's text.</summary>
         public string ToText()
         {
-            string head = "{\"version\": 1, \"kind\": \"story-save\", \"level\": " + StoryFacts.Quote(Level) + ", \"facts\": " + Facts.ToJson() + ", \"minds\": " + (Minds ?? "null") + ", \"world\": " + (World != null ? "true" : "false") + "}";
+            string head = "{\"version\": 1, \"kind\": \"story-save\", \"level\": " + StoryFacts.Quote(Level) + ", \"facts\": " + Facts.ToJson() + (Place == null ? "" : ", \"place\": " + StoryFacts.Quote(Place)) + (Bearings == null ? "" : ", \"bearings\": [" + string.Join(", ", Bearings.ConvertAll(b => StoryFacts.Quote(b))) + "]") + ", \"minds\": " + (Minds ?? "null") + ", \"world\": " + (World != null ? "true" : "false") + "}";
             return World == null ? head + "\n" : head + "\n" + World;
         }
 
@@ -34,6 +39,8 @@ namespace Hacs.Story
             DataNode head = Data.Parse(headText, "story-save");
             if (head["kind"].Text() != "story-save") throw new FormatException("story save: kind is " + head["kind"].Text());
             var save = new StorySave { Level = head["level"].Text(), Facts = StoryFacts.Of(head["facts"]) };
+            if (head.Has("place")) save.Place = head["place"].Text();
+            if (head.Has("bearings")) { save.Bearings = new System.Collections.Generic.List<string>(); foreach (DataNode man in head["bearings"].Items) save.Bearings.Add(man.Text()); }
             if (!head["minds"].IsNull) save.Minds = MindsText(headText);
             if (head["world"].Bool())
             {
@@ -44,7 +51,13 @@ namespace Hacs.Story
         }
 
         /// <summary>The world of a save, loaded by the codec; null where it holds none. Its stage has no hooks yet.</summary>
-        public World LoadWorld(SnapshotCodec codec) => World == null ? null : codec.LoadProbe(SnapshotDoc.Parse(World));
+        public World LoadWorld(SnapshotCodec codec)
+        {
+            if (World == null) return null;
+            World world = codec.LoadProbe(SnapshotDoc.Parse(World));
+            for (int i = 0; Bearings != null && i < Bearings.Count && i < world.Fighters.Count; i++) world.Fighters[i].Bear(world, Bearings[i]);
+            return world;
+        }
 
         // The minds' line as it was written (between `"minds": ` and `, "world": `): kept as text, read by StoryMinds.
         private static string MindsText(string head)

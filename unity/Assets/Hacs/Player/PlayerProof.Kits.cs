@@ -266,6 +266,18 @@ namespace Hacs.Player
         /// </summary>
         private IEnumerator WalkKitDuel(string key)
         {
+            if (key == "lastnight")
+            {
+                Hacs.Viewer.Showcase.Fx.FireSoot.On();
+                foreach (string hour in new[] { "noon", "night" })
+                {
+                    yield return Step("lastnight: father and daughter opened, " + hour, FugitiveDuel(hour), null);
+                    yield return Step("lastnight: their stills, " + hour, Bare(FugitiveShots("lastnight-" + hour)), null);
+                    yield return Home();
+                }
+                Hacs.Viewer.Showcase.Fx.FireSoot.Off();
+                yield break;
+            }
             if (key == "heavy")
             {
                 yield return Step("heavy: the duel opened", HeavyDuel(), null);
@@ -283,6 +295,95 @@ namespace Hacs.Player
             yield return Step(key + ": a blow from overhead", DuelAt(key + "-1over", v => KitCheck.HandOverHead(v) > 0.12f, 0f, 60f, false), null);
             yield return Step(key + ": a clinch", DuelAt(key + "-2clinch", v => KitCheck.Apart(v) < 0.62f, 0f, 90f, false), null);
             yield return Home();
+        }
+
+        // (kitduel-lastnight) The father and the daughter of The Last Night, who never stand in it together, as a duel that is not begun: they look at each other for ten seconds.
+        private IEnumerator FugitiveDuel(string hour)
+        {
+            const string place = "pyongyangtown";
+            Hacs.Prefs.BattleSky.Pick(place, hour);
+            var request = new GameRequest
+            {
+                Mode = GameModeKeys.Versus, Place = place, Seed = 1, PlayAs = -1, Title = "Father and daughter", FaceOff = 10,
+                FightersJson = "{\"red\":[" + CastMan("pyFather") + "],\"blue\":[" + CastMan("pyDaughter") + "]}",
+            };
+            Expect(MenuRouter.StartGame(request), "the bout was refused");
+            GameSession session = GameSession.Current;
+            yield return Until(() => session.Phase != GamePhase.Loading && session.Phase != GamePhase.Menu, 240, "loading");
+            Expect(session.Phase == GamePhase.Playing, "after loading: " + session.Phase + " " + session.Outcome);
+            for (int i = 0; i < 2; i++)
+            {
+                FighterInfo info = Watched.Source.Fighter(i);
+                Note("man " + i + " " + info.Name + ", " + info.Dress?.Kind + "/" + info.Dress?.Design + (info.Dress != null && info.Dress.Female ? ", a woman" : "") + ", kit " + (KitShelf.Of(info.Dress)?.Name ?? "NONE")
+                    + ", trunk " + info.Body.SkinRadius(BodyRecord.TrunkSegment).ToString("F4", CultureInfo.InvariantCulture) + " m, hardship " + (info.Body.Face?.Hard != null ? "yes" : "NO"));
+            }
+        }
+
+        // (a story's person as the cast's table writes him: presets.js LEVEL_PRESETS, his object cut out whole)
+        private static string CastMan(string key)
+        {
+            string all = StagesTables.Presets;
+            int from = all.IndexOf("\"" + key + "\":{", StringComparison.Ordinal);
+            if (from < 0) throw new InvalidOperationException("no '" + key + "' in the cast");
+            from = all.IndexOf('{', from);
+            int depth = 0;
+            for (int i = from; i < all.Length; i++)
+                if (all[i] == '{') depth++;
+                else if (all[i] == '}' && --depth == 0) return all.Substring(from, i - from + 1);
+            throw new InvalidOperationException("'" + key + "' does not end");
+        }
+
+        private IEnumerator FugitiveShots(string name)
+        {
+            BattleViewer viewer = Watched;
+            ShowcaseDirector director = Object.FindAnyObjectByType<ShowcaseDirector>();
+            Expect(viewer != null && director != null, "no duel to look at");
+            yield return new WaitForSeconds(2f);
+            viewer.Playback.Playing = false;
+            try
+            {
+                foreach (float side in new[] { 1f, 0.35f })
+                {
+                    // (both, from the side they stand along, and from beyond the father's shoulder)
+                    Vector3 a = viewer.Drawn.Particle(0, global::Hacs.Sim.P.Pelvis), b = viewer.Drawn.Particle(1, global::Hacs.Sim.P.Pelvis), mid = (a + b) / 2, along = b - a;
+                    along.y = 0;
+                    Vector3 way = (Vector3.Cross(along.normalized, Vector3.up) * side + along.normalized * (side - 1f)).normalized;
+                    director.HoldEye = mid + way * (2.2f + along.magnitude) + Vector3.up * 0.5f;
+                    director.HoldAim = mid;
+                    director.HoldFov = 42f;
+                    director.HoldFirst = director.Holding = true;
+                    yield return KitShot(name + "-both" + (side < 1f ? "-over" : ""));
+                }
+                foreach (string who in new[] { "joseonCivilian/0", "joseonCivilian/1" })
+                {
+                    string him = name + (who.EndsWith("0") ? "-father" : "-daughter");
+                    if (!KitCheck.TryTake(who, KitCheck.Stands, kitted: false)) { Note("nobody stands in " + who); continue; }
+                    foreach (int side in new[] { 0, 35, 100, 180 })
+                    {
+                        KitCheck.Whole();
+                        KitCheck.Look(side);
+                        yield return KitShot(him + "-" + side);
+                    }
+                    KitCheck.Face(20);
+                    yield return KitShot(him + "-face");
+                }
+                // (the cloth in motion: from the father's side as they go to each other)
+                if (KitCheck.TryTake("joseonCivilian/0", KitCheck.Stands, kitted: false))
+                {
+                    viewer.Playback.Playing = true;
+                    for (float until = Time.realtimeSinceStartup + 11f; Time.realtimeSinceStartup < until;) { KitCheck.Look(100); director.HoldFirst = false; yield return null; }
+                    for (int n = 0; n < 6; n++)
+                    {
+                        for (float until = Time.realtimeSinceStartup + 0.4f; Time.realtimeSinceStartup < until;) { KitCheck.Look(100); director.HoldFirst = false; yield return null; }
+                        yield return Shot(name + "-moving" + n);
+                    }
+                }
+            }
+            finally
+            {
+                director.Holding = false;
+                viewer.Playback.Playing = true;
+            }
         }
 
         // (kitduel-heavy) The Noble Knight a heavy man, with his long sword against himself with an arming sword and a heater, both in the Gothic kit.

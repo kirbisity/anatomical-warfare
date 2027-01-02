@@ -67,6 +67,9 @@ namespace Hacs.Menu
         /// <summary>target (Body) | buttons; default target. The names are `menu.controls.body` and `menu.controls.buttons`, the note one for both.</summary>
         public static readonly DisplaySetting Controls = new DisplaySetting("controls", PrefKeys.FightControls, new[] { "target", "buttons" }, "target", "settings.controls", "menu.controls", "menu.controls.title");
 
+        /// <summary>1 to 7; default 4, the picture as it was made (<see cref="Comfort"/>). Unity's own, for the dark stories.</summary>
+        public static readonly DisplaySetting Brightness = new DisplaySetting("brightness", PrefKeys.Brightness, new[] { "1", "2", "3", "4", "5", "6", "7" }, "4", "settings.brightness", "settings.brightness", "settings.brightness.text");
+
         /// <summary>The values a row offers: a PC has no use for the phone's lowest picture, unless it is what stands.</summary>
         public static IReadOnlyList<string> Offered(DisplaySetting setting, bool phone, string held)
         {
@@ -77,7 +80,7 @@ namespace Hacs.Menu
         }
 
         /// <summary>The settings in the page's order.</summary>
-        public static readonly IReadOnlyList<DisplaySetting> All = new[] { Quality, DynamicResolution, MotionBlur, Cloth, CameraBreath, Flashes, CameraView, Controls };
+        public static readonly IReadOnlyList<DisplaySetting> All = new[] { Brightness, Quality, DynamicResolution, MotionBlur, Cloth, CameraBreath, Flashes, CameraView, Controls };
 
         /// <summary>The key of a Controls value's name (`target` is `menu.controls.body`).</summary>
         public static string ControlsNameKey(string value) => value == "target" ? "menu.controls.body" : "menu.controls.buttons";

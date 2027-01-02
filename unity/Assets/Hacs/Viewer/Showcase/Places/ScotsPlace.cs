@@ -13,21 +13,24 @@ namespace Hacs.Viewer.Showcase.Places
     {
         /// <summary>
         /// Everything of the file that is seen, into <paramref name="mesh"/>. A solid standing on the world's floor (bottom 0) is drawn down to
-        /// <paramref name="deep"/>, so nothing floats over the sea. <paramref name="skip"/>: solids the caller draws itself (by id).
+        /// <paramref name="deep"/>, so nothing floats over the sea. <paramref name="skip"/>: solids the caller draws itself (by id); <paramref name="gone"/>: solids not drawn at all (by their place in the list).
         /// </summary>
-        public static void Build(TownMesh mesh, DataNode file, Func<double, double> north, ScotsStyle style, double deep, Func<string, bool> skip = null)
+        public static void Build(TownMesh mesh, DataNode file, Func<double, double> north, ScotsStyle style, double deep, Func<string, bool> skip = null, HashSet<int> gone = null)
         {
-            Ground(mesh, file, north, style, deep, skip);
+            Ground(mesh, file, north, style, deep, skip, gone);
             Dress(mesh, file, north, style);
         }
 
         /// <summary>The file's ground, each solid in its stone (a solid with no "stone": a wall is rubble, a ramp earth, a slab flags).</summary>
-        public static void Ground(TownMesh mesh, DataNode file, Func<double, double> north, ScotsStyle style, double deep, Func<string, bool> skip = null)
+        public static void Ground(TownMesh mesh, DataNode file, Func<double, double> north, ScotsStyle style, double deep, Func<string, bool> skip = null, HashSet<int> gone = null)
         {
             // (the living rock: its solids are gathered and drawn as one crag surface, no box of it)
             var rocks = new List<double[]>();
+            int index = -1;
             foreach (DataNode solid in file["ground"].Items)
             {
+                index++;
+                if (gone != null && gone.Contains(index)) continue;   // (the baked rock has its place: ScotsCrag)
                 if (solid.Has("stone") && solid["stone"].Text() == "crag" && solid["kind"].Text() == "slab")
                 {
                     string id = solid.Has("id") ? solid["id"].Text() : null;
@@ -52,6 +55,8 @@ namespace Hacs.Viewer.Showcase.Places
             double[] at = Numbers(solid["at"]), size = Numbers(solid["size"]);
             if (quarter) size = new[] { size[1], size[0] };
             double x0 = at[0] - size[0] / 2, x1 = at[0] + size[0] / 2, z0 = at[1] - size[1] / 2, z1 = at[1] + size[1] / 2;
+            // (a wall stands a hair proud of its own box (2 mm; a window's pane lies 4 mm off the box): where a wall's face and the rock's lie in one plane, as round a room cut into the rock, the wall is what is seen and the two do not flicker)
+            if (kind == "wall") { x0 -= 0.002; x1 += 0.002; z0 -= 0.002; z1 += 0.002; }
             double bottom = solid.Has("bottom") ? solid["bottom"].Number() : 0;
             if (bottom <= 0.01) bottom = deep;
             string stone = solid.Has("stone") ? solid["stone"].Text() : kind == "wall" ? "rubble" : kind == "ramp" ? "earth" : "flags";
@@ -117,6 +122,8 @@ namespace Hacs.Viewer.Showcase.Places
         {
             var p = new ScotsPiece { Kind = n["kind"].Text(), Id = n.Has("id") ? n["id"].Text() : null, Stone = n.Has("stone") ? n["stone"].Text() : null };
             if (n.Has("sides")) p.Sides = n["sides"].Text();
+            if (n.Has("of")) p.Of = n["of"].Text();
+            p.Count = (int)Num(n, "count"); p.Worn = Flag(n, "worn");
             if (n.Has("at")) p.At = Numbers(n["at"]);
             if (n.Has("size")) p.Size = Numbers(n["size"]);
             if (n.Has("y")) p.Y = n["y"].IsNumber ? new[] { n["y"].Number() } : Numbers(n["y"]);

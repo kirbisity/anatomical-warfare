@@ -8,7 +8,7 @@
    "LOFT": {"gowns": {"petticoat": {"hem": 1.72, "flare": 0.5, "depthFlare": 0.75, "hips": 0.3, "bell": 1, "flutes": [14, 0.05], "rings": 12, "sides": 64, "hemBand": 0, "apron": 0.55}}},
   "TOPS": {
    "scotsJacket": {"hem": -0.1, "neck": 0.93, "loose": 1.08, "sleeve": 1.6, "sleeveLoose": 1.2, "skirt": 0.14, "skirtFlare": 0.3, "unbelted": true},
-   "mingRobe": {
+   "fisherJacket": {"hem": -0.1, "neck": 0.95, "loose": 1.06, "sleeve": 1.82, "sleeveLoose": 1.05, "skirt": 0.14, "skirtFlare": 0.2, "unbelted": true}, "mingRobe": {
     "hem": -0.1,
     "neck": 0.97,
     "loose": 1.07,
@@ -27,12 +27,12 @@
    "head": {"blueBonnet": "rib", "broadHat": "felt", "kerch": "linen", "branks": "none"},
    "armor": {"scotsCoat": {"*": "woolTabby", "armor": "none", "leather": "leather", "lace": "none", "gold": "none"}, "scotsPlaid": {"*": "woolTabby", "armor": "none", "leather": "leather", "lace": "none", "gold": "none"}, "scotsBandolier": {"*": "woolTabby", "armor": "none", "leather": "leather", "lace": "none", "gold": "none"}, "scotsJerkin": {"*": "woolTabby", "armor": "none", "leather": "leather", "lace": "none", "gold": "none"}, "scotsFisher": {"*": "woolTabby", "armor": "none", "leather": "leather", "lace": "none", "gold": "none"}, "scotsApron": {"*": "woolTabby", "armor": "none", "leather": "leather", "lace": "none", "gold": "none"}, "scotsShirt": {"*": "woolTabby", "armor": "none", "leather": "leather", "lace": "none", "gold": "none"}, "scotsKerchief": {"*": "linen", "armor": "none", "leather": "leather", "lace": "none", "gold": "none"}, "scotsShawl": {"*": "woolTabby", "armor": "none", "leather": "leather", "lace": "none", "gold": "none"}, "scotsBuff": {"*": "woolTabby", "armor": "none", "leather": "hide", "lace": "leather", "gold": "none"}, "scotsBuffBandolier": {"*": "woolTabby", "armor": "none", "leather": "hide", "lace": "leather", "gold": "none"}, "scotsPike": {"*": "woolTabby", "armor": "none", "leather": "hide", "lace": "leather", "gold": "none"}, "scotsHarness": {"*": "woolTabby", "armor": "none", "leather": "hide", "lace": "leather", "gold": "none"}},
    "top": {
-    "scotsJacket": "wool",
+    "scotsJacket": "wool", "fisherJacket": "wool",
     "mingRobe": "woolTabby"
    }
   },
   "WEARS": {
-   "scotsFolk": {"top": {"drape": "doublet"}, "bottom": {"drape": "hose"}},
+   "scotsFolk": {"top": {"drape": "narrowSleeve"}, "bottom": {"drape": "hose"}},
    "scotsGarrison": {"top": {"drape": "doublet"}, "bottom": {"drape": "hose"}},
    "scotsBuff": {"top": {"drape": "doublet"}, "bottom": {"drape": "hose"}},
    "scotsPike": {"top": {"drape": "doublet"}, "bottom": {"drape": "hose"}},
@@ -853,7 +853,7 @@
      ]
     ]
    },
-   "doublet": {
+   "narrowSleeve": {"slack": [-115, 0.3], "ease": [[-0.12, 0], [0.1, 0.001], [0.95, 0.003], [1.7, 0.001]], "hang": [[0.1, 0], [0.8, 0.005], [1.1, 0.006], [1.7, 0]], "creases": [[1.03, -35, 0.7, -130, 0.007, 0.016], [1.0, 8, 0.62, 85, 0.007, 0.016], [1.25, 165, 0.85, 140, 0.006, 0.016]]}, "doublet": {
     "slack": [
      -115,
      0.15

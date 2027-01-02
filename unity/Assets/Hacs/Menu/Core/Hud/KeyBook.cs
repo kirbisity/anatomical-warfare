@@ -31,7 +31,7 @@ namespace Hacs.Menu
         {
             A("forward", "key.forward", "w", "w", "move"), A("left", "key.left", "a", "a", "move"), A("back", "key.back", "s", "s", "move"), A("right", "key.right", "d", "d", "move"),
             A("run", "key.run", "shift", "shift", "move"), A("jump", "touch.jump", " ", " ", "move"), A("crawl", "key.crawl", "c", "c", "move"), A("stepOut", "touch.stepOut", "e", "e", "move"),
-            A("horse", "key.horse", "/", "/", "move"), A("walk", "key.walk", "v", "v", "move"),
+            A("horse", "key.horse", "/", "/", "move"), A("walk", "key.walk", "v", "v", "move"), A("quiet", "key.quiet", "alt", null, "move"),
             A("guard", "key.guard", "t", "t", "fight"), A("lock", "action.LockOn", "tab", "tab", "fight"), A("special", "key.special", "f", "f", "fight"), A("art", "action.art", "p", "p", "fight"),
             A("sidearm", "touch.sidearm", ".", ".", "fight"),
             A("thrust", "key.thrust", "j", "j", "fight"), A("above", "key.above", "k", "k", "fight"), A("fromRight", "key.fromRight", "u", "u", "fight"), A("fromLeft", "key.fromLeft", "y", "y", "fight"),

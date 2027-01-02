@@ -37,6 +37,9 @@ namespace Hacs.Viewer
         /// <summary>(lane 2, owner 2026-12-13) How much of the war cry (<see cref="FaceTables.ShoutCry"/>) a shout takes: 0, the page's gasp.</summary>
         public double ShoutCry;
 
+        /// <summary>What he carries in his face whatever the moment (null: nothing): the least of his fear, pain and jaw, drawn as given, without <see cref="Gain"/>. None on a man who is out.</summary>
+        public Hardship Hard;
+
         private readonly bool _fearParts;
         private readonly Vector3[] _rest;
         private readonly double[] _mix = new double[HeadExpressions.Slots];
@@ -73,11 +76,19 @@ namespace Hacs.Viewer
             Rig.Mix(frame, _mix);
             double fury = _mix[0], fear = _mix[1], shout = _mix[2], pain = _mix[3];
             if (Gain != 1) for (int c = 0; c < 4; c++) _mix[c] = Math.Min(1, _mix[c] * Gain);
+            if (Hard != null && frame.Out == 0)
+            {
+                // (fear raises the brows' inner ends, pain draws them together: both at once is dread; a shout or fury of the moment takes their place)
+                double calm = 1 - Math.Min(1, 1.4 * Math.Max(_mix[0], _mix[2]));
+                _mix[1] = Math.Max(_mix[1], Hard.Fear * calm);
+                _mix[3] = Math.Max(_mix[3], Hard.Pain * calm);
+                _mix[HeadExpressions.SlotJawOpen] = Math.Max(_mix[HeadExpressions.SlotJawOpen], Hard.Jaw * calm);
+            }
             _mix[HeadExpressions.SlotFuryLips] = Part(fury, LipGain);
             _mix[HeadExpressions.SlotPainLips] = Part(pain, LipGain);
             _mix[HeadExpressions.SlotFearBrowIn] = Part(fear, FearBrowGain);
             _mix[HeadExpressions.SlotShoutCry] = ShoutCry == 0 ? 0 : Math.Min(1, ShoutCry * Math.Min(1, shout * Gain));
-            if (!Expressions.Set(_mix, _fearParts)) return false;
+            if (!Expressions.Set(_mix, _fearParts || Hard != null)) return false;
             Mouth = Expressions.Mouth();
             Changed = true;
             return true;

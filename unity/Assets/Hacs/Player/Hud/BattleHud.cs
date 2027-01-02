@@ -134,6 +134,7 @@ namespace Hacs.Player
             _root.style.display = DisplayStyle.None;
             LiveHud.OtherRoots.Add(_root);   // (a click on one of its buttons is the button's: no blow, no turn of the camera)
             _root.EnableInClassList("still", Reduced());
+            _hushed = false;
             _fitted = Vector2.zero;
             _logDrawn = 0;
             _newsShown = null;
@@ -305,6 +306,7 @@ namespace Hacs.Player
             HudKit.Show(_conclude, (_mayEnd || EveryButton && !over) && !PauseOpen);
             _conclude.tooltip = W(still && !bout.Hud.VerdictPending ? "concludeStill" : "concludeTitle");
             DrawPanels(watch, bout, told, over);
+            Hush(Hushed);
             bool idle = Time.unscaledTime - _activeAt > IdleAfter && !Touch && !PauseOpen;
             _corner.style.opacity = _camera.style.opacity = idle ? 0.4f : 1f;
             // (the end says it all: the bar would go on counting beside it)
@@ -539,10 +541,11 @@ namespace Hacs.Player
                 _newsWhat.EnableInClassList("gold", latest.Weight >= 3);
             }
             float stays = latest != null && latest.Weight >= 3 ? NewsFor * 1.7f : NewsFor;
+            // (a story has no battle's news: nobody is told that a man he cannot see staggers)
             // (on a phone the wheel has its place: the line waits till it closes)
             bool waits = Touch && WheelOpen;
             if (waits) _newsAt += Time.unscaledDeltaTime;
-            _news.style.opacity = latest != null && !waits && !(Touch && Lessons) && !_logOpen && !PauseOpen && Time.unscaledTime - _newsAt < stays ? 1f : 0f;
+            _news.style.opacity = latest != null && !InStory && !waits && !(Touch && Lessons) && !_logOpen && !PauseOpen && Time.unscaledTime - _newsAt < stays ? 1f : 0f;
             // (over the man's plate while one is played; on a phone clear of the thumbs, under the corner)
             bool above = watch.Played && !Touch;
             // (his plate grows by a line or two when something ails him)
@@ -689,7 +692,7 @@ namespace Hacs.Player
             if (KeySettingsRows.Waiting) return;   // (a cap in the controls takes the next key)
             bool any = keys.anyKey.wasPressedThisFrame;
             if (any && !watch.Played) _activeAt = Time.unscaledTime;
-            if (keys.escapeKey.wasPressedThisFrame) { if (!CloseCommand()) PauseOpen = !PauseOpen; }
+            if (keys.escapeKey.wasPressedThisFrame) { if (!StoryAskAwayIfUp() && !CloseCommand()) PauseOpen = !PauseOpen; }
             else if (keys.f1Key.wasPressedThisFrame) PauseOpen = !PauseOpen;   // (the controls stand in the pause)
             else if (keys.f2Key.wasPressedThisFrame) Photo = true;
             else if (keys.backquoteKey.wasPressedThisFrame) LogOpen = !LogOpen;

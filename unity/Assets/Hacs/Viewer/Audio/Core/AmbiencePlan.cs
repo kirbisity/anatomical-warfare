@@ -26,6 +26,9 @@ namespace Hacs.Viewer.Audio
         }
     }
 
+    /// <summary>The air at the ear as the game has it, in place of the place's own beds (AmbiencePlan): fills the levels, less `down` (dB, a loud fight's); false: the place's own after all.</summary>
+    public delegate bool AirRule(AmbienceTargets into, double down);
+
     /// <summary>
     /// The places' ambience (src/audio/ambience.js PLACE_AMBIENCE and ambienceTargets): the wind, the rain, the surf, a crowd, a market, the birds
     /// of each place, muffled by how shut in the ear is, ducked under a loud fight. Sekigahara's wood (sengoku): wind 50 dB, birds 2 a minute.

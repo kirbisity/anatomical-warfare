@@ -226,6 +226,9 @@ namespace Hacs.Viewer.Showcase.Fx
         /// <summary>(seen live 12-25 evening) A storm's rain by night at most this share of the day's white: at 1 the streaks stood as white bars over a black land.</summary>
         public static float StormRainNight = 0.4f;
 
+        /// <summary>Whether a lens at this point of the world stands under a roof, so that nothing falls before it (null: the open air everywhere, every battle's; a story's place with rooms sets its own and puts it back).</summary>
+        public static System.Func<Vector3, bool> Sheltered;
+
         private static void Deepen(Layer layer, WeatherPlan plan, float share, float size, float sizeMost, float alpha)
         {
             ParticleSystem s = layer.System;
@@ -320,7 +323,10 @@ namespace Hacs.Viewer.Showcase.Fx
         /// <summary>The fight's playhead at <paramref name="seconds"/> and the camera: move the box over it and step the fall.</summary>
         public void Update(float seconds, Camera camera)
         {
-            _root.SetActive(On && _plan.Count > 0);
+            // (under a roof nothing falls: the box follows the lens, and a lens in a vaulted room had the rain in the room with it)
+            bool dry = camera != null && Sheltered != null && Sheltered(camera.transform.position);
+            _root.SetActive(On && _plan.Count > 0 && !dry);
+            if (dry) { _last = float.NaN; return; }
             if (!On || _plan.Count == 0 || camera == null) return;
             Vector3 at = camera.transform.position + camera.transform.forward * (Box * 0.3f);
             _root.transform.position = new Vector3(at.x, camera.transform.position.y - 2f, at.z);

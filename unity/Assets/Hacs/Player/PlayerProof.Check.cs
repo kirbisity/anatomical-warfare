@@ -172,6 +172,12 @@ namespace Hacs.Player
                 }
             // (live11, -hacsView NAME=ex,ey,ez,ax,ay,az[,fov], repeatable: a still from any pose, as the live tuner's shots are taken, so a look judged in the editor
             // is judged again in the player from the same eye: glows and bloom differ between them)
+            yield return NamedViews(prefix);
+        }
+
+        /// <summary>A still from every pose asked by name: -hacsView NAME=ex,ey,ez,ax,ay,az[,fov], repeatable.</summary>
+        private IEnumerator NamedViews(string prefix)
+        {
             string[] args = global::Hacs.Prefs.EditorArgs.Get() ?? new string[0];
             for (int i = 0; i + 1 < args.Length; i++)
             {

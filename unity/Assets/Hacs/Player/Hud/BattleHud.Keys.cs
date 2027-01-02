@@ -88,7 +88,7 @@ namespace Hacs.Player
             ShowcaseDirector.PadStep = PadFollow;
             LiveKeyboard.Route = (key, down) => Running != null ? Running.Route(key, down) : key == "ctrl" || key == "alt" ? null : key;
             Action<LiveKeys, double> before = LiveWatch.KeyboardPoll;
-            LiveWatch.KeyboardPoll = (keys, now) => { before?.Invoke(keys, now); if (Running != null) Running.PadPoll(keys, now); };
+            LiveWatch.KeyboardPoll = (keys, now) => { before?.Invoke(keys, now); if (Running != null) { Running.PadPoll(keys, now); Running.QuietPoll(keys); } };
         }
 
         /// <summary>
@@ -102,6 +102,7 @@ namespace Hacs.Player
             KeyAction action = Book.ActionOf(key);
             if (action == null) return Book.Route(key);
             if (action.Id == "wheel") { WheelHeld(down); return null; }
+            if (action.Id == "quiet") { _quietKey = down; return null; }
             if (action.Id == "finalCharge") { _finalKey = down; if (!down) _finalSince = double.NaN; return null; }   // (held, not tapped: HoldFinal)
             if (!down) return action.Sends;
             Did(action.Id);
@@ -111,10 +112,46 @@ namespace Hacs.Player
             return action.Sends;
         }
 
+        // ---- the quiet step ------------------------------------------------------------------------------------------------------------------
+
+        /// <summary>The throw the quiet step walks at: a pad's stick pushed half way (0.5 of its walk's 0.58), about half his easy walk.</summary>
+        public const double QuietThrow = 0.29;
+        /// <summary>A proof's own hold of the quiet step.</summary>
+        public static bool QuietAsked;
+        /// <summary>The quiet step is held now, by its key or a proof (a story hears it: a deed done while it is held is done slowly).</summary>
+        public static bool QuietHeld { get; private set; }
+
+        private bool _quietKey, _quietStick;
+
+        // The quiet step, held: the move keys go as a stick pushed half way (the fight paces a stick by its throw: ControlFns.WalkPace), so he sets his feet
+        // down slowly; a pad has it by its stick alone. Let go: the keys are the keys again.
+        private void QuietPoll(LiveKeys keys)
+        {
+            LiveWatch watch = Watch;
+            bool on = (_quietKey || QuietAsked) && watch != null && watch.Played && !PauseOpen && !Photo && !_handOff.Falling && Application.isFocused;
+            QuietHeld = on;
+            if (_padStick) { _quietStick = false; return; }
+            double dx = 0, dy = 0;
+            if (on)
+                foreach (string key in keys.Held)
+                    switch (key)
+                    {
+                        case "w": case "arrowup": dy -= 1; break;
+                        case "s": case "arrowdown": dy += 1; break;
+                        case "a": case "arrowleft": dx -= 1; break;
+                        case "d": case "arrowright": dx += 1; break;
+                    }
+            if (dx != 0 || dy != 0) { keys.Stick(dx, dy, QuietThrow); _quietStick = true; }
+            else if (_quietStick) { keys.StickEnd(); _quietStick = false; }
+        }
+
         // ---- the gamepad ----------------------------------------------------------------------------------------------------------
 
         /// <summary>The look's speed (rad/s at full throw, across and up) at 100%, and how long the special button is held for a shove.</summary>
         private const float PadYaw = 3.0f, PadPitch = 1.6f, PadHold = 0.35f;
+
+        /// <summary>A mode's own use of a pad action pressed (its id): true, and the fight does not get it (a story: the sidearm's button puts the steel up).</summary>
+        public static Func<string, bool> PadTakes;
 
         private bool _padStick, _padGuard, _padRun, _padWheel, _padUpDown, _padShoved;
         private float _padUpAt;
@@ -142,7 +179,7 @@ namespace Hacs.Player
             bool Down(string id) => pad.Held(book.KeyOf(id));
             // (the press that closed a panel or took command is not a blow)
             bool fresh = Time.frameCount - PadScreens.PressedAt > 1;
-            bool Hit(string id) => fresh && pad.Pressed(book.KeyOf(id));
+            bool Hit(string id) => fresh && pad.Pressed(book.KeyOf(id)) && !(PadTakes != null && PadTakes(id));
             if (!PadDevice.Present || watch == null || !watch.Played)
             {
                 Hold(keys, "t", false, ref _padGuard, now);

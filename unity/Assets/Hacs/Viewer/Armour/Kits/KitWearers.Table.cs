@@ -62,6 +62,11 @@ namespace Hacs.Viewer
             { "knight/8", "KnightBascinet-surcoat-belt-dagger" },
             { "knight/9", "KnightBascinet-lShoulder-rShoulder-mail.skirt" },
             // (the pointed kabuto and black dou of about 1590 to 1600: the One-Eyed Dragon on his cards, and his outfit in the battles of those years)
+            // (Ewan Mill of Dunnottar, 1652: short jacket, breeches gathered at the knee, the shirt's collar over it, bare shins and feet; Tools~ scotsline/fisher.py)
+            { "scotsFolk/10", "ScotsFisher" },
+            // (The Last Night: its big men all in black under buffalo horns and a snarling mask; the father and the daughter, each kit made on that one's own starved body)
+            { "samuraiTosei/9", "NightPatrol" },
+            { "joseonCivilian/0", "FugitiveFather" }, { "joseonCivilian/1", "FugitiveDaughter" },
             { "samuraiTosei/*@tosei", "SamuraiTosei" },
             { "samuraiTosei/*@duel-sengoku", "SamuraiTosei" },
             // (the other samurai of those battles, KitRecipes.Japan; his duel cards wear what they wore)

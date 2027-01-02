@@ -85,8 +85,9 @@ namespace Hacs.Sim.Physics
         /// </summary>
         private static double EaseRest(World world, Fighter fighter, double dt)
         {
-            double clear = fighter.ClearFor, want = clear > RestFrom ? Js.Min(1, (clear - RestFrom) / (RestFull - RestFrom)) : 0;
-            if (want > 0 && (fighter.RunPose > 0 || fighter.Brace != null || fighter.Rally != null && fighter.Punch == null || fighter.Climbing != null || !string.IsNullOrEmpty(fighter.ShieldPose))) want = 0;
+            double clear = fighter.ClearFor, want = fighter.Calm ? 1 : clear > RestFrom ? Js.Min(1, (clear - RestFrom) / (RestFull - RestFrom)) : 0;
+            if (want > 0 && (fighter.RunPose > 0 || fighter.Brace != null || fighter.Rally != null && fighter.Punch == null || fighter.Climbing != null || !string.IsNullOrEmpty(fighter.ShieldPose)
+                || fighter.Calm && (fighter.Punch != null || fighter.Defence != null || fighter.Pickup != null || fighter.State != FighterStates.Up))) want = 0;
             double next = fighter.Rest + (want - fighter.Rest) * Js.Min(1, (want > fighter.Rest ? Settles : Wakes) * dt);
             fighter.Settling = want > fighter.Rest;
             // On one leg only the man who is going nowhere: one told on and held, as the rear ranks of a stalled charge, waits on both feet.
@@ -343,6 +344,7 @@ namespace Hacs.Sim.Physics
             WeaponIntentFns.PairedGun(world, fighter, intent, dt);
             WeaveHead(world, fighter, intent, dt);
             StatesPose(world, fighter, intent, runPose, dt);
+            UnderLow(world, fighter, intent, dt);
             HipsAtLegSpeed(world, fighter, intent, dt);
             HandsAtHisSide(world, fighter, intent, room);
             fighter.Intent = intent;
