@@ -274,8 +274,8 @@ namespace Hacs.Sim.Physics
                 double[] offset = v.Sub(v.Point(fighter.X, off), handle);
                 // The hand closes on it a little each substep, never snapped; closed, it goes where the weapon goes (along a handle it still slides at that pace, from one place to another).
                 double gap = V3.Length(offset);
-                if (gap <= W.GripStep) weapon.Gripped = true;
-                else if (!weapon.Gripped) offset = v.Scale(offset, Js.Min(1, ClosesBy / gap));
+                if (gap <= ClosesBy) weapon.Gripped = true;
+                else if (!weapon.Gripped) offset = v.Scale(offset, ClosesBy / gap);
                 else
                 {
                     double slid = V3.Dot(offset, dir);
@@ -283,8 +283,27 @@ namespace Hacs.Sim.Physics
                 }
                 double wMain = fighter.InvMass[main];
                 double wOff = fighter.InvMass[off];
-                // (In a stroke the main hand drives it, and the wrist's turn is already both hands' (WORLD.twoHandWrist): the other goes with it and holds nothing back.)
-                if (weapon.Gripped && Arms.StrokeOf(fighter, weapon) != null) wMain = 0;
+                // (In a swing the main hand drives it, and the wrist's turn is already both hands' (WORLD.twoHandWrist): the other goes with it and holds nothing back. A thrust is pushed by both
+                // arms: each draws the other on.)
+                if (weapon.Gripped && Arms.StrokeOf(fighter, weapon)?.Spec.Mode is string mode && mode != "thrust") wMain = 0;
+                // (As far as his other arm goes: past that the weapon comes no further than it lets it, or it would be torn off.)
+                if (weapon.Gripped && able)
+                {
+                    int shoulder = weapon.Off == "l" ? P.LShoulder : P.RShoulder;
+                    double[] arm = v.Sub(v.Sub(v.Point(fighter.X, off), v.Scale(offset, wOff / (wMain + wOff))), v.Point(fighter.X, shoulder));
+                    double far = V3.Length(arm), most = fighter.Body.Lengths.UpperArm + fighter.Body.Lengths.ForearmToFist;
+                    if (far > most)
+                    {
+                        double[] back = v.Scale(arm, (far - most) / far);
+                        for (int index = 0; index < 3; index += 1)
+                        {
+                            fighter.X[main * 3 + index] -= back[index];
+                            fighter.Prev[main * 3 + index] -= back[index];
+                            fighter.X[off * 3 + index] -= back[index];
+                            fighter.Prev[off * 3 + index] -= back[index];
+                        }
+                    }
+                }
                 // Moved, not pushed: the previous positions move too, so a grip held against the arms adds no speed.
                 for (int index = 0; index < 3; index += 1)
                 {

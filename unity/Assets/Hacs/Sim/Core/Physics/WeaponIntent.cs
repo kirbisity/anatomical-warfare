@@ -334,11 +334,11 @@ namespace Hacs.Sim.Physics
             return new HandDir(fighter.Vec.Lerp(target.Hand, hand, share), fighter.Vec.Normalize(fighter.Vec.Lerp(target.Dir, fighter.Vec.Normalize(dir), share)));
         }
 
-        /// <summary>The most of his arm's length a hand is asked from its shoulder in a run's carry, and standing.</summary>
-        private const double CarryReach = 0.93, StandReach = 0.99;
+        /// <summary>The most of his arm's length a hand is asked from its shoulder in a carry.</summary>
+        private const double CarryReach = 0.93;
 
         /// <summary>
-        /// A weapon held in both hands and not striking, at a run or standing, moved as one thing (its way unchanged) to where BOTH arms have it: neither hand further from its shoulder than the arm goes, and neither
+        /// A weapon carried at a run in both hands, moved as one thing (its way unchanged) to where BOTH arms have it: neither hand further from its shoulder than the arm goes, and neither
         /// inside his own trunk nor beyond it where that arm would pass through him (a hand across the midline is before his body). The carry's own place is the main hand's alone; where the
         /// other hand holds, below it, behind it or ahead, is the weapon's.
         /// </summary>
@@ -346,7 +346,7 @@ namespace Hacs.Sim.Physics
         {
             BodyVolume volume = BodyVolume.Of(fighter.Body);
             if (volume == null || fighter.Desired == null || string.IsNullOrEmpty(weapon.Off)) return target;
-            double most = (StandReach + (CarryReach - StandReach) * N(fighter.RunPose ?? 0)) * (fighter.Body.Lengths.UpperArm + fighter.Body.Lengths.ForearmToFist);
+            double most = CarryReach * (fighter.Body.Lengths.UpperArm + fighter.Body.Lengths.ForearmToFist);
             RunTrunkFrame main = RunTrunk(t, fighter, weapon.Main), off = RunTrunk(t, fighter, weapon.Off);
             // (In numbers, not the pool's slots: this runs every step of every runner.)
             double hx = target.Hand[0], hy = target.Hand[1], hz = target.Hand[2];
@@ -383,7 +383,7 @@ namespace Hacs.Sim.Physics
                 if (!moved) break;
                 changed = true;
             }
-            return changed ? new HandDir(fighter.Vec.Of(hx, hy, hz), target.Dir) : target;
+            return changed ? new HandDir(fighter.Vec.Lerp(target.Hand, fighter.Vec.Of(hx, hy, hz), fighter.RunPose.Value), target.Dir) : target;
         }
 
         /// <summary>runGait(fighter) (physics.js:1418): the run's stride read from his legs.</summary>
@@ -630,7 +630,7 @@ namespace Hacs.Sim.Physics
             bool handBlow = BlowOfTheHand(punch) && (IntentFns.Hand(intent, Fighters.HandKey(main)) != null || off == null && IntentFns.Hand(intent, Fighters.HandKey(weapon.Off)) != null);
             double[] otherHand = handBlow ? IntentFns.Hand(intent, Fighters.HandKey(weapon.Off)) : null;
             if (handBlow) target = CarriedByTheBlow(fighter, IntentFns.Hand(intent, Fighters.HandKey(main)), otherHand, target, lies, oneHanded ? 0 : offAlong);
-            if (!oneHanded && stroke == null && !Aiming(fighter, punch)) target = WithinBothArms(t, fighter, weapon, target, lies, offAlong);
+            if (!oneHanded && fighter.RunPose > 0 && punch == null && !blocking) target = WithinBothArms(t, fighter, weapon, target, lies, offAlong);
             Hand(intent, Fighters.HandKey(main), target.Hand);
             intent.BladeDir = target.Dir;
             IntentFns.Key(intent, "bladeDir");
