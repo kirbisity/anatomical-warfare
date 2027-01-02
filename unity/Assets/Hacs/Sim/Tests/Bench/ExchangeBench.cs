@@ -64,12 +64,12 @@ namespace Hacs.Sim.Tests.Bench
         public void WhatAFeintWins()
         {
             int seeds = int.TryParse(Environment.GetEnvironmentVariable("HACS_SEEDS"), out int n) ? n : 40;
-            var said = new List<string> { "pair\tdefender\tn\tblow alone: landed\tstopped\tharm\tafter a feint: landed\tstopped\tharm\tonly with the feint\tonly alone\tstruck first alone\tstruck first feinting\talone it was stopped\tof those, lands after the feint\tof those, lands as plain, as late" };
-            var all = new Dictionary<bool, double[]> { { false, new double[13] }, { true, new double[13] } };
-            foreach (string pair in Pairs.Split(','))
+            var said = new List<string> { "pair\tdefender\tn\tblow alone: landed\tstopped\tharm\tafter a feint: landed\tstopped\tharm\tonly with the feint\tonly alone\tstruck first alone\tstruck first feinting\talone it was stopped\tof those, lands after the feint\tof those, lands as plain, as late\tplain as late: landed\tapart m: plain, feint, late" };
+            var all = new Dictionary<bool, double[]> { { false, new double[17] }, { true, new double[17] } };
+            foreach (string pair in (Environment.GetEnvironmentVariable("HACS_SCENES") ?? Pairs).Split(','))
                 foreach (bool person in new[] { false, true })
                 {
-                    var sum = new double[13];
+                    var sum = new double[17];
                     for (int seed = 1; seed <= seeds; seed++)
                     {
                         var got = new bool[3];
@@ -97,7 +97,7 @@ namespace Hacs.Sim.Tests.Bench
                                 bout.Met.Clear();
                             }
                             else if (with == 2) { for (int i = 0; i < took; i++) bout.Step(); bout.Met.Clear(); }
-                            double harmed = bout.World.Time;
+                            sum[14 + with] += JsMath.Hypot(he.X[P.Pelvis * 3] - bout.Foe.X[P.Pelvis * 3], he.X[P.Pelvis * 3 + 2] - bout.Foe.X[P.Pelvis * 3 + 2]) / seeds;
                             string struck = with == 1 ? Feints.OtherLine(bout.World.Tables, move, Arms.StyleOf(bout.World.Tables, he.Style).Attacks) ?? move : move;
                             IntentFns.ThrowPunch(bout.World, he, struck, second, man: bout.Foe);
                             Punch blow = he.Punch;
@@ -105,7 +105,7 @@ namespace Hacs.Sim.Tests.Bench
                             SimEvent hit = bout.Met.FirstOrDefault(e => e.Kind == "landed"), stop = bout.Met.FirstOrDefault(e => e.Kind != "landed");
                             got[with] = hit != null;
                             if (with == 0) stopped = hit == null && stop != null;
-                            if (with == 2) continue;
+                            if (with == 2) { if (hit != null) sum[13]++; continue; }
                             if (hit != null) { sum[with * 3]++; sum[with * 3 + 2] += hit.Harm ?? 0; }
                             else if (stop != null) sum[with * 3 + 1]++;
                             if (he.Hurt > 0 || he.Stagger > 0 || he.State != "up") sum[8 + with]++;
@@ -114,7 +114,7 @@ namespace Hacs.Sim.Tests.Bench
                         if (got[0] && !got[1]) sum[7]++;
                         if (stopped) { sum[10]++; if (got[1]) sum[11]++; if (got[2]) sum[12]++; }
                     }
-                    for (int i = 0; i < 13; i++) all[person][i] += sum[i];
+                    for (int i = 0; i < 17; i++) all[person][i] += sum[i];
                     said.Add(Row(pair, person, seeds, sum));
                 }
             int pairs = Pairs.Split(',').Length;
@@ -123,7 +123,7 @@ namespace Hacs.Sim.Tests.Bench
         }
 
         private static string Row(string pair, bool person, int n, double[] s) => pair + "\t" + (person ? "person" : "computer") + "\t" + n + "\t" + F(100 * s[0] / n, "0") + "%\t" + F(100 * s[1] / n, "0") + "%\t" + F(s[2] / Math.Max(1, s[0])) + "\t"
-            + F(100 * s[3] / n, "0") + "%\t" + F(100 * s[4] / n, "0") + "%\t" + F(s[5] / Math.Max(1, s[3])) + "\t" + s[6] + "\t" + s[7] + "\t" + s[8] + "\t" + s[9] + "\t" + s[10] + "\t" + s[11] + "\t" + s[12];
+            + F(100 * s[3] / n, "0") + "%\t" + F(100 * s[4] / n, "0") + "%\t" + F(s[5] / Math.Max(1, s[3])) + "\t" + s[6] + "\t" + s[7] + "\t" + s[8] + "\t" + s[9] + "\t" + s[10] + "\t" + s[11] + "\t" + s[12] + "\t" + F(100 * s[13] / n, "0") + "%\t" + F(s[14]) + " " + F(s[15]) + " " + F(s[16]);
 
         private static string Shove(Tables t, Fighter he)
         {
@@ -133,32 +133,6 @@ namespace Hacs.Sim.Tests.Bench
         }
 
         /// <summary>A shove at a guard held, and at a man who holds none: whether it touches, what it does to him, and whether the blow after it (half a second on) lands where the same blow without it does not.</summary>
-        [Test]
-        public void HowTheyEnd()
-        {
-            var said = new List<string>();
-            foreach (string one in Environment.GetEnvironmentVariable("HACS_ONLY").Split(','))
-            {
-                string[] two = one.Split('#');
-                World world = BodyDumpBench.Started(two[0], int.Parse(two[1]), out ControlPlay play, out SimHost sim);
-                var log = new Queue<string>(); int read = 0;
-                while (world.Time < 90 && world.Verdict == null)
-                {
-                    Hacs.Game.SimStep.StepSim(play, world, sim.Command, sim.Orders.Orders, null, sim.Hooks);
-                    Hacs.Game.BattleEnd.JudgeBattle(play.Ai, world);
-                    for (; read < world.Events.Count; read++)
-                    {
-                        SimEvent e = world.Events[read];
-                        log.Enqueue(F(e.Time) + " " + e.Kind + " by " + e.Attacker + " " + e.Fighter + " on " + e.Defender + " " + (e.Target.Kind == JsKind.String ? e.Target.Text : "") + " " + e.Punch + " [" + (e.Effects == null ? "" : string.Join("; ", e.Effects)) + "]");
-                        if (log.Count > 22) log.Dequeue();
-                    }
-                }
-                said.Add("== " + one + " at " + F(world.Time) + ": " + string.Join(", ", world.Fighters.Take(2).Select(f => f.Corner + " " + f.State + " crawling " + f.Crawling + " stamina " + F(f.Stamina) + " damage " + f.Injuries.Count + " yielded " + (f.Yielded != null) + " fled " + f.Fled)) + " verdict " + world.Verdict);
-                said.AddRange(log);
-            }
-            File.WriteAllLines(Environment.GetEnvironmentVariable("HACS_BENCH_OUT"), said);
-        }
-
         [Test, Timeout(7200000)]
         public void WhatAShoveDoes()
         {

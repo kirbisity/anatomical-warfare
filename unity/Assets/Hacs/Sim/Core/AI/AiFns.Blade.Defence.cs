@@ -437,7 +437,11 @@ namespace Hacs.Sim.AI
             if (weapon.Spec.Shot != null || (weapon.Spec.Ranged == true && weapon.Spent != true && StyleRanged(world.Tables, fighter.Style))) return false;
             double apart = JsMath.Hypot(opponent.X[P.Pelvis * 3] - fighter.X[P.Pelvis * 3], opponent.X[P.Pelvis * 3 + 2] - fighter.X[P.Pelvis * 3 + 2]);
             if (apart > Wounding.ReachOf(fighter) + Wounding.ReachOf(opponent) + spec.Within) return false;
-            bool unsteady = opponent.Stamina < spec.Spent || (opponent.Mired?.Footing ?? 1) < spec.Footing;
+            // (Unity's own: a blown man stands no surer than one on bad ground, and the fresher man presses that on him. Before, he waited till the other was spent, and two men in plate who rested in time
+            // beat on each other's harness till nightfall.)
+            double footing = opponent.Mired?.Footing ?? 1;
+            bool unsteady = opponent.Stamina < spec.Spent || footing < spec.Footing
+                || footing * Overdraft.FatigueScale(world.Tables.Config, opponent.Stamina) < spec.Footing && GrappleMight(world.Tables, fighter) > GrappleMight(world.Tables, opponent);
             return unsteady && MatchInAHold(d, world.Tables, fighter, opponent) && BestHarmThrough(d, world.Tables, fighter, opponent) < spec.Through;
         }
 

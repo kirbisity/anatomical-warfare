@@ -76,6 +76,20 @@ namespace Hacs.Sim.AI
             return false;
         }
 
+        /// <summary>(Unity's own.) Whether the stab he made at `time` or after met the man and found neither a gap nor flesh.</summary>
+        private static bool SkiddedSince(World world, Fighter fighter, Fighter target, double time)
+        {
+            bool met = false;
+            for (int index = world.Events.Count - 1; index >= 0 && world.Events[index].Time >= time; index -= 1)
+            {
+                SimEvent e = world.Events[index];
+                if (e.Attacker != fighter.Id || e.Defender != target.Id || (e.Kind != "landed" && e.Kind != "blocked")) continue;
+                if (e.Gap != null || (e.Effects != null && e.Effects.Contains("run through"))) return false;
+                met = true;
+            }
+            return met;
+        }
+
         /// <summary>Whether a blow has landed on him since `time`.</summary>
         public static bool StruckSince(World world, Fighter fighter, double time)
         {
@@ -101,7 +115,7 @@ namespace Hacs.Sim.AI
             if (fighter.Stagger > 0 || fighter.Dazed > 0 || fighter.Pain != null || StruckSince(world, fighter, state.Started)) return "struck while he knelt";
             if (state.Phase == "approach" || state.Phase == "kneel" || (state.Phase == "thrust" && !(state.ThrustAt.HasValue && state.ThrustAt.Value != 0 && !double.IsNaN(state.ThrustAt.Value))))
             {
-                bool lost = state.Standing ? target.State == "out" || (state.Tries > 0 && !(target.State == "up" && target.BrokenOpen > 0)) : !HelplessOnFloor(target);
+                bool lost = state.Standing ? target.State == "out" || (state.Tries > 0 && !(target.State == "up" && target.BrokenOpen > 0)) : !HelplessOnFloor(target) && !Hacs.Sim.Physics.Rising.HandsOnFloor(target);
                 if (lost) return target.State == "out" ? "the man is dead" : state.Standing ? "he has recovered" : "the man is up";
                 if (!Within(fighter, target, state.Standing ? spec.Execute.Lost : spec.Lost)) return "the man is gone";
                 // (The man's case changed as he came: crawling off broken now, or his side beaten, and spared: the caller's `spare`, `state.spare?.(target)`.

@@ -48,6 +48,8 @@ namespace Hacs.Sim.AI
         public double[] Kneeling;
         /// <summary>`current`: the finisher's state (settleAim passes it), read for `entry` and `shoulder`.</summary>
         public Finisher Current;
+        /// <summary>(Unity's own.) Places not to be tried (Finisher.Skidded).</summary>
+        internal int Skidded;
     }
 
     public static partial class FinisherFns
@@ -306,6 +308,7 @@ namespace Hacs.Sim.AI
                     for (int e = 0; e < order.Count; e++)
                     {
                         Entry entry = order[e];
+                        if (options != null && (options.Skidded & 1 << RegionIndex(entry.Region)) != 0) continue;
                         // (The armpit on the side he kneels; kneeling, the other places are the same from either side.)
                         if (kneeling != null && side != lookFrom[0] && entry.Region != "armpit") continue;
                         double[] flank = { chest[0] + frame.Across[0] * side, chest[1], chest[2] + frame.Across[1] * side };

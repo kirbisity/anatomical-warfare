@@ -1040,7 +1040,8 @@ namespace Hacs.Sim.AI
             if (fighter.AiTurned != null)
             {
                 // (Only where he has a second line to strike along, another place for the move or another move: shown and struck on the same one, it brings the guard to where the blow comes.)
-                feints = !heavy && (spec.Zones != null && spec.Zones.Length > 1 || Feints.OtherLine(t, move, choices) != null) && fighter.Clinch == null && spec.Kind == "strike" && spec.Path != "aim" && spec.Art != true && spec.Couched == null && (spec.Windup ?? 0) > 2 * dt
+                // (Nor does a thrust in both hands follow its own feint: it has its reach and its pace from being drawn back, and thrown from where the feint left it falls a hand short, at the length spears fight at.)
+                feints = !heavy && (spec.Zones != null && spec.Zones.Length > 1 && !(spec.Mode == "thrust" && spec.Grip == "two") || Feints.OtherLine(t, move, choices) != null) && fighter.Clinch == null && spec.Kind == "strike" && spec.Path != "aim" && spec.Art != true && spec.Couched == null && (spec.Windup ?? 0) > 2 * dt
                     && random.Next() < (WeaponIntentFns.GuardReading(t, fighter) ?? 0);
                 fighter.AiTurned = null;
             }

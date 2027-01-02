@@ -13,6 +13,9 @@ namespace Hacs.Sim.AI
         /// <summary>False: as it was, nobody strikes a man getting up, nor does he roll or ward till he stands.</summary>
         internal static readonly bool RisingIsStruck = true;
 
+        /// <summary>Fighter.RisingFoe of a man with a knee on him (no man's id, nor -1, none).</summary>
+        private const double Knelt = -2;
+
         /// <summary>Whether this is a fight in which a man getting up is struck at: with weapons, and not where the stage spares the man on the floor. A bout of fists gives him his room.</summary>
         internal static bool RisingFair(World world) => RisingIsStruck && world.Armed != false && world.Rules?.NoPins != true;
 
@@ -60,6 +63,16 @@ namespace Hacs.Sim.AI
         {
             bool lies = Rising.LiesAwake(world, fighter);
             if (!RisingFair(world) || !lies && !GettingUp(fighter)) return;
+            // (The knee on him he feels, and heaves at it again and again, as quick as he is, while he has the breath.)
+            if (lies && Rising.KneltOn(world, fighter))
+            {
+                if (fighter.RisingFoe != Knelt) fighter.RisingFoeAt = world.Time + ReactionTime(d, world.Tables, fighter);
+                fighter.RisingFoe = Knelt;
+                if (world.Time < fighter.RisingFoeAt) return;
+                fighter.RisingFoeAt = world.Time + ReactionTime(d, world.Tables, fighter);
+                Rising.RollAway(world, fighter, new double[] { 0, 0 });
+                return;
+            }
             Fighter striker = null;
             for (int i = 0; i < world.Fighters.Count && striker == null; i++)
             {
