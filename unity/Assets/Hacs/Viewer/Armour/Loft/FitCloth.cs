@@ -75,6 +75,11 @@ namespace Hacs.Viewer
         /// <summary>(Unity) How far out such a band looks for the arm (times the radius a third of the arm's skin there lies within): past this lies the breast, some of whose skin goes by the arm's name.</summary>
         private const double BandReach = 1.45;
 
+        /// <summary>(Unity) An elastic waistband clings at its edge: the skin is left out under it to this share of the tuck a loose hem has.</summary>
+        private const double BandTuck = 0.35;
+        /// <summary>(Unity) How far such a band presses the skin in under its edge (m).</summary>
+        private const double BandPress = 0.009;
+
         internal static double Sign(double x) => double.IsNaN(x) ? double.NaN : x > 0 ? 1 : x < 0 ? -1 : 0;
         private static bool IsArmName(string name) => name.Contains("Upper") || name.Contains("Fore");
         private static bool IsLeg(string name) => name.Length > 1 && (name[0] == 'l' || name[0] == 'r') && (After(name, "Thigh") || After(name, "Shin") || After(name, "Foot"));
@@ -747,11 +752,13 @@ namespace Hacs.Viewer
         {
             FitMesh mesh = ctx.Mesh;
             var ends = new Dictionary<int, FitRing[]>();
+            var banded = new HashSet<int>();
             foreach (int vertex in ctx.ShareVertices)
             {
                 FitShare share = ctx.Shares[vertex];
                 if (share.Name != name) continue;
                 FitRing ring = share.Ring;
+                if (LoftRoles.Band.Contains(mesh.Colors[vertex])) banded.Add(ring.Piece);
                 if (!ends.TryGetValue(ring.Piece, out FitRing[] held)) ends[ring.Piece] = held = new[] { ring, ring };
                 if (ring.T < held[0].T) held[0] = ring;
                 if (ring.T > held[1].T) held[1] = ring;
@@ -776,8 +783,22 @@ namespace Hacs.Viewer
                 D3 point = mesh.P(vertex);
                 bool under = false;
                 foreach (FitRing[] held in garments)
-                    if (HeightOverRing(point, held[0], axis) >= tuck && HeightOverRing(point, held[1], axis) <= -tuck) { under = true; break; }
-                if (!under) open[vertex - ctx.Start] = 1;
+                    if (HeightOverRing(point, held[0], axis) >= tuck && HeightOverRing(point, held[1], axis) <= (banded.Contains(held[1].Piece) ? -tuck * BandTuck : -tuck)) { under = true; break; }
+                if (under) continue;
+                open[vertex - ctx.Start] = 1;
+                // (Unity: the skin that is still drawn under the edge of an elastic band is pressed in by it: skin and band bend by their own bones, and it came through the band in spots as he
+                // leaned. None at the very edge, so the band sits in the flesh)
+                foreach (FitRing[] held in garments)
+                {
+                    if (!banded.Contains(held[1].Piece)) continue;
+                    double deep = -HeightOverRing(point, held[1], axis);
+                    if (deep <= 0 || deep > 2 * tuck) continue;
+                    D3 off = D3.Sub(point, held[1].Center);
+                    off = D3.Sub(off, D3.Scale(axis, D3.Dot(off, axis)));
+                    double far = D3.Length(off);
+                    if (far > 0.03) mesh.SetP(vertex, D3.Sub(point, D3.Scale(off, BandPress * Math.Min(1, deep / 0.012) / far)));
+                    break;
+                }
             }
             return open;
         }

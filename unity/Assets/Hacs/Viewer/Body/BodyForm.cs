@@ -72,7 +72,7 @@ namespace Hacs.Viewer
             SmallOfTheBack(placed, n, notArm, height, s);
             Legs(placed, rig, joints);
             Shins(placed, rig, joints, man);
-            Arms(placed, rig, joints, man);
+            Arms(placed, rig, joints, man, Math.Max(0.08 * s, 1.8 * armRadius));
             NeckAndTrapezius(placed, rig, joints, notArm, s, man);
             Ease(placed, rig, joints, s, neighbours);
         }
@@ -161,6 +161,14 @@ namespace Hacs.Viewer
             }
         }
 
+        /// <summary>How long a section is one way (0: the first, 1: the second).</summary>
+        private static double Extent(List<double> ring, int way)
+        {
+            double low = double.MaxValue, high = double.MinValue;
+            for (int j = way; j < ring.Count; j += 2) { low = Math.Min(low, ring[j]); high = Math.Max(high, ring[j]); }
+            return high - low;
+        }
+
         /// <summary>A section's girth and its middle (0: no whole section there).</summary>
         private static double Girth(List<double> ring, out double cx, out double cy)
         {
@@ -190,20 +198,20 @@ namespace Hacs.Viewer
         }
 
         /// <summary>The arm from the deltoid's end to the wrist brought out to his own girths where it is thinner (never in): a trained man's arm stands past them already; the crowd's women had half an arm.</summary>
-        private static void Arms(float[] placed, BaseRig rig, D3[] joints, in Man man)
+        private static void Arms(float[] placed, BaseRig rig, D3[] joints, in Man man, double reach)
         {
             double arm = man.Girth(0.330, 0.295, 0.55), elbow = man.Girth(0.272, 0.240, 0.35), fore = man.Girth(0.295, 0.255, 0.42), wrist = man.Girth(0.174, 0.152, 0.2), fed = 1 - 0.7 * man.Starved;
             for (int side = 0; side < 2; side++)
             {
                 D3 shoulder = joints[side == 0 ? P.LShoulder : P.RShoulder], bend = joints[side == 0 ? P.LElbow : P.RElbow], hand = joints[side == 0 ? P.LHand : P.RHand];
                 int upper = side == 0 ? BaseRig.LUpper : BaseRig.RUpper, lower = side == 0 ? BaseRig.LFore : BaseRig.RFore;
-                Fill(placed, rig, upper, lower, shoulder, bend, new[] { 0.16, 0.60, 0.90, 1.0 }, new[] { 0, arm, elbow, elbow }, fed, 0, 1.5, 1.0);
-                Fill(placed, rig, upper, lower, bend, hand, new[] { 0.0, 0.18, 0.34, 0.62, 0.80, 1.0 }, new[] { elbow, fore, fore, 0.45 * fore + 0.55 * wrist, wrist, wrist }, fed, 0, 1.5);
+                Fill(placed, rig, upper, lower, shoulder, bend, new[] { 0.02, 0.24, 0.42, 0.62, 0.90, 1.0 }, new[] { 0, arm, arm, arm, elbow, elbow }, fed, 0, 1.5, 1.0, reach, 0.88, new[] { 0, 0.95, 1.02, 1.05, 0, 0 });
+                Fill(placed, rig, upper, lower, bend, hand, new[] { 0.0, 0.18, 0.34, 0.62, 0.80, 1.0 }, new[] { elbow, fore, fore, 0.45 * fore + 0.55 * wrist, wrist, wrist }, fed, 0, 1.5, least: 0.88, deep: null);
             }
         }
 
-        /// <summary>A limb's girth brought out to <paramref name="want"/> (0: left) at the places <paramref name="at"/> along it, where it is thinner. <paramref name="back"/>: how much more behind than before.</summary>
-        private static void Fill(float[] placed, BaseRig rig, int upper, int lower, in D3 from, in D3 to, double[] at, double[] want, double share, double back, double most, double until = double.PositiveInfinity)
+        /// <summary>A limb's girth brought out to <paramref name="want"/> (0: left) at the places <paramref name="at"/> along it, where it is thinner. <paramref name="back"/>: how much more behind than before. <paramref name="deep"/>: how deep fore and aft over how wide (0: as it is): the modelled upper arm of the older builds was a blade, half as deep as wide.</summary>
+        private static void Fill(float[] placed, BaseRig rig, int upper, int lower, in D3 from, in D3 to, double[] at, double[] want, double share, double back, double most, double until = double.PositiveInfinity, double reach = 0.3, double least = 1, double[] deep = null)
         {
             int n = rig.Sources;
             D3 axis = D3.Sub(to, from);
@@ -212,15 +220,28 @@ namespace Hacs.Viewer
             axis = D3.Scale(axis, 1 / length);
             D3 ahead = D3.Normalize(D3.Sub(D3.UnitX, D3.Scale(axis, axis.X))), side = D3.Cross(axis, ahead);
             int stops = at.Length;
-            double[] k = new double[stops], cx = new double[stops], cy = new double[stops];
+            double[] k = new double[stops], ky = new double[stops], cx = new double[stops], cy = new double[stops];
             var ring = new List<double>();
             for (int i = 0; i < stops; i++)
             {
-                Section(placed, rig, v => OfLeg(rig, v, upper, lower) > 0.3, D3.Add(from, D3.Scale(axis, at[i] * length)), axis, ahead, side, 0.3, ring);
+                Section(placed, rig, v => OfLeg(rig, v, upper, lower) > 0.3, D3.Add(from, D3.Scale(axis, at[i] * length)), axis, ahead, side, reach, ring);
                 double girth = Girth(ring, out cx[i], out cy[i]);
                 if (Trace && want[i] > 0) Console.WriteLine(FormattableString.Invariant($"   {BaseRig.Names[upper]}/{BaseRig.Names[lower]} t {at[i]:0.00} girth {girth * 100:0.0} of {want[i] * 100:0.0} ({ring.Count / 2} points)"));
-                k[i] = want[i] > 0 && girth > 0 ? (Math.Min(most, Math.Max(1, want[i] / girth)) - 1) * share : want[i] > 0 && i > 0 ? k[i - 1] : 0;
+                if (want[i] <= 0) continue;
+                if (girth <= 0) { if (i > 0) { k[i] = k[i - 1]; ky[i] = ky[i - 1]; } continue; }
+                // (under `least` of 1 a joint swollen past his own is drawn in as well)
+                double by = (want[i] > girth ? Math.Min(most, want[i] / girth) : Math.Max(least, Math.Min(1, want[i] / girth))) - 1;
+                k[i] = ky[i] = by * share;
+                if (deep == null || deep[i] <= 0) continue;
+                double dx = Extent(ring, 0), dy = Extent(ring, 1), now = Math.Sqrt(dx * dy), to2 = Math.Sqrt(deep[i]);
+                k[i] = Math.Min(0.8, Math.Max(k[i], (1 + k[i]) * now * to2 / dx - 1));
+                ky[i] = Math.Max(ky[i] - 0.05, (1 + ky[i]) * now / to2 / dy - 1);
             }
+            // (where the limb runs into the body, or ends, a section is not its own: the middle of the place next to it)
+            for (int i = 0; i < stops; i++)
+                if (want[i] <= 0 && i + 1 < stops) { cx[i] = cx[i + 1]; cy[i] = cy[i + 1]; }
+            for (int i = 1; i < stops; i++)
+                if (cx[i] == 0 && cy[i] == 0) { cx[i] = cx[i - 1]; cy[i] = cy[i - 1]; }
             for (int v = 0; v < n; v++)
             {
                 double own = OfLeg(rig, v, upper, lower);
@@ -230,12 +251,13 @@ namespace Hacs.Viewer
                 if (t <= at[0] || t > until) continue;
                 int i = 0;
                 while (i < stops - 2 && t > at[i + 1]) i++;
-                double u = Smooth(at[i], at[i + 1], t), grow = k[i] + (k[i + 1] - k[i]) * u;
-                if (grow <= 0) continue;
+                double u = Smooth(at[i], at[i + 1], t), grow = k[i] + (k[i + 1] - k[i]) * u, wide = ky[i] + (ky[i + 1] - ky[i]) * u;
+                if (grow == 0 && wide == 0) continue;
                 double x = D3.Dot(rel, ahead) - (cx[i] + (cx[i + 1] - cx[i]) * u), y = D3.Dot(rel, side) - (cy[i] + (cy[i + 1] - cy[i]) * u);
                 double r = Math.Sqrt(x * x + y * y);
                 if (r < 1e-6) continue;
-                double g = own * grow * (1 - back * x / r);
+                double g = own * (1 - back * x / r);
+                x *= grow; y *= wide;
                 placed[v * 3] = (float)(placed[v * 3] + (ahead.X * x + side.X * y) * g);
                 placed[v * 3 + 1] = (float)(placed[v * 3 + 1] + (ahead.Y * x + side.Y * y) * g);
                 placed[v * 3 + 2] = (float)(placed[v * 3 + 2] + (ahead.Z * x + side.Z * y) * g);
