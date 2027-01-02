@@ -940,7 +940,8 @@ namespace Hacs.Sim.Physics
                 }
                 // A sumo push: while the palms are on his trunk, the legs keep driving.
                 bool pushing = attacker.Punch != null && Truthy(attacker.Punch.Spec.Shove) && striker.Weapon == null && striker.Key.EndsWith("Hand", System.StringComparison.Ordinal) && attacker.Punch.T <= N(attacker.Punch.Spec.ExtendUntil) + 0.1;
-                if (pushing && capsule.Key == "trunk") Grappling.Drive(world, attacker, defender, V3.Scale(normal, -1), N(attacker.Punch.Spec.Shove));
+                // (Unity's own: on the arms he holds before him as well, a guard's: they are driven in against his chest, and he goes back with them. A guard stops a blade; a shove was stopped by it too.)
+                if (pushing && (capsule.Key == "trunk" || Arms.Blocking(capsule.Key))) Grappling.Drive(world, attacker, defender, V3.Scale(normal, -1), N(attacker.Punch.Spec.Shove));
                 // Separate them, sharing the push by inverse mass; a limb that starts a
                 // strike already inside a body is eased out over a few substeps, not
                 // thrown clear in one.

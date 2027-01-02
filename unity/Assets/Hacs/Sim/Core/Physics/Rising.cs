@@ -438,8 +438,9 @@ namespace Hacs.Sim.Physics
         internal static bool OnHisKnee(Fighter fighter) => fighter.State == FighterStates.Rising && fighter.DiveRoll == null && (fighter.Rise?.Stage == "kneel" || fighter.Rise?.Stage == "stand");
 
         /// <summary>Lying on the floor awake and come to rest from his fall, whole enough to turn over.</summary>
-        internal static bool LiesAwake(Fighter fighter) => fighter.State == FighterStates.Down && !JsValueRead.Truthy(fighter.Fainted) && fighter.Crawling != true && fighter.Yielded == null && fighter.Dormant != true
-            && JsMath.Hypot(fighter.V[P.Pelvis * 3], fighter.V[P.Pelvis * 3 + 1], fighter.V[P.Pelvis * 3 + 2]) < 0.5;
+        internal static bool LiesAwake(Tables t, Fighter fighter) => fighter.State == FighterStates.Down && !JsValueRead.Truthy(fighter.Fainted) && fighter.Crawling != true && fighter.Yielded == null && fighter.Dormant != true
+            // (Not one still out of himself from the blow that put him down: for as long as it holds him down over what a mere fall does, and while his head swims.)
+            && fighter.DownTimer <= t.Config.World.Balance.FallSeconds && Knocks.DazedShare(fighter) < 0.5 && JsMath.Hypot(fighter.V[P.Pelvis * 3], fighter.V[P.Pelvis * 3 + 1], fighter.V[P.Pelvis * 3 + 2]) < 0.5;
 
         /// <summary>The breath a roll over the floor costs him: an evasion's, by the weight he has on him.</summary>
         private static double RollCost(World world, Fighter fighter) =>
@@ -449,13 +450,13 @@ namespace Hacs.Sim.Physics
         private static bool Wards(Fighter fighter) => fighter.Defence != null && OnHisKnee(fighter);
 
         /// <summary>
-        /// Lying, or with his hands still on the floor, he drops flat and rolls once round over the floor, the way `from` ([x, z]) points as nearly as his body lies to it: as far as his trunk's own girth
+        /// Lying, or with his hands still on the floor, he drops flat and rolls over the floor, about once round, the way `from` ([x, z]) points as nearly as his body lies to it: as far as his trunk's own girth
         /// carries him. It costs him the breath of an evasion, by the weight he has on him. False: he is past that, at it already, held, or has not the breath.
         /// </summary>
         internal static bool RollAway(World world, Fighter fighter, double[] from)
         {
             // (Lying there, he need not first be getting up: he turns over with what the fall has left him.)
-            bool lies = LiesAwake(fighter);
+            bool lies = LiesAwake(world.Tables, fighter);
             if (lies && (fighter.Netted != null || RootsFeetPlaceholders.PinnedBy(world, fighter).Count > 0 || fighter.Stamina < RollCost(world, fighter))) return false;
             if (lies)
             {
@@ -475,8 +476,13 @@ namespace Hacs.Sim.Physics
             double sideX = -trunk[2], sideZ = trunk[0], size = JsMath.Hypot(sideX, sideZ);
             if (size < 1e-6) return false;
             double way = sideX * from[0] + sideZ * from[1] < 0 ? -1 : 1;
-            fighter.RollsRound = way * 2 * System.Math.PI;
-            double far = 2 * System.Math.PI * body.Segments["trunk"].SkinRadius;
+            // (That way round till he lies face down, his hands under him to push up from: three quarters of a half turn at the least, or it takes him nowhere.)
+            List<double[]> lying = NewPose();
+            for (int index = 0; index < P.Count; index++) lying[index] = Point(fighter.X, index);
+            double turn = RollAngle(world, fighter, lying);
+            while (turn * way < 0.75 * System.Math.PI) turn += way * 2 * System.Math.PI;
+            fighter.RollsRound = turn;
+            double far = System.Math.Abs(turn) * body.Segments["trunk"].SkinRadius;
             fighter.RollsX = way * sideX / size * far;
             fighter.RollsZ = way * sideZ / size * far;
             return true;
@@ -709,12 +715,15 @@ namespace Hacs.Sim.Physics
                     rise.Seconds /= fighter.Body.Gear.Foot;
                     return null;
                 }
-                // Round once: he gets up from where he lies now.
+                // Face down where he lies now, he pushes himself up from there, as out of any roll.
                 fighter.RollsRound = fighter.RollsX = fighter.RollsZ = 0;
                 double elapsed = rise.Elapsed, tries = rise.Tries;
                 BeginRise(world, fighter);
                 fighter.Rise.Elapsed = elapsed;
                 fighter.Rise.Tries = tries;
+                fighter.Rise.Strength = hurt;
+                for (int index = 0; index < P.Count; index++) current[index] = Point(fighter.X, index);
+                Next(world, fighter, current, "push", Local(fighter, HandsAndKnees(world, fighter)));
                 return null;
             }
             if (rise.Stage == "gather")

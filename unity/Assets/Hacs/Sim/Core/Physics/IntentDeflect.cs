@@ -66,18 +66,22 @@ namespace Hacs.Sim.Physics
         public static bool Deflecting(World world, Fighter fighter, double time)
         {
             if (fighter.GuardUp != true || fighter.GuardFresh != true || !DeflectsWith(fighter)) return false;
+            // (Unity's own: a guard pressed at a stroke that was only shown is spent on it: Feints.cs.)
+            if (Feints.SpentOnAFeint(fighter)) return false;
             return time - N(fighter.GuardSince) <= DeflectWindow(world, fighter);
         }
 
         /// <summary>deflect.js:64 guardHold(fighter, time): how much of his guard is left as he holds it (0..1).</summary>
         public static double GuardHold(World world, Fighter fighter, double time)
         {
-            if (fighter.GuardUp != true || !DeflectsWith(fighter)) return 1;
+            // (Unity's own: knocked back off his balance he has his feet to see to, and his guard is the less his the nearer he is to going over.)
+            double steady = Js.Max(0, 1 - JsMath.Hypot(fighter.Knock[0], fighter.Knock[2]) / world.Tables.Config.World.Balance.Speed);
+            if (fighter.GuardUp != true || !DeflectsWith(fighter)) return steady;
             CfgWorldDeflect spec = world.Tables.Config.World.Deflect;
             double held = time - N(fighter.GuardSince);
             double window = DeflectWindow(world, fighter);
-            if (held <= window) return 1;
-            return Js.Max(0, 1 - (held - window) / Js.Max(1e-6, spec.HoldFor - window));
+            if (held <= window) return steady;
+            return steady * Js.Max(0, 1 - (held - window) / Js.Max(1e-6, spec.HoldFor - window));
         }
 
         /// <summary>deflect.js:77 bigDeflect(fighter, time): the man played's deflect now a big one.</summary>

@@ -58,7 +58,7 @@ namespace Hacs.Sim.AI
         /// </summary>
         private static void LooksToHimselfRising(AiData d, World world, Fighter fighter)
         {
-            bool lies = Rising.LiesAwake(fighter);
+            bool lies = Rising.LiesAwake(world.Tables, fighter);
             if (!RisingFair(world) || !lies && !GettingUp(fighter)) return;
             Fighter striker = null;
             for (int i = 0; i < world.Fighters.Count && striker == null; i++)
@@ -82,7 +82,7 @@ namespace Hacs.Sim.AI
             if (world.Time < fighter.RisingFoeAt) return;
             fighter.RisingFoeAt = double.PositiveInfinity;
             StyleSpec style = StyleNamed(world.Tables, fighter.Style);
-            double sees = N(style?.DefendChance) * (0.6 + 0.6 * ReadingOf(d, fighter)) * Knocks.StaggerShare(fighter, world.Tables.Config.World.Stagger.Defend);
+            double sees = N(style?.DefendChance) * (0.6 + 0.6 * ReadingOf(d, fighter)) * Knocks.StaggerShare(fighter, world.Tables.Config.World.Stagger.Defend) * (1 - Knocks.DazedShare(fighter));
             if (!(world.Rng.Next() < Js.Min(0.97, sees))) return;
             if (Rising.OnHisKnee(fighter)) IntentFns.HoldGuard(world, fighter, striker);
             else Rising.RollAway(world, fighter, new[] { HipX(fighter) - HipX(striker), HipZ(fighter) - HipZ(striker) });

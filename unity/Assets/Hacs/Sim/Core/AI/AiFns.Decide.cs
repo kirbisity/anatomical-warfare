@@ -1014,6 +1014,13 @@ namespace Hacs.Sim.AI
                 if (move == "jab" && Truthy(choices, "cross")) move = "cross";
                 if (move == "teep" && Truthy(choices, "roundhouse")) move = "roundhouse";
             }
+            // (Unity's own: and comes along another line than the feint did, where he has such a blow that reaches: Feints.cs.)
+            if (fighter.AiFeintMove != null)
+            {
+                string other = Feints.OtherLine(t, fighter.AiFeintMove, choices);
+                if (other != null) { move = other; combo = null; heavy = false; }
+                fighter.AiFeintMove = null;
+            }
             MoveSpec spec = MoveAt(t, move);
             string zone = spec.Zones != null ? AimZone(d, world, fighter, opponent, spec, random) : null;
             // (The port's own, duel-feint.) The blow after a feint goes where the feint did not.
@@ -1032,7 +1039,8 @@ namespace Hacs.Sim.AI
             bool feints = false;
             if (fighter.AiTurned != null)
             {
-                feints = !heavy && fighter.Clinch == null && spec.Kind == "strike" && spec.Path != "aim" && spec.Art != true && spec.Couched == null && (spec.Windup ?? 0) > 2 * dt
+                // (Only where he has a second line to strike along, another place for the move or another move: shown and struck on the same one, it brings the guard to where the blow comes.)
+                feints = !heavy && (spec.Zones != null && spec.Zones.Length > 1 || Feints.OtherLine(t, move, choices) != null) && fighter.Clinch == null && spec.Kind == "strike" && spec.Path != "aim" && spec.Art != true && spec.Couched == null && (spec.Windup ?? 0) > 2 * dt
                     && random.Next() < (WeaponIntentFns.GuardReading(t, fighter) ?? 0);
                 fighter.AiTurned = null;
             }
@@ -1044,6 +1052,7 @@ namespace Hacs.Sim.AI
                     fighter.AiFeint = fighter.Punch;
                     fighter.AiFeintT = fighter.Punch.T;
                     fighter.AiFeintZone = zone;
+                    fighter.AiFeintMove = move;
                     combo = null;
                 }
                 fighter.AiCombo = combo;

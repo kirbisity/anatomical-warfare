@@ -46,7 +46,9 @@ namespace Hacs.Sim.Engine
 
         /// <summary>The last stroke shown to him and given up, when, and where it was coming from (world): Physics/Feints.cs.</summary>
         internal Punch Shown;
-        internal double ShownAt;
+        /// <summary>The move his own feint showed, till his next blow is chosen (ai.js decide).</summary>
+        internal string AiFeintMove;
+        internal double ShownAt, ShownPress = double.NaN;
         internal double[] ShownPoint;
 
         /// <summary>How far he has settled on one leg, 0 to 1: at ease and going nowhere (IntentFns.EaseRest). A man held on his way stands upright with his weapon carried, on both feet.</summary>
