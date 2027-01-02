@@ -85,7 +85,7 @@ namespace Hacs.Story.Tests
 
         /// <summary>A man of the watch taken by the neck with the grapple button, as the screen offers it: from behind and from before him, by what he wears at his throat, over some nights (HACS_TAKEN_SEEDS, 3).</summary>
         [Test]
-        public void HowAManIsHeldByTheNeck([Values("dunnottar", "lastnight")] string story, [Values("behind", "front", "gorget")] string from)
+        public void HowAManIsHeldByTheNeck([Values("dunnottar", "lastnight")] string story, [Values("behind", "front", "mail", "gorget")] string from)
         {
             int men = int.TryParse(Environment.GetEnvironmentVariable("HACS_TAKEN"), out int asked) ? asked : 24;
             int seeds = int.TryParse(Environment.GetEnvironmentVariable("HACS_TAKEN_SEEDS"), out int nights) ? nights : 3;
@@ -100,7 +100,8 @@ namespace Hacs.Story.Tests
                     if (who != null) level.Settings.Player = level.Settings.Players.Find(p => p.Id == who).Preset;
                     StoryPlace place = StoryPlace.Load(StoryFiles.Content, story);
                     if (i >= place.Men.Count) break;
-                    // (The same men with a plate collar: a tilting harness, whose neck is closed.)
+                    // (The same men with mail at the neck; with a plate collar: a tilting harness, closed there, its helm locked, so that he tells nobody anyway.)
+                    if (from == "mail") { place.Men[i].Outfit = "knight"; place.Men[i].Design = 0; }
                     if (from == "gorget") { place.Men[i].Outfit = "tournament"; place.Men[i].Design = 5; }
                     var stage = new StoryStage(StoryFiles.Tables, level, place, StoryCast.Player(StoryFiles.Tables, level.Settings), (uint)seed);
                     StoryRun run = who != null ? StoryRun.Begin(level, stage, who) : StoryRun.Begin(level, stage);
@@ -112,6 +113,7 @@ namespace Hacs.Story.Tests
                     var orders = new ControlOrders();
                     ControlPlay k = Play;
                     Hacs.Sim.Engine.Think think = stage.Thinker(run, (w, dt) => Hacs.Sim.AI.Think.ThinkAll(StoryFiles.Ai, w, dt, new OrderedSet<double> { 0 }));
+                    bool walks = false;
                     double began = double.NaN, taken = double.NaN, faint = double.NaN, out_ = double.NaN, freed = double.NaN, pull = 0, struggle = 0;
                     string hard = NeckHold.Hard(world.Tables, him) is double h && h > 0.9 ? "gorget" : h > 0 ? "mail" : "bare";
                     Hacs.Sim.Engine.Sim.Advance(world, 90, (w, dt) =>
@@ -122,7 +124,9 @@ namespace Hacs.Story.Tests
                         {
                             // (He goes his round awhile; then the player is a step behind him, on the same floor with nothing between, and nobody of the watch has him in sight there. From before: he himself has.)
                             if (w.Time < seed * 3) return;
-                            double way = from == "front" ? 1.2 : -1.2, hx = him.X[P.Pelvis * 3], hz = him.X[P.Pelvis * 3 + 2], x = hx + Math.Cos(him.Yaw) * way, z = hz - Math.Sin(him.Yaw) * way;
+                            walks = Math.Sqrt(him.RootVelocity[0] * him.RootVelocity[0] + him.RootVelocity[1] * him.RootVelocity[1]) > 0.15;
+                            // (A man on his round is let go by and taken as he passes: who runs up behind him is heard.)
+                            double way = from == "front" ? 1.2 : walks ? -0.7 : -1.2, hx = him.X[P.Pelvis * 3], hz = him.X[P.Pelvis * 3 + 2], x = hx + Math.Cos(him.Yaw) * way, z = hz - Math.Sin(him.Yaw) * way;
                             double lift = him.Lift ?? 0, floor = Terrain.FloorAt(w.Arena.Terrain, x, z, lift + 0.5);
                             if (!(Math.Abs(floor - lift) < 0.3) || Terrain.RayBlocked(w.Arena.Terrain, new[] { hx, hz }, new[] { x, z }, lift + 0.5, floor + 0.5)) return;
                             if (from != "front" && stage.Minds.WouldSee(w, level, run.Facts, x, z, floor) != null) return;
@@ -144,7 +148,8 @@ namespace Hacs.Story.Tests
                     bool Since(string l) => double.Parse(l.Split(' ')[0], System.Globalization.CultureInfo.InvariantCulture) >= began - 0.01;
                     int others = stage.Minds.Log.Where(l => Since(l) && !l.Contains(" " + mind.Id + " ") && Roused(l)).Select(l => l.Split(' ')[1]).Distinct().Count();
                     bool quiet = !double.IsNaN(out_) && mind.Cries == 0;
-                    if (!tally.TryGetValue(hard, out int[] n)) tally[hard] = n = new int[8];
+                    string kind = hard + (walks ? ", on his round" : ", at his post");
+                    if (!tally.TryGetValue(kind, out int[] n)) tally[kind] = n = new int[8];
                     n[0]++;
                     if (!double.IsNaN(taken)) n[1]++;
                     if (!double.IsNaN(faint)) n[2]++;
@@ -153,7 +158,7 @@ namespace Hacs.Story.Tests
                     if (quiet && others == 0) n[5]++;
                     if (mind.Cries > 0) n[6]++;
                     if (me.State == "out") n[7]++;
-                    if (each) TestContext.Out.WriteLine("HELD " + (double.IsNaN(taken) ? "(offered " + (NeckHold.Offered(world, me) != null) + ", he " + him.State + (him.Dormant == true ? " dormant" : "") + " " + him.Corner + " " + Apart(me, him).ToString("0.0") + " m, I hold " + (me.Weapon?.Held == true ? me.Weapon.Kind : "nothing") + ") " : "") + story + " " + from + " " + seed + " " + mind.Id + " (" + hard + "): held at " + taken.ToString("0.0") + ", faint " + faint.ToString("0.0") + ", loose " + freed.ToString("0.0") + ", out " + out_.ToString("0.0") + ", cries " + mind.Cries + ", others "
+                    if (each) TestContext.Out.WriteLine("HELD " + (double.IsNaN(taken) ? "(offered " + (NeckHold.Offered(world, me) != null) + ", he " + him.State + (him.Dormant == true ? " dormant" : "") + " " + him.Corner + " " + Apart(me, him).ToString("0.0") + " m, I hold " + (me.Weapon?.Held == true ? me.Weapon.Kind : "nothing") + ") " : "") + story + " " + from + " " + seed + " " + mind.Id + " (" + kind + "): held at " + taken.ToString("0.0") + ", faint " + faint.ToString("0.0") + ", loose " + freed.ToString("0.0") + ", out " + out_.ToString("0.0") + ", cries " + mind.Cries + ", others "
                         + others + ", pull " + pull.ToString("0") + " against " + struggle.ToString("0") + " N, me " + me.State + " breath " + me.Stamina.ToString("0.00") + " | " + string.Join("; ", stage.Minds.Log.Where(Since).Take(5)));
                 }
             foreach (KeyValuePair<string, int[]> t in tally)

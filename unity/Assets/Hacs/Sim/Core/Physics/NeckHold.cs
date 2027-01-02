@@ -52,6 +52,10 @@ namespace Hacs.Sim.Physics
         private const double Plate = 0.95, Mail = 0.75;
         /// <summary>A stab with a dagger held so, by a man of ordinary arm (J: 24 to 46 measured under and over arm), and how long it takes to come home, and to be drawn for another (s).</summary>
         private const double StabJoules = 40, StabHome = 0.25, StabAgain = 0.8;
+        /// <summary>He goes down on his knees with the limp man once he has him so far to the floor.</summary>
+        internal const double KneelsFrom = 0.7;
+        /// <summary>How fast his hands go to where they hold (m/s: a hand flung out, half a punch's pace).</summary>
+        private const double HandSpeed = 4;
         /// <summary>From how near he can take him (m, hips to hips), and from how near he is offered it and steps in.</summary>
         private const double From = 0.75, StepsIn = 1.7;
         /// <summary>How long between two kicks of a man who fights for his breath (s).</summary>
@@ -362,7 +366,6 @@ namespace Hacs.Sim.Physics
         public static void Hold(World world, Fighter fighter)
         {
             NeckGrip grip = fighter.Clinch.Neck;
-            if (!grip.Hands) return;
             Fighter man = world.Fighters[(int)fighter.Clinch.Target];
             bool limp = man.State != FighterStates.Up, dagger = Dagger(fighter);
             string mouth = MouthSide(fighter);
@@ -375,6 +378,13 @@ namespace Hacs.Sim.Physics
                 double[] off = V3.Sub(Fighters.Point(fighter.X, hand), at);
                 double distance = V3.Length(off), loose = limp ? 0.14 : 0.05;
                 if (distance <= loose) continue;
+                if (!grip.Hands)
+                {
+                    // (On their way: his hands alone, as fast as he throws them.)
+                    double way = Js.Min(distance - loose, HandSpeed * world.LastDt / world.Tables.Config.World.Substeps) / distance;
+                    for (int axis = 0; axis < 3; axis++) fighter.X[hand * 3 + axis] -= off[axis] * way;
+                    continue;
+                }
                 double share = (distance - loose) / distance, total = fighter.InvMass[hand] + man.InvMass[to];
                 for (int axis = 0; axis < 3; axis++)
                 {
@@ -424,7 +434,7 @@ namespace Hacs.Sim.Physics
             CfgWorldPin down = world.Tables.Config.World.Pin;
             intent.Dip += down.Dip * grip.Low;
             intent.Lean += down.Lean * grip.Low;
-            if (grip.Low > 0.7) IntentFns.KneelDown(fighter, intent);
+            if (grip.Low > KneelsFrom) IntentFns.KneelDown(fighter, intent);
         }
 
         /// <summary>How a held man stands: bent back over the arm, both hands at it, a foot off the floor as he kicks.</summary>

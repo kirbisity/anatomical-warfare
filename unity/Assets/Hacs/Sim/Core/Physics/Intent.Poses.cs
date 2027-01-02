@@ -292,6 +292,7 @@ namespace Hacs.Sim.Physics
         {
             if (fighter.Finisher != null && JsValueRead.Truthy(fighter.Finisher.Kneeling)) return true;
             if (KneelOf(fighter) != null) return true;
+            if (fighter.Clinch?.Neck != null && fighter.Clinch.Neck.Low > NeckHold.KneelsFrom) return true;
             LowStrikeState low = LowStrikeOf(fighter);
             return low != null && low.Kneels && low.Stoop > 0;
         }

@@ -502,7 +502,7 @@ namespace Hacs.Game.Control
             fighter.Move = 0;
             fighter.Strafe = 0;
             fighter.Running = false;
-            if (stick != null && stick.Amount >= c.Control.Stick.DeadZone)
+            if (stick != null && stick.Amount >= c.Control.Stick.DeadZone && !IntentFns.OnKnees(fighter))
             {
                 double[] forward = Yaw.Rotate(new double[] { 1, 0, 0 }, fighter.Yaw), left = Yaw.Rotate(new double[] { 0, 0, 1 }, fighter.Yaw);
                 fighter.Move = (stick.Dir[0] * forward[0] + stick.Dir[1] * forward[2]) * stick.Amount * 0.35;
