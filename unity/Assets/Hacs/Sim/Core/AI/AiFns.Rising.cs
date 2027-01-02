@@ -58,7 +58,7 @@ namespace Hacs.Sim.AI
         /// </summary>
         private static void LooksToHimselfRising(AiData d, World world, Fighter fighter)
         {
-            bool lies = Rising.LiesAwake(world.Tables, fighter);
+            bool lies = Rising.LiesAwake(world, fighter);
             if (!RisingFair(world) || !lies && !GettingUp(fighter)) return;
             Fighter striker = null;
             for (int i = 0; i < world.Fighters.Count && striker == null; i++)

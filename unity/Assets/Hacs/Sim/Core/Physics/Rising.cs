@@ -438,9 +438,11 @@ namespace Hacs.Sim.Physics
         internal static bool OnHisKnee(Fighter fighter) => fighter.State == FighterStates.Rising && fighter.DiveRoll == null && (fighter.Rise?.Stage == "kneel" || fighter.Rise?.Stage == "stand");
 
         /// <summary>Lying on the floor awake and come to rest from his fall, whole enough to turn over.</summary>
-        internal static bool LiesAwake(Tables t, Fighter fighter) => fighter.State == FighterStates.Down && !JsValueRead.Truthy(fighter.Fainted) && fighter.Crawling != true && fighter.Yielded == null && fighter.Dormant != true
+        internal static bool LiesAwake(World world, Fighter fighter) => fighter.State == FighterStates.Down && !JsValueRead.Truthy(fighter.Fainted) && fighter.Crawling != true && fighter.Yielded == null && fighter.Dormant != true
             // (Not one still out of himself from the blow that put him down: for as long as it holds him down over what a mere fall does, and while his head swims.)
-            && fighter.DownTimer <= t.Config.World.Balance.FallSeconds && Knocks.DazedShare(fighter) < 0.5 && JsMath.Hypot(fighter.V[P.Pelvis * 3], fighter.V[P.Pelvis * 3 + 1], fighter.V[P.Pelvis * 3 + 2]) < 0.5;
+            // (Nor one with a leg or his neck broken, who will not stand on it: Timers has him crawl or fight from the ground.)
+            && !RootsFeetPlaceholders.LegBroken(world, fighter) && !fighter.Broken.Contains("neck")
+            && fighter.DownTimer <= world.Tables.Config.World.Balance.FallSeconds && Knocks.DazedShare(fighter) < 0.5 && JsMath.Hypot(fighter.V[P.Pelvis * 3], fighter.V[P.Pelvis * 3 + 1], fighter.V[P.Pelvis * 3 + 2]) < 0.5;
 
         /// <summary>The breath a roll over the floor costs him: an evasion's, by the weight he has on him.</summary>
         private static double RollCost(World world, Fighter fighter) =>
@@ -456,7 +458,7 @@ namespace Hacs.Sim.Physics
         internal static bool RollAway(World world, Fighter fighter, double[] from)
         {
             // (Lying there, he need not first be getting up: he turns over with what the fall has left him.)
-            bool lies = LiesAwake(world.Tables, fighter);
+            bool lies = LiesAwake(world, fighter);
             if (lies && (fighter.Netted != null || RootsFeetPlaceholders.PinnedBy(world, fighter).Count > 0 || fighter.Stamina < RollCost(world, fighter))) return false;
             if (lies)
             {

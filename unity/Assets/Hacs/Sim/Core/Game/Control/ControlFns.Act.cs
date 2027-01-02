@@ -152,7 +152,7 @@ namespace Hacs.Game.Control
         /// </summary>
         private static void LooksToHimselfRising(World world, Fighter fighter, ControlOrders orders)
         {
-            if (!AiFns.RisingFair(world) || !Rising.LiesAwake(world.Tables, fighter) && !AiFns.GettingUp(fighter)) return;
+            if (!AiFns.RisingFair(world) || !Rising.LiesAwake(world, fighter) && !AiFns.GettingUp(fighter)) return;
             if (orders.Guard && Rising.OnHisKnee(fighter))
             {
                 Fighter striker = null;

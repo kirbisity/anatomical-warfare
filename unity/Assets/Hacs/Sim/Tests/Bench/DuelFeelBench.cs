@@ -219,7 +219,7 @@ namespace Hacs.Sim.Tests.Bench
                 else trail.Clear();
             }
             fight.Seconds = world.Time;
-            bool redUp = men[0].State != FighterStates.Out, blueUp = men[1].State != FighterStates.Out;
+            bool redUp = men[0].State != FighterStates.Out && men[0].Crawling != true, blueUp = men[1].State != FighterStates.Out && men[1].Crawling != true;   // (one crawling off broken has lost)
             fight.Won = redUp && !blueUp ? 0 : blueUp && !redUp ? 1 : -1;
             // Exchanges: strokes whose beginnings lie less than 1.2 s after the last one's end.
             double lastEnd = double.NegativeInfinity;
