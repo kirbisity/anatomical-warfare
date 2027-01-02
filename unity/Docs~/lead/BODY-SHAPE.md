@@ -32,6 +32,7 @@ The man (`BodyForm.Man`): his height, his BMI (the face record's; from his segme
 
 1. Shoulder: the deltoid's side at `DeltoidOverJoint` plus his own arm outside the joint, the corner rounded; then shoulder and the pit of the throat eased (`Ease`, each point toward its neighbours), so trapezius, shoulder and deltoid are one line.
 2. Waist, the lower thigh and the knee as before; the small of the back no deeper than `BackHollow` under a rule from shoulder blades to seat.
+   Then `Trunk`, which tells the builds apart at ten metres: ribcage and breast before, shoulder blades behind; an old man's (45 to 78) stoop, sunk chest, flat seat and let-down belly; a heavy man's (20 to 36 percent fat) breast, belly and flanks; a woman's hips, waist, narrower shoulders, finer neck and arms.
 3. Calf and ankle brought out to his girths, more behind than before (`Shins`).
 4. Arms (`Arms`): upper arm, elbow, forearm, wrist to his girths, and the section's depth over its width to an arm's (`deep`): the older builds' upper arm was a blade half as deep as wide, the crowd's women had half an arm.
 5. Neck (`NeckAndTrapezius`): collar bones, the pit of the throat and the trapezius beside the neck are let down 2.6 cm (the pit stood 2 cm under the chin; a man's stands 8), the column above drawn out to his own girth (36.4 cm at 66 kg, 39.3 at 82; it was 32 and 33). Then its top is run up under the head again (`BaseBody.NeckUnderHead`): at the sides and the nape it keeps its girth nearer up to the head and stands 4 mm out over the hem of the head's skirt (`OverHem`), so no lip shows; the head's shader turns to the neck's skin a centimetre above that line (HacsUrpForward.hlsl, `nape`).
@@ -83,9 +84,9 @@ The skin points under each kit's cloth that the mended skin would push through i
 |---|---|---|
 | KnightBascinet (14th-century knight), SamuraiTosei | nothing | only its `body` renamed and a look in motion |
 | KnightGothic | 8 points a thigh, 6 mm | the cuisse's lower edge let out 6 mm |
-| BrigandineFamily (the Ming and Qing) | waist and seat 12 mm, shoulder 7, boots 3 | coat's waist let out 1 cm, sleeves' heads 7 mm, boots 3 mm |
-| SamuraiFamily | waist 13 to 15 mm, forearm 8, thigh 13 | do and cuirass waist 1.5 cm, kote 1 cm, haidate 1.3 cm |
-| EuroFamily | waist 18 to 22 mm, thigh 14, shoulder 8, hose 4 | fauld, backplate and mail skirt 2 cm, hose 4 mm |
+| BrigandineFamily (the Ming and Qing) | waist and seat 10 mm, shoulder 6, boots 3 | coat's waist let out 1 cm, sleeves' heads 7 mm, boots 3 mm |
+| SamuraiFamily | waist 13 to 14 mm, breast 10, shoulder 8, forearm 8, thigh 13 | do and cuirass waist 1.5 cm, kote 1 cm, haidate 1.3 cm |
+| EuroFamily | waist 18 mm, thigh 14, breast and shoulder 9, hose 4 | fauld, backplate and mail skirt 2 cm, hose 4 mm |
 
 ## The view (`unity/dotnet-body/view`)
 
@@ -93,7 +94,7 @@ The skin points under each kit's cloth that the mended skin would push through i
 
 ## Left
 
-- An elastic waistband still shows a spot or two of the flank 3 cm under its edge when he leans (the skin and the band bend by their own bones); pressing the skin in and hiding it were both tried.
+- An elastic waistband still shows a spot of the flank about 1 cm across in a deep stance (it was 5 cm): one triangle runs from under the band's edge to over it.
 - A very fat man's (over 200 kg) arm bands and waistband tear.
 - The sleeve is its own tube beside the coat's: the notch at the shoulder seam is less, not gone.
 - Slim man's shoulders: 43 cm is his small frame's joint span, the skeleton's.
