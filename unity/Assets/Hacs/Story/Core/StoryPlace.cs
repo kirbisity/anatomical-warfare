@@ -92,6 +92,10 @@ namespace Hacs.Story
         public bool Sleeps;
         /// <summary>He follows the player's prints in the snow, from this many seconds after the night begins (StoryTracks); null: he does not.</summary>
         public double? Tracks;
+        /// <summary>The share of his round's pace at which he follows them (`reads`; StoryTracker.Reads); 1: at his full pace, eyes up.</summary>
+        public double Reads = 1;
+        /// <summary>How long he warms himself where his round begins (at a fire), each time he comes back to it (`warms`, s).</summary>
+        public double Warms;
         /// <summary>He coughs now and then, standing in the cold: between two of them, at least and at most (s); null: he does not.</summary>
         public double[] Coughs;
         /// <summary>He lies there dead from the night's beginning (`lies`: "dead"): no mind, no deed of anybody's.</summary>
@@ -393,6 +397,8 @@ namespace Hacs.Story
                     if (m.Has("work")) man.Work = StoryWork.Of(m["work"]);
                     if (m.Has("sleeps")) man.Sleeps = m["sleeps"].Bool();
                     if (m.Has("tracks")) man.Tracks = m["tracks"].Number();
+                    if (m.Has("reads")) man.Reads = m["reads"].Number();
+                    if (m.Has("warms")) man.Warms = m["warms"].Number();
                     if (m.Has("coughs")) man.Coughs = Numbers(m["coughs"]);
                     if (m.Has("name")) man.Name = m["name"].Text();
                     if (m.Has("freed")) { man.Freed = m["freed"]["outfit"][0].Text(); man.FreedDesign = (int)m["freed"]["outfit"][1].Number(); man.FreedName = m["freed"].Has("name") ? m["freed"]["name"].Text() : null; }

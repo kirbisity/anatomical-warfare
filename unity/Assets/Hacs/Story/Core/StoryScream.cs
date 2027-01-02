@@ -37,6 +37,7 @@ namespace Hacs.Story
                 sounding = true;
                 minds.Sounds.Make(world, "scream", me, Calls);
                 minds.Sound(world, StoryMinds.X(me), StoryMinds.Z(me), me.X[P.Pelvis * 3 + 1] - 0.9, Calls, "heard a scream");
+                minds.Cried(world, StoryMinds.X(me), StoryMinds.Z(me));
             }
             if (!sounding) { Cry = null; return; }
             me.Stamina = Math.Max(Math.Min(0, me.Stamina), me.Stamina - Stamina * dt / Math.Max(0.2, me.Body.Aerobic ?? 1));

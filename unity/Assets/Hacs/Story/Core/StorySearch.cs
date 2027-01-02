@@ -86,6 +86,15 @@ namespace Hacs.Story
         /// <summary>At the course's end they begin it again.</summary>
         public bool Again = true;
         /// <summary>
+        /// Where a pair that has done its houses stays (its course's last stop: at a fire, say), it has its ears as ever: what it hears brings it back to where that came from, and then to the fire again.
+        /// And it talks now and then (s between two words: least, most), so that who waits for it to be gone hears where it is. Null: it stands silent.
+        /// </summary>
+        public double[] Idles;
+        /// <summary>The ground its houses stand on: a cry from there brings a pair that has nothing more to do and idles at its fire (Idles). It hears no better than anybody, for a scream carries over the whole town; the others hear it too, and have their own ground to see to.</summary>
+        public StoryBox Quarter;
+        /// <summary>Its courses in a night begun again at a fire (an area's id), in place of the night's own; none: the night's own from the place `wakes` names.</summary>
+        public readonly Dictionary<string, List<DataNode>> Rested = new Dictionary<string, List<DataNode>>();
+        /// <summary>
         /// How long they stand and listen at a door (s: least, most), and how often (0 to 1) they then look into the last room once more in the place of going on. Which it is at which door
         /// is the night's (its seed and its deaths), as the course is. Null: they never listen.
         /// </summary>
@@ -99,6 +108,14 @@ namespace Hacs.Story
             StoryLevel.Texts(node["men"], pair.Men);
             for (int i = 0; i < node["courses"].Count; i++) pair.Courses.Add(node["courses"][i]);
             if (node.Has("listens")) pair.Listens = StoryPlace.Numbers(node["listens"]);
+            if (node.Has("idles")) pair.Idles = StoryPlace.Numbers(node["idles"]);
+            if (node.Has("quarter")) pair.Quarter = StoryPlace.Box(node["quarter"]);
+            if (node.Has("rested")) foreach (KeyValuePair<string, DataNode> rest in node["rested"].Members) // js-for-of
+            {
+                var courses = new List<DataNode>();
+                for (int i = 0; i < rest.Value.Count; i++) courses.Add(rest.Value[i]);
+                pair.Rested[rest.Key] = courses;
+            }
             if (node.Has("wakes")) foreach (KeyValuePair<string, DataNode> wake in node["wakes"].Members) pair.Wakes[wake.Key] = wake.Value.Int();
             return pair;
         }
@@ -133,8 +150,10 @@ namespace Hacs.Story
         public StorySearch(StorySearchers pair, StoryPlace place, int turn, double now, string wake)
         {
             Pair = pair;
-            Course = ((turn % pair.Courses.Count) + pair.Courses.Count) % pair.Courses.Count;
-            DataNode course = pair.Courses[Course];
+            bool rested = wake != null && pair.Rested.ContainsKey(wake);
+            List<DataNode> courses = rested ? pair.Rested[wake] : pair.Courses;
+            Course = ((turn % courses.Count) + courses.Count) % courses.Count;
+            DataNode course = courses[Course];
             for (int i = 0; i < course.Count; i++)
             {
                 Places.Add(Stops.Count);
@@ -148,7 +167,7 @@ namespace Hacs.Story
                 for (int k = 0; k < house.Out.Count; k++) Stops.Add(new StoryStop { At = house.Out[k], House = house.Id, Do = k == house.Out.Count - 1 ? "talk" : "pass", Seconds = k == house.Out.Count - 1 ? 2 : 0 });
             }
             _setOut = wake != null ? now : now + pair.After;
-            if (wake != null && pair.Wakes.TryGetValue(wake, out int from)) At = from < Places.Count ? Places[from] : Stops.Count;     // (past its last place: it is over by then)
+            if (wake != null && !rested && pair.Wakes.TryGetValue(wake, out int from)) At = from < Places.Count ? Places[from] : Stops.Count;     // (past its last place: it is over by then)
             _legFrom = _setOut;
         }
 
@@ -170,7 +189,8 @@ namespace Hacs.Story
         // What the pair does now, once a look; before the men are moved (Move).
         internal void Step(World world, StoryMinds minds)
         {
-            if (Done || world.Time < _setOut) return;
+            if (Done) { Idle(world, minds); return; }
+            if (world.Time < _setOut) return;
             StoryMind first = Working(minds, 0), second = Working(minds, 1);
             StoryMind lead = first ?? second;
             // (Both called away: the stop is begun again when one is back.)
@@ -212,6 +232,53 @@ namespace Hacs.Story
             if (since >= stop.Seconds) Next(world);
         }
 
+        // At their fire, their houses done: a word now and then, while they are there and nothing has called them away.
+        private void Idle(World world, StoryMinds minds)
+        {
+            if (Pair.Idles == null) return;
+            StoryMind mind = Working(minds, 0) ?? Working(minds, 1);
+            if (mind == null) { _wordNext = world.Time + Pair.Idles[0]; return; }
+            if (world.Time < _wordNext) return;
+            minds.Speak(world, world.Fighters[mind.Fighter]);
+            // (by the night's own numbers, no dice: another span after each word)
+            _words++;
+            _wordNext = world.Time + Pair.Idles[0] + (Pair.Idles[1] - Pair.Idles[0]) * ((_words * 7 + Course * 3) % 10 / 9.0);
+        }
+        private int _words;
+
+        /// <summary>
+        /// A cry from its quarter while it idles at its fire: it runs back the way it came, as far as the place of its course nearest to it, looks about there for a while, and goes to the fire again. By the ways it
+        /// knows, for a man does not run through houses.
+        /// </summary>
+        internal void Called(World world, double x, double z)
+        {
+            if (!Done || Pair.Idles == null || Pair.Quarter == null || !Pair.Quarter.Holds(x, z, 0)) return;
+            // (by the lanes and to the gates: not once more through every room between)
+            bool Way(int i) => Stops[i].House == null || i == 0 || Stops[i - 1].House != Stops[i].House || i + 1 >= _end || Stops[i + 1].House != Stops[i].House;
+            int near = -1, end = _end >= 0 ? _end : (_end = Stops.Count);
+            double least = double.PositiveInfinity;
+            for (int i = 0; i < end; i++)
+            {
+                if (!Way(i)) continue;
+                double dx = Stops[i].At[0] - x, dz = Stops[i].At[1] - z, far = dx * dx + dz * dz;
+                // (of two as near, the later: the shorter way back)
+                if (far <= least + 0.25) { least = Math.Min(least, far); near = i; }
+            }
+            if (near < 0) return;
+            if (Stops.Count > end) Stops.RemoveRange(end, Stops.Count - end);
+            At = Stops.Count;
+            for (int i = end - 2; i >= near; i--) if (Way(i)) Stops.Add(new StoryStop { At = Stops[i].At, Run = true });
+            Stops.Add(new StoryStop { Do = "look", At = Stops[near].At, To = new[] { x, z }, Seconds = 12 });
+            for (int i = near + 1; i < end - 1; i++) if (Way(i)) Stops.Add(new StoryStop { At = Stops[i].At });
+            Stops.Add(Stops[end - 1]);
+            Began = _left = double.NaN;
+            _behind = -1;
+            _legFrom = world.Time;
+            Note(world, "called back by a cry");
+        }
+        // (how many of its stops are its course's own; -1: all of them)
+        private int _end = -1;
+
         // Where a stop has this man: the second at his own place, where it gives him one.
         private double[] Point(int at, int which) => which == 1 && Stops[at].By != null ? Stops[at].By : Stops[at].At;
 
@@ -224,6 +291,10 @@ namespace Hacs.Story
             if (left < 0.2 || at + 1 >= Stops.Count || StoryTrail.Open(world, man, Point(at + 1, which))) { _close[which] = double.NaN; return true; }
             if (double.IsNaN(_close[which])) _close[which] = world.Time;
             if (world.Time - _close[which] < 4) return false;
+            // (a step below it he is not there, however long he stands: the next edge would be too high for him)
+            double[] spot = Point(at, which);
+            double lift = man.Lift ?? 0, floor = world.Arena?.Terrain == null ? lift : Hacs.Sim.Physics.Terrain.FloorAt(world.Arena.Terrain, spot[0], spot[1], lift + 0.6);
+            if (floor > lift + 0.15) return false;
             _close[which] = double.NaN;
             return true;
         }
@@ -270,13 +341,21 @@ namespace Hacs.Story
         internal void Move(World world, StoryMinds minds, StoryMind mind, Fighter fighter)
         {
             mind.Kneels = false;
-            if (Done || world.Time < _setOut) { StoryMinds.Stand(fighter, mind.Facing); return; }
+            if (Done || world.Time < _setOut)
+            {
+                double[] fire = Done && Pair.Idles != null && Stops.Count > 0 ? Stops[Stops.Count - 1].To : null;
+                StoryMinds.Stand(fighter, fire == null ? mind.Facing : Math.Atan2(-(fire[1] - StoryMinds.Z(fighter)), fire[0] - StoryMinds.X(fighter)));
+                return;
+            }
             int which = Math.Max(0, Pair.Men.IndexOf(mind.Id));
             StoryStop stop = Stops[At];
             bool behind = which == 1 && _behind >= 0 && _behind < At;
             double[] spot = behind ? Point(_behind, 1) : Spot(which);
             // (on the way each goes up to the point, till the pair is told to go on; who stands and does something stands off it as before)
             double near = (behind || which == 0 && stop.Do != "pass") && double.IsNaN(_close[which]) ? 0.6 : behind || which == 0 ? 0.1 : stop.By != null ? 0.6 : Behind;
+            // (the second has got past the first, on a stair say, and would wait for him in his way: he goes on to the point itself, and the first can follow)
+            if (which == 1 && !behind && stop.By == null && double.IsNaN(Began) && world.Time - _nearer > 3 && minds.Of(Pair.Men[0]) is StoryMind one
+                && StoryMinds.Flat(fighter, spot) + 0.3 < StoryMinds.Flat(world.Fighters[one.Fighter], spot)) near = 0.15;
             if (StoryMinds.Flat(fighter, spot) > near) { StoryMinds.Go(fighter, spot, stop.Run ? minds.Config.SearchPace : stop.Pace ?? minds.Config.PatrolPace, stop.Run); return; }
             double[] to = stop.To ?? (At + 1 < Stops.Count ? Stops[At + 1].At : null);
             double yaw = to == null || StoryMinds.Flat(fighter, to) < 0.2 ? fighter.Yaw : Math.Atan2(-(to[1] - StoryMinds.Z(fighter)), to[0] - StoryMinds.X(fighter));
@@ -337,6 +416,7 @@ namespace Hacs.Story
 
         public void Read(DataNode row)
         {
+            // (saved on its way back to a cry: it is at its fire again)
             At = Math.Min(row["at"].Int(), Stops.Count);
             _legFrom = row["since"].Number();
             _setOut = row["out"].Number();
