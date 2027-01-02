@@ -205,8 +205,8 @@ namespace Hacs.Viewer
             {
                 D3 shoulder = joints[side == 0 ? P.LShoulder : P.RShoulder], bend = joints[side == 0 ? P.LElbow : P.RElbow], hand = joints[side == 0 ? P.LHand : P.RHand];
                 int upper = side == 0 ? BaseRig.LUpper : BaseRig.RUpper, lower = side == 0 ? BaseRig.LFore : BaseRig.RFore;
-                Fill(placed, rig, upper, lower, shoulder, bend, new[] { 0.02, 0.24, 0.42, 0.62, 0.90, 1.0 }, new[] { 0, arm, arm, arm, elbow, elbow }, fed, 0, 1.5, 1.0, reach, 0.88, new[] { 0, 0.95, 1.02, 1.05, 0, 0 });
-                Fill(placed, rig, upper, lower, bend, hand, new[] { 0.0, 0.18, 0.34, 0.62, 0.80, 1.0 }, new[] { elbow, fore, fore, 0.45 * fore + 0.55 * wrist, wrist, wrist }, fed, 0, 1.5, least: 0.88, deep: null);
+                Fill(placed, rig, upper, lower, shoulder, bend, new[] { 0.02, 0.24, 0.42, 0.60, 0.76, 0.90, 1.0 }, new[] { 0, arm, arm, arm, 0.45 * arm + 0.55 * elbow, elbow, elbow }, fed, 0, 1.5, 1.0, reach, 0.85, new[] { 0, 0.95, 1.04, 1.06, 1.02, 0.96, 0.94 });
+                Fill(placed, rig, upper, lower, bend, hand, new[] { 0.0, 0.18, 0.34, 0.62, 0.80, 1.0 }, new[] { elbow, fore, fore, 0.45 * fore + 0.55 * wrist, wrist, wrist }, fed, 0, 1.5, least: 0.88, deep: new[] { 0.94, 0.96, 0, 0, 0, 0 });
             }
         }
 
@@ -224,7 +224,7 @@ namespace Hacs.Viewer
             var ring = new List<double>();
             for (int i = 0; i < stops; i++)
             {
-                Section(placed, rig, v => OfLeg(rig, v, upper, lower) > 0.3, D3.Add(from, D3.Scale(axis, at[i] * length)), axis, ahead, side, reach, ring);
+                Section(placed, rig, v => OfLeg(rig, v, upper, lower) > (rig.Crowd ? 0.3 : 0.5), D3.Add(from, D3.Scale(axis, at[i] * length)), axis, ahead, side, reach, ring);
                 double girth = Girth(ring, out cx[i], out cy[i]);
                 if (Trace && want[i] > 0) Console.WriteLine(FormattableString.Invariant($"   {BaseRig.Names[upper]}/{BaseRig.Names[lower]} t {at[i]:0.00} girth {girth * 100:0.0} of {want[i] * 100:0.0} ({ring.Count / 2} points)"));
                 if (want[i] <= 0) continue;
@@ -235,7 +235,7 @@ namespace Hacs.Viewer
                 if (deep == null || deep[i] <= 0) continue;
                 double dx = Extent(ring, 0), dy = Extent(ring, 1), now = Math.Sqrt(dx * dy), to2 = Math.Sqrt(deep[i]);
                 k[i] = Math.Min(0.8, Math.Max(k[i], (1 + k[i]) * now * to2 / dx - 1));
-                ky[i] = Math.Max(ky[i] - 0.05, (1 + ky[i]) * now / to2 / dy - 1);
+                ky[i] = Math.Max(ky[i] - (i == 1 ? 0.05 : 0.3), (1 + ky[i]) * now / to2 / dy - 1);
             }
             // (where the limb runs into the body, or ends, a section is not its own: the middle of the place next to it)
             for (int i = 0; i < stops; i++)
