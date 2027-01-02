@@ -367,8 +367,13 @@ namespace Hacs.Sim.Physics
                 double wn = c.U < 0 ? 0 : c.U > 1 ? 1 : c.U;
                 MoveApart(world, fighter, a, b, c.S, upper, P.Pelvis, 1 - wn, P.Neck, wn, nx, ny, nz, depth);
             }
-            // His forearms out of his own head (a ball): the hand at his cheek lies against it.
+            // His forearms out of his own head (a ball): the hand at his cheek lies against it. And out of what he wears on it (Body/HeadPiece.cs: the
+            // helmet's own size), looked at only where the bone is within its furthest reach.
             if (first == 0)
+            {
+                HeadPiece piece = volume.Piece;
+                HeadFrame head = default;
+                bool headMade = false, headIs = false;
                 for (int side = 0; side < 2; side += 1)
                 {
                     int a3 = (side == 0 ? P.LElbow : P.RElbow) * 3, b3 = (side == 0 ? P.LHand : P.RHand) * 3;
@@ -378,10 +383,26 @@ namespace Hacs.Sim.Physics
                     if (s < 0) s = 0; else if (s > 1) s = 1;
                     double nx = x[a3] + fx * s - x[h3], ny = x[a3 + 1] + fy * s - x[h3 + 1], nz = x[a3 + 2] + fz * s - x[h3 + 2];
                     double reach = volume.Head + volume.Forearm, apart = nx * nx + ny * ny + nz * nz;
+                    if (piece != null)
+                    {
+                        piece.Looks += 1;
+                        double far = piece.Reach + volume.Forearm;
+                        if (apart < far * far)
+                        {
+                            if (!headMade) { headIs = HeadFrame.From(x, out head); headMade = true; }
+                            if (headIs && piece.Deepest(head, x[a3], x[a3 + 1], x[a3 + 2], x[b3], x[b3 + 1], x[b3 + 2], volume.Forearm, out double ps, out double px, out double py, out double pz, out double deep)
+                                && (apart >= reach * reach || apart < 1e-12 || deep > reach - JsMath.Sqrt(apart)))
+                            {
+                                MoveApart(world, fighter, a3 / 3, b3 / 3, ps, false, P.Head, 1, P.Head, 0, px, py, pz, deep);
+                                continue;
+                            }
+                        }
+                    }
                     if (apart >= reach * reach || apart < 1e-12) continue;
                     apart = JsMath.Sqrt(apart);
                     MoveApart(world, fighter, a3 / 3, b3 / 3, s, false, P.Head, 1, P.Head, 0, nx / apart, ny / apart, nz / apart, reach - apart);
                 }
+            }
         }
 
         // keepLimbsOutOfTrunk: a place on a bone (`s` of the way from particle a to b; `rooted`: a is the trunk's own and is not pushed) and a place on

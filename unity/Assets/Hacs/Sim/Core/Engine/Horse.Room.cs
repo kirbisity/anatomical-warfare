@@ -61,6 +61,9 @@ namespace Hacs.Sim.Engine
     {
         private HorsePosed _posed, _posedBefore;
 
+        /// <summary>Where it last stood with every foot on one ground (x, z, yaw; null: not yet, or in the air): FieldWorks.HorseKeepsItsGround. (Not saved: found again on the first step.)</summary>
+        internal double[] Stood;
+
         internal HorsePosed NextPosed()
         {
             HorsePosed next = _posedBefore ?? new HorsePosed();

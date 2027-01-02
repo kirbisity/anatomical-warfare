@@ -139,6 +139,7 @@ namespace Hacs.Sim.Physics
             undefinedKept[3] = walking == null && Undefined(had, "walking");
             undefinedKept[4] = player == null && Undefined(had, "player");
             Fighter fresh = Fighters.CreateFighter(t, world.Memo, inputs, id, fighter.Corner, at[0], facing, world.Rng);
+            world.WearHeadPiece(fresh);
             if (shield.Given && fresh.Shield != null && fresh.Shield.Kind != shield.Kind)
             {
                 Arms.AddParticleMass(fresh, P.LHand, -fresh.Shield.Spec.Mass * 0.6);
@@ -226,6 +227,7 @@ namespace Hacs.Sim.Physics
             bool riding = Worlds.Riding(t, memo, inputs);
             BodyInputs made = riding ? (BodyInputs)Loadout.RidingInputs(t, t.Moves, inputs) : inputs;
             Fighter fighter = Fighters.CreateFighter(t, memo, made, world.Fighters.Count, corner, at[0], yaw, world.Rng);
+            world.WearHeadPiece(fighter);
             Fighters.PlaceFighter(fighter, Js.Max(-(arena.HalfX - 0.4), Js.Min(arena.HalfX - 0.4, at[0])), Js.Max(-(arena.HalfZ - 0.4), Js.Min(arena.HalfZ - 0.4, at[1])));
             fighter.Arena = arena;
             fighter.JsSet("arena");
