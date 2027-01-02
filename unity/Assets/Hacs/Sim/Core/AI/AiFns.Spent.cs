@@ -110,7 +110,7 @@ namespace Hacs.Sim.AI
             return open && ours >= theirs;
         }
 
-        /// <summary>What a man can still do in a fight: his strength (AI.strength), the less the further his wind is under a rested man's (AI.breather `until`).</summary>
-        private static double FightLeft(AiData d, World world, Fighter man) => StrengthNow(d, world.Tables, man) * Js.Max(0, Js.Min(1, man.Stamina / d.Ai.Ai.Breather.Until));
+        /// <summary>What a man can still do in a fight: his strength (AI.strength), by what his muscles have left for the wind he has (Overdraft.FatigueScale, the body's own law): a blown man in plate still strikes a deadly blow, and one who counted him as nothing went in alone among three.</summary>
+        private static double FightLeft(AiData d, World world, Fighter man) => StrengthNow(d, world.Tables, man) * Overdraft.FatigueScale(world.Tables.Config, man.Stamina);
     }
 }
