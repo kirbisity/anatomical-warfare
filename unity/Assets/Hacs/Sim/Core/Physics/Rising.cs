@@ -506,6 +506,12 @@ namespace Hacs.Sim.Physics
         {
             Rise rise = fighter.Rise;
             double fallen = Fallen(fighter);
+            if (IsArm(index) && Wards(fighter))
+            {
+                double[] hips = Motors.StandingTarget(t, fighter, P.Pelvis).Target;
+                PartTarget ward = Motors.StandingTarget(t, fighter, index);
+                return new PartTarget { Target = V3.Add(ward.Target, new[] { fighter.X[P.Pelvis * 3] - hips[0], PelvisHeight(fighter) - hips[1], fighter.X[P.Pelvis * 3 + 2] - hips[2] }), Velocity = ward.Velocity };
+            }
             if (rise.Stage == "stand")
             {
                 string rear = Other(rise.Lead);
@@ -533,7 +539,7 @@ namespace Hacs.Sim.Physics
             return new PartTarget
             {
                 Target = new[] { target[0] + fighter.RollsX * gone, Js.Max(target[1], fighter.Radius[index] + (fighter.Lift ?? 0)), target[2] + fighter.RollsZ * gone },
-                Velocity = V3.Scale(V3.Cross(axis, Joints.TurnAbout(offset, axis, angle)), rate),
+                Velocity = V3.Add(V3.Scale(V3.Cross(axis, Joints.TurnAbout(offset, axis, angle)), rate), fighter.RollsRound != 0 && u < 1 ? new[] { fighter.RollsX * EaseRate(u) / seconds, 0, fighter.RollsZ * EaseRate(u) / seconds } : new double[3]),
             };
         }
 
