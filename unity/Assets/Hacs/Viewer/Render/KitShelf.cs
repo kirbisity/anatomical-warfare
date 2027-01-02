@@ -92,8 +92,6 @@ namespace Hacs.Viewer
 
         /// <summary>Whose outfit wears a kit, and in which fights (<see cref="KitWearers.Table"/>).</summary>
         public static Dictionary<string, string> Wearers => KitWearers.Table;
-        /// <summary>The kits made on a woman's body: a woman wears these and no other, a man none of them.</summary>
-        private static readonly HashSet<string> Womens = new HashSet<string> { "FugitiveDaughter" };
         private static readonly KitWearers Worn = new KitWearers(KitWearers.Table);
         // (each duellist's corner by his dress record: the shelf is asked with that alone)
         private static readonly Dictionary<DressInputs, int> Carded = new Dictionary<DressInputs, int>();
@@ -194,12 +192,10 @@ namespace Hacs.Viewer
         {
             if (!On || dress == null) return null;
             string name = NameOf(dress);
-            if (dress.Female && (name == null || !KitRecipes.All.TryGetValue(name, out KitRecipe hers) || !hers.Women)) return null;
             if (name == null) return null;
             int less = name.IndexOf('-');
             if (less >= 0) name = name.Substring(0, less);
-            // (the harnesses are made on a man's body)
-            if (dress.Female != Womens.Contains(name)) return null;
+            if (!KitRecipes.Fits(name, dress.Female)) return null;
             if (!Sets.TryGetValue(name, out KitSet set)) Sets[name] = set = Load(name);
             return set;
         }

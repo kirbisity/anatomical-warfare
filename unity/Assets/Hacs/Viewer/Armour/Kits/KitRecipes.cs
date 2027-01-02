@@ -117,6 +117,12 @@ namespace Hacs.Viewer
             Parts = helmet.Concat(Great).Concat(new[] { "lHand", "rHand", "lThighGuard", "rThighGuard", "lArm", "rArm", "lLeg", "rLeg", "sash", "sleeves", "trousers", "lBoot", "rBoot" }).ToArray(),
         };
 
+        /// <summary>The kits made on a woman's body: no man wears them.</summary>
+        private static readonly HashSet<string> Womens = new HashSet<string> { "FugitiveDaughter" };
+
+        /// <summary>Whether the kit sits on a man, or on a woman: the harnesses are made on a man's body, and a woman wears those closed all round (<see cref="KitRecipe.Women"/>) and the ones made on hers.</summary>
+        public static bool Fits(string kit, bool woman) => Womens.Contains(kit) ? woman : !woman || All.TryGetValue(kit, out KitRecipe recipe) && recipe.Women;
+
         /// <summary>A recipe on the accepted samurai's harness: its closed hands, and what is hidden of the man under it, are his.</summary>
         public static bool IsSamurai(string kit) => kit != null && All.TryGetValue(kit, out KitRecipe recipe) && recipe.File == Japan && Array.IndexOf(recipe.Parts, "sleeves") >= 0;
 

@@ -75,7 +75,19 @@ namespace Hacs.Viewer.Tests
             var table = new KitWearers(KitWearers.Table);
             table.Fight(red: "joan");
             Assert.That(table.Of("joan", 0, 0), Is.EqualTo("KnightMaid"));
-            Assert.That(KitRecipes.All["KnightMaid"].Women);
+            Assert.That(KitRecipes.Fits("KnightMaid", true));
+        }
+
+        [Test]
+        public void AWomanWearsWhatIsMadeForHerAndAManDoesNot()
+        {
+            Assert.That(new KitWearers(KitWearers.Table).Of("joseonCivilian", 1, -1), Is.EqualTo("FugitiveDaughter"));
+            Assert.That(KitRecipes.Fits("FugitiveDaughter", true));
+            Assert.That(KitRecipes.Fits("FugitiveDaughter", false), Is.False);
+            Assert.That(KitRecipes.Fits("FugitiveFather", false));
+            Assert.That(KitRecipes.Fits("FugitiveFather", true), Is.False, "made on a man's body");
+            Assert.That(KitRecipes.Fits("GreatArmour", true));
+            Assert.That(KitRecipes.Fits("KnightGothic", true), Is.False);
         }
 
         /// <summary>The eight named generals of Europe each in his own arms, in whichever harness his battle's men have, and nobody else in them.</summary>
