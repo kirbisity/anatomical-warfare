@@ -106,6 +106,10 @@ namespace Hacs.Sim.Engine
         public bool ThroatOpen { get; internal set; }
         public double KickedAt { get; internal set; } = double.NegativeInfinity;
         internal bool KicksLeft;
+        /// <summary>The great vessels at the front of his neck are cut through: none of their blood comes to his head.</summary>
+        internal bool NeckCut;
+        /// <summary>He has put his blade by to take a man by the neck (it is in Stowed).</summary>
+        internal bool PutBy;
 
         // The bodies a limp man lay on in his last step awake (Contacts.PushApart: another's trunk, shoulders or head under his), two at most,
         // and how long he has been awake since he was woken out of being gone (Solver.Rouse; s, NaN: never woken): asleep, he is held still

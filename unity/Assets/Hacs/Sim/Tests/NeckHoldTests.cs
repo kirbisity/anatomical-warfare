@@ -49,12 +49,16 @@ namespace Hacs.Sim.Tests
         /// <summary>`me` a step behind (or before) `him`, who stands at his ease and knows of nobody.</summary>
         private static Taken Behind(string me, string him, bool before = false)
         {
+            // (Hands empty, whoever he is: "starved" has a fork in his.)
+            BodyInputs mine = BodyInputsClone.Of(T.Body.Presets[me]);
+            if (me == "starved") mine = BodyInputs.JsWith(mine, ("style", "unskilled"));
             World world = Engine.Sim.CreateWorld(T, new List<WorldEntry>
             {
-                new WorldEntry { Inputs = BodyInputsClone.Of(T.Body.Presets[me]), Corner = "red" }, new WorldEntry { Inputs = BodyInputsClone.Of(T.Body.Presets[him]), Corner = "blue" },
+                new WorldEntry { Inputs = mine, Corner = "red" }, new WorldEntry { Inputs = BodyInputsClone.Of(T.Body.Presets[him]), Corner = "blue" },
             }, Content.Given(new WorldOptions { Seed = 1 }));
             var t = new Taken { World = world, Me = world.Fighters[0], Him = world.Fighters[1] };
             t.Him.Driven = true;
+            t.Him.GoTo = new double[] { 50, 0, 0 };
             Fighters.PlaceOnFloor(t.Him, 0, 0, 0, 0);
             Fighters.PlaceOnFloor(t.Me, before ? 1 : -1, 0, 0, before ? Math.PI : 0);
             return t;
@@ -67,6 +71,7 @@ namespace Hacs.Sim.Tests
             Assert.That(ControlFns.ContextAction(t.K, t.World, t.Me), Is.EqualTo("clinch"), me + " behind " + him + " is offered it");
             t.Press("clinch");
             t.Run(1.5);
+            TestContext.Out.WriteLine(me + " on " + him + ": " + (t.Me.Clinch?.Neck == null ? "no hold" : "set " + t.Me.Clinch.Neck.Set.ToString("0.00") + ", hands " + t.Me.Clinch.Neck.Hands + ", pulls " + NeckHold.Pull(t.World, t.Me, t.Him).ToString("0") + " against " + NeckHold.Struggle(t.World, t.Him).ToString("0")));
             Assert.That(t.Held, Is.Not.NaN, me + " has " + him);
             return t;
         }
@@ -138,7 +143,7 @@ namespace Hacs.Sim.Tests
             Taken t = Held("heavy", "light");
             t.Run(3);
             string his = t.Him.Bearing(t.World), mine = t.Me.Bearing(t.World);
-            Assert.That(his.Split(' ').Length, Is.EqualTo(28));
+            Assert.That(his.Split(' ').Length, Is.EqualTo(30));
             double blood = t.Him.BrainBlood, set = t.Me.Clinch.Neck.Set;
             t = Behind("heavy", "light");
             t.Me.Clinch = new Clinch { Target = t.Him.Id, T = 3, Duration = 0.4 };

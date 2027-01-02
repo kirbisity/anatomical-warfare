@@ -18,7 +18,7 @@ namespace Hacs.Sim.Engine
             {
                 Rest, ClearFor, Is(Settling), Slopes, Is(Sloping), CameUnder, CrawlLow, CrawlClear, Stoops, LowOver, LooksUp, HipsDrop, HipsLean, RiseFloor, RousedFor,
                 Is(Swims), At(RestsOnA), At(RestsOnB), RestsLeg, Began,
-                BrainBlood, Is(Choked), Is(ThroatOpen), At(NeckHold.Holder(this)), Is(Clinch?.Neck != null), Clinch?.Neck?.Set ?? 0, Is(Clinch?.Neck?.Hands == true), Clinch?.Neck?.Low ?? 0,
+                BrainBlood, Is(Choked), Is(ThroatOpen), At(NeckHold.Holder(this)), Is(Clinch?.Neck != null), Clinch?.Neck?.Set ?? 0, Is(Clinch?.Neck?.Hands == true), Clinch?.Neck?.Low ?? 0, Is(PutBy), Is(NeckCut),
             };
             var words = new string[numbers.Length];
             for (int i = 0; i < numbers.Length; i++) words[i] = Js.NumberToString(numbers[i]);
@@ -29,7 +29,7 @@ namespace Hacs.Sim.Engine
         public void Bear(World world, string bearing)
         {
             string[] words = bearing.Split(' ');
-            if (words.Length != 28 && words.Length != 20 && words.Length != 18) throw new FormatException("a man's bearing has 28 numbers (20 before the hold on the neck, 18 before 2 January 2027), not " + words.Length);
+            if (words.Length != 30 && words.Length != 20 && words.Length != 18) throw new FormatException("a man's bearing has 30 numbers (20 before the hold on the neck, 18 before 2 January 2027), not " + words.Length);
             int next = 0;
             double Number() => Js.ParseNumber(words[next++]);
             bool Yes() => Number() != 0;
@@ -44,6 +44,7 @@ namespace Hacs.Sim.Engine
             bool holds = Yes();
             var grip = new NeckGrip { Set = Number(), Hands = Yes(), Low = Number() };
             if (holds && Clinch != null) Clinch.Neck = grip;
+            PutBy = Yes(); NeckCut = Yes();
         }
 
         /// <summary>The bearing of every man of a world, in its order.</summary>

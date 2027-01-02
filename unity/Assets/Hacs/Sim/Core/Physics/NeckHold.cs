@@ -29,6 +29,8 @@ namespace Hacs.Sim.Physics
 
         /// <summary>Touched without having looked for it, a man does nothing yet for so long (s: a start and the first movement after it).</summary>
         public const double Startle = 0.4;
+        /// <summary>How long his hands have to come to where they hold (s); not there by then, the man has turned out of them.</summary>
+        private const double Reaches = 1;
         /// <summary>His own fingers under a forearm that lies on his skin, his elbows up before his face: the share of his arms' force that comes on it (an estimate).</summary>
         private const double Pry = 0.4;
         /// <summary>How much of his weight a man on his feet can throw into it, back or forward (an estimate).</summary>
@@ -85,11 +87,12 @@ namespace Hacs.Sim.Physics
 
         private static bool Free(Fighter f) => f.State == FighterStates.Up && f.Mount == null && f.Crawling != true && f.Netted == null && f.Climbing == null && f.Jump == null;
 
-        /// <summary>Whether his hands can do it: empty, or with a dagger in the one.</summary>
-        private static bool HandsFree(Fighter f) => f.Shield == null && (f.Weapon == null || !f.Weapon.Held || Dagger(f));
+        /// <summary>Whether his hands can do it: empty, with a dagger in the one, or with a blade he can sheathe first. (A shield on the arm or a long weapon in both: no.)</summary>
+        private static bool HandsFree(Fighter f) => f.Shield == null && f.OffWeapon?.Held != true && Flame.LitTorch(f) == null
+            && (f.Weapon == null || !f.Weapon.Held || Dagger(f) || f.Weapon.Spec.Hands == "one" && f.Weapon.Spec.Mounted != true && f.Weapon.Spec.Ranged != true && f.Stowed.IsNullish);
 
         /// <summary>Whether he has a dagger or a knife in his hand.</summary>
-        public static bool Dagger(Fighter f) => f.Weapon != null && f.Weapon.Held && f.Weapon.Spec.Mounted != true && f.Weapon.Spec.Hands == "one" && f.Weapon.Spec.Length <= 0.4 && f.Weapon.Spec.Harm.Thrust != null;
+        public static bool Dagger(Fighter f) => f.Weapon != null && f.Weapon.Held && f.Weapon.Spec.Mounted != true && f.Weapon.Spec.Hands == "one" && f.Weapon.Spec.Length <= 0.4 && f.Weapon.Spec.Ranged != true && f.Weapon.Spec.Harm.Thrust?.Pierce > 0.5;
 
         // (Behind him: within 60 degrees of the line of his back.)
         private static bool Behind(Fighter fighter, Fighter man, out double apart)
@@ -117,13 +120,21 @@ namespace Hacs.Sim.Physics
             return best;
         }
 
+        /// <summary>Whether a man has nothing of him in his mind: at peace, sent somewhere, or busy with another.</summary>
+        public static bool Unaware(World world, Fighter man, Fighter of) => man.Calm || man.Driven == true || Arms.OpponentFor(world, man) != of;
+
         /// <summary>He takes him: one step nearer is the caller's to make. False while he is not near enough.</summary>
         public static bool Take(World world, Fighter fighter, Fighter man)
         {
             if (!Behind(fighter, man, out double apart) || apart > From) return false;
             // (A man who was not at peace has his chin down and his hands up already.)
-            bool unaware = man.Calm || man.Driven == true || Arms.OpponentFor(world, man) != fighter;
+            bool unaware = Unaware(world, man, fighter);
             fighter.Clinch = new Clinch { Target = man.Id, T = 0, Duration = unaware ? Startle : 0, Hands = new List<string> { "l", "r" }, Neck = new NeckGrip { Set = unaware ? 0.3 : 0.1 } };
+            if (fighter.Weapon?.Held == true && !Dagger(fighter))
+            {
+                Hands.PutBy(world, fighter);
+                fighter.PutBy = true;
+            }
             fighter.Clinch.JsKeysFrom("target", "t", "duration", "hands");
             man.NeckHeldBy = fighter;
             world.Events.Add(new SimEvent { Time = world.Time, Kind = "clinch", Attacker = fighter.Id, Defender = man.Id, Effects = new List<string> { "takes him by the neck from behind" } });
@@ -137,6 +148,8 @@ namespace Hacs.Sim.Physics
             fighter.Clinch = null;
             fighter.JsSet("clinch");
             man.NeckHeldBy = null;
+            // (What the man let fall he has no more: his sidearm, if he has one, or his hands.)
+            if (man.State != FighterStates.Out && man.Weapon != null && !man.Weapon.Held) Arms.Rearm(world, man, man.Weapon);
             if (how != null) world.Events.Add(new SimEvent { Time = world.Time, Kind = "pinBroken", Fighter = man.Id, Attacker = fighter.Id, Effects = new List<string> { how } });
             // (The first thing he does with his breath.)
             if (man.State == FighterStates.Up) SoundLog.SoundVoice(world, man, "wound", 1);
@@ -153,7 +166,7 @@ namespace Hacs.Sim.Physics
             GapsView gaps = Gaps.GapsOf(t, gear);
             bool Has(string[] list) => list != null && Array.IndexOf(list, "neck") >= 0;
             if (Has(gaps.Wide)) return 0;
-            WoundGuard trunk = Arms.ProtectionAt(t, gear, "trunk");
+            WoundGuard trunk = WoundGuard.Of(Arms.ProtectionAt(t, gear, "trunk"));
             bool rigid = Gaps.RigidAt(t, trunk, gear);
             if (Has(gaps.Closed)) return rigid ? Plate : 0;
             WoundGuard under = rigid ? Gaps.GapUnder(t, gear, "neck", trunk) : null;
@@ -183,7 +196,7 @@ namespace Hacs.Sim.Physics
 
         /// <summary>How much of the blood of his neck the hold stops now, 0 to 1.</summary>
         private static double Stops(World world, Fighter by, Fighter man) =>
-            by == null || !by.Clinch.Neck.Hands || Dagger(by) ? 0 : Js.Min(1, by.Clinch.Neck.Set * Pull(world, by, man) * (1 - Hard(world.Tables, man)) / Shuts);
+            man.NeckCut ? 1 : by == null || !by.Clinch.Neck.Hands || Dagger(by) ? 0 : Js.Min(1, by.Clinch.Neck.Set * Pull(world, by, man) * (1 - Hard(world.Tables, man)) / Shuts);
 
         /// <summary>The blood in a man's head, each step (UpdateTimers), while it is short or he is held: he faints for want of it, and wakes with it.</summary>
         public static void Blood(World world, Fighter man, double dt)
@@ -220,8 +233,10 @@ namespace Hacs.Sim.Physics
             if (limp && !Senseless(man)) { LetGo(world, fighter); return; }
             if (!grip.Hands)
             {
-                if (Js.Min(Apart(fighter, P.LHand, man), Apart(fighter, P.RHand, man)) < 0.3) grip.Hands = true;
-                else if (hold.T > Startle * 2) { LetGo(world, fighter, "turns out of his hands"); return; }
+                string mouth = MouthSide(fighter);
+                bool over = Off(fighter, mouth, MouthAt(man)) < 0.2, round = Dagger(fighter) || Off(fighter, mouth == "l" ? "r" : "l", ArmAt(man, mouth == "l" ? -1 : 1)) < 0.25;
+                if (over && round) grip.Hands = true;
+                else if (hold.T > Reaches) { LetGo(world, fighter, "turns out of his hands"); return; }
             }
             double pull = Pull(world, fighter, man), struggle = Struggle(world, man), wind = Js.Max(0.2, fighter.Body.Aerobic.Value);
             if (grip.Hands) grip.Set = Js.Min(1, grip.Set + (pull - struggle) / Shift * dt);
@@ -231,7 +246,7 @@ namespace Hacs.Sim.Physics
             {
                 IntentFns.DrawStamina(world, man, StruggleBreath / Js.Max(0.2, man.Body.Aerobic.Value) * dt);
                 // (Both his hands go to his throat.)
-                if (man.Weapon != null && man.Weapon.Held && man.Weapon.Spec.Mounted != true) Arms.DropWeapon(world, man, "dropped");
+                if (man.Weapon != null && man.Weapon.Held && man.Weapon.Spec.Mounted != true) Hands.ReleaseWeapon(world, man, "dropped", new double[] { 0, 0, 0 }, man.Weapon);
                 if (world.Time >= man.KickedAt + KickEvery) Kicks(world, man);
             }
             Stab(world, fighter, man, grip);
@@ -245,7 +260,7 @@ namespace Hacs.Sim.Physics
             Draw(fighter, man, dt);
         }
 
-        private static double Apart(Fighter fighter, int hand, Fighter man) => V3.Length(V3.Sub(Fighters.Point(fighter.X, hand), Fighters.Point(man.X, P.Neck)));
+        private static double Off(Fighter fighter, string side, double[] at) => V3.Length(V3.Sub(Fighters.Point(fighter.X, Rising.Hand(side)), at));
 
         private static void Kicks(World world, Fighter man)
         {
@@ -304,7 +319,7 @@ namespace Hacs.Sim.Physics
             grip.Struck = true;
             Tables t = world.Tables;
             double joules = StabJoules * fighter.Body.StrikeForce[P.RHand] / t.Config.World.Recoil.Reference * Overdraft.FatigueScale(t.Config, fighter.Stamina);
-            WoundGuard trunk = Arms.ProtectionAt(t, man.Body.Gear, "trunk");
+            WoundGuard trunk = WoundGuard.Of(Arms.ProtectionAt(t, man.Body.Gear, "trunk"));
             double hard = Hard(t, man);
             // (A plate at the throat is the breast's: nothing for a dagger to find. Under mail the mail's own; bare, nothing.)
             double cover = grip.Ribs || hard >= Plate ? trunk.Pierce ?? 0 : hard > 0 ? Gaps.GapUnder(t, man.Body.Gear, "neck", trunk).Pierce ?? 0 : 0;
@@ -317,8 +332,9 @@ namespace Hacs.Sim.Physics
             {
                 Wounding.Wound(t, man, "pierce", through, "trunk", fighter);
                 ArrowWoundSeconds seconds = t.Weapons.Arrow.Wound.Seconds;
-                Wounding.OpenVessel(t, man, grip.Ribs ? seconds.Abdomen : seconds.Chest, fighter);
-                if (!grip.Ribs) man.ThroatOpen = true;
+                // (Up under the ribs it finds the great vessels of the breast; across the throat both those of the neck, and no blood comes to his head by them any more.)
+                Wounding.OpenVessel(t, man, seconds.Chest, fighter);
+                if (!grip.Ribs) man.ThroatOpen = man.NeckCut = true;
                 stab.Effects.Add(grip.Ribs ? "stabbed under the ribs" : "his throat cut");
             }
             else stab.Effects.Add("turned by what he wears");

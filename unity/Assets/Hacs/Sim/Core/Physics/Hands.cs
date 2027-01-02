@@ -330,6 +330,24 @@ namespace Hacs.Sim.Physics
             return null;
         }
 
+        /// <summary>What he holds put by, nothing drawn in its place (a hold on a man wants both hands); RestoreAfterFinisher, or the sidearm's button, puts it back in them.</summary>
+        internal static void PutBy(World world, Fighter fighter)
+        {
+            fighter.Stowed = JsValue.OfObject(new Keep { Weapon = fighter.Weapon, OffWeapon = KeptOffWeapon(fighter), Style = fighter.Style, Mixed = fighter.Mixed, SidearmDrawn = fighter.SidearmDrawn });
+            UnloadBlade(world.Tables, fighter, fighter.Weapon);
+            world.Events.Add(new SimEvent { Time = world.Time, Kind = "sheathed", Fighter = fighter.Id, Weapon = fighter.Weapon.Kind, Effects = new List<string> { "sheathes the " + LabelOf(fighter.Weapon) } });
+            fighter.Weapon = null;
+            fighter.JsSet("weapon");
+        }
+
+        /// <summary>What he put by, in his hands again.</summary>
+        internal static void TakeBack(World world, Fighter fighter)
+        {
+            var kept = fighter.Stowed.Object as Keep;
+            fighter.Stowed = JsValue.Null;
+            if (kept != null) RestoreAfterFinisher(world.Tables, fighter, kept);
+        }
+
         // `keep.offWeapon = fighter.offWeapon`: his second weapon, null where it is gone (goToGrips, a second weapon let fall, changeHands), or
         // undefined where he never had one. Keep.OffWeapon is a JsValue holding the three since B-CEN (shape-overrides PLACE_TYPES; the census
         // at 515af919 saw a Weapon or undefined only).

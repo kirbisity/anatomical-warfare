@@ -307,8 +307,14 @@ namespace Hacs.Sim.Physics
                 if (fighter.Punch != null && fighter.Player != true) { fighter.Punch = null; fighter.JsSet("punch"); }
             }
             fighter.Dazed = Js.Max(0, fighter.Dazed - dt);
-            if (fighter.NeckHeldBy != null || fighter.BrainBlood < 1) NeckHold.Blood(world, fighter, dt);
+            if (fighter.NeckHeldBy != null || fighter.BrainBlood < 1 || fighter.NeckCut) NeckHold.Blood(world, fighter, dt);
             if (fighter.Clinch?.Neck != null) NeckHold.Step(world, fighter, dt);
+            // (The hold over, however it ended, and he on his feet: the blade he put by for it is in his hand again.)
+            else if (fighter.PutBy && fighter.State == FighterStates.Up)
+            {
+                fighter.PutBy = false;
+                Hands.TakeBack(world, fighter);
+            }
             else if (fighter.Clinch != null)
             {
                 fighter.Clinch.T += dt;

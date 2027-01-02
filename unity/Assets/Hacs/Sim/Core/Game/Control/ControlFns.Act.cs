@@ -448,7 +448,8 @@ namespace Hacs.Game.Control
             }
             if (name == "clinch")
             {
-                fighter.OrderClinchUntil = world.Time + c.Control.ClinchSeconds;
+                // (A man taken from behind is come up to softly, and that wants longer.)
+                fighter.OrderClinchUntil = world.Time + (NeckHold.Offered(world, fighter) != null ? Js.Max(3, c.Control.ClinchSeconds) : c.Control.ClinchSeconds);
                 return true;
             }
             if (name == "finish")
@@ -468,10 +469,12 @@ namespace Hacs.Game.Control
             if (back != null)
             {
                 if (NeckHold.Take(world, fighter, back)) { fighter.OrderClinchUntil = 0; return true; }
-                // (In behind him, at a walk.)
+                // (In behind him: softly, if he knows of nobody, no faster than half a metre a second over his own pace; else at a walk.)
                 fighter.GoTo = new[] { back.X[P.Pelvis * 3], 0, back.X[P.Pelvis * 3 + 2] };
                 fighter.Strafe = 0;
+                fighter.Running = false;
                 fighter.Move = 0.6;
+                fighter.WalkSpeed = (NeckHold.Unaware(world, back, fighter) ? 0.5 : 1.4) + JsMath.Hypot(back.RootVelocity[0], back.RootVelocity[1]);
                 return true;
             }
             if (!(fighter.OrderClinchUntil > world.Time) || fighter.Clinch != null || opponent == null || ClinchMove(world.Tables, Arms.StyleOf(world.Tables, fighter.Style)) == null)
