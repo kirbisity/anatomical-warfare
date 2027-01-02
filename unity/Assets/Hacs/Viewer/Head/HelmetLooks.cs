@@ -212,7 +212,7 @@ namespace Hacs.Viewer
             if (spec == null) return null;
             if (spec.OptionalHead != null && !dress.HasAccessory(spec.OptionalHead)) return null;
             string srcKind = kind;
-            double srcDesign = dress.Design;
+            double srcDesign = KitShelf.HeadDesignOf(dress);
             DressValue helm = dress.Helm;
             string helmKind = helm.Get("kind").AsString(null);
             if (helmKind != null && t.Outfits.Outfits.ContainsKey(helmKind))

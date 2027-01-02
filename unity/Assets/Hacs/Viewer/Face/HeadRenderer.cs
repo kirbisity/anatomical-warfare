@@ -55,6 +55,8 @@ namespace Hacs.Viewer
             internal HairDraw Covered, Uncovered;
             /// <summary>What each of its points is scaled by to lie under his cap (null: no cap, or none that touches it).</summary>
             internal float[] Tuck;
+            /// <summary>What each of its points is moved by to lie under what is round his neck (its own axes; null: none that touches it).</summary>
+            internal float[] Neck;
             internal System.Threading.Tasks.Task<HairMesh> UncoveredCards;
             internal FaceRecord Record;
             internal bool Bared;
@@ -164,7 +166,7 @@ namespace Hacs.Viewer
                 FaceRecord face = body?.Face;
                 if (face == null || face.Cast == null || !bodies.Lofted(i)) continue;
                 FaceTint.Apply(info, face);
-                KitShelf.Tell(face, info.Dress);
+                KitShelf.Tell(face, info.Dress, body.Lengths[BodyRecord.HeadRadius]);
                 var man = new Man { Draws = true, Closed = face.Closed, Radius = body.Lengths[BodyRecord.HeadRadius] };
                 _men[i] = man;
                 if (man.Closed) continue;
@@ -177,7 +179,7 @@ namespace Hacs.Viewer
                     FaceRecord theirs = of.Body?.Face;
                     if (theirs?.Cast == null) { man.Draws = false; continue; }
                     FaceTint.Apply(of, theirs);
-                    KitShelf.Tell(theirs, of.Dress);
+                    KitShelf.Tell(theirs, of.Dress, of.Body.Lengths[BodyRecord.HeadRadius]);
                     if (!_pending.TryGetValue(template, out Pending pending))
                     {
                         _pending.Add(template, pending = new Pending { Of = of, Theirs = theirs });
@@ -198,7 +200,8 @@ namespace Hacs.Viewer
                     HeadMesh mine = Make(geometry, face, female, info.Name);
                     mine.Hair = MakeHair(geometry, face, mine, info.Name);
                     mine.Record = face;
-                    if (face.KitCap != null) TuckUnder(mine, face.KitCap.Tuck(geometry.Positions, geometry.Vertices, geometry.Radius));
+                    if (face.KitCap != null || face.KitNeck != null)
+                        TuckUnder(mine, face.KitCap?.Tuck(geometry.Positions, geometry.Vertices, geometry.Radius), face.KitNeck?.Shift(geometry.Positions, geometry.Vertices, face.KitHead));
                     if (HairCards.HelmOf(face) != HairCards.Helm.None) UncoverAhead(mine);
                     _owned.Add(mine);
                     man.Head = mine;
@@ -209,13 +212,30 @@ namespace Hacs.Viewer
         }
 
         /// <summary>A man's own head drawn in under his cap (<see cref="HeadCap"/>): its mesh now, and whenever the face moves it (<see cref="Tucked"/>).</summary>
-        private static void TuckUnder(HeadMesh head, float[] by)
+        private static void TuckUnder(HeadMesh head, float[] by, float[] neck)
         {
-            if (by == null) return;
+            if (by == null && neck == null) return;
             head.Tuck = by;
+            head.Neck = neck;
             Vector3[] points = head.Mesh.vertices;
-            for (int v = 0; v < points.Length && v < by.Length; v++) points[v] *= by[v];
+            for (int v = 0; v < points.Length; v++) points[v] = Under(head, v, points[v], false);
             head.Mesh.vertices = points;
+        }
+
+        /// <summary>A point of a head under his cap, while he has it on, and in under what is round his neck (<see cref="NeckCap"/>; Unity's axes).</summary>
+        private static Vector3 Under(HeadMesh head, int v, Vector3 p, bool bared)
+        {
+            if (head.Tuck != null && !bared && v < head.Tuck.Length) p *= head.Tuck[v];
+            if (head.Neck != null && v * 3 + 2 < head.Neck.Length) p += new Vector3(head.Neck[v * 3], head.Neck[v * 3 + 1], SimDrawn.Z(head.Neck[v * 3 + 2]));
+            return p;
+        }
+
+        /// <summary>The same of a crowd head's points as they are built (the face's own axes), which never loses its cap.</summary>
+        private static void TuckIn(FaceRecord face, HeadGeometry g)
+        {
+            face.KitCap?.TuckIn(g.Positions, g.Vertices, g.Radius);
+            float[] neck = face.KitNeck?.Shift(g.Positions, g.Vertices, face.KitHead);
+            for (int k = 0; neck != null && k < neck.Length; k++) g.Positions[k] += neck[k];
         }
 
         private static Vector3[] _tucked = new Vector3[0];
@@ -223,9 +243,9 @@ namespace Hacs.Viewer
         /// <summary>The head's points as they are drawn: <paramref name="head"/>'s as the face left them, in under his cap while he has it on.</summary>
         private static Vector3[] Tucked(HeadMesh head)
         {
-            if (head.Tuck == null || head.Bared) return head.Points;
+            if ((head.Tuck == null || head.Bared) && head.Neck == null) return head.Points;
             if (_tucked.Length < head.Points.Length) _tucked = new Vector3[head.Points.Length];
-            for (int v = 0; v < head.Points.Length; v++) _tucked[v] = v < head.Tuck.Length ? head.Points[v] * head.Tuck[v] : head.Points[v];
+            for (int v = 0; v < head.Points.Length; v++) _tucked[v] = Under(head, v, head.Points[v], head.Bared);
             return _tucked;
         }
 
@@ -248,7 +268,7 @@ namespace Hacs.Viewer
                 if (pendings[k].Ready) { geometries[k] = pendings[k].Geometry; cards[k] = pendings[k].Cards; return; }
                 FighterInfo of = pendings[k].Of;
                 geometries[k] = HeadGeometries.Build(_data, pendings[k].Theirs, of.Body.Has(BodyRecord.Female), of.Body.Lengths[BodyRecord.HeadRadius], painted: true, drawn: true);
-                pendings[k].Theirs.KitCap?.TuckIn(geometries[k].Positions, geometries[k].Vertices, geometries[k].Radius);
+                TuckIn(pendings[k].Theirs, geometries[k]);
                 cards[k] = HairCardsOf(geometries[k], pendings[k].Theirs);
             });
             t = LoadLap.Add("heads: crowd shaped and their hair cards (worker threads)", t);

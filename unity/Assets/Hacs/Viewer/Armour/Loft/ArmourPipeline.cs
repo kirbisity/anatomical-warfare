@@ -89,7 +89,7 @@ namespace Hacs.Viewer
             final.Cloth = cloth;
             if (dress.Kit == null) final = LooseCloth.Collar(final, frames, dress.Look, detail != null);
             final.Cloth = cloth;
-            return dress.Kit == null ? final : KitShelf.Cut(final, dress.Kit, frames, KitBodies.GirthOf(body));
+            return dress.Kit == null ? final : KitShelf.Cut(final, dress.Kit, frames, KitBodies.GirthOf(body), dress.KitOff, body.Lengths[BodyRecord.HeadRadius] / dress.Kit.HeadRadius, detail != null);
         }
 
         /// <summary>The build and the fit (loftbody.js :4939-6181): the pieces lofted, the base skin added (G5a's neck under the head), the pieces fitted to it.</summary>
