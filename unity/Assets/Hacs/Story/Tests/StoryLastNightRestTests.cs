@@ -685,7 +685,7 @@ namespace Hacs.Story.Tests
             var crumbs = new List<Point>();
             List<Point> Back() { var home = Enumerable.Reverse(crumbs).ToList(); if (home.Count > 0) home[home.Count - 1].Close = true; return home; }
             void Leaves() { if (cameFrom != null) return; cameFrom = new Point { At = new[] { X(me), Z(me) }, Floor = me.X[P.Pelvis * 3 + 1] - (me.Crawling == true ? 0.4 : 0.85), Low = me.Crawling == true, Plan = "where he left his way" }; crumbs.Clear(); crumbs.Add(cameFrom); }
-            double nookAt = -99;
+            double nookAt = -99, crossing = 0, loudAt = -99, listenFrom = -1;
             // (how long it must have been quiet before he comes out: a pair that only stands and listens, or is in the next room, is not gone)
             // (and the one who never waits: up and on as soon as he sees nobody any more)
             double Quiet = waits ? 15 : 1;
@@ -994,7 +994,8 @@ namespace Hacs.Story.Tests
                     if (hidAt >= 0)
                     {
                         bool there = back == null || back.Next >= backWay.Count || back.Stuck != null;
-                        if (!there) { back.Step(w, dt, me, backWay, true); }
+                        // (down already and the man near: he creeps there, he does not stand up before him)
+                        if (!there) { back.Step(w, dt, me, backWay, true, me.Crawling == true && comer >= 0 && comerFar < 14 && !Walker.Tread(backWay, back.Next)); }
                         else
                         {
                             if (me.Crawling != true && me.State == "up") { me.CrawlChosen = true; Hacs.Sim.Physics.IntentFns.StartCrawl(w, me, "goes down", keep: true); }
@@ -1086,7 +1087,38 @@ namespace Hacs.Story.Tests
                     }
                     // (the patient man in the open, and a voice near by or steps that grow: he does not wait for them where he stands. He looks about him for a nook within some six metres, on his way or beside it,
                     // walled on most sides, and goes and lies in it. Where the man comes from he does not know, nor that he comes here.)
-                    if (ears && comer < 0 && still < 0 && w.Time >= onUntil && w.Time - nookAt > 3)
+                    // (at the edge of his cover, before open ground: he listens till neither voice nor step has come near for a while, and then goes over without a stop, for lying down out there is the worst of it)
+                    bool Covers(double[] p_, double floor_) => stage.Place.Covered.Exists(c_ => c_.Holds(p_[0], p_[1], floor_ + 0.5));
+                    double over = 0;
+                    bool leaves = false;
+                    {
+                        double[] spot = { X(me), Z(me) };
+                        bool under = Covers(spot, me.Lift ?? 0) || points[walker.Next].Low;
+                        int j = walker.Next;
+                        for (; j < points.Count && over < 30; j++)
+                        {
+                            over += Math.Sqrt(Math.Pow(points[j].At[0] - spot[0], 2) + Math.Pow(points[j].At[1] - spot[1], 2));
+                            spot = points[j].At;
+                            if (j > walker.Next && (points[j].Low || Covers(spot, points[j].Floor))) break;
+                        }
+                        leaves = under && walker.Next + 1 < points.Count && !points[walker.Next + 1].Low && !Covers(points[walker.Next + 1].At, points[walker.Next + 1].Floor);
+                        if (leaves) crossing = -1; else if (crossing < 0 && !under && over < 30) crossing = w.Time;
+                        else if (under && crossing > 0) crossing = 0;
+                    }
+                    double talk = 0, tread = 0;
+                    foreach (StorySound o in sounds) if (o.Kind == "talk") talk = Math.Max(talk, 25 + 20 * Math.Log10(Math.Max(1e-3, o.Reach / Math.Max(1, Math.Sqrt(Math.Pow(o.X - X(me), 2) + Math.Pow(o.Z - Z(me), 2))))));
+                    foreach (StoryStep step in stage.Minds.Steps(w)) tread = Math.Max(tread, 25 - 20 * Math.Log10(Math.Max(1e-3, 1 - step.Near)));
+                    if (talk > 36 || tread > 25.5 || comer >= 0) loudAt = w.Time;
+                    if (waits && ears && leaves && cameFrom == null && hidAt < 0 && w.Time - loudAt < 6 && (listenFrom < 0 || w.Time - listenFrom < 240))
+                    {
+                        if (listenFrom < 0) listenFrom = w.Time;
+                        if (me.Crawling != true && me.State == "up") { me.CrawlChosen = true; Hacs.Sim.Physics.IntentFns.StartCrawl(w, me, "goes down", keep: true); }
+                        me.Move = 0; me.GoTo = null; walker.Nearer = w.Time;
+                        return;
+                    }
+                    if (!leaves) listenFrom = -1;
+                    bool goesOver = waits && crossing > 0 && comer < 0;
+                    if (ears && comer < 0 && !goesOver && still < 0 && w.Time >= onUntil && w.Time - nookAt > 3)
                     {
                         double voice = 0;
                         foreach (StorySound o in sounds) if (o.Kind == "talk" && !(o.Fighter > 0 && o.Fighter < n && Harmless(o.Fighter))) voice = Math.Max(voice, 25 + 20 * Math.Log10(Math.Max(1e-3, o.Reach / Math.Max(1, Math.Sqrt(Math.Pow(o.X - X(me), 2) + Math.Pow(o.Z - Z(me), 2))))));
@@ -1106,7 +1138,7 @@ namespace Hacs.Story.Tests
                         }
                     }
                     // (whom he only hears he lies still for; from whom he sees coming he goes away, above)
-                    if (ears && comer < 0)
+                    if (ears && comer < 0 && !goesOver)
                     {
                         // (near: as loud as a man in plates some six or seven metres off; louder: by half a decibel in two seconds, a man at a walk coming on from the edge of hearing)
                         double loud = 0;
