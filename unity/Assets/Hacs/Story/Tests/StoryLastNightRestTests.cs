@@ -805,7 +805,7 @@ namespace Hacs.Story.Tests
             DataNode ground = content.Parse("stories/lastnight/place-ground.json");
             foreach (DataNode h in ground["hides"].Items) Hide(StorySpace.Ground(h["at"][0].Number(), h["at"][1].Number()), h["y"][0].Number());
             foreach (DataNode s in ground["ground"].Items)
-                if (s["id"].Text().EndsWith("-cart") || s["id"].Text().EndsWith("-shed") || s["id"].Text().EndsWith("-stack"))
+                if (s["id"].Text().EndsWith("-cart") || s["id"].Text().EndsWith("-shed") || s["id"].Text().EndsWith("-stack") || s["id"].Text().EndsWith("-front"))
                     for (int side = 0; side < 4; side++)
                     {
                         double[] at = StorySpace.Ground(s["at"][0].Number() + (side == 0 ? 1 : side == 1 ? -1 : 0) * (s["size"][0].Number() / 2 + 0.5), s["at"][1].Number() + (side == 2 ? 1 : side == 3 ? -1 : 0) * (s["size"][1].Number() / 2 + 0.5));

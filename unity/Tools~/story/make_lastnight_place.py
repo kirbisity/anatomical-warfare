@@ -42,6 +42,15 @@ put(ground["dress"], {"kind": "cart", "id": "river-lane-cart", "at": [29.2, 98.7
 put(ground["ground"], {"kind": "slab", "id": "river-lane-rubble", "at": [30.9, 97.85], "size": [0.7, 1.8], "yaw": 0, "bottom": -0.3, "top": 0.9, "style": "rubble"})
 # (And in the yard before that lane, east of the gate one leaves it by: firewood stacked out from the wall, with room behind it. Who waits for the lane there is not in the house when the pair comes to search it.)
 put(ground["ground"], {"kind": "wall", "id": "l1b-stack", "at": [26.6, 95.15], "size": [0.8, 2.6], "yaw": 0, "bottom": -0.3, "top": 1.1, "style": "wood", "stone": "timber"})
+# (The market street's west edge, the way by the lanes: what is left standing of two shop fronts. Without them it lay in the gate's firelight all night long and the man there never looked away. The gap between
+# them is open to the gate and to the market fire.)
+put(ground["ground"], {"kind": "wall", "id": "market0-front", "at": [55.6, 48.3], "size": [0.4, 10.6], "yaw": 0, "bottom": -0.3, "top": 2.4, "style": "burnt", "stone": "timber"})
+put(ground["ground"], {"kind": "wall", "id": "market1-front", "at": [55.6, 60.0], "size": [0.4, 5.0], "yaw": 0, "bottom": -0.3, "top": 2.4, "style": "burnt", "stone": "timber"})
+# (The narrow lane x 33 between z 68 and 97, thirty metres of bare walls down which the black ones come: two carts against its west wall, each closed to the south by what has fallen from the wall.)
+for k, z in enumerate((79.0, 92.0)):
+    put(ground["ground"], {"kind": "wall", "id": "alley%d-cart" % k, "at": [32.7, z], "size": [1.3, 2.6], "yaw": 0, "bottom": -0.3, "top": 1.0, "style": "wood", "stone": "timber"})
+    put(ground["dress"], {"kind": "cart", "id": "alley%d-cart" % k, "at": [32.7, z], "size": [1.3, 2.6], "y": [0, 1.0], "burnt": k == 1})
+    put(ground["ground"], {"kind": "slab", "id": "alley%d-rubble" % k, "at": [32.15, z + 1.7], "size": [2.4, 0.7], "yaw": 0, "bottom": -0.3, "top": 0.9, "style": "rubble"})
 GAP, LINES = (9, 15), (124.5, 130)
 PI = math.pi
 
