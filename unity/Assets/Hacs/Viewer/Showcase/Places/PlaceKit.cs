@@ -722,6 +722,15 @@ namespace Hacs.Viewer.Showcase.Places
         /// <summary>A surface's material, made once: the wood's shader with the scan's colour, normal and arm maps, tinted; water as a smooth dark sheet (URP Lit).</summary>
         /// <summary>(next19) The lit screens' glow times this (PlaceWeatherLook.Glow: the blue hour's paper lamps strong against its blue), set before the kit is built.</summary>
         public float GlowGain = 1f;
+        /// <summary>The standing crops' light and how far they are greyed, the weather's (PlaceWeatherLook.CropLight, CropGrey).</summary>
+        public float CropLight = 1f, CropGrey;
+        private static Color Cropped(Color colour, float light, float grey)
+        {
+            if (light == 1f && grey <= 0f) return colour;
+            Color l = colour.linear;
+            float own = 0.2126f * l.r + 0.7152f * l.g + 0.0722f * l.b, left = 1f - Mathf.Clamp01(grey);
+            return new Color((own + (l.r - own) * left) * light, (own + (l.g - own) * left) * light, (own + (l.b - own) * left) * light, colour.a).gamma;
+        }
         /// <summary>(live1) The lit screens' green and blue times this (its square for the blue): under 1 a deeper orange (PlaceWeatherLook.GlowWarm).</summary>
         public float GlowWarm = 1f;
 
@@ -893,6 +902,7 @@ namespace Hacs.Viewer.Showcase.Places
                     Map("_NormalMap", root + s.Map + "/" + s.Map + "_2K-JPG_NormalGL.jpg");
                 }
                 Color tint = Lifted(surface == "plough" ? new Color(PloughRed, PloughGreen, PloughBlue) : s.Tint, m.GetTexture("_BaseMap") as Texture2D, root == ShowcaseForest.Root ? root + s.Map + "/" + s.Map + "_diff_2k.jpg" : root + s.Map + "/" + s.Map + "_2K-JPG_Color.jpg");
+                if (surface.StartsWith("rice")) tint = Cropped(tint, CropLight, CropGrey);
                 m.SetColor("_Tint", tint); m.SetColor("_Tint2", tint);
                 m.SetFloat("_Rough", surface == "plough" ? PloughRough : s.Rough); m.SetFloat("_NormalScale", s.Normal);
                 m.SetVector("_Wind", Vector4.zero);
