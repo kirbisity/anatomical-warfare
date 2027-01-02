@@ -803,7 +803,7 @@ namespace Hacs.Sim.Physics
             // (A weapon art turning the whole body through the blow, `turn`: physics/arts.js.)
             double turned = WoundsPending.TurnsWithBlow(spec) ? WoundsPending.TurningMass(wspec, armsKg, bodyKg, distance, armLength, attacker.Body.Lengths.ShoulderSpan / 2, along) : 0;
             // What strikes rigidly: the weapon alone; the arms, the body and the horse behind it join through joints that give (blowPeak).
-            double total = Js.Max(struck, turned) + carried;
+            double total = (Js.Max(struck, turned) + carried) * (punch.Pulled ?? 1);
             return new BladeStrikeResult { StrikeMass = total, RigidMass = Js.Min(Weapons.EffectiveMassAt(t, world.Memo.Weapons, wspec, 0, distance, armLength, along, held), total), Along = along };
         }
 
