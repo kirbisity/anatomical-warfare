@@ -184,7 +184,7 @@ namespace Hacs.Player
                 PlaceDress.Over = dress == null ? null : key => key == place ? dress : null;
                 if (night != null && Place != null) PlaceWeatherLook.Nights[Place] = night;
                 if (setting.StormNight != null && Place != null) PlaceWeatherLook.StormNights[Place] = setting.StormNight;
-                if (setting.Flash > 0f) { _flash = ShowcaseDirector.FlashGain; _skyFlash = ShowcaseDirector.SkyFlashGain; ShowcaseDirector.FlashGain = setting.Flash; ShowcaseDirector.SkyFlashGain = setting.SkyFlash; }
+                if (setting.Flash > 0f) { if (_flash <= 0f) { _flash = ShowcaseDirector.FlashGain; _skyFlash = ShowcaseDirector.SkyFlashGain; } ShowcaseDirector.FlashGain = setting.Flash; ShowcaseDirector.SkyFlashGain = setting.SkyFlash; }
                 Hacs.Viewer.Showcase.Fx.WeatherFx.RainNight = setting.RainNight;
                 StoryPlace roofs = null;
                 Hacs.Viewer.Showcase.Fx.WeatherFx.Sheltered = eye => (roofs ??= StoryPlace.Load(DataFolder.Content(), id)).CoveredAt(eye.x, Hacs.Sim.SimSpace.Z(eye.z), eye.y);

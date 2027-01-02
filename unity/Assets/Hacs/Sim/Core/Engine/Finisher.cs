@@ -14,5 +14,11 @@ namespace Hacs.Sim.Engine
         /// (Here, not in AI/: a file of AI/ declares Hacs.Sim.AI only (EngineArchitectureTests), and a static table may hold no closure.)
         /// </summary>
         public Func<Fighter, bool> SpareCall { get; set; }
+
+        /// <summary>(Unity's own.) The man under him has caught his hand and held this stab off once: he has the hand free again and the next heave does not stop it (Rising.Heave).</summary>
+        internal bool HeldOff { get; set; }
+
+        /// <summary>(Unity's own.) The places (bits, by FinisherFns.RegionIndex) his point has skidded off this man's armour at: he puts it elsewhere, till he has tried them all.</summary>
+        internal int Skidded { get; set; }
     }
 }

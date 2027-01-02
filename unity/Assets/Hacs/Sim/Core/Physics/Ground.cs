@@ -190,7 +190,8 @@ namespace Hacs.Sim.Physics
             if (lift > rise && !landed)
             {
                 TerrainData terrain = lies ? null : world.Arena?.Terrain;
-                if (lies || terrain != null && terrain.Overhead && to > Terrain.UndersideAt(terrain, fighter.X[@base], fighter.X[@base + 2], fighter.X[@base + 1], 0, 0) - fighter.Radius[index]) to = fighter.X[@base + 1] + rise;
+                // (Something hangs over the floor he stands on: its top is no floor of his, and pushing against a beam he was set up on it, head first.)
+                if (lies || terrain != null && terrain.Overhead && !double.IsInfinity(Terrain.UndersideAt(terrain, fighter.X[@base], fighter.X[@base + 2], fighter.Lift ?? 0, 0.3, 0.3))) to = fighter.X[@base + 1] + rise;
             }
             if (!met)
             {

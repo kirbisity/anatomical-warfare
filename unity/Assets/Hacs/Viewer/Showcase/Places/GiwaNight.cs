@@ -67,11 +67,13 @@ namespace Hacs.Viewer.Showcase.Places
             ShowcaseDirector.NightGlareOff = 1f; ShowcaseDirector.ProbeOver = ProbeOver; ShowcaseDirector.ProbeMan = ProbeMan; ShowcaseLeaves.None = true; global::Hacs.Viewer.FlagCloths.Frost = ClothFrost; ShowcaseDirector.NightSkyMost = SkyMost; ShowcaseDirector.NightSkyOver = SkyOver; ShowcaseDirector.NightCloudLow = CloudLow;
             PlaceLookApplier.KeyFixed = Key;
             // (the shared snow's flakes by night are three quarters of white, a town's lamps on them; here nothing lights them and they read as stars: dark, small and few, as ash)
-            _flakes = new[] { WeatherFx.NightLight, WeatherFx.BigShare, WeatherFx.FarShare, WeatherFx.NearShare };
+            // (kept once: a night begun again from the pause comes here without an Off, and its own values would be kept as the battles')
+            if (_flakes == null) { _added = WeatherFx.NightAdded; }
+            _flakes ??= new[] { WeatherFx.NightLight, WeatherFx.BigShare, WeatherFx.FarShare, WeatherFx.NearShare };
             TownPlan.Settings.Paths = GiwaPlace.Paths(file);
-            _tracks = new[] { GroundTracks.Shade, GroundTracks.Relief, GroundTracks.Cool };
+            _tracks ??= new[] { GroundTracks.Shade, GroundTracks.Relief, GroundTracks.Cool };
             GroundTracks.Shade = PrintShade; GroundTracks.Relief = PrintRelief; GroundTracks.Cool = PrintCool;
-            _added = WeatherFx.NightAdded; WeatherFx.NightAdded = true;
+            WeatherFx.NightAdded = true;
             WeatherFx.NightLight = FlakeLight; WeatherFx.BigShare = 0.02f; WeatherFx.FarShare = 0.7f; WeatherFx.NearShare = 0.8f;
         }
 

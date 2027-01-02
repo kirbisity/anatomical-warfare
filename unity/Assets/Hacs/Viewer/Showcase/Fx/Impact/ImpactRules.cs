@@ -115,6 +115,12 @@ namespace Hacs.Viewer.Showcase.Fx
         public const float PrintAhead = 0.03f;
         public static readonly float[] DustSize = { 0.45f, 1.3f }, DustLife = { 1.4f, 4.2f }, DustThick = { 0.2f, 0.55f };
 
+        /// <summary>The dust that settles (<see cref="ImpactPlan.Ground.Settles"/>): a puff's size (m) and life (s) at the lightest and the heaviest, its rise over the page's, and how thick the lightest is
+        /// (the whole of it from a strength of <see cref="SettleWhole"/>). A fall's cloud stands a second or so, under the knee.</summary>
+        public static readonly float[] SettleSize = { 0.3f, 1.35f }, SettleLife = { 0.7f, 1.7f };
+        public const float SettleRise = 0.5f, SettleThin = 0.2f, SettleWhole = 0.5f;
+        public static float SettleThick(float strength) => SettleThin + (1f - SettleThin) * Clamp01(strength / SettleWhole);
+
         /// <summary>The parts GROUND_DUST.parts reads, each with its weight in the rule (a foot 1; the hips carry the trunk; a hand next to nothing), and the skin radius slot of FighterInfo.Radii it rides on.</summary>
         public static readonly int[] DustParts = { Sim.P.LFoot, Sim.P.RFoot, Sim.P.LKnee, Sim.P.RKnee, Sim.P.Pelvis, Sim.P.LShoulder, Sim.P.RShoulder, Sim.P.Head, Sim.P.LHand, Sim.P.RHand, Sim.P.LElbow, Sim.P.RElbow };
         public static readonly float[] DustWeights = { 1f, 1f, 1.1f, 1.1f, 2.6f, 1.5f, 1.5f, 1f, 0.5f, 0.5f, 0.7f, 0.7f };

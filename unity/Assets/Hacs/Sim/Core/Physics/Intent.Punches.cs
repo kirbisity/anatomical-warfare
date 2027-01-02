@@ -289,7 +289,7 @@ namespace Hacs.Sim.Physics
         /// <summary>physics.js:3171 assistedDeflect(world, attacker, punch, defender): the man played's deflect, fresh, in its arc, and not beaten.</summary>
         public static bool AssistedDeflect(World world, Fighter attacker, Punch punch, Fighter defender)
         {
-            if (defender.Player != true || !Deflect.Deflecting(world, defender, world.Time) || TooHeavyToDeflect(world, attacker, punch, defender)) return false;
+            if (defender.Player != true || !Deflect.Deflecting(world, defender, world.Time) || Feints.TakenIn(world, defender, punch) || TooHeavyToDeflect(world, attacker, punch, defender)) return false;
             double dx = attacker.X[P.Pelvis * 3] - defender.X[P.Pelvis * 3];
             double dz = attacker.X[P.Pelvis * 3 + 2] - defender.X[P.Pelvis * 3 + 2];
             double off = JsMath.Atan2(-dz, dx) - defender.Yaw;
@@ -352,7 +352,8 @@ namespace Hacs.Sim.Physics
             Tables t = world.Tables;
             CfgWorld w = Cw(world);
             double sideOf = side ?? (world.Rng.Next() < 0.5 ? 1 : -1);
-            if (fighter.State != FighterStates.Up || fighter.Netted != null) return false;
+            // (Getting up, once he is on one knee, his arms are free to ward: Rising.OnHisKnee.)
+            if (fighter.State != FighterStates.Up && !(IsBlock(name) && Rising.OnHisKnee(fighter)) || fighter.Netted != null) return false;
             if (fighter.Jump != null && fighter.Jump.Over.HasValue && fighter.Jump.Phase != "land") return false;
             if (name == "shieldBlock" && fighter.Shield == null) name = "guard";
             if (name == "shieldBlock" && fighter.ShieldOpen > world.Time) return false;

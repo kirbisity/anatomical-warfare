@@ -823,6 +823,8 @@ namespace Hacs.Sim.Physics
             // One push out of the body per substep, however many parts it touches
             // (a long weapon can lie across several at once).
             double pushBudget = cfg.ContactStep;
+            // (One push a hand a substep, whatever parts of him it lies on.)
+            bool driven = false;
             // The striker as a ball round its middle: a part further than both
             // half-lengths and the reach from it cannot be touched (the closest test skipped).
             double middleX = (sa[0] + sb[0]) / 2;
@@ -940,7 +942,13 @@ namespace Hacs.Sim.Physics
                 }
                 // A sumo push: while the palms are on his trunk, the legs keep driving.
                 bool pushing = attacker.Punch != null && Truthy(attacker.Punch.Spec.Shove) && striker.Weapon == null && striker.Key.EndsWith("Hand", System.StringComparison.Ordinal) && attacker.Punch.T <= N(attacker.Punch.Spec.ExtendUntil) + 0.1;
-                if (pushing && capsule.Key == "trunk") Grappling.Drive(world, attacker, defender, V3.Scale(normal, -1), N(attacker.Punch.Spec.Shove));
+                // (Unity's own: on the arms he holds before him as well, a guard's: they are driven in against his chest, and he goes back with them. A guard stops a blade; a shove was stopped by it too.)
+                if (pushing && !driven && (capsule.Key == "trunk" || Arms.Blocking(capsule.Key)))
+                {
+                    driven = true;
+                    // (Of one pair of legs: on his arms each of two hands bears half the push.)
+                    Grappling.Drive(world, attacker, defender, V3.Scale(normal, -1), N(attacker.Punch.Spec.Shove) * (capsule.Key != "trunk" && attacker.Punch.Spec.Path == "pushBoth" ? 0.5 : 1));
+                }
                 // Separate them, sharing the push by inverse mass; a limb that starts a
                 // strike already inside a body is eased out over a few substeps, not
                 // thrown clear in one.

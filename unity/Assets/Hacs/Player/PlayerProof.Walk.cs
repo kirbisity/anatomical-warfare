@@ -56,6 +56,7 @@ namespace Hacs.Player
                 if (body == null && _walkPath.StartsWith("turns-", System.StringComparison.Ordinal)) body = WalkTurns(_walkPath.Substring(6));
                 if (body == null && (_walkPath == "picks" || _walkPath == "picks-zh")) body = WalkPicks(_walkPath.EndsWith("zh", StringComparison.Ordinal));
                 if (body == null && _walkPath == "editpad") body = WalkEditPad();
+                if (body == null && _walkPath == "stories") body = WalkStories();
                 if (body == null && _walkPath == "strikes") body = WalkStrikes();
                 if (body == null && _walkPath == "posters") body = WalkPosters();
                 if (body == null && _walkPath.StartsWith("limbs-", System.StringComparison.Ordinal)) body = WalkLimbs(_walkPath.Substring(6));

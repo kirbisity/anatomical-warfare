@@ -56,6 +56,8 @@ namespace Hacs.Viewer.Showcase.Fx
             public int Count;
             public bool Trail;
             public int Man, Part;
+            /// <summary>Raised by a man who is not running (<see cref="DustRule"/>): thrown out low, and down again in a second or so. A runner's hangs behind him.</summary>
+            public bool Settles;
         }
 
         /// <summary>
@@ -115,6 +117,7 @@ namespace Hacs.Viewer.Showcase.Fx
         private bool _groundStarted;
         private List<int> _men;
         private bool[] _moving;
+        private DustRule _rule;
         private float[] _peak, _owed;
         private Vector3[] _before;
         private FrameBuffer _buffer;
@@ -342,6 +345,7 @@ namespace Hacs.Viewer.Showcase.Fx
                     for (int i = 0; i < others.Count && _men.Count < ImpactRules.PrintMen; i++) if (!_men.Contains(others[i].i)) _men.Add(others[i].i);
                 int cells = _men.Count * ImpactRules.DustParts.Length;
                 _moving = new bool[cells];
+                _rule = new DustRule(cells);
                 _peak = new float[cells];
                 _owed = new float[cells];
                 _before = new Vector3[cells];
@@ -370,6 +374,15 @@ namespace Hacs.Viewer.Showcase.Fx
                     if (FrameFlags.State(buffer.Flags[man]) == FrameFlags.Out) continue;
                     float[] radii = source.Fighter(man).Radii;
                     int read = m < _dusty ? parts : 2;
+                    // (running, his feet and what he drags raise what they did; on his feet, his steps are his feet's; else every part is a body's on the ground: DustRule)
+                    bool runs = false, onFeet = false;
+                    if (m < _dusty && f > 0)
+                    {
+                        Vector3 hips = buffer.Particle(man, P.Pelvis), hipsBefore = before[m * parts + HipsPart];
+                        float gone = new Vector2(hips.x - hipsBefore.x, hips.z - hipsBefore.z).magnitude / fs;
+                        onFeet = hips.y - floorOf(hips) > DustRule.OnFeet;
+                        runs = onFeet && gone > DustRule.Runs;
+                    }
                     for (int index = 0; index < read; index++)
                     {
                         int slot = m * parts + index;
@@ -402,6 +415,9 @@ namespace Hacs.Viewer.Showcase.Fx
                             }
                         }
                         if (m >= _dusty) continue;
+                        bool step = onFeet && index < 2;
+                        float came = _rule.Landed(slot, over, v.y, low);
+                        if (came > 0f && !step) Raise(seconds, at, floor, v, came, weight, man, index);
                         if (!low || speed > ImpactRules.RestSpeed * 2f)
                         {
                             moving[slot] = true;
@@ -410,7 +426,8 @@ namespace Hacs.Viewer.Showcase.Fx
                         else if (moving[slot] && speed < ImpactRules.RestSpeed)
                         {
                             float strength = Mathf.Clamp01((peak[slot] - ImpactRules.Soft) / (ImpactRules.Hard - ImpactRules.Soft));
-                            if (strength > 0f)
+                            if (strength > 0f && step && !runs) Raise(seconds, at, floor, v, strength, weight, man, index);
+                            else if (strength > 0f && step)
                                 Grounds.Add(new Ground { Seconds = seconds, At = new Vector3(at.x, floor, at.z), DriftX = v.x, DriftZ = v.z, Strength = strength, Weight = weight, Count = 1 + Round(ImpactRules.DustCount * strength * weight), Man = man, Part = index });
                             // (a mark where it came to rest: every step of a foot; of the rest of a body what came down with some force. Not twice in one place.)
                             if (options.Tracks && index >= 2 && strength > 0f && (new Vector2(at.x - printed[slot].x, at.z - printed[slot].z)).sqrMagnitude > 0.012f)
@@ -428,7 +445,10 @@ namespace Hacs.Viewer.Showcase.Fx
                             {
                                 owed[slot] -= 1f;
                                 if (options.Tracks && (options.Keeps == null || options.Keeps(at))) Prints.Add(new Print { Seconds = seconds, At = new Vector3(at.x, floor, at.z), WayX = way[slot].x, WayZ = way[slot].y, Size = ImpactRules.PrintBody * Mathf.Pow(weight, 0.7f) * 0.8f, Man = man });
-                                Grounds.Add(new Ground { Seconds = seconds, At = new Vector3(at.x, floor, at.z), DriftX = v.x * 0.3f, DriftZ = v.z * 0.3f, Strength = Mathf.Min(1f, (level - ImpactRules.Slide) / 4f) * 0.5f, Weight = weight, Count = 1, Trail = true, Man = man, Part = index });
+                                float scrape = Mathf.Min(1f, (level - ImpactRules.Slide) / 4f) * 0.5f;
+                                if (!runs) scrape *= _rule.Give(at.x, at.z, scrape * weight, seconds);
+                                if (scrape > 0f)
+                                    Grounds.Add(new Ground { Seconds = seconds, At = new Vector3(at.x, floor, at.z), DriftX = v.x * 0.3f, DriftZ = v.z * 0.3f, Strength = scrape, Weight = weight, Count = 1, Trail = true, Man = man, Part = index, Settles = !runs });
                             }
                         }
                         else if (over >= ImpactRules.Scrape) owed[slot] = 0f;
@@ -436,6 +456,17 @@ namespace Hacs.Viewer.Showcase.Fx
                 }
             }
             _groundFrame = n;
+        }
+
+        // (the hips among ImpactRules.DustParts)
+        private const int HipsPart = 4;
+
+        /// <summary>A part come down on ground that still has dust to give (<see cref="DustRule.Give"/>): its puffs, by what the patch gives of them.</summary>
+        private void Raise(float seconds, Vector3 at, float floor, Vector3 v, float strength, float weight, int man, int part)
+        {
+            strength *= _rule.Give(at.x, at.z, strength * weight, seconds);
+            if (strength <= 0f) return;
+            Grounds.Add(new Ground { Seconds = seconds, At = new Vector3(at.x, floor, at.z), DriftX = v.x, DriftZ = v.z, Strength = strength, Weight = weight, Count = 1 + Round(ImpactRules.DustCount * strength * weight), Man = man, Part = part, Settles = true });
         }
 
         /// <summary>Index of the first entry at or after <paramref name="seconds"/> in a list ordered by time.</summary>
