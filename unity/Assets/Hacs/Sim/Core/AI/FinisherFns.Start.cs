@@ -363,7 +363,7 @@ namespace Hacs.Sim.AI
                 }
             }
             // (Unity's own: the man has slid or rolled out from under him: up, and after him. Before, he knelt on where the man had been and stabbed the ground.)
-            if (!state.Standing && (state.Phase == "kneel" || state.Phase == "thrust") && !Truthy(state.ThrustAt) && !Rising.OverHim(world, fighter, target))
+            if (!state.Standing && (state.Phase == "kneel" || state.Phase == "thrust") && !Truthy(state.ThrustAt) && !Rising.OverHim(world, fighter, target, true))
             {
                 state.Phase = "approach";
                 state.Kneeling = 0;

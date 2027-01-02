@@ -453,19 +453,20 @@ namespace Hacs.Sim.Physics
             for (int i = 0; i < world.Fighters.Count; i++)
             {
                 Finisher finisher = world.Fighters[i].Finisher;
-                if (finisher != null && world.Fighters[i].State == FighterStates.Up && finisher.Target == fighter.Id && !finisher.Standing && (finisher.Phase == "kneel" || finisher.Phase == "thrust") && OverHim(world, world.Fighters[i], fighter)) return world.Fighters[i];
+                if (finisher != null && world.Fighters[i].State == FighterStates.Up && finisher.Target == fighter.Id && !finisher.Standing && (finisher.Phase == "kneel" || finisher.Phase == "thrust") && OverHim(world, world.Fighters[i], fighter, true)) return world.Fighters[i];
             }
             return null;
         }
 
-        /// <summary>Whether he is near enough to the man's trunk for his knee to be on it and his point to reach it: where he kneels for it (FINISHER.standOff), or as near to that as he takes for there (`arrived`).</summary>
-        internal static bool OverHim(World world, Fighter over, Fighter man)
+        /// <summary>Whether he is near enough to the man's trunk for his knee to be on it and his point to reach it: where he kneels for it (FINISHER.standOff), or as near to that as he takes for there (`arrived`); once down on him
+        /// (`kept`), till the man is an arm's length beyond that place (he sits back on his heels, and the man under him stirs).</summary>
+        internal static bool OverHim(World world, Fighter over, Fighter man, bool kept = false)
         {
             double ax = man.X[P.Pelvis * 3], az = man.X[P.Pelvis * 3 + 2], bx = man.X[P.Neck * 3] - ax, bz = man.X[P.Neck * 3 + 2] - az;
             double x = over.X[P.Pelvis * 3] - ax, z = over.X[P.Pelvis * 3 + 2] - az, long2 = bx * bx + bz * bz;
             double s = long2 > 1e-9 ? Js.Max(0, Js.Min(1, (x * bx + z * bz) / long2)) : 0;
             var spec = world.Tables.Finisher.Finisher;
-            return JsMath.Hypot(x - bx * s, z - bz * s) <= spec.StandOff + spec.Arrived;
+            return JsMath.Hypot(x - bx * s, z - bz * s) <= spec.StandOff + (kept ? over.Body.Reach.Value : spec.Arrived);
         }
 
         /// <summary>Getting up, his hands still on the floor (or rolling over it): a man come to finish him still has him on the floor, and goes down on him there.</summary>

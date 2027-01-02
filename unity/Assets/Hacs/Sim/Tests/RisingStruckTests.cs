@@ -112,5 +112,49 @@ namespace Hacs.Sim.Tests
             Assert.That(onFloor, Is.False, "not with his hands on the floor");
             Assert.That(warded, Is.True, "but once he is on one knee");
         }
+
+        /// <summary>A knee on him, he heaves (the step out): the fresher man throws the other off, the blown one stays under him.</summary>
+        [Test]
+        public void UnderTheKneeTheFresherManThrowsHimOff([Values(true, false)] bool fresh)
+        {
+            World world = Two("samurai", null, 1.2, out Fighter man, out Fighter foe);
+            man.Player = true;
+            var orders = new ControlOrders();
+            ControlPlay play = ControlPlay.Load(name => SimFiles.Read("Data", name), Ai).Fresh();
+            Balance.Fall(world, man, "knocked down");
+            bool knelt = false, off = false;
+            for (int i = 0; i < 150 && man.State == "down" && !off; i++)
+                Engine.Sim.Advance(world, 0.02, (w, dt) =>
+                {
+                    man.Stamina = fresh ? 1 : 0.1;
+                    foe.Stamina = fresh ? 0.1 : 1;
+                    Hacs.Sim.AI.Think.ThinkAll(Ai, w, dt, new OrderedSet<double> { 0, 2 });
+                    if (foe.Finisher != null && foe.Finisher.Phase != "approach") { knelt = true; orders.StepOut = true; }
+                    ControlFns.DirectFighter(play, w, man, orders, dt);
+                    off |= knelt && foe.State == "down";
+                });
+            Assert.That(knelt, Is.True, "he kneels on him");
+            Assert.That(off, Is.EqualTo(fresh));
+        }
+
+        /// <summary>A man going down on one already getting up, his hands on the floor, does not let him go: he was given up as "up" the moment he stirred.</summary>
+        [Test]
+        public void HisHandsStillOnTheFloorHeIsNotUpYet()
+        {
+            World world = Two("samurai", null, 1.2, out Fighter man, out Fighter foe);
+            Balance.Fall(world, man, "knocked down");
+            bool stirred = false;
+            for (int i = 0; i < 400 && man.State != "out"; i++)
+                Engine.Sim.Advance(world, 0.02, (w, dt) =>
+                {
+                    man.Stamina = 0.1;
+                    foe.Stamina = 1;
+                    Hacs.Sim.AI.Think.ThinkAll(Ai, w, dt, new OrderedSet<double> { 0, 2 });
+                    if (!stirred && foe.Finisher != null) { man.DownTimer = 0; stirred = true; }
+                });
+            Assert.That(stirred, Is.True);
+            Assert.That(man.State, Is.EqualTo("out"), "borne down again and finished");
+            Assert.That(world.Events.Any(e => e.Kind == "finisherAborted"), Is.False, "never let go");
+        }
     }
 }
