@@ -121,7 +121,10 @@ namespace Hacs.Sim.Physics
                     }
                 }
             }
-            RestTrunk(world, fighter, h, friction, pelvisGround, neckGround, pelvisDown, neckDown, spec.Rise * h);
+            // (Lifted a little each substep: who lies or creeps, rolled against a step. Who stands has his feet under him, and is set where his flesh is clear at once, as ever: lifted slowly, a
+            // man stood close by a wall hung in the floor's edge and was carried off across the yard.)
+            bool lies = fighter.State != FighterStates.Up || fighter.Crawling == true;
+            RestTrunk(world, fighter, h, friction, pelvisGround, neckGround, pelvisDown, neckDown, lies ? spec.Rise * h : double.PositiveInfinity);
         }
 
         /// <summary>

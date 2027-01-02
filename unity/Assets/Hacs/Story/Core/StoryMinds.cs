@@ -325,7 +325,7 @@ namespace Hacs.Story
                 minds.Minds.Add(new StoryMind { Tracker = man.Tracks != null ? new StoryTracker { After = man.Tracks.Value, Reads = man.Reads } : null, Warms = man.Warms, Id = man.Id, Fighter = i + 1, Kind = man.Kind, Post = man.Post, Facing = man.Facing, Patrol = man.Patrol, Lantern = man.Lantern, Lies = man.Sleeps, State = man.LiesDead ? "dead" : man.Sleeps ? "sleep" : man.Patrol != null && man.Patrol.Count > 1 ? "patrol" : "post", Since = world.Time });
             }
             minds.Prints.Trodden = place.Trodden;
-            if (minds.Config.Lee != null) minds.Prints.Lee = new[] { minds.Config.Lee[0], StorySpace.South ? SimSpace.Plan(minds.Config.Lee[1]) : minds.Config.Lee[1] };
+            if (minds.Config.Lee != null) minds.Prints.Lee = StoryPlace.Way(minds.Config.Lee);
             minds.Hold(world);
             return minds;
         }

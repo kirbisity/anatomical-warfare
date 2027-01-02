@@ -277,6 +277,9 @@ namespace Hacs.Story
         public string Climate;
         public bool GroundChill;
 
+        /// <summary>A direction written in the story's plan, turned as its places are (StorySpace).</summary>
+        public static double[] Way(double[] plan) => StorySpace.Way(plan[0], plan[1]);
+
         /// <summary>The files a place may be written in after its first, place.json: each holds a part of the same ground in the same form (the top of the rock), without a start.</summary>
         public static string[] Parts() => new[] { "place-top.json", "place-sea.json", "place-palace.json", "place-deep.json", "place-looks.json", "place-people.json", "place-ground.json", "place-crag.json" };
 

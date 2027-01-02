@@ -50,6 +50,9 @@ namespace Hacs.Story
         /// <summary>A point of the plan in the simulation's ground: [x, z]. The picture's own plan: x runs east and z north. A place's plan: east of its shift, and its south turned over.</summary>
         public static double[] Ground(double east, double north) => new[] { east - East, South ? SimSpace.Plan(north) : north };
 
+        /// <summary>A direction of the plan (the wind's, a slope's) on the simulation's ground: Ground without the plan's corner.</summary>
+        public static double[] Way(double east, double north) => new[] { east, South ? SimSpace.Plan(north) : north };
+
         /// <summary>A point of the simulation's ground in the plan. The inverse of Ground.</summary>
         public static double[] Plan(double x, double z) => new[] { x + East, South ? SimSpace.Plan(z) : z };
 
