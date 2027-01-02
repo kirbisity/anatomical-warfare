@@ -98,6 +98,15 @@ for outfit, kit in re.findall(r'\{ "(\w+/[\w*]+)(?:@[\w\-]+)?", "([\w.\-]+)" \}'
     rows[outfit].update({k: v for k, v in before.get(outfit, {}).items() if k.startswith("sight")})
 out = {"version": 1, "source": "Tools~/armour/helmet_heights.py, measured on the armour kits",
        "note": "How far the helmet's bowl, and the highest thing on it, stand over the crown of the man in it, in shares of his height. An outfit by kind and design (*: any other design of the kind). egg, bulge: the room its hard parts take, as two eggs, each [before, behind, beside, over, under] the head's middle (the crown less 0.055 of his height, on his axis), in shares of his height. sightAcross, sightUp, sightDown: how far from straight ahead he sees through it, rad, written by hand (none: as bare-headed).", "rows": rows}
-open(to, "w", encoding="utf8", newline="\n").write(json.dumps(out, indent=1, ensure_ascii=False) + "\n")
+def text(v, deep=0):
+    """As the game's own writer has it (Foundation/DataWrite.cs Pretty): two spaces, a list of plain things on one line."""
+    if isinstance(v, dict):
+        return "{\n" + ",\n".join("  " * (deep + 1) + json.dumps(k, ensure_ascii=False) + ": " + text(x, deep + 1) for k, x in v.items()) + "\n" + "  " * deep + "}"
+    if isinstance(v, list):
+        return "[" + ", ".join(text(x) for x in v) + "]"
+    return str(int(v)) if isinstance(v, (int, float)) and float(v).is_integer() else json.dumps(v, ensure_ascii=False)
+
+
+open(to, "w", encoding="utf8", newline="\n").write(text(out) + "\n")
 for k, v in rows.items(): print(k, v)
 print("no kit file:", sorted(missing))
