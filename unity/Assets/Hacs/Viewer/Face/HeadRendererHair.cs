@@ -167,6 +167,7 @@ namespace Hacs.Viewer
             if (off) head.Covered = head.Hair;
             head.Hair = off ? head.Uncovered : head.Covered;
             head.Bared = off;
+            if (head.Tuck != null && head.Points != null) head.Mesh.SetVertices(Tucked(head), 0, head.Points.Length);
             FollowFace(head.Hair, head.Points);
         }
 

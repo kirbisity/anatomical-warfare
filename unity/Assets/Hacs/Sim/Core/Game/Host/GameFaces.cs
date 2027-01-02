@@ -5,6 +5,7 @@
 //   skin, hair '#rrggbb' (the face's own where left out); eyeColor, facialHair, hairStyle: the look's own keys' values;
 //   width, eyeRow, mouthRow  -1..1;  stubble, freckles, moles, redness, wrinkles  0..1.
 using System.Collections.Generic;
+using Hacs.Content;
 using Hacs.Sim;
 using Hacs.Sim.Body;
 using Hacs.Sim.Engine;
@@ -27,6 +28,18 @@ namespace Hacs.Game.Host
                     if (face.IsObject) Wear(face, entries, corner, index);
                     index++;
                 }
+            }
+        }
+
+        /// <summary>A custom battle's: each man whose own build holds a face (the setup's fighter editor, ManBuild) wears it; <paramref name="battle"/>: the battle as it is fought, its men in the entries' order.</summary>
+        public static void WearBuilt(LevelPlain battle, List<BoutEntry> entries)
+        {
+            foreach (string corner in new[] { "red", "blue" }) // js-for-of
+            {
+                LevelPlain men = battle["sides"][corner]["men"];
+                if (men.Kind != LevelPlain.Kinds.Array) continue;
+                for (int i = 0; i < men.Count; i++)
+                    if (ManBuild.FaceOf(men[i][ManBuild.Key]) is LevelPlain face) Wear(Data.ParseJson(face.Json(), "a man's shaped face"), entries, corner, i);
             }
         }
 

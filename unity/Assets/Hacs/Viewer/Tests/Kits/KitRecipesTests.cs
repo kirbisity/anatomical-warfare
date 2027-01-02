@@ -47,7 +47,8 @@ namespace Hacs.Viewer.Tests
                 for (int b = 0; b < kit.Bones.Length; b++) if (kit.Bones[b].Hinge) Assert.That(kit.Bones[b].Parent, Is.LessThan(Rig.BoneCount + b), kit.Bones[b].Name);
                 // (a man is never without a coat, and nothing of him is drawn under it)
                 Assert.That(kit.Covers.Any(c => c.Bone == Rig.Chest), "the trunk hidden");
-                foreach (int limb in new[] { Rig.LUpperArm, Rig.RForearm, Rig.LShin, Rig.RFoot }) Assert.That(kit.Covers.Any(c => c.Bone == limb), Rig.Names[limb]);
+                // (but a raider's forearms, legs and feet, which are bare)
+                foreach (int limb in KitRecipes.All[name].Bare ? new[] { Rig.LUpperArm } : new[] { Rig.LUpperArm, Rig.RForearm, Rig.LShin, Rig.RFoot }) Assert.That(kit.Covers.Any(c => c.Bone == limb), Rig.Names[limb]);
             }
         }
 
@@ -64,6 +65,54 @@ namespace Hacs.Viewer.Tests
                     Assert.That(kit.Weights[b], Is.EqualTo(whole.Weights[a]));
                     if (whole.Weights[a] > 0) Assert.That(Name(kit, kit.BoneIndex[b]), Is.EqualTo(Name(whole, whole.BoneIndex[a])));
                 }
+        }
+
+        /// <summary>The line between a kit and the hair under it: every kit that puts anything on the head says so, and a cap or a hood leaves no hair on the crown.</summary>
+        [Test]
+        public void EveryKitTellsTheHairWhatIsOnTheHead([ValueSource(nameof(Names))] string name)
+        {
+            KitRecipe recipe = KitRecipes.All[name];
+            foreach (string man in new[] { "John Aske", "William Hayward", "Thomas Erpingham", "Guillaume", "a", "b", "c" })
+            {
+                string[] off = KitRecipes.LeftOff(recipe, man);
+                string[] worn = recipe.Parts.Where(p => off == null || Array.IndexOf(off, p) < 0).ToArray();
+                HeadCover cover = KitRecipes.OnHead(recipe.Parts, off);
+                if (worn.Any(p => p.StartsWith("helmet.", StringComparison.Ordinal))) Assert.That(cover, Is.GreaterThanOrEqualTo(HeadCover.Hat), man);
+                if (worn.Contains("helmet.linen") || worn.Contains("helmet.coif")) Assert.That(cover, Is.EqualTo(HeadCover.Cap), man);
+                if (worn.Contains("helmet.hood") || worn.Contains("helmet.mail")) Assert.That(cover, Is.EqualTo(HeadCover.Hood), man);
+            }
+        }
+
+        /// <summary>A fuller head than the one a cap was cut on is drawn in under it, its crown and its ears; the face, which no cap covers, is not touched.</summary>
+        [TestCase("Jack", "helmet.coif")]
+        [TestCase("Jack", "helmet.hood")]
+        [TestCase("JackBare", "helmet.linen")]
+        [TestCase("Foot1200", "helmet.mail")]
+        public void ALargerHeadLiesUnderItsCap(string name, string part)
+        {
+            KitFile kit = Whole("near", KitRecipes.All[name].File).Only(name, KitRecipes.All[name].Parts);
+            BoneFrame[] bind = KitBodies.Bind(kit.Body, out double radius);
+            var m = new double[16];
+            HelmetPlacement.Head(bind[Rig.Head], radius, m);
+            HeadCap cap = HeadCap.Of(kit, p => p == part, m, radius);
+            Assert.That(cap, Is.Not.Null);
+            var points = new float[200 * 3];
+            for (int k = 0; k < 200; k++)
+            {
+                double polar = 1.7 * k / 200, turn = k * 2.4, r = 1.2 * radius;
+                points[k * 3] = (float)(r * Math.Sin(polar) * Math.Cos(turn)); points[k * 3 + 1] = (float)(r * Math.Cos(polar)); points[k * 3 + 2] = (float)(r * Math.Sin(polar) * Math.Sin(turn));
+            }
+            int covered = 0;
+            cap.TuckIn(points, 200, radius);
+            for (int k = 0; k < 200; k++)
+            {
+                double x = points[k * 3] / radius, y = points[k * 3 + 1] / radius, z = points[k * 3 + 2] / radius, near = cap.Near(x, y, z);
+                if (double.IsInfinity(near)) continue;
+                covered++;
+                Assert.That(Math.Sqrt(x * x + y * y + z * z), Is.LessThan(near), part + " " + k);
+            }
+            Assert.That(covered, Is.GreaterThan(part == "helmet.linen" ? 120 : 50), "the crown is under it (under an iron hat the cloth is open on top)");
+            Assert.That(cap.Near(1, -0.2, 0), Is.EqualTo(double.PositiveInfinity), "the face is open");
         }
 
         /// <summary>The elite as shipped 12-24: the owner likes him.</summary>

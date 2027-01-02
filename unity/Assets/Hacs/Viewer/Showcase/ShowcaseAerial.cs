@@ -24,8 +24,13 @@ namespace Hacs.Viewer.Showcase
         /// <summary>The fair weathers' white-blue (WeatherPresets.AirCool) times this (-hacsKnob ShowcaseAerial.Cool=0: the page's own horizon colour).</summary>
         public static float Cool = 1f;
 
+        private static readonly int AirSkyId = Shader.PropertyToID("_HacsAirSky"), AirSkyTintId = Shader.PropertyToID("_HacsAirSkyTint");
+
         private readonly Material _material;
         private readonly AerialPass _pass;
+
+        /// <summary>No pass in this frame: what mirrors the sky (Water.shader's standing rain) takes it as it is drawn.</summary>
+        public static void NoSky() => Shader.SetGlobalVector(AirSkyId, Vector4.zero);
 
         public bool Ready => _material != null;
 
@@ -44,7 +49,10 @@ namespace Hacs.Viewer.Showcase
         /// </summary>
         public void Enqueue(Camera camera, Vector4 air, Vector4 tint, Vector4 mist)
         {
-            if (_pass == null || Off || air.x <= 0f) return;
+            if (_pass == null || Off || air.x <= 0f) { NoSky(); return; }
+            // (the sky as this pass will leave it, told to the water that mirrors it before the pass is drawn)
+            Shader.SetGlobalVector(AirSkyId, new Vector4(air.w, mist.w, air.z * Light, 1f));
+            Shader.SetGlobalVector(AirSkyTintId, tint);
             _material.SetVector(AerialId, new Vector4(air.x * Gain, air.y * Rayleigh, air.z * Light, air.w));
             _material.SetVector(TintId, tint);
             _material.SetVector(MistId, mist);

@@ -17,6 +17,25 @@ namespace Hacs.Content
         public const string Key = "build";
         private const string Set = "set", Drop = "drop";
 
+        /// <summary>The face shaped for one man (the face customiser's record): kept with his build and read beside him (<see cref="FaceOf"/>), as his own inputs hold none.</summary>
+        private const string Face = "look.faceCustom";
+
+        /// <summary>The face a man's build holds, or null.</summary>
+        public static LevelPlain FaceOf(LevelPlain build)
+        {
+            if (!Is(build)) return null;
+            LevelPlain face = build[Set][Face];
+            return face.Kind == LevelPlain.Kinds.Object && face["faceId"].Kind == LevelPlain.Kinds.String ? face : null;
+        }
+
+        /// <summary>The change with a face put on him, or (null) his shaped one given up. The change may be null.</summary>
+        public static LevelPlain WithFace(LevelPlain change, LevelPlain face)
+        {
+            var one = new List<(string, LevelPlain)> { (Face, face ?? LevelPlain.Of(true)) };
+            var none = new List<(string, LevelPlain)>();
+            return Then(change, face != null ? Of(one, none) : Of(none, one));
+        }
+
         private static bool Parted(string key) => key == "outfit" || key == "look";
 
         /// <summary>What was changed between the two, or null for nothing; <paramref name="said"/>: members set by the player, taken whole whether or not they moved.</summary>
@@ -75,11 +94,11 @@ namespace Hacs.Content
         {
             if (!Is(build)) return man;
             SetupValue value = SetupValue.Parse(BodyInputsJson.Of(man));
-            foreach (string path in build[Drop].Keys) Holder(value, path, out string key).Members.Remove(key); // js-for-of
+            foreach (string path in build[Drop].Keys) if (path != Face) Holder(value, path, out string key).Members.Remove(key); // js-for-of
             // (a whole outfit before its parts)
             for (int dots = 0; dots < 2; dots++)
                 foreach (string path in build[Set].Keys) // js-for-of
-                    if (path.IndexOf('.') >= 0 == (dots == 1)) Holder(value, path, out string key).Set(key, SetupValue.Parse(build[Set][path].Json()));
+                    if (path != Face && path.IndexOf('.') >= 0 == (dots == 1)) Holder(value, path, out string key).Set(key, SetupValue.Parse(build[Set][path].Json()));
             return BodyInputs.Read(Hacs.Sim.Foundation.Data.ParseJson(value.Stringify(), "a man's build"), new TableLinks());
         }
 

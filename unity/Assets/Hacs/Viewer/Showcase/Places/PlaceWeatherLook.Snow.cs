@@ -11,7 +11,7 @@ namespace Hacs.Viewer.Showcase.Places
         {
             Name = "snowday", Exposure = 0f, Contrast = 14f, Saturation = -16f, Red = 1f, Blue = 1.02f, Dome = 0.75f, Meter = 0.4f,
             Haze = 0.9f, HazeLight = 0.95f, HazeRed = 0.97f, HazeBlue = 1.05f, Aerial = 0.8f, AerialLight = 0.95f, AerialSky = 0.5f, AerialSkyRise = 10f,
-            SunGain = 1.35f, FillGain = 0.8f, HighlightsWarm = 0.35f, ShadowsCool = 0.22f, Bloom = 0.4f, BloomThreshold = 1f, BloomScatter = 0.75f,
+            SunGain = 1.35f, FillGain = 0.8f, HighlightsWarm = 0.35f, WarmUnveiled = 0.4f, ShadowsCool = 0.22f, Bloom = 0.4f, BloomThreshold = 1f, BloomScatter = 0.75f,
             GroundNormal = 1.6f, Shafts = 1.3f, SunGlow = 2.5f, SunGlowTight = 300f, Ao = 1.1f, AoRadius = 0.8f, OwnBalance = true,
         };
 
@@ -25,7 +25,7 @@ namespace Hacs.Viewer.Showcase.Places
             Haze = 1.5f, HazeLight = 0.9f, HazeRed = 1.05f, HazeBlue = 0.96f, Aerial = 1.1f, AerialLight = 0.9f, AerialSky = 0.15f, AerialSkyRise = 10f,
             // (pass 3, by measure against the eight snow references (mean luma 135, 5th percentile 46, median 129, 95th 236, the shade a faint warm grey): the
             // contrast taken down, the shade lifted and its blue taken out; black is left to the eaves and the gates)
-            SunGain = 1.15f, FillGain = 2.4f, HighlightsWarm = 1.0f, ShadowsCool = 0f, Bloom = 0.4f, BloomThreshold = 1f, BloomScatter = 0.75f,
+            SunGain = 1.15f, FillGain = 2.4f, HighlightsWarm = 1.0f, WarmUnveiled = 0.3f, ShadowsCool = 0f, Bloom = 0.4f, BloomThreshold = 1f, BloomScatter = 0.75f,
             // (12-24, seen at a man's height: at 1.0 and the scan's own tile the trodden scan's creases drew as dark cracks in frozen mud; flatter and at half the tile it is snow)
             GroundNormal = 0.14f, GroundTile = 0.5f, Shafts = 1.3f, SunGlow = 5.5f, SunGlowTight = 120f, Ao = 1.1f, AoRadius = 0.8f, OwnBalance = true,
         };
@@ -38,7 +38,7 @@ namespace Hacs.Viewer.Showcase.Places
         {
             Name = "siegelate", Exposure = -1.25f, Contrast = -14f, Saturation = -4f, Red = 1f, Blue = 1f, Dome = 1.0f, Meter = 0.4f,
             Haze = 1.5f, HazeLight = 0.9f, HazeRed = 1f, HazeBlue = 1f, Aerial = 1.1f, AerialLight = 0.9f, AerialSky = 0.15f, AerialSkyRise = 10f,
-            SunGain = 1.4f, FillGain = 2.0f, HighlightsWarm = 0.8f, ShadowsCool = 0.15f, Bloom = 0.4f, BloomThreshold = 1f, BloomScatter = 0.75f,
+            SunGain = 1.4f, FillGain = 2.0f, HighlightsWarm = 0.8f, WarmUnveiled = 0.45f, ShadowsCool = 0.15f, Bloom = 0.4f, BloomThreshold = 1f, BloomScatter = 0.75f,
             GroundNormal = 0.14f, GroundTile = 0.5f, Shafts = 1.5f, SunGlow = 5.5f, SunGlowTight = 120f, Ao = 1.2f, AoRadius = 0.8f, OwnBalance = true,
         };
         public static readonly string[] SiegeDays = { "siegesnow", "siegedawn", "siegemorning", "siegelate", "siegeovercast", "siegesnowhazy", "siegeclear", "siegemist" };

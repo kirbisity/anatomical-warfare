@@ -211,7 +211,7 @@ namespace Hacs.Content
         public BodyInputs WokouSamurai(Rng random, string style = "katana", DataNode side = null) =>
             With(SengokuWarrior(random, side, style, "samurai"), ("charging", Num("RAIDER_CHARGING")));
 
-        /// <summary>cast.js:539 wokouRaider(random, style, people): a sea raider of the 1550s.</summary>
+        /// <summary>cast.js:539 wokouRaider(random, style, people): a sea raider of the 1550s. (No ō-yoroi among them, WOKOU_KIT samurai 0: it was two centuries old by then; that share is in a dō-maru.)</summary>
         public BodyInputs WokouRaider(Rng random, string style = "dao", string people = "chinese")
         {
             bool japanese = people == "japanese";

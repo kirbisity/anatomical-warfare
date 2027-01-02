@@ -4,6 +4,9 @@ using System.Linq;
 
 namespace Hacs.Viewer
 {
+    /// <summary>How much of a head's hair what is on it covers, the closest last: a band; a hat (hair shows from under its brim); a cap close over the crown to the nape; a hood or mail to the shoulders.</summary>
+    public enum HeadCover : byte { None, Band, Hat, Cap, Hood }
+
     /// <summary>What a man wears out of a family's file: its parts by name, and whose colours its four tints are (KitShelf.RolesOf; "cloth*0.45": that role's in a share of its light).</summary>
     public sealed class KitRecipe
     {
@@ -23,6 +26,17 @@ namespace Hacs.Viewer
         public float Weathered;
         /// <summary>How much brighter (linear) than his dye its first tint is worn (0: as dyed): lacing, narrow cords over dark lacquer, is lost in shade (<see cref="KitShelf.LiftOf"/>).</summary>
         public float Lift;
+
+        /// <summary>What of the man the kit leaves as the game has it, though its file brings its own ("bottom", "feet", "head"): a raider's loincloth, his bare legs and feet, the cloth on his head.
+        /// Where his legs are left, his arms are bare below a short sleeve too (<see cref="Bare"/>).</summary>
+        public string[] Leaves;
+        public bool Bare => Leaves != null && Array.IndexOf(Leaves, "bottom") >= 0;
+        /// <summary>A woman may be fitted with it too: a harness closed all round, nothing of her own clothes seen under it.</summary>
+        public bool Women;
+        /// <summary>The kit whose limbs it has, "KnightGothic" or "KnightBascinet": what is hidden and drawn in under it, and its hands, are that one's (KitShelf.MadeAs). Null: by its name.</summary>
+        public string As;
+        /// <summary>One man's own, in his own arms or colours: no side's badge is sewn on it.</summary>
+        public bool OneMans;
 
         public KitRecipe WithCloth() { Cloth = true; return this; }
     }
@@ -65,6 +79,9 @@ namespace Hacs.Viewer
             Gear = { "purse", "knife", "belt", "hipBelt" }, Brigandine = { "brigandine", "brigandine.straps", "quilt.yoke", "quilt.hem" }, Jack = { "jack", "quilt.yoke" },
             Mail = { "mail.coat", "lMail.sleeve", "rMail.sleeve", "quilt.yoke" };
 
+        /// <summary>A breast and back over the quilted coat.</summary>
+        private static readonly string[] PlateOnQuilt = { "belt.low", "breast", "back", "fauld", "breast.straps", "quilt.laces", "quilt.skirt", "quilt.body", "quilt.collar" };
+
         /// <summary>His coat's cloth, his quilted coat's, leather, his hose.</summary>
         private static readonly string[] FootRoles = { "cloth", "top", "leather", "kit" };
         // (two kettle hats, the older one dark from the forge; a hood under it or a plain arming cap)
@@ -91,6 +108,14 @@ namespace Hacs.Viewer
         private static readonly string[] SamuraiRoles = { "lace", "top", "cloth2", "armor" };
         /// <summary>(as his own kit's lacing is lit, KitShelf.LiftOf)</summary>
         private static KitRecipe Samurai(params string[] his) => new KitRecipe { File = Japan, Roles = SamuraiRoles, Parts = his.Concat(Harness).ToArray(), Lift = 2.2f };
+
+        private static readonly string[] Great = { "do.oyoroi", "do.straps", "do.cords", "oyoroi.oFront", "oyoroi.oSideL", "oyoroi.oSideR", "oyoroi.oBack", "lGreatSode", "rGreatSode" };
+        /// <summary>Those whose cards are known by the great armour (o-yoroi): under it the accepted harness's sleeves, guards, trousers and sandals.</summary>
+        private static KitRecipe GreatArmour(params string[] helmet) => new KitRecipe
+        {
+            File = Japan, Roles = new[] { "lace", "top", "leather", "armor" }, Lift = 1.3f, Women = true,
+            Parts = helmet.Concat(Great).Concat(new[] { "lHand", "rHand", "lThighGuard", "rThighGuard", "lArm", "rArm", "lLeg", "rLeg", "sash", "sleeves", "trousers", "lBoot", "rBoot" }).ToArray(),
+        };
 
         /// <summary>A recipe on the accepted samurai's harness: its closed hands, and what is hidden of the man under it, are his.</summary>
         public static bool IsSamurai(string kit) => kit != null && All.TryGetValue(kit, out KitRecipe recipe) && recipe.File == Japan && Array.IndexOf(recipe.Parts, "sleeves") >= 0;
@@ -165,6 +190,31 @@ namespace Hacs.Viewer
             { "JackPuffed", Foot(Sallet, Gear, Jack, new[] { "jack.laces", "quilt.collar", "lSleeve.puff", "rSleeve.puff" }, Legs) },
             { "JackMail", Foot(KettleAndCape, Gear, LegsAndMore, new[] { "mail.cape" }, Jack, new[] { "brigandine.straps" }, Quilted) },
             { "JackCape", Foot(KettleAndCape, Gear, LegsAndMore, new[] { "quilt.cape" }, Jack, new[] { "jack.laces" }, Quilted) },
+            // (the brothers of the orders, 1187 to 1291: the flat-topped helm, mail to wrist and foot, the cross sewn on the surcoat; BrotherPale: the coat parted in two colours)
+            { "Brother", Brother("surcoat.brother") },
+            { "BrotherPale", Brother("surcoat.pale") },
+            { "BrotherPlain", Brother("surcoat") },
+            // (1500 to 1530, each under his own hat or helmet: the landsknecht in the common breastplate over slashed cloth; the Spaniard in it over a doublet with sleeves of mail, or in a padded
+            // coat of cotton, escaupil)
+            { "Landsknecht", OwnHead(new KitRecipe { File = Euro, Roles = new[] { "cloth", "cloth", "cloth2", "lace" }, Weathered = 0.10f, Most = 1.08,
+                Parts = PlateOnQuilt.Concat(new[] { "lSleeve.slashed", "rSleeve.slashed", "lHose.slashed", "rHose.slashed", "lShoe", "rShoe" }).ToArray() }) },
+            { "Conquistador", OwnHead(new KitRecipe { File = Euro, Roles = new[] { "top", "top", "leather", "kit" }, Weathered = 0.16f, Most = 1.08,
+                Parts = PlateOnQuilt.Concat(new[] { "lMail.sleeve", "rMail.sleeve", "lSleeve.under", "rSleeve.under", "lHose", "rHose", "lAnkleBoot", "rAnkleBoot" }).ToArray() }) },
+            { "Escaupil", OwnHead(new KitRecipe { File = Euro, Roles = FootRoles, Weathered = 0.16f,
+                Parts = Jack.Concat(new[] { "jack.laces", "belt", "lAnkleBoot", "rAnkleBoot", "lHose", "rHose" }).Concat(Quilted).ToArray() }) },
+            // (Joan: the white harness of her years with the covered breast in her crimson, her head bare)
+            { "KnightMaid", Hers(new KitRecipe { File = Euro, Roles = new[] { "cloth", "top", "corner", "armor" }, Most = 1.10,
+                Parts = new[] { "lHand.k00", "rHand.k00", "lK00.spaudler", "rK00.spaudler", "lK00.arm", "rK00.arm", "lK00.leg", "rK00.leg", "lK00.sabaton", "rK00.sabaton", "k00.covered", "k00.covered.straps", "mail.skirt", "k00.mail", "mail.collar", "k00.sleeves" } }) },
+            // (the named generals of Europe in their arms, the owner's yes of 1 January: PARTS.md has the sources. From 1503 to 1525 under an armet, a pleated skirt in their arms for hoops and
+            // tassets; of 1415 a coat of arms over the white harness, Henry with his crown; of 1351 Beaumanoir's billets; for Bemborough no arms are known. Bright steel, whatever their men's)
+            { "GeneralCordoba", General1500("cordoba", false, "#d9a226", "#4a2f4f", "#4a2f4f", "#a81e22") },
+            { "GeneralNemours", General1500("nemours", true, "#e2ded2", "#5a1f2c", "#c8262c", "#a81e22") },
+            { "GeneralVilliers", General1500("order", true, "#a81e22", "#4a2f4f", "#c8262c", "#a81e22") },
+            { "GeneralFrance", General1500("france", true, "#1f3f8f", "#22304f", "#c8262c", "#1f3f8f") },
+            { "GeneralEngland", General1400(new[] { "#1f3f8f", "#3a2a22", "#2457c5", "#a81e22" }, new[] { "helmet.crown" }, "k00.breast", "k00.back", "k00.tabard.england") },
+            { "GeneralAlbret", General1400(new[] { "#1f3f8f", "#3a2a22", "#c8262c", "#a81e22" }, new string[0], "k00.breast", "k00.back", "k00.tabard.albret") },
+            { "GeneralBeaumanoir", OpenFaced(General1400(new[] { "#1f3f8f", "#3a2a22", "#1f3f8f", "#1f3f8f" }, new string[0], "k00.covered", "k00.covered.straps", "k00.billets")) },
+            { "GeneralBemborough", OpenFaced(General1400(new[] { "#7c1f22", "#3a2a22", "#7c1f22", "#7c1f22" }, new string[0], "k00.covered", "k00.covered.straps")) },
             // ---- the Japanese
             { "AshigaruSpear", Ashigaru("helmet.jingasa", "gear.rations") },
             { "AshigaruGun", Ashigaru("helmet.jingasa", "gear.box", "gear.flask", "gear.match") },
@@ -174,9 +224,82 @@ namespace Hacs.Viewer
             // (the accepted one himself, 12-23: the pointed bowl with its crescent and white hair, the closely riveted do; his loose cloth simulated as it was)
             { "SamuraiTosei", Samurai("helmet.bowl", "helmet.crest", "helmet.plume", "helmet.nape", "helmet.mask", "cuirass").WithCloth() },
             { "SamuraiSuji", Samurai("helmet.suji", "helmet.neck", "helmet.crest.crescent", "helmet.mask", "do.nuinobe", "do.straps", "do.cords") },
+            // (two of the owner's own, his yes of 1 January, each in his own colours: the Odachi Champion and the Christian Daimyo, russet under the pointed bowl with its white hair)
+            { "OdachiChampion", His(Samurai("helmet.bowl", "helmet.plume", "helmet.nape", "helmet.mask", "cuirass"), "#1d2a4f", "#2a1f18", "#e9e3d2", "#6b4a32").WithCloth() },
+            { "ChristianDaimyo", His(Samurai("helmet.bowl", "helmet.plume", "helmet.nape", "helmet.mask", "do.nuinobe", "do.straps", "do.cords"), "#1d2a4f", "#1c1d26", "#e9e3d2", "#5b3b2a").WithCloth() },
             { "SamuraiZunari", Samurai("helmet.zunari", "helmet.neck", "helmet.crest.sun", "helmet.mask", "do.okegawa", "do.straps", "do.cords") },
+            // (the great armour: the mounted archer of the 12th century as he was, iron on his bow arm alone, in boots of fur; and the later cards' own, over a tosei's limbs)
+            { "GreatArcher", new KitRecipe { File = Japan, Roles = new[] { "lace", "top", "leather", "armor" }, Lift = 1.3f,
+                Parts = new[] { "helmet.hoshi", "helmet.wide", "helmet.crest.tall" }.Concat(Great).Concat(new[] { "robe", "lArm.plain", "rSleeve.cloth", "trousers", "sash", "lLeg", "rLeg", "lFur", "rFur" }).ToArray() } },
+            { "GreatArmour", GreatArmour("helmet.hoshi", "helmet.wide", "helmet.crest.tall", "helmet.mask") },
+            { "GreatArmourSun", GreatArmour("helmet.hoshi", "helmet.wide", "helmet.crest.sun") },
+            // (the Brute of the iron club: the accepted harness in red lacquer, its crest off, his mask black, his helmet's hair grey)
+            { "SamuraiOni", new KitRecipe { File = Japan, Roles = new[] { "lace", "top", "#7a766f", "armor" }, Lift = 1.6f,
+                Parts = new[] { "helmet.bowl", "helmet.plume", "helmet.nape", "helmet.mask.black", "cuirass" }.Concat(Harness).ToArray() } },
+            // (the warrior monk, photographs 04 and 05: a white cloth wound to the eyes and round the neck, a sleeveless robe open before over a laced do-maru, white sleeves, beads)
+            { "WarriorMonk", new KitRecipe { File = Japan, Roles = new[] { "lace", "top", "#e4ddcc", "armor" }, Lift = 1.3f,
+                Parts = new[] { "helmet.hood", "do.maru", "do.straps", "do.cords", "mantle", "mantle.mBack", "mantle.mSideL", "mantle.mSideR", "beads", "lSleeve.wide", "rSleeve.wide", "maru.front", "maru.lFront", "maru.rFront", "maru.lSide", "maru.rSide",
+                    "lHand", "rHand", "lThighGuard", "rThighGuard", "lArm", "rArm", "lLeg", "rLeg", "sleeves", "trousers", "lBoot", "rBoot" } } },
+            // (the wokou in a do-maru, 1540 to 1567: close laced, its own skirt, a short sleeve; sode on some, one iron hat among them)
+            { "RaiderMaru", Raider(false) },
+            { "RaiderMaruSode", Raider(false, "lShoulder", "rShoulder") },
+            { "RaiderMaruHat", Raider(true, "helmet.jingasa") },
             { "SamuraiAntlers", Samurai("helmet.suji", "helmet.nape", "helmet.crest.antlers", "helmet.mask", "cuirass") },
         };
+
+        private static KitRecipe Raider(bool hat, params string[] his) => new KitRecipe
+        {
+            File = Japan, Roles = AshigaruRoles, Weathered = 0.18f, Lift = 0.7f, Leaves = hat ? new[] { "bottom", "feet" } : new[] { "bottom", "feet", "head" },
+            Parts = his.Concat(new[] { "do.maru", "do.straps", "do.cords", "maru.front", "maru.lFront", "maru.rFront", "maru.lSide", "maru.rSide", "maru.lBack", "maru.rBack", "robe", "sash.plain", "lSleeve.short", "rSleeve.short" }).ToArray(),
+        };
+
+        private static KitRecipe Brother(string coat) => new KitRecipe
+        {
+            File = Euro, Roles = new[] { "cloth", "top", "leather", "cloth2" }, Weathered = 0.08f,
+            Parts = new[] { "helmet.great", "mail.cape", "belt.over", coat, "mail.coat", "quilt.yoke", "quilt.collar", "lMail.long", "rMail.long", "lMail.leg", "rMail.leg", "lShoe", "rShoe" },
+        };
+
+        /// <summary>On his head what the game gives him, or nothing.</summary>
+        private static KitRecipe OwnHead(KitRecipe recipe)
+        {
+            recipe.Leaves = new[] { "head" };
+            return recipe;
+        }
+
+        private static KitRecipe Hers(KitRecipe recipe)
+        {
+            recipe.Women = true;
+            return OwnHead(recipe);
+        }
+
+        private static KitRecipe His(KitRecipe recipe, params string[] colours)
+        {
+            recipe.Roles = colours;
+            recipe.OneMans = true;
+            return recipe;
+        }
+
+        private static KitRecipe General1500(string arms, bool plumed, params string[] colours) => His(new KitRecipe
+        {
+            File = Euro, Most = 1.05, As = "KnightGothic",
+            Parts = new[] { "helmet.k80.armet", "helmet.k80.armetVisor" }.Concat(plumed ? new[] { "helmet.k80.plume" } : new string[0]).Concat(new[] { "k80.gorget", "lHand.k80", "rHand.k80", "lK80.pauldron", "rK80.pauldron", "k80.lanceRest", "lK80.arm", "rK80.arm", "lK80.leg", "rK80.leg",
+                "lK80.sabaton", "rK80.sabaton", "k80.belt", "k80.breast", "k80.back", "k80.collar", "k80.doublet", "k80.base." + arms }).ToArray(),
+        }, colours);
+
+        private static KitRecipe General1400(string[] colours, string[] onHead, params string[] breast)
+        {
+            KitRecipe recipe = His(ManAtArms(colours, breast), colours);
+            recipe.As = "KnightBascinet";
+            recipe.Parts = onHead.Concat(recipe.Parts).ToArray();
+            return recipe;
+        }
+
+        /// <summary>A bascinet without its pointed visor and its feather, the face open in the mail.</summary>
+        private static KitRecipe OpenFaced(KitRecipe recipe)
+        {
+            recipe.Parts = recipe.Parts.Where(p => p != "helmet.k00.visor" && p != "helmet.k00.plume").ToArray();
+            return recipe;
+        }
 
         private static KitRecipe Finish(KitRecipe recipe)
         {
@@ -220,6 +343,40 @@ namespace Hacs.Viewer
                 foreach (string part in group.SelectMany(c => c.Split('+')).Distinct()) if (part.Length > 0 && !his.Contains(part)) off.Add(part);
             }
             return off.Count == 0 ? null : off.ToArray();
+        }
+
+        /// <summary>
+        /// What the parts of a kit he wears cover of his head, the closest of them: the one place where a kit says so to the hair, whatever the kit. A part under "helmet."
+        /// not named here is a hat or a helmet over the crown. <paramref name="off"/>: the parts this man goes without (<see cref="LeftOff"/>).
+        /// </summary>
+        public static HeadCover OnHead(IEnumerable<string> parts, string[] off = null)
+        {
+            var most = HeadCover.None;
+            if (parts == null) return most;
+            foreach (string part in parts)
+            {
+                if (off != null && (Array.IndexOf(off, part) >= 0 || Array.Exists(off, o => part.StartsWith(o + ".", StringComparison.Ordinal)))) continue;
+                HeadCover cover = CoverOf(part);
+                if (cover > most) most = cover;
+            }
+            return most;
+        }
+
+        /// <summary>Whether a part is a cap's or a hood's, close on the head (<see cref="HeadCap"/>).</summary>
+        public static bool IsCap(string part) => CoverOf(part) >= HeadCover.Cap;
+
+        private static HeadCover CoverOf(string part)
+        {
+            if (part == "hat.band" || part == "helmet.band") return HeadCover.Band;
+            if (!part.StartsWith("helmet.", StringComparison.Ordinal)) return HeadCover.None;
+            switch (part.Substring(part.LastIndexOf('.') + 1))
+            {
+                case "hood": case "mail": case "aventail": return HeadCover.Hood;
+                case "linen": case "coif": return HeadCover.Cap;
+                // (what hangs from a helmet or stands on it covers no hair of itself)
+                case "plume": case "crest": case "pennant": case "mask": case "visor": case "nape": case "neck": case "lCheek": case "rCheek": case "lFold": case "rFold": return HeadCover.None;
+                default: return part.StartsWith("helmet.mon.", StringComparison.Ordinal) || part.StartsWith("helmet.crest.", StringComparison.Ordinal) ? HeadCover.None : HeadCover.Hat;
+            }
         }
 
         /// <summary>What a tint of his is multiplied by (1: as dyed); each of his garments its own.</summary>

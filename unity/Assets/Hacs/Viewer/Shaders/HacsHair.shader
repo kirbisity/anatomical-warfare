@@ -99,8 +99,8 @@ Shader "Hacs/Hair"
                 float3 V = normalize(GetWorldSpaceViewDir(i.positionWS));
                 float3 ambient = SampleSH(N);
                 float occlusion = (i.hair.w < 1.5 || i.hair.w > 6.5 ? lerp(lerp(0.55, 1.0, i.hair.z), 0.85, blur) : 1.0) * HairCardOcclusion(hang, i.color.a, strand, blur);
-                float shift = HairShift(hang, strand, along, blur);
-                float2 cardSpec = HairCardSpec(hang, albedo, shade, blur);
+                float shift = HairShift(hang, strand, along, blur) + HairCapShift(float4(i.hair.xy, i.strandUv), i.hair.w, strand);
+                float2 cardSpec = HairCardSpec(hang, albedo, shade, blur) * HairCapSpec(float4(i.hair.xy, i.strandUv), i.hair.w, albedo, shade);
                 // (round 21) a dense beard's averaged sheen is broken and dimmer: the even band across it read as a glossy black plate
                 float beardSheen = lerp(1.0, lerp(1.0, 0.35 + 0.5 * strand, blur), beardShell);
                 // (hair 2) bound hair's averaged sheen broken by its clumps too (HairSheen)

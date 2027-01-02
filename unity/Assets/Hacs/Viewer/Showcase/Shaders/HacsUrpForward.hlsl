@@ -55,7 +55,7 @@ half3 HacsSteelSkyFix(half3 env, half3 envHorizon, half3 r)
     return lerp(env, lerp(lum.xxx, envHorizon, half(_HacsSteelSky.x)) * half(_HacsSteelSky.y), above);
 }
 
-#if defined(HACS_FINISH) || defined(HACS_SKIN_DETAIL)
+#if defined(HACS_FINISH) || defined(HACS_SKIN_DETAIL) || defined(HACS_HANDS)
 // (the value noise the armour's finish and a bare body's skin are made of)
 float HacsFinishHash(float3 p) { p = frac(p * 0.3183099 + 0.1); p *= 17.0; return frac(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float HacsFinishNoise(float3 x)
@@ -85,7 +85,9 @@ float HacsNoise(float3 x)
 }
 #endif
 
-#if defined(HACS_SKIN_DETAIL) || defined(HACS_ARMOUR)
+float4 _HacsSkinShine;   // (skin) x the sun's satin, y the sky's mirror, z the glint, w how dark the hollows (SkinMaps.Shine)
+
+#if defined(HACS_SKIN_DETAIL) || defined(HACS_ARMOUR) || defined(HACS_HANDS)
 // (skin) A bare body's skin, made here, laid by its rest point, so it stays on him as he moves; `joint` is how much of a joint a point is. Real skin is not one colour: blood shows through in slow patches and more over the joints (elbows, knees, the shoulders and neck),
 // melanin and carotene make the rest a little more sallow; its oil lies in patches; its grain (the creases and pores' few millimetres) breaks the light.
 // The grain is a height, turned into the shading normal by its rise from pixel to pixel (Mikkelsen's surface gradient: no tangents needed), and left out
@@ -109,6 +111,13 @@ HacsSkinStep HacsSkinSteps(Varyings i)
     // (moved by his place in the bones' buffer, so no two men of one body wear the same mottle: HacsUrp.hlsl does the same for a body drawn alone)
     a.rest = i.restOS + frac(UNITY_ACCESS_INSTANCED_PROP(Props, _BoneBase) * float3(0.0618, 0.0377, 0.0291)) * 7.0;
     a.mapX = ddx(i.uv.xy); a.mapY = ddy(i.uv.xy);
+#elif defined(HACS_HANDS)
+    // (a hand is made anew in each posture: its skin's detail lies on its sheet, HandSkin.cs, in metres; a foot's the same)
+    float2 wide = i.uv1.x > 1.5 ? float2(0.13, 0.58) : float2(0.236, 0.236);
+    a.rest = float3(i.uv1.yz * wide, i.uv1.x);
+    a.mapX = ddx(i.uv1.yz); a.mapY = ddy(i.uv1.yz);
+    a.restX = float3(a.mapX * wide, 0); a.restY = float3(a.mapY * wide, 0);
+    return a;
 #else
     a.rest = i.uv.xyz;
     a.joint = i.uv.w;
@@ -132,7 +141,6 @@ half3 HacsRisen(float3 n, HacsSkinStep a, float dx, float dy)
 TEXTURE2D(_SkinSlopes);   // (both read by the pipeline's own sampler: the armour is near the sixteen a phone allows)
 TEXTURE2D(_SkinForm);
 float4 _SkinBuild[5];
-float4 _HacsSkinShine;   // x the sun's satin, y the sky's mirror, z the glint, w how dark the hollows (SkinMaps.Shine)
 void HacsSkinRelief(float2 map, float4 lies, inout HacsSkinStep a, inout HacsSurf s, out float own)
 {
     // which part, and how far along it, by the map's own layout (skindetail.js): the skin's paint is its own but for the neck's top and the wrists, which meet a face and hands
@@ -148,7 +156,7 @@ void HacsSkinRelief(float2 map, float4 lies, inout HacsSkinStep a, inout HacsSur
     else if (at.y > 384.0) own = 1.0 - smoothstep(0.1, 0.5, (at.y - 384.0) / 128.0);
     float2 shows = _SkinBuild[region].xy;
     s.broadWS = s.glossWS = s.normalWS;
-    s.satin = half(0.6 * own);
+    s.satin = 0.6h;
     float pixel = max(length(a.worldX), length(a.worldY));
     float fade = saturate((0.016 - pixel) / 0.010);
     if (fade <= 0) return;
@@ -169,9 +177,48 @@ void HacsSkinRelief(float2 map, float4 lies, inout HacsSkinStep a, inout HacsSur
     s.occlusion *= half(1.0 - 0.55 * hollow);
     s.albedo *= half3(lerp(float3(1, 1, 1), float3(0.74, 0.62, 0.58), hollow * 0.6));
     s.smoothness = half(s.smoothness + 0.10 * proud - 0.14 * hollow);
-    s.satin = half(own * saturate(0.6 + 0.55 * proud) * (1.0 - 0.9 * hollow) * (1.0 - 0.45 * saturate(shows.y)));
+    // (at the neck's top and the wrists the plain skin's, which the face's skirt and the hands begin with)
+    s.satin = half(lerp(0.6, saturate(0.6 + 0.55 * proud) * (1.0 - 0.9 * hollow) * (1.0 - 0.45 * saturate(shows.y)), own));
     s.hollow = half(hollow);
     a.joint = form.z * own;
+}
+#endif
+
+#ifdef HACS_HANDS
+// (skin) A bare hand's and foot's own anatomy (HandSkin.cs), lit as the body's: the tendons, veins and knuckles as much as he is lean (_SkinHand, over an ordinary man's), and what every hand
+// has, the joints' folds, the palm's creases and its paler skin, the nails. Where the hand leaves the wrist it is the plain skin the forearm ends in.
+TEXTURE2D(_HandSlopes);
+TEXTURE2D(_HandForm);
+float4 _SkinHand;
+void HacsHandRelief(float4 sheet, inout HacsSkinStep a, inout HacsSurf s, out float own)
+{
+    bool foot = sheet.x > 1.5;
+    own = foot || sheet.y > 0.75 ? 1.0 : smoothstep(0.03, 0.12, sheet.z);
+    s.broadWS = s.glossWS = s.normalWS;
+    s.satin = 0.6h;
+    float pixel = max(length(a.worldX), length(a.worldY));
+    float fade = saturate((0.008 - pixel) / 0.005) * sheet.w, fine = saturate((0.0024 - pixel) / 0.0016) * sheet.w;
+    float4 form = SAMPLE_TEXTURE2D_GRAD(_HandForm, sampler_LinearClamp, sheet.yz, a.mapX, a.mapY);
+    float nail = saturate(form.a / 0.7) * sheet.w, edge = saturate(form.a * 4.0 - 3.0) * sheet.w, pale = form.b * (foot ? 0.0 : 1.0);
+    float2 shows = float2(saturate((0.35 + _SkinHand.x) / 1.3) * 1.3, _SkinHand.y);
+    if (fade > 0)
+    {
+        float4 slopes = SAMPLE_TEXTURE2D_GRAD(_HandSlopes, sampler_LinearClamp, sheet.yz, a.mapX, a.mapY);
+        float2 rise = (slopes.xy * shows.x * fade + slopes.zw * fine) * 0.001 * 512.0;
+        float dx = dot(rise, a.mapX), dy = dot(rise, a.mapY);
+        s.normalWS = HacsRisen(s.broadWS, a, dx, dy);
+        s.glossWS = HacsRisen(s.broadWS, a, 1.3 * dx, 1.3 * dy);
+    }
+    float stands = clamp((form.r * 2.0 - 1.004) * shows.x * fade, -1.0, 1.0);
+    float hollow = saturate(-stands), proud = saturate(stands);
+    s.occlusion *= half(1.0 - 0.4 * hollow);
+    s.albedo *= half3(lerp(float3(1, 1, 1), float3(0.74, 0.62, 0.58), hollow * 0.6));
+    s.albedo *= half3(lerp(float3(1, 1, 1), float3(1.157, 1.05, 1.01), pale));
+    s.albedo *= half3(lerp(float3(1, 1, 1), float3(0.88, 0.68, 0.65), form.g * 0.6 * sheet.w));
+    s.albedo = half3(lerp(s.albedo * lerp(float3(1, 1, 1), float3(1.13, 0.98, 0.95), nail), dot(s.albedo, float3(0.3, 0.6, 0.1)) * float3(1.45, 1.38, 1.25), edge * 0.7));
+    s.smoothness = half(lerp(s.smoothness + 0.10 * proud - 0.14 * hollow, 0.62, nail));
+    s.satin = half(lerp(0.6, saturate(0.6 + 0.55 * proud) * (1.0 - 0.9 * hollow) * (1.0 - 0.45 * saturate(shows.y)) * (1.0 - 0.35 * pale), own));
+    s.hollow = half(hollow * own);
 }
 #endif
 
@@ -367,11 +414,24 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
     s.facing = IS_FRONT_VFACE(face, 1, -1);
     s.wet = 1;
     HacsSurface(i, s);
-#if defined(HACS_SKIN_DETAIL) || defined(HACS_ARMOUR)
+#if defined(HACS_SKIN_DETAIL) || defined(HACS_ARMOUR) || defined(HACS_HANDS)
     HacsSkinStep skinStep = HacsSkinSteps(i);
 #endif
 #ifdef HACS_SKIN_DETAIL
     HacsSkinDetail(skinStep, 1.0, s);
+#endif
+#ifdef HACS_HANDS
+    // (a hand's or a foot's bare skin, HandsFeetRenderer: as the body's below)
+    UNITY_BRANCH if (i.uv1.x > 0.5)
+    {
+        s.smoothness = 0.38;
+        s.wrap = 0.5;
+        s.wrapTint = half3(1, 1, 1);
+        s.skin = 1;
+        float handOwn;
+        HacsHandRelief(i.uv1, skinStep, s, handOwn);
+        HacsSkinDetail(skinStep, handOwn, s);
+    }
 #endif
     if (_SkinInUv1 > 0.5 && i.uv1.x > 0.5)
     {
@@ -439,6 +499,9 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
         s.normalWS = normalize(lerp(s.normalWS, neck, fn));
         s.smoothness = lerp(s.smoothness, 0.38h, fp);
         s.albedo = lerp(s.albedo, half3(_HeadSkin.rgb), fp * 0.6);
+        // (and the shine the neck begins with; none of it above the jaw)
+        s.satin = 0.6h * half(smoothstep(0.1, 0.8, share));
+        s.glossWS = s.normalWS;
     }
 
     // (wet and water: the rain's soak, the line of the water he stood in, the mud he lay in; HacsWet.hlsl. Not the ground's or a building's: HACS_WET_OFF)
@@ -478,7 +541,10 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
     d.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(i.positionCS);
     d.shadowMask = half4(1, 1, 1, 1);
 
+#ifndef HACS_HANDS
+    // (a hand's colour comes tanned: HandsFeetRenderer.SkinTint)
     if (s.skin > 0) s.albedo *= lerp(half3(1, 1, 1), half3(_HacsTan.rgb), half(_HacsTan.a));
+#endif
 
 #if defined(HACS_SKINNED) || defined(HACS_FINISH) || defined(HACS_FIGURE)
     if (_HacsFigureLight.x > 0)
@@ -623,6 +689,7 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
         half glint = 0.45h + 0.5h / max(dot(sun.color, half3(0.2126, 0.7152, 0.0722)), 0.25h);
         color.rgb += sun.color * lit * s.eye * eyeSteady * (glint * pow(saturate(dot(d.normalWS, hEye)), 2600.0) * saturate(nl * 4.0));
     }
+    float3 fires = 0;   // (what torches and fires add to a bare skin's shine, below)
 #if defined(_ADDITIONAL_LIGHTS)
     if (s.skin > 0 && _HacsSss > 0)
     {
@@ -641,6 +708,8 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
             half nhT = saturate(dot(d.normalWS, hT));
             half fresT = 0.028 + 0.972 * pow(1.0 - saturate(dot(hT, d.viewDirectionWS)), 5.0);
             color.rgb += fire.color * reachT * (oily * (120.0 + 8.0) / 25.13 * pow(nhT, 120.0) * saturate(nlT) * fresT);
+            float nhF = saturate(dot(s.glossWS, hT));
+            if (s.satin > 0) fires += fire.color * reachT * saturate(dot(s.glossWS, fire.direction)) * fresT * (_HacsSkinShine.x * 1.19 * pow(nhF, 22.0) + _HacsSkinShine.z * 5.9 * pow(nhF, 140.0) * (0.25 + 0.75 * s.wet));
             color.rgb += fire.color * min(1.0, reachT * 8.0) * s.eye * eyeSteady * ((0.45h + 0.5h / max(dot(fire.color, half3(0.2126, 0.7152, 0.0722)), 0.25h)) * pow(nhT, 1400.0) * saturate(nlT * 4.0));
         }
     }
@@ -704,7 +773,7 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
     #endif
         half y = dot(color.rgb, half3(0.2126, 0.7152, 0.0722)), room = roll.y - roll.x;
         if (y > roll.x) color.rgb *= (roll.x + room * (1.0h - exp(-(y - roll.x) / room))) / y;
-    #ifdef HACS_ARMOUR
+    #if defined(HACS_ARMOUR) || defined(HACS_HANDS)
         // (skin) What the roll above took from a sunlit body besides the glare was his anatomy: every muscle's lit and shaded side pressed into one tone. Given back by how much was pressed:
         // the sun on the skin as it lies over the light on the same place without its muscles and bones
         if (s.broadWS.x != 0 || s.broadWS.y != 0)
@@ -715,7 +784,7 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
     #endif
     }
 #endif
-#ifdef HACS_ARMOUR
+#if defined(HACS_ARMOUR) || defined(HACS_HANDS) || defined(HACS_FIGURE)
     if (s.satin > 0 && dot(_HacsSkinShine, 1) > 0)
     {
         // (skin) As photographs of bare men have it: between the muscles the skin is deep and red, light come through flesh, with no shine; over each muscle and bone lies a broad satin
@@ -726,7 +795,7 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
         float nhs = saturate(dot(s.glossWS, hs)), fs = 0.028 + 0.972 * pow(1.0 - saturate(dot(hs, d.viewDirectionWS)), 5.0);
         float3 shine = sun.color * lit * nlg * fs * (_HacsSkinShine.x * 1.19 * pow(nhs, 22.0) + _HacsSkinShine.z * 5.9 * pow(nhs, 140.0) * (0.25 + 0.75 * s.wet));
         shine += HacsHeld(GlossyEnvironmentReflection(half3(reflect(-d.viewDirectionWS, s.glossWS)), d.positionWS, 0.45h, 1.0h, d.normalizedScreenSpaceUV)) * _HacsSkinShine.y * (0.035 + 0.25 * pow(1.0 - nv, 4.0)) * s.occlusion;
-        shine *= s.satin;
+        shine = (shine + fires) * s.satin;
         // (never past a light of its own: a wet back in a low sun shines, it is not a lamp)
         float most = max(shine.r, max(shine.g, shine.b));
         color.rgb += half3(shine / (1.0 + most * 1.2));

@@ -25,6 +25,12 @@ Units: J jack foot, B brigandine foot, P breastplate foot, M mail foot, F foot o
 | purse, knife | at the belt; near and crowd only | 29, 59 | by the man (`KitRecipes.LeftOff`) |
 
 The brigandine's rivet rows behind follow its plates (92); no photograph shows a man's back in one. All is cut on the mended body (branch body-shape).
+| helmet.great | flat-topped great helm, a cross of bars at the sight, breaths | 01 to 04 | the orders' brothers |
+| surcoat.brother, surcoat.pale | the surcoat with a cross sewn before and behind; parted in two colours | 02 to 04 | the orders' brothers |
+| lMail.long, lMail.leg | mail to the wrist; mail hose | 01 to 04 | the orders' brothers |
+| lSleeve.slashed, lHose.slashed | stuffed sleeves and hose in bands of two colours, one colour below the knee | 20, 21 | landsknechts |
+
+The brothers' cloaks (photographs 01, 04) are not made: no field man of ours fights in one.
 
 ## Bones
 

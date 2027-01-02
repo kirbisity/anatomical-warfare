@@ -1037,12 +1037,17 @@ namespace Hacs.Viewer.Showcase.Places
             foreach (Piece under in blocking)
             {
                 Bounds u = under.Bounds;
+                // (and what lies whole within it, a house's lamp or its shutters in a piece of their own: hung in the air where the wall had gone)
+                if (Within(b, u)) return true;
                 // (its foot in the hidden piece's upper half or over it, and within its plan: a house beside a hidden one stays, and a hall's ceiling over a hidden pillar)
                 if (b.min.y < u.center.y || u.max.y < b.min.y - 1.5f || c.x < u.min.x - 2.5f || c.x > u.max.x + 2.5f || c.z < u.min.z - 2.5f || c.z > u.max.z + 2.5f || b.size.x > u.size.x + 5f || b.size.z > u.size.z + 5f) continue;
                 return true;
             }
             return false;
         }
+
+        private const float WithinBy = 0.7f;
+        private static bool Within(Bounds b, Bounds u) => b.min.x > u.min.x - WithinBy && b.max.x < u.max.x + WithinBy && b.min.z > u.min.z - WithinBy && b.max.z < u.max.z + WithinBy && b.min.y > u.min.y + 0.3f && b.max.y < u.max.y + WithinBy;
 
         private readonly List<Piece> _blocking = new List<Piece>(), _rest = new List<Piece>();
 
