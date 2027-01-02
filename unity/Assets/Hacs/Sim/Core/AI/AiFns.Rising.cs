@@ -76,7 +76,8 @@ namespace Hacs.Sim.AI
             if (fighter.RisingFoe != striker.Id)
             {
                 fighter.RisingFoe = striker.Id;
-                fighter.RisingFoeAt = world.Time + ReactionTime(d, world.Tables, fighter);
+                // (On his back or his face he has read nothing of it beforehand: he must see it come, as an untrained man does, WORLD.guardRead `delay`.)
+                fighter.RisingFoeAt = world.Time + ReactionTime(d, world.Tables, fighter) + (Rising.OnHisKnee(fighter) ? 0 : world.Tables.Config.World.GuardRead.Delay[0]);
                 return;
             }
             if (world.Time < fighter.RisingFoeAt) return;

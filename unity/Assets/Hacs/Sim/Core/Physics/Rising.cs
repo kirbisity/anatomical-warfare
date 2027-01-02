@@ -444,6 +444,17 @@ namespace Hacs.Sim.Physics
             && !RootsFeetPlaceholders.LegBroken(world, fighter) && !fighter.Broken.Contains("neck")
             && fighter.DownTimer <= world.Tables.Config.World.Balance.FallSeconds && Knocks.DazedShare(fighter) < 0.5 && JsMath.Hypot(fighter.V[P.Pelvis * 3], fighter.V[P.Pelvis * 3 + 1], fighter.V[P.Pelvis * 3 + 2]) < 0.5;
 
+        /// <summary>Whether the man come to finish him is down on him already, a knee on his body: he does not roll from under that.</summary>
+        private static bool KneltOn(World world, Fighter fighter)
+        {
+            for (int i = 0; i < world.Fighters.Count; i++)
+            {
+                Finisher finisher = world.Fighters[i].Finisher;
+                if (finisher != null && finisher.Target == fighter.Id && !finisher.Standing && finisher.Phase != "approach") return true;
+            }
+            return false;
+        }
+
         /// <summary>The breath a roll over the floor costs him: an evasion's, by the weight he has on him.</summary>
         private static double RollCost(World world, Fighter fighter) =>
             world.Tables.Config.World.Overdraft.DefenceCost / fighter.Body.Aerobic.Value * fighter.Body.MassKg.Value / fighter.Body.BodyMassKg.Value;
@@ -459,7 +470,7 @@ namespace Hacs.Sim.Physics
         {
             // (Lying there, he need not first be getting up: he turns over with what the fall has left him.)
             bool lies = LiesAwake(world, fighter);
-            if (lies && (fighter.Netted != null || RootsFeetPlaceholders.PinnedBy(world, fighter).Count > 0 || fighter.Stamina < RollCost(world, fighter))) return false;
+            if (lies && (fighter.Netted != null || RootsFeetPlaceholders.PinnedBy(world, fighter).Count > 0 || fighter.Stamina < RollCost(world, fighter) || KneltOn(world, fighter))) return false;
             if (lies)
             {
                 fighter.State = FighterStates.Rising;
