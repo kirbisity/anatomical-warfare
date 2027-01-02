@@ -147,6 +147,7 @@ namespace Hacs.Viewer
                     // (w4r: built in a scratch an earlier photo head gave back, its own arrays too: the shape is dropped once its mesh has it)
                     if (!PhotoScratches[female ? 1 : 0].TryTake(out HeadLattice.Scratch scratch)) scratch = new HeadLattice.Scratch { Outputs = true };
                     HeadGeometry g = HeadGeometries.Build(data, theirs, female, of.Body.Lengths[BodyRecord.HeadRadius], painted: false, drawn: true, scratch: scratch);
+                    theirs.KitCap?.TuckIn(g.Positions, g.Vertices, g.Radius);
                     using (MarkPhotoArrays.Auto()) made.Arrays = ArraysOf(g);
                     made.Scratch = scratch;
                     return g;

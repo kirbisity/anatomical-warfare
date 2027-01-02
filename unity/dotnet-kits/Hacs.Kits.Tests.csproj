@@ -41,6 +41,7 @@
     <Compile Include="..\Assets\Hacs\Viewer\Body\CloseMen.cs" Link="Body\CloseMen.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Body\D3.cs" Link="Body\D3.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Body\Rig.cs" Link="Body\Rig.cs" />
+    <Compile Include="..\Assets\Hacs\Viewer\Head\HelmetPlacement.cs" Link="Head\HelmetPlacement.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Body\FootRoll.cs" Link="Body\FootRoll.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Body\Skinning.cs" Link="Body\Skinning.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Body\SkinAnchor.cs" Link="Body\SkinAnchor.cs" />

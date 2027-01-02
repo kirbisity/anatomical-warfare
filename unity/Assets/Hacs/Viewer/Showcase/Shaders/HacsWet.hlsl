@@ -55,11 +55,13 @@ void HacsWet(float3 positionWS, float3 flat, float3 grain, float detail, float p
     float up = flat.y;
     float blot = detail > 0.5 ? HACS_WET_NOISE(grain * 38.0 + 3.0) : 0.5;
     // rain: what faces the sky first (head, shoulders, the tops of the arms), then down the sides, the undersides last; its edge ragged while he is half wet
-    // (2027: at any soak past a half everything was wet alike, so a wet man had nothing dry on him to be seen wet against. What faces the sky first, then the sides from the
-    // shoulders down, in tongues a hand wide; under the arms, the hems' undersides and the inside of the legs last, and under a full soak still half dry)
-    float need = (0.5 - 0.5 * up) * 1.15;
-    if (detail > 0.5) need += 0.28 * smoothstep(0.35, 0.6, grain.y) * (1.0 - smoothstep(0.75, 1.45, grain.y)) * saturate(1.4 - 1.4 * abs(up)) + (HACS_WET_NOISE(float3(grain.x * 11.0, grain.y * 3.5, grain.z * 11.0) + 5.0) - 0.5) * 0.45 + (blot - 0.5) * 0.25;
-    float top = f.x > 0.004 ? smoothstep(-0.10, 0.10, f.x * 1.15 - need) * saturate(f.x * 6.0) : 0.0;
+    // (2027: what faces the sky first, then down the sides from the shoulders, and up from the hems; under the arms and below the belt last, so a wet man has something drier on
+    // him to be seen wet against. Water creeps through cloth: no edge, a shade that runs out over a hand's breadth and more, a little further down where it runs)
+    float side = saturate(1.4 - 1.4 * abs(up)), need = (0.5 - 0.5 * up) * 1.3;
+    if (detail > 0.5)
+        need += side * (0.22 * smoothstep(0.55, 0.75, grain.y) * (1.0 - smoothstep(0.85, 1.25, grain.y)) - 0.2 * (1.0 - smoothstep(0.25, 0.55, grain.y)))
+            + (HACS_WET_NOISE(float3(grain.x * 12.0, grain.y * 1.5, grain.z * 12.0) + 5.0) - 0.5) * 0.18 * side + (HACS_WET_NOISE(grain * 5.0 + 1.0) - 0.5) * 0.10;
+    float top = smoothstep(-0.35, 0.35, f.x * 1.3 - need) * saturate(f.x * 4.0);
     // (the first drops: dark spots of a few millimetres on what faces up, closing as it goes on)
     if (detail > 0.5 && f.x < 0.4 && pixel < 0.004)
     {

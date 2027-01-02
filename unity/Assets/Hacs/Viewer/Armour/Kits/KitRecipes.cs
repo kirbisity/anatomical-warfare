@@ -362,6 +362,9 @@ namespace Hacs.Viewer
             return most;
         }
 
+        /// <summary>Whether a part is a cap's or a hood's, close on the head (<see cref="HeadCap"/>).</summary>
+        public static bool IsCap(string part) => CoverOf(part) >= HeadCover.Cap;
+
         private static HeadCover CoverOf(string part)
         {
             if (part == "hat.band" || part == "helmet.band") return HeadCover.Band;

@@ -83,6 +83,38 @@ namespace Hacs.Viewer.Tests
             }
         }
 
+        /// <summary>A fuller head than the one a cap was cut on is drawn in under it, its crown and its ears; the face, which no cap covers, is not touched.</summary>
+        [TestCase("Jack", "helmet.coif")]
+        [TestCase("Jack", "helmet.hood")]
+        [TestCase("JackBare", "helmet.linen")]
+        [TestCase("Foot1200", "helmet.mail")]
+        public void ALargerHeadLiesUnderItsCap(string name, string part)
+        {
+            KitFile kit = Whole("near", KitRecipes.All[name].File).Only(name, KitRecipes.All[name].Parts);
+            BoneFrame[] bind = KitBodies.Bind(kit.Body, out double radius);
+            var m = new double[16];
+            HelmetPlacement.Head(bind[Rig.Head], radius, m);
+            HeadCap cap = HeadCap.Of(kit, p => p == part, m, radius);
+            Assert.That(cap, Is.Not.Null);
+            var points = new float[200 * 3];
+            for (int k = 0; k < 200; k++)
+            {
+                double polar = 1.7 * k / 200, turn = k * 2.4, r = 1.2 * radius;
+                points[k * 3] = (float)(r * Math.Sin(polar) * Math.Cos(turn)); points[k * 3 + 1] = (float)(r * Math.Cos(polar)); points[k * 3 + 2] = (float)(r * Math.Sin(polar) * Math.Sin(turn));
+            }
+            int covered = 0;
+            cap.TuckIn(points, 200, radius);
+            for (int k = 0; k < 200; k++)
+            {
+                double x = points[k * 3] / radius, y = points[k * 3 + 1] / radius, z = points[k * 3 + 2] / radius, near = cap.Near(x, y, z);
+                if (double.IsInfinity(near)) continue;
+                covered++;
+                Assert.That(Math.Sqrt(x * x + y * y + z * z), Is.LessThan(near), part + " " + k);
+            }
+            Assert.That(covered, Is.GreaterThan(part == "helmet.linen" ? 120 : 50), "the crown is under it (under an iron hat the cloth is open on top)");
+            Assert.That(cap.Near(1, -0.2, 0), Is.EqualTo(double.PositiveInfinity), "the face is open");
+        }
+
         /// <summary>The elite as shipped 12-24: the owner likes him.</summary>
         [TestCase("near", 36 + 4)] // (each shoulder's two later lames share the arm's turn, a bone each: below)
         [TestCase("crowd", 14)]

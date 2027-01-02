@@ -49,6 +49,7 @@ namespace Hacs.Viewer
                         using var shaping = MarkAheadShape.Auto();
                         FighterInfo of = p.Of;
                         HeadGeometry g = HeadGeometries.Build(data, p.Theirs, of.Body.Has(BodyRecord.Female), of.Body.Lengths[BodyRecord.HeadRadius], painted: true, drawn: true);
+                        p.Theirs.KitCap?.TuckIn(g.Positions, g.Vertices, g.Radius);
                         p.Cards = HairCardsOf(g, p.Theirs);
                         p.Arrays = ArraysOf(g);
                         p.Geometry = g;
