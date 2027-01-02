@@ -21,7 +21,7 @@ for g in ground["ground"]:
     if g["kind"] == "wall" and (g.get("id", "").endswith("-s") or (g.get("id", "").endswith("s") and g["id"][-2].isdigit())) and g["top"] <= 1.4: g["kind"] = "slab"
 # The long lane behind the market's houses (z 66), bare walls on both sides, where a pair with a torch and the tracker go by: what one can be behind there. In the store before its hatch the jars stand to
 # one side and straw lies in the corner beside the hole, out of the line of it (whoever watches from the hole itself is in the light when they pass two metres off); and half way along the lane a burnt cart
-# with a fallen wall's rubble at its east end: room for one to lie between it and the wall. (By id: the file read may be this one's own.)
+# with a fallen wall's rubble at its east end: room for one between it and the wall (1.1 m: in 0.8 nobody got in). (By id: the file read may be this one's own.)
 def put(row, item):
     for k, old in enumerate(row):
         if old.get("id") == item["id"]: row[k] = item; return
@@ -33,13 +33,13 @@ for row in (ground["hides"], ground["dress"]):
         if h.get("id") == "m2h-store3-jars": h["at"], h["size"] = [45.95, 62.4], [0.9, 1.5]
 put(ground["hides"], {"id": "m2h-store3-straw", "house": "m2h", "kind": "straw", "at": [47.4, 62.6], "size": [0.8, 1.2], "y": [0.0, 0.9], "from": [46.8, 61.65]})
 put(ground["dress"], {"kind": "straw", "id": "m2h-store3-straw", "at": [47.4, 62.6], "size": [0.8, 1.2], "y": [0.0, 0.9], "house": "m2h"})
-put(ground["ground"], {"kind": "wall", "id": "lane-cart", "at": [36.9, 65.4], "size": [2.6, 1.3], "yaw": 0, "bottom": -0.3, "top": 1.0, "style": "wood", "stone": "timber"})
-put(ground["dress"], {"kind": "cart", "id": "lane-cart", "at": [36.9, 65.4], "size": [2.6, 1.3], "y": [0, 1.0], "burnt": True})
-put(ground["ground"], {"kind": "slab", "id": "lane-rubble", "at": [38.6, 64.65], "size": [0.7, 1.4], "yaw": 0, "bottom": -0.3, "top": 0.9, "style": "rubble"})
+put(ground["ground"], {"kind": "wall", "id": "lane-cart", "at": [36.9, 65.75], "size": [2.6, 1.3], "yaw": 0, "bottom": -0.3, "top": 1.0, "style": "wood", "stone": "timber"})
+put(ground["dress"], {"kind": "cart", "id": "lane-cart", "at": [36.9, 65.75], "size": [2.6, 1.3], "y": [0, 1.0], "burnt": True})
+put(ground["ground"], {"kind": "slab", "id": "lane-rubble", "at": [38.6, 64.85], "size": [0.7, 1.8], "yaw": 0, "bottom": -0.3, "top": 0.9, "style": "rubble"})
 # (The same in the lane before the river, z 99, where two pairs and the black ones go by: a cart against its north wall, closed to the east.)
-put(ground["ground"], {"kind": "wall", "id": "river-lane-cart", "at": [29.2, 98.35], "size": [2.6, 1.3], "yaw": 0, "bottom": -0.3, "top": 1.0, "style": "wood", "stone": "timber"})
-put(ground["dress"], {"kind": "cart", "id": "river-lane-cart", "at": [29.2, 98.35], "size": [2.6, 1.3], "y": [0, 1.0]})
-put(ground["ground"], {"kind": "slab", "id": "river-lane-rubble", "at": [30.9, 97.65], "size": [0.7, 1.4], "yaw": 0, "bottom": -0.3, "top": 0.9, "style": "rubble"})
+put(ground["ground"], {"kind": "wall", "id": "river-lane-cart", "at": [29.2, 98.7], "size": [2.6, 1.3], "yaw": 0, "bottom": -0.3, "top": 1.0, "style": "wood", "stone": "timber"})
+put(ground["dress"], {"kind": "cart", "id": "river-lane-cart", "at": [29.2, 98.7], "size": [2.6, 1.3], "y": [0, 1.0]})
+put(ground["ground"], {"kind": "slab", "id": "river-lane-rubble", "at": [30.9, 97.85], "size": [0.7, 1.8], "yaw": 0, "bottom": -0.3, "top": 0.9, "style": "rubble"})
 GAP, LINES = (9, 15), (124.5, 130)
 PI = math.pi
 
