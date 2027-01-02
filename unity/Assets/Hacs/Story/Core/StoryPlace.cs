@@ -270,7 +270,7 @@ namespace Hacs.Story
         public bool GroundChill;
 
         /// <summary>The files a place may be written in after its first, place.json: each holds a part of the same ground in the same form (the top of the rock), without a start.</summary>
-        public static string[] Parts() => new[] { "place-top.json", "place-sea.json", "place-palace.json", "place-deep.json", "place-looks.json", "place-people.json", "place-ground.json" };
+        public static string[] Parts() => new[] { "place-top.json", "place-sea.json", "place-palace.json", "place-deep.json", "place-looks.json", "place-people.json", "place-ground.json", "place-crag.json" };
 
         /// <summary>The story's plan made the one its numbers are turned by (StorySpace), before any file of it is read: its place's, and its level's stops and sounds.</summary>
         public static void Plan(DataFolder content, string id) => StorySpace.Read(content, id);
@@ -350,6 +350,7 @@ namespace Hacs.Story
                     DataNode s = root["spots"][i];
                     var spot = new StorySpot { Kind = s["kind"].Text(), Id = s["id"].Text(), Area = s.Has("area") ? s["area"].Text() : null, At = Numbers(s["at"]) };
                     if (s.Has("y")) spot.Y = s["y"].Number();
+                    if (spot.Kind == "rest") spot.Reach = 2.4;   // (a fire is sat down by, not stood in)
                     if (s.Has("reach")) spot.Reach = s["reach"].Number();
                     if (s.Has("loud")) spot.Loud = s["loud"].Number();
                     if (s.Has("rings")) spot.Rings = Numbers(s["rings"]);

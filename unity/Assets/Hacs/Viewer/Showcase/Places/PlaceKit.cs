@@ -814,6 +814,9 @@ namespace Hacs.Viewer.Showcase.Places
         /// <summary>(12-25) The coals' glow times this, set before the kit is built: a night's finish may ask for more or less of it.</summary>
         public static float EmberGain = 0.2f;
 
+        /// <summary>A surface drawn in a material of the caller's own, who keeps it (ScotsCrag: a story's rock).</summary>
+        public void Use(string surface, Material material) { if (material != null) _materials[surface] = material; }
+
         public Material MaterialOf(string surface, Shader shader)
         {
             if (_materials.TryGetValue(surface, out Material made)) return made;

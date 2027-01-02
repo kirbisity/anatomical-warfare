@@ -33,6 +33,8 @@ namespace Hacs.Viewer.Showcase.Places
         {
             Sea = true, Shallow = new Color(0.06f, 0.12f, 0.12f), Deep = new Color(0.008f, 0.03f, 0.045f), DeepAt = 2.5f, Clear = 1.2f, Shore = 0.15f, MinAlpha = 0.4f, Ripple = 0.8f, RippleScale = 6f, Rough = 0.14f,
             SkyGain = 1f, Reflect = 0.8f, SeaRough = 2.8f, Surf = 0.7f, SeaSky = 0.35f, WindLeast = 0.6f, Glitter = 0.5f,
+            // (2027: a winter night's foam is grey, torn and full of sand and water; at the blue seas' white it lay on the dark like a lit lamp)
+            Foam = new Color(0.3f, 0.32f, 0.32f),
         };
 
         /// <summary>The sea's wind asked outright (0 calm .. 1 storm; a knob); under 0: the weather's (<see cref="WindOf"/>).</summary>
@@ -235,8 +237,18 @@ namespace Hacs.Viewer.Showcase.Places
                 double mx = (p[0] + q[0]) / 2, mz = (p[1] + q[1]) / 2;
                 if (mx * mx + mz * mz < 130.0 * 130.0 && (q[0] - p[0]) * (q[0] - p[0]) + (q[1] - p[1]) * (q[1] - p[1]) > 36) _rocks.Add(new Vector3((float)mx, (float)coast.Coast.Sea, (float)mz));
             }
-            if (_rocks.Count == 0) return;
-            Color foam = look.Foam;
+            _foam = look.Foam;
+            if (_rocks.Count > 0) MakeSpray();
+        }
+
+        /// <summary>Where a story's own rock meets its water (ScotsCrag.Waterline; Unity's world): the waves break there and not on the plain coast's corners. Null: the coast's.</summary>
+        public static List<Vector3> StoryRocks;
+        private List<Vector3> _given;
+        private Color _foam;
+
+        private void MakeSpray()
+        {
+            Color foam = _foam;
             _sprayMaterial = ImpactFx.ParticleMaterial(FxParts.Soft(64), false, new Color(foam.r, foam.g, foam.b, 1f), true);
             _spray = FxParts.Make(_root.transform, "Sea spray", _sprayMaterial, 800, 0.55f);
             // (pass 3: the foam left on the rock, sliding back to the sea: low, slow, weightless, long in fading)
@@ -275,6 +287,11 @@ namespace Hacs.Viewer.Showcase.Places
                 Shader.SetGlobalVector(ClockId, new Vector4(_shore.Clock, ShoreRules.Period(_wind), SeaMap.Height(_wind), SeaMap.Spacing));
             }
             Shader.SetGlobalVector(MapAtId, mapped ? new Vector4(_map.CentreX, _map.CentreZ, 1f / _map.Size, 1f) : Vector4.zero);
+            if (!ReferenceEquals(_given, StoryRocks))
+            {
+                _given = StoryRocks;
+                if (StoryRocks != null) { _rocks.Clear(); _rocks.AddRange(StoryRocks); if (_spray == null && _rocks.Count > 0) MakeSpray(); }
+            }
             if (_spray == null) return;
             float storm = Spray ? Mathf.Clamp01((_wind - SprayFrom) / Mathf.Max(0.01f, 1f - SprayFrom)) : 0f;
             if (storm > 0f && dt > 0f && camera != null && _shore != null && PlaceShore.On)
@@ -340,6 +357,9 @@ namespace Hacs.Viewer.Showcase.Places
             }
         }
 
+        private static readonly Vector3[] Up = { Vector3.up };
+        private static readonly Color[] Lit = new Color[1];
+
         // (one burst of a breaking sea: the column, then its foam left on the rock and sliding back)
         private void Throw(Vector3 at, float storm, float strength)
         {
@@ -348,7 +368,11 @@ namespace Hacs.Viewer.Showcase.Places
             Vector3 inland = new Vector3(-at.x, 0f, -at.z).normalized;
             int puffs = (int)((14 + 12 * storm) * strength);
             float up = SprayUp * (0.6f + 0.6f * storm) * (0.7f + 0.6f * R()) * strength;
-            Color foam = new Color(SprayLight, SprayLight, SprayLight, 1f);
+            // (it is lit by what lights the sea: by night it is a grey ghost, white for the moment of a flash)
+            RenderSettings.ambientProbe.Evaluate(Up, Lit);
+            float air = 0.2126f * Lit[0].r + 0.7152f * Lit[0].g + 0.0722f * Lit[0].b + (RenderSettings.sun != null ? 0.4f * RenderSettings.sun.intensity * RenderSettings.sun.color.grayscale : 0f);
+            float light = SprayLight * Mathf.Clamp(air / 0.45f, 0.06f, 1f);
+            Color foam = new Color(light, light, light, 1f);
             for (int k = 0; k < puffs; k++)
             {
                 float turn = R() * 6.2832f, wide = 0.4f + 1.6f * R(), rise = up * (0.35f + 0.65f * R());

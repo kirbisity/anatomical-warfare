@@ -92,6 +92,8 @@ namespace Hacs.Viewer.Showcase.Places
             public float Area = 512f;
             public int Texels = 1024;
             public bool Shadows;
+            /// <summary>Lit by the frame's own ambient and key light, as the ground is (a story's night), not by the page's sky.</summary>
+            public bool Sky;
         }
 
         /// <summary>(12-25) A sward of its own on <paramref name="near"/> (see <see cref="Own"/>). One sward at a time: the compute's inputs are shared.</summary>
@@ -240,6 +242,7 @@ namespace Hacs.Viewer.Showcase.Places
             // (z, 12-25: a sward of its own thins its tussocks by its density map too: none on a moor's trodden way; the steppes' stand as they did)
             _compute.SetVector("_ClumpDrift", own != null ? new Vector4(own.Drift, Mathf.Max(1f, own.DriftSize), own.Thick != null ? 1f : 0f, 0f) : new Vector4(tussocks > 0f ? TussockDrift : 0f, Mathf.Max(1f, TussockDriftSize), 0f, 0f));
             Color scrub = PlaceLookApplier.Warmed(key, own != null ? own.Scrub : PlaceGround.Hex(ScrubColour));
+            _material.SetFloat("uSky", own != null && own.Sky ? 1f : 0f);
             _material.SetColor("uScrub", new Color(scrub.r, scrub.g, scrub.b, own != null ? own.ScrubShare : tussocks > 0f ? ScrubShare : 0f));
             Debug.Log("[places] " + key + ": indirect blades to " + Lod.Reach + " m, " + Capacity + " at most (" + (int)BladeField.Expected(Lod, Peak, 1, _scaleCap) + " expected on full sward)");
             RenderPipelineManager.beginCameraRendering += Draw;

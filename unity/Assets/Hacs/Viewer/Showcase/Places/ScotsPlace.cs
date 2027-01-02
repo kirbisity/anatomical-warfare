@@ -13,21 +13,24 @@ namespace Hacs.Viewer.Showcase.Places
     {
         /// <summary>
         /// Everything of the file that is seen, into <paramref name="mesh"/>. A solid standing on the world's floor (bottom 0) is drawn down to
-        /// <paramref name="deep"/>, so nothing floats over the sea. <paramref name="skip"/>: solids the caller draws itself (by id).
+        /// <paramref name="deep"/>, so nothing floats over the sea. <paramref name="skip"/>: solids the caller draws itself (by id); <paramref name="gone"/>: solids not drawn at all (by their place in the list).
         /// </summary>
-        public static void Build(TownMesh mesh, DataNode file, Func<double, double> north, ScotsStyle style, double deep, Func<string, bool> skip = null)
+        public static void Build(TownMesh mesh, DataNode file, Func<double, double> north, ScotsStyle style, double deep, Func<string, bool> skip = null, HashSet<int> gone = null)
         {
-            Ground(mesh, file, north, style, deep, skip);
+            Ground(mesh, file, north, style, deep, skip, gone);
             Dress(mesh, file, north, style);
         }
 
         /// <summary>The file's ground, each solid in its stone (a solid with no "stone": a wall is rubble, a ramp earth, a slab flags).</summary>
-        public static void Ground(TownMesh mesh, DataNode file, Func<double, double> north, ScotsStyle style, double deep, Func<string, bool> skip = null)
+        public static void Ground(TownMesh mesh, DataNode file, Func<double, double> north, ScotsStyle style, double deep, Func<string, bool> skip = null, HashSet<int> gone = null)
         {
             // (the living rock: its solids are gathered and drawn as one crag surface, no box of it)
             var rocks = new List<double[]>();
+            int index = -1;
             foreach (DataNode solid in file["ground"].Items)
             {
+                index++;
+                if (gone != null && gone.Contains(index)) continue;   // (the baked rock has its place: ScotsCrag)
                 if (solid.Has("stone") && solid["stone"].Text() == "crag" && solid["kind"].Text() == "slab")
                 {
                     string id = solid.Has("id") ? solid["id"].Text() : null;

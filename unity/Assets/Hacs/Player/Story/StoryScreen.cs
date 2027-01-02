@@ -18,6 +18,10 @@ namespace Hacs.Player
 
         /// <summary>Seconds a told line stays, and the dark over a new bout lasts.</summary>
         public static float LineFor = 7f, DarkFor = 1.6f;
+        /// <summary>How long the dark takes to come down as he sits down by a fire (s).</summary>
+        public static float RestFall = 0.7f;
+        private float _restAt = -1f;
+        private bool _restSent;
 
         private StoryWords _words;
         private BattleHud _hud;
@@ -123,11 +127,14 @@ namespace Hacs.Player
                 else if (view.Lost || StoryHost.LostNight) Note(Ui("story.lost"), 10f);
                 else if (StoryHost.Continued && (view.Remade || !hushed)) Note(view.Remade ? Say("say.older_night") : Ui("story.continued"), view.Remade ? 10f : 6f);
                 _bouts = view.Bouts;
+                _restAt = -1f; _restSent = false;
                 _deaths = view.Deaths;
                 _downAt = -1f;
             }
             // (the open air after a waking is the viewer's own to put on again: PlaceStage.LightAir, 4e9d4e147; this screen's Restage did the same and is gone)
             if (_lookAt > 0f && now >= _lookAt) _lookAt = -1f;
+            if (_restAt >= 0f && now - _restAt >= RestFall && !_restSent) { _restSent = true; StoryHost.Wire.RequestAct(); }
+            if (_restAt >= 0f && now - _restAt > RestFall + 6f) { _restAt = -1f; _restSent = false; }   // (nothing came of it: a man had come upon him)
             if (view.Down && _downAt < 0f) _downAt = now;
             if (!view.Down) _downAt = -1f;
 
@@ -183,7 +190,13 @@ namespace Hacs.Player
                 float held = now - _handAt;
                 if (!can) _handAt = -1f;
                 else if (handDown && held >= QuietHold) { if (!_handDone) StoryHost.Wire.RequestAct(true); _handDone = true; }
-                else if (!handDown) { if (!_handDone) StoryHost.Wire.RequestAct(); _handAt = -1f; }
+                else if (!handDown)
+                {
+                    // (a rest makes the world anew, two or three seconds in which nothing moves: the dark comes down first and the press is sent under it)
+                    if (!_handDone && view.Prompt != null && view.Prompt.Length > 0 && view.Prompt[0] == "act.rest") _restAt = now;
+                    else if (!_handDone) StoryHost.Wire.RequestAct();
+                    _handAt = -1f;
+                }
                 StoryHost.Wire.Working = _handAt >= 0f && held > ShortPress ? Mathf.Clamp01(held / QuietHold) : 0f;
             }
             else StoryHost.Wire.Working = 0f;
@@ -240,6 +253,7 @@ namespace Hacs.Player
 
             // the dark: over a new bout, and coming down on a man who has fallen
             float dark = Mathf.Clamp01(1f - (now - _darkAt) / DarkFor);
+            if (_restAt >= 0f) dark = Mathf.Max(dark, Mathf.Clamp01((now - _restAt) / RestFall));
             if (_downAt >= 0f) dark = Mathf.Max(dark, Mathf.Clamp01((now - _downAt) / 3f) * 0.85f);
             if (StoryHost.Setting(Story).Cards && (view.Ended != null || view.Choose != null || view.Dark > 0.02 || view.Down)) return;
             if (view.Ended != null) dark = Mathf.Max(dark, 0.6f);

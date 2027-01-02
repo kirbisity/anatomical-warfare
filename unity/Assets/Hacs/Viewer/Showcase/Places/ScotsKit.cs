@@ -17,6 +17,8 @@ namespace Hacs.Viewer.Showcase.Places
 
         /// <summary>Dress pieces left out of the mesh, by id: what the viewer draws another way (a moor's ground and its ways on a Terrain, ScotsMoorGround).</summary>
         public HashSet<string> Skip;
+        /// <summary>The living rock is drawn as one baked mass (ScotsCrag): no face of it is hung on the boxes here, only the turf of its tops.</summary>
+        public bool Mass;
 
         /// <summary>The surface of a stone's name; a name it does not know is rubble (a wall is never left undrawn).</summary>
         public string Of(string stone)
@@ -313,7 +315,7 @@ namespace Hacs.Viewer.Showcase.Places
                         // piece of the top, so every patch had the pieces' square edges. Now the top is turf but for the one bare row along an edge a man
                         // could step off, and the rock that shows through the turf elsewhere lies on it as low rounded outcrops of its own outline)
                         double edge = Edge(cx, cz);
-                        bool turf = edge > 0.5;
+                        bool turf = edge > 0.5 || st.Mass;
                         if (turf && edge > 1.3 && PlaceRelief.Noise(cx * 0.12, cz * 0.12, 433) < -0.2 && TownMesh.Hash((int)Math.Floor(cx * 3), (int)Math.Floor(cz * 3), 439) < 0.3)
                         {
                             double big = TownMesh.Hash((int)Math.Floor(cx * 3), (int)Math.Floor(cz * 3), 441);
@@ -323,7 +325,7 @@ namespace Hacs.Viewer.Showcase.Places
                         m.Quad(turf ? st.Turf : st.Rock, l.A(ax, High(ax, az), az), l.A(bx, High(bx, az), az), l.A(bx, High(bx, bz), bz), l.A(ax, High(ax, bz), bz), P3.Up, tone, tone, ax * 0.5, az * 0.5);
                     }
                 // ---- the faces, round the solid
-                for (int s = 0; s < 4; s++)
+                for (int s = 0; s < 4 && !st.Mass; s++)
                 {
                     int n = s % 2 == 0 ? nx : nz;
                     double[] sd = side[s], before = side[(s + 3) % 4], after = side[(s + 1) % 4];
@@ -507,6 +509,7 @@ namespace Hacs.Viewer.Showcase.Places
         public static void Dress(TownMesh m, Func<double, double> north, ScotsStyle st, ScotsPiece p, Func<double, double, double> floor)
         {
             if (st.Skip != null && p.Id != null && st.Skip.Contains(p.Id)) return;
+            if (st.Mass && (p.Kind == "crag" || p.Kind == "rockwrap" || p.Kind == "rockface")) return;
             var l = new Lay { M = m, North = north };
             double x = p.At != null ? p.At[0] : 0, z = p.At != null ? p.At[1] : 0;
             double y0 = p.Y != null && p.Y.Length > 0 ? p.Y[0] : 0, y1 = p.Y != null && p.Y.Length > 1 ? p.Y[1] : y0;

@@ -25,6 +25,7 @@ namespace Hacs.Player
 
         private PlaceKit _kit;
         private readonly List<ScotsMoor> _moors = new List<ScotsMoor>();
+        private ScotsCrag _crag;
         private readonly List<ScotsMoorTerrain> _moorGrounds = new List<ScotsMoorTerrain>();
         private readonly Dictionary<string, PlaceKit.Piece> _doors = new Dictionary<string, PlaceKit.Piece>();
         private readonly List<Light> _flames = new List<Light>();
@@ -85,8 +86,13 @@ namespace Hacs.Player
             var files = new List<string> { "place.json" };
             files.AddRange(StoryPlace.Parts());
             var moorGrounds = new List<ScotsMoorGround>();
+            // (the living rock as one baked mass, and what boxes are left of it in the same stone)
+            ScotsCrag.Baked rock = ScotsCrag.Of(Story);
+            if (rock != null && (_crag = ScotsCrag.Make()) != null) _kit.Use(new ScotsStyle().Rock, _crag.Material);
+            int number = -1;
             foreach (string part in files)
             {
+                number++;
                 if (!content.Has("stories/" + Story + "/" + part)) continue;
                 // (a part in the Korean houses' kit: GiwaPlace, with its own air once the fire is there; the town round it is the viewer's)
                 DataNode own = content.Parse("stories/" + Story + "/" + part);
@@ -107,7 +113,7 @@ namespace Hacs.Player
                 DataNode partFile = content.Parse("stories/" + Story + "/" + part);
                 // (12-25: a part's moors as Terrain, their ways worn into it and the sward grown on it (ScotsMoorTerrain): the kit's skin of turf and
                 // its ribbons of earth are left out of the mesh, and of the stood plants only bracken and heather are kept)
-                var style = new ScotsStyle();
+                var style = new ScotsStyle { Mass = _crag != null };
                 List<ScotsMoorGround> grounds = MoorTerrain ? ScotsMoorGround.Of(partFile) : new List<ScotsMoorGround>();
                 if (grounds.Count > 0)
                 {
@@ -126,7 +132,7 @@ namespace Hacs.Player
                             _fireColumns.Add(ChimneySmoke);
                         }
                     }
-                ScotsPlace.Build(mesh, partFile, Hacs.Sim.SimSpace.Z, style, Deep, id => id.StartsWith("leaguer-") || id.StartsWith("roof-mass"));
+                ScotsPlace.Build(mesh, partFile, Hacs.Sim.SimSpace.Z, style, Deep, id => id.StartsWith("leaguer-") || id.StartsWith("roof-mass") || id.StartsWith("crag-"), _crag != null ? rock.GoneOf(number, partFile["ground"].Count) : null);
                 _kit.Lay("story " + part, mesh);
                 // (a part's moors: the game's own grass, bracken and heather stood where its file says)
                 List<ScotsPlant> plants = ScotsPlace.Plants(partFile);
@@ -161,11 +167,13 @@ namespace Hacs.Player
             }
             if (_iron != null) _kit.Lay("story ironwork", _iron);
             _kit.Build(transform);
+            _crag?.Stand(rock, Hacs.Sim.SimSpace.Z, transform);
+            PlaceSea.StoryRocks = _crag != null ? ScotsCrag.Waterline(rock, Hacs.Sim.SimSpace.Z, (float)Sea) : null;
             foreach (ScotsMoorGround ground in moorGrounds)
                 if (ScotsMoorTerrain.Stand(ground, Hacs.Sim.SimSpace.Z, transform, StoryHost.Setting(Story).Place, PlaceHours.Hour == "night") is ScotsMoorTerrain stood) _moorGrounds.Add(stood);
             // (the night's low cloud: a plain unlit layer over the place)
             if (PlaceHours.Hour == "night") ScotsSky.Stand(transform);
-            Debug.Log("[story] " + Story + ": ground drawn, " + _place.Ground.Count + " solids, " + _kit.Triangles + " triangles, " + _place.Lights.Count + " lights");
+            Debug.Log("[story] " + Story + ": ground drawn, " + _place.Ground.Count + " solids, " + _kit.Triangles + " triangles, " + (_crag?.Triangles ?? 0) + " of the rock, " + _place.Lights.Count + " lights");
         }
 
         // One solid of the simulation's, drawn as it stands: a slab or a wall a box from its bottom to its top, a ramp a wedge.
@@ -490,6 +498,8 @@ namespace Hacs.Player
         {
             Hacs.Viewer.Showcase.Fx.ImpactFx.KeepsMarks = null;
             _kit?.Dispose();
+            _crag?.Dispose();
+            PlaceSea.StoryRocks = null;
             foreach (ScotsMoor moor in _moors) moor.Dispose();
             _moors.Clear();
             foreach (ScotsMoorTerrain ground in _moorGrounds) ground.Dispose();
