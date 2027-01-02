@@ -131,13 +131,7 @@ namespace Hacs.Viewer.Showcase.Fx
                 float diagonal = 0.35f * (Mathf.Exp(-Mathf.Abs(x - y) * 40f) + Mathf.Exp(-Mathf.Abs(x + y) * 40f)) * Mathf.Exp(-d * 4.5f);
                 return Mathf.Clamp01(core * 1.3f + spike * 0.8f + diagonal) * Mathf.Clamp01(1.2f - d);
             });
-            _puffTexture = Bake(64, (x, y) =>
-            {
-                float d = Mathf.Sqrt(x * x + y * y);
-                float edge = 1f - Mathf.Clamp01(d);
-                float noise = 0.65f + 0.35f * Mathf.PerlinNoise(x * 3.1f + 7.3f, y * 3.1f + 2.9f);
-                return edge * edge * (3f - 2f * edge) * noise;
-            });
+            _puffTexture = Bake(64, Puff);
             _clodTexture = Bake(16, (x, y) => { float d = Mathf.Sqrt(x * x + y * y); return d < 0.8f + 0.12f * Mathf.PerlinNoise(x * 5f + 3f, y * 5f) ? 1f : 0f; });
 
             _hot = ParticleMaterial(_dotTexture, true, new Color(SparkHot, SparkHot * 0.8f, SparkHot * 0.55f, 1f), false);
@@ -284,6 +278,17 @@ namespace Hacs.Viewer.Showcase.Fx
             noise.enabled = true;
             noise.strength = 0.5f;
             noise.frequency = 1.3f;
+        }
+
+        /// <summary>
+        /// A puff of dust's thickness over its square (-1 to 1 each way): dense in the middle and thinning all the way out, its rim torn by two sizes of noise and nothing at the square's
+        /// edge. (It was a round smooth step: a dozen on one spot filled up to flat discs with a rim.)
+        /// </summary>
+        internal static float Puff(float x, float y)
+        {
+            float broad = Mathf.PerlinNoise(x * 2.3f + 7.3f, y * 2.3f + 2.9f), fine = Mathf.PerlinNoise(x * 6.1f + 3.7f, y * 6.1f + 9.2f);
+            float d = Mathf.Sqrt(x * x + y * y), torn = d * (1.35f - 0.5f * broad - 0.2f * fine);
+            return Mathf.Exp(-3.2f * torn * torn) * Mathf.Clamp01(2.2f * (1f - d)) * (0.7f + 0.3f * fine);
         }
 
         internal static Texture2D Bake(int size, System.Func<float, float, float> alpha)
@@ -553,12 +558,13 @@ namespace Hacs.Viewer.Showcase.Fx
                     var p = new ParticleSystem.EmitParams
                     {
                         position = g.At + new Vector3((R() - 0.5f) * 0.12f, 0.04f, (R() - 0.5f) * 0.12f),
-                        velocity = new Vector3(vx, ImpactRules.DustUp * (0.3f + 0.7f * s) * (0.6f + 0.4f * R()), vz),
-                        startSize = ImpactRules.Mix(ImpactRules.DustSize, s) * (0.75f + 0.5f * R()) * DustWide,
-                        startLifetime = ImpactRules.Mix(ImpactRules.DustLife, s) * (0.8f + 0.4f * R()) * DustLong,
+                        velocity = new Vector3(vx, ImpactRules.DustUp * (0.3f + 0.7f * s) * (0.6f + 0.4f * R()) * (g.Settles ? ImpactRules.SettleRise : 1f), vz),
+                        startSize = ImpactRules.Mix(g.Settles ? ImpactRules.SettleSize : ImpactRules.DustSize, s) * (0.75f + 0.5f * R()) * (g.Settles ? 1f : DustWide),
+                        startLifetime = ImpactRules.Mix(g.Settles ? ImpactRules.SettleLife : ImpactRules.DustLife, s) * (0.8f + 0.4f * R()) * (g.Settles ? 1f : DustLong),
                         rotation = R() * 6.28f,
                     };
                     float alpha = Mathf.Min(0.6f, ImpactRules.Mix(ImpactRules.DustThick, s) * Plan.Loose * DustBoost * DustGain);
+                    if (g.Settles) alpha *= ImpactRules.SettleThick(s);
                     p.startColor = new Color(tone.r, tone.g, tone.b, alpha);
                     _dust.Emit(p, 1);
                 }

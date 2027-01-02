@@ -60,16 +60,8 @@ namespace Hacs.Viewer.Showcase
             noise.strength = 0.25f;
             noise.frequency = 0.6f;
 
-            // a soft round puff
-            _puff = new Texture2D(64, 64, TextureFormat.RGBA32, false) { hideFlags = HideFlags.DontSave, wrapMode = TextureWrapMode.Clamp };
-            for (int y = 0; y < 64; y++)
-                for (int x = 0; x < 64; x++)
-                {
-                    float d = Mathf.Sqrt((x - 31.5f) * (x - 31.5f) + (y - 31.5f) * (y - 31.5f)) / 32f;
-                    float a = Mathf.Clamp01(1f - d);
-                    _puff.SetPixel(x, y, new Color(1, 1, 1, a * a * (3 - 2 * a)));
-                }
-            _puff.Apply();
+            // a soft torn puff, the ground dust's own
+            _puff = global::Hacs.Viewer.Showcase.Fx.ImpactFx.Bake(64, global::Hacs.Viewer.Showcase.Fx.ImpactFx.Puff);
             Shader shader = Shader.Find("Universal Render Pipeline/Particles/Unlit");
             _material = new Material(shader) { hideFlags = HideFlags.DontSave };
             _material.SetFloat("_Surface", 1);
