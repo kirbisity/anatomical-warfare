@@ -31,9 +31,9 @@ namespace Hacs.Sim.Tests
         }
 
         private static List<string> Trace;
-        private static object Inner(Fighter he, string name) => typeof(Fighter).GetField(name, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)?.GetValue(he);
+        internal static object Inner(Fighter he, string name) => typeof(Fighter).GetField(name, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)?.GetValue(he);
 
-        [Test]
+        [Test, Explicit("a trace to read, not a test: HACS_ONLY says whose (man:way, by commas), HACS_OUT the file")]
         public void Traced()
         {
             var said = new List<string>();
