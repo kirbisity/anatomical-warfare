@@ -7,6 +7,28 @@ namespace Hacs.Viewer.Showcase.Places.Tests
     public class PlaceWeatherLookTests
     {
         [Test]
+        public void AStormIsAsDarkInTheTownAsOnTheMeadow()
+        {
+            ResolvedLook Storm(string place) => PlaceLookResolver.ResolvePreset(place, PlaceHours.Compose(place, null, "storm"));
+            ResolvedLook meadow = Storm("meadow");
+            foreach (string place in new[] { "canaltown", "coastFort", "pearlRiver", "agincourt" })
+            {
+                ResolvedLook storm = Storm(place);
+                Assert.That(storm.Data.WeatherName, Is.EqualTo("rainstorm"), place);
+                // (the town's meter, told of dark flags under half a sky, opened the lens 1.1 stops over the meadow's)
+                Assert.That(storm.Data.HazeStops, Is.EqualTo(meadow.Data.HazeStops).Within(0.05), place);
+                PlaceWeatherLook look = PlaceWeatherLook.For(place, "rainstorm", false);
+                Assert.That(look.DeckShade, Is.EqualTo(PlaceWeatherLook.Storm.DeckShade), place + ": the one storm's deck");
+                Assert.That(look.CropLight, Is.LessThan(0.5f), place);
+            }
+            Assert.That(PlaceWeatherLook.For("canaltown", "rainstorm", false), Is.SameAs(PlaceWeatherLook.TownStorm));
+            Assert.That(PlaceWeatherLook.CanalDawn.CropLight, Is.EqualTo(1f), "the town's own day as it was");
+            // (and only a storm is metered so: the town's showers still are as the town tells it)
+            ResolvedLook rain = PlaceLookResolver.ResolvePreset("canaltown", WeatherPresets.For("canaltown", "rain"));
+            Assert.That(rain.Data.MeterStops, Is.EqualTo(PlaceLookResolver.MeterStopsOf(Hacs.Viewer.Env.EnvAir.State(rain.Data.Day, rain.Data.Weather), rain.Data.Weather, rain.Data.Day)).Within(1e-9));
+        }
+
+        [Test]
         public void EveryPlaceUnderTheHeavyWeatherSharesTheStormBreak()
         {
             // (live2: the meadow tunes its sun's turn and ground over the storm's finish: a tuned copy of it, the finish itself unchanged)

@@ -46,6 +46,21 @@ namespace Hacs.Viewer.Showcase.Places
         }
 
         /// <summary>
+        /// (1-2) The shared storm in the canal town: its deck, its veil and its light as they are everywhere (<see cref="Storm"/>). The town's own: half a stop down, for its walls
+        /// hide half the sky from the probe and the lens opened for it; the lanterns and the lit paper hung out under the black sky, amber, and the flags under a film of
+        /// water that mirrors them. FIRST VALUES, UNSEEN (the lamps' and the paper's are before <see cref="PlaceHours.Lamped"/>, which leaves a storm by day 0.36 of them).
+        /// </summary>
+        public static PlaceWeatherLook TownStorm;
+
+        private static PlaceWeatherLook StormOverTheTown()
+        {
+            PlaceWeatherLook storm = Storm.Copy();
+            storm.Name = "townstorm";
+            storm.Exposure -= 0.55f; storm.Lamps = 4.2f; storm.Glow = 2.6f; storm.GlowWarm = 0.6f; storm.HighlightsWarm = 0.25f; storm.PavedSheen = 0.72f;
+            return storm;
+        }
+
+        /// <summary>
         /// A lamplit town by night, no snow under it to carry the moon (FIRST VALUES): the blue hour's night with more moon and sky on the walls and the paving, its lanterns and its lit
         /// windows the light the fight is seen by.
         /// </summary>

@@ -104,6 +104,8 @@ namespace Hacs.Viewer.Showcase.Places
         /// bright young green, three times the sward's own: under the storm's fill, with none of the sward's shade, it glowed.
         /// </summary>
         public float CropLight = 1f, CropGrey;
+        /// <summary>(1-2) A soaked paving's sheen under this weather (PlaceDress.WetSheen; 0: the place's own): a storm's film of water on the flags, in which the lanterns stand.</summary>
+        public float PavedSheen;
         /// <summary>(live1) The sun's light and the sky's fill times these in the open air: the lit land against its shade (the storm's break: a bright sun, a dark fill).</summary>
         public float SunGain = 1f, FillGain = 1f;
         /// <summary>(final) The sky's fill on the figures against the land's (HacsUrpForward's _HacsFigureFillMore): over 1 the men in shade keep their shape.</summary>
