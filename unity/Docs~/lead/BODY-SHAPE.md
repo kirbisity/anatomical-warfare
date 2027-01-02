@@ -26,13 +26,24 @@ What was measured, what was mended, and what was left. Code: `Assets/Hacs/Viewer
 
 The "about" column: the source is the US Army's survey of 4,082 men, ANSUR II (Gordon et al., *2012 Anthropometric Survey of U.S. Army Personnel: Methods and Summary Statistics*, Natick TR-15/007, 2014; the public data file is at Penn State's Open Design Lab). Its male means as the writer remembers them, NOT read off the report on the day (no download was allowed; a search found the report and the measures' names but not the table): bideltoid breadth 51.0, chest 105.9, waist at the navel 94.1, thigh 62.5, lower thigh 41, calf 39.2, ankle 22.9, neck 39.8, at a mean of 175.6 cm and 85.5 kg. The column scales those to this man's 75 kg where girth goes with weight (waist, thigh). The shoulder's fall and the knee have no figure in it: they are from life drawing. Check the report before quoting any of it.
 
-## What BodyForm does
+## What BodyForm does (1 January 2027: by the man's own numbers)
 
-1. Shoulder: the deltoid's side is brought to `DeltoidOverJoint` of height plus the man's own upper-arm radius outside the joint, fading out 20 cm down the arm; the corner between top and side is rounded.
-2. Waist: never less round than `WaistOverHeight` of height, let out by 12 % at most.
-3. Leg: lower thigh, knee and calf top are filled about the leg's own axis.
+The man (`BodyForm.Man`): his height, his BMI (the face record's; from his segments' muscle and fat where there is none), how starved he is, his sex. A girth is a soldier's of his sex (ANSUR II) brought to his height and weight (`Girth`, `Neck`). Each place is measured as a tape would: the skin's triangles cut by a plane (`Section`).
 
-No joint and no bind frame moves; the bone weights are made from the points as placed, so they are the old ones bit for bit. Neck, forearm, wrist, calf and foot are untouched. The shoulder's mend eases out 9 to 12 cm before and behind the joint; the leg's swell goes by each point's share of its own leg (the mesh's parts), so a thick thigh is swelled whole and the other leg never.
+1. Shoulder: the deltoid's side at `DeltoidOverJoint` plus his own arm outside the joint, the corner rounded; then shoulder and the pit of the throat eased (`Ease`, each point toward its neighbours), so trapezius, shoulder and deltoid are one line.
+2. Waist, the lower thigh and the knee as before; the small of the back no deeper than `BackHollow` under a rule from shoulder blades to seat.
+3. Calf and ankle brought out to his girths, more behind than before (`Shins`).
+4. Arms (`Arms`): upper arm, elbow, forearm, wrist to his girths, and the section's depth over its width to an arm's (`deep`): the older builds' upper arm was a blade half as deep as wide, the crowd's women had half an arm.
+5. Neck (`NeckAndTrapezius`): collar bones, the pit of the throat and the trapezius beside the neck are let down 2.6 cm (the pit stood 2 cm under the chin; a man's stands 8), the column above drawn out to his own girth (36.4 cm at 66 kg, 39.3 at 82; it was 32 and 33). Then its top is run up under the head again (`BaseBody.NeckUnderHead`): at the sides and the nape it keeps its girth nearer up to the head and stands 4 mm out over the hem of the head's skirt (`OverHem`), so no lip shows; the head's shader turns to the neck's skin a centimetre above that line (HacsUrpForward.hlsl, `nape`).
+
+No joint and no bind frame moves; the bone weights are made from the points as placed, so they are the old ones bit for bit. Hands and feet are fitted to the skin's own wrists and ankles when they are made, so they follow.
+
+| cm, drawn | neck (at the larynx) | ankle | calf | wrist, elbow, arm |
+|---|---|---|---|---|
+| 66 kg, was | 32.1 | 18.6 | 33.1 | his |
+| 66 kg, now | 36.4 | 20.9 | 36.1 | his, round |
+| 82 kg trained, was | 37.1 tapering to 30 | 20.3 | 38.0 | |
+| 82 kg trained, now | 39.3 | 22.2 | 39.7 | |
 
 ## The clothes' cut (`BodyForm.Cut`, `-bodyFormCut`; off until seen in the editor)
 
@@ -43,9 +54,9 @@ Measured with the C# loft itself outside Unity (below), standard man, dressed, e
 
 The skirt over the thigh in a lunge: with the skirt's own bones (`LoftSkirts`, `SkirtBones`) it already opens over the forward thigh, near and crowd; nothing was changed there.
 
-## The crowd (`BodyForm.Crowd`, `-bodyFormCrowd`; off until seen)
+## The crowd (`BodyForm.Crowd`, on; `-bodyFormCrowdOff`)
 
-The crowd's base mesh has the same three faults, more of the waist (bare: deltoids 55.9, waist 60.9, lower thigh 37.0). `BodyForm.Mend` runs on it unchanged (it reads the points and the mesh's parts only): 53.0, 68.2, 42.7, not a point or a triangle more. Its clothes are fitted to it as the near man's.
+The crowd's base mesh is mended by the same calls, not a point or a triangle more.
 
 ## The crowd's skirts over the thighs (on; `-hacsCrowdOwnLine` goes back)
 
@@ -64,8 +75,25 @@ Not mended: the near man's coat hem over a raised thigh (the red coat aiming). T
 
 A kit file's `body` says what it was modelled on. `"standard"`: its wearer keeps the old skin (`BodyRecord.KitShape`). `"standard-mended"` (`KitBodies.Mended`): the wearer is mended like any man. The mended dump for modellers: `python unity/dotnet-body/tools/mended_dump.py bodies.json <skins dir> bodies-mended.json`, the skins written by `HACS_BODY_OUT=<dir> dotnet test unity/dotnet-body`.
 
+### Which kits could move to the mended body (measured at rest: `view REPO any.json x.png kits`)
+
+The skin points under each kit's cloth that the mended skin would push through it, on the standard man:
+
+| kit | would come through | what it needs |
+|---|---|---|
+| KnightBascinet (14th-century knight), SamuraiTosei | nothing | only its `body` renamed and a look in motion |
+| KnightGothic | 8 points a thigh, 6 mm | the cuisse's lower edge let out 6 mm |
+| BrigandineFamily (the Ming and Qing) | waist and seat 12 mm, shoulder 7, boots 3 | coat's waist let out 1 cm, sleeves' heads 7 mm, boots 3 mm |
+| SamuraiFamily | waist 13 to 15 mm, forearm 8, thigh 13 | do and cuirass waist 1.5 cm, kote 1 cm, haidate 1.3 cm |
+| EuroFamily | waist 18 to 22 mm, thigh 14, shoulder 8, hose 4 | fauld, backplate and mail skirt 2 cm, hose 4 mm |
+
+## The view (`unity/dotnet-body/view`)
+
+`Hacs.Body.View.exe REPO BATTLE.json OUT.png [men=..] [views=20,90,200] [pose=rest,fight] [shape=old,new] [px=] [from= to=] [wide=] [crowd] [bare] [clay] [trace]`: a battle's men as the game dresses them, their heads and their skin's maps, at rest and as the fight has them, a row a man; prints his girths. Ten seconds for a sheet. Skin drawn blue is the inside of something: a hole.
+
 ## Left
 
-- The sleeve is still its own tube beside the coat's: the notch between them at the shoulder seam is less, not gone. An unbelted coat (the blue coat) keeps its straight sides.
-- The neck: `BodyForm.Neck` (`-neckDrawn`) draws it in to the man's own girth on the drawn points; off, because collars, stocks and aventails are lofted from the record and would stand off it. The skin's joint flush is taken off the neck in the shader (`HacsUrp.hlsl`), so body and head meet in one tone. Ankle 2 cm thin. The small of the back hollow, the seat jutting, on the lean builds.
-- Slim man's shoulders: 43.8 cm is his small frame's joint span (31.7 cm), the skeleton's.
+- An elastic waistband still shows a spot or two of the flank 3 cm under its edge when he leans (the skin and the band bend by their own bones); pressing the skin in and hiding it were both tried.
+- A very fat man's (over 200 kg) arm bands and waistband tear.
+- The sleeve is its own tube beside the coat's: the notch at the shoulder seam is less, not gone.
+- Slim man's shoulders: 43 cm is his small frame's joint span, the skeleton's.
