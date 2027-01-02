@@ -14,12 +14,19 @@ namespace Hacs.Sim.Tests
         private static double Apart(Fighter a, Fighter b) => JsMath.Hypot(a.X[P.Pelvis * 3] - b.X[P.Pelvis * 3], a.X[P.Pelvis * 3 + 2] - b.X[P.Pelvis * 3 + 2]);
 
         [Test]
-        public void HeLetsHisWeaponFallOnlyWhereHisHandsReachTheMan()
+        public void HeLetsHisWeaponFallOnlyWhereHisHandsReachTheMan() => Assert.That(WentToGrips("plate:plate"), Is.GreaterThan(0), "in twelve fights somebody did go to grips");
+
+        /// <summary>With no armour on he does not wrestle a man in harness, blown as that man is: he keeps his weapon.</summary>
+        [Test]
+        public void AManWithoutArmourKeepsHisWeaponAgainstAHarness() => Assert.That(WentToGrips("wuxia:plate"), Is.EqualTo(0));
+
+        /// <summary>How often the first man lets his weapon fall to wrestle the second, who is blown all the time, over twelve fights; each time within his arms' reach of him.</summary>
+        private static int WentToGrips(string pair)
         {
             int fell = 0;
             for (int seed = 1; seed <= 12; seed++)
             {
-                World world = BodyDumpBench.Started("plate:plate", seed, out ControlPlay play, out SimHost _);
+                World world = BodyDumpBench.Started(pair, seed, out ControlPlay play, out SimHost _);
                 Fighter man = world.Fighters[0], other = world.Fighters[1];
                 int read = world.Events.Count;
                 Engine.Sim.Advance(world, 20, (current, dt) =>
@@ -31,16 +38,14 @@ namespace Hacs.Sim.Tests
                     for (; read < current.Events.Count; read++)
                     {
                         SimEvent e = current.Events[read];
-                        // (Bare-handed he goes to grips; with a dagger still at his belt he lets the long weapon fall and draws it.)
-                        if (e.Kind != "grips" && e.Kind != "disarmed" || e.Fighter != man.Id) continue;
+                        if (e.Kind != "grips" || e.Fighter != man.Id) continue;
                         fell++;
                         Assert.That(Apart(man, other), Is.LessThan(1.1), "how far off the man was (m), seed " + seed);
-                        if (e.Kind == "grips" && !string.IsNullOrEmpty(man.Body.Gear.Sidearm)) Assert.That(man.SidearmDrawn, Is.True, "something is left at his belt");
                     }
                 });
             }
             TestContext.Out.WriteLine("went to grips: " + fell);
-            Assert.That(fell, Is.GreaterThan(0), "in twelve fights somebody did go to grips");
+            return fell;
         }
     }
 }

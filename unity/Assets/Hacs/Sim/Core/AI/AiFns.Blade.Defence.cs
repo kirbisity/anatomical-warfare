@@ -410,19 +410,23 @@ namespace Hacs.Sim.AI
         /// <summary>How near a hold is tried from (decide's clinch moves), of his arms' reach.</summary>
         private const double HoldWithin = 1.05;
 
-        /// <summary>
-        /// (Unity's own.) How much of a man there is to wrestle with: all he weighs in his kit, by what his muscles have left for his wind (Overdraft.FatigueScale) and by his footing, the more the
-        /// better he is covered (AI.strength `armour`): in a hold a blade or a fist finds a jack's wearer and not a harness's.
-        /// </summary>
-        private static double GrappleMight(AiData d, Tables t, Fighter man)
+        /// <summary>(Unity's own.) What a man brings to a hold: all he weighs in his kit, by what his muscles have left for his wind (Overdraft.FatigueScale) and by his footing.</summary>
+        private static double GrappleMight(Tables t, Fighter man) => N(man.Body.MassKg) * Overdraft.FatigueScale(t.Config, man.Stamina) * (man.Mired?.Footing ?? 1);
+
+        /// <summary>(Unity's own.) How he is covered, as AI.strength weighs it (`armour`).</summary>
+        private static double CoverOf(AiData d, Fighter man)
         {
             OutfitProtection worn = man.Body.Gear.Protection;
-            return N(man.Body.MassKg) * Overdraft.FatigueScale(t.Config, man.Stamina) * (man.Mired?.Footing ?? 1) * (1 + d.Ai.Ai.Strength.Armour * (worn.Blunt + worn.Cut + worn.Pierce) / 3);
+            return 1 + d.Ai.Ai.Strength.Armour * (worn.Blunt + worn.Cut + worn.Pierce) / 3;
         }
 
-        /// <summary>(Unity's own.) Whether he is the man's match in a hold, or not clearly less (AI.standing `parity`, the log of the one over the other): an archer who let his maul fall to wrestle a knight was lost.</summary>
+        /// <summary>
+        /// (Unity's own.) Whether he is the man's match in a hold: neither clearly the weaker there nor clearly the worse covered (past AI.standing `parity`, the log of the one over the other). Two men in
+        /// harness close, for their edges do nothing and neither's dagger finds more than the other's; in a hold with a knight an archer's jack lets the dagger in and the harness does not, blown as the
+        /// knight may be: he keeps his maul.
+        /// </summary>
         private static bool MatchInAHold(AiData d, Tables t, Fighter fighter, Fighter opponent) =>
-            JsMath.Log(GrappleMight(d, t, opponent) / GrappleMight(d, t, fighter)) <= d.Ai.Ai.Standing.Parity;
+            JsMath.Log(GrappleMight(t, opponent) / GrappleMight(t, fighter)) <= d.Ai.Ai.Standing.Parity && JsMath.Log(CoverOf(d, opponent) / CoverOf(d, fighter)) <= d.Ai.Ai.Standing.Parity;
 
         /// <summary>Whether he would rather wrestle this man than strike him.</summary>
         private static bool WouldGrip(AiData d, World world, Fighter fighter, Fighter opponent)
