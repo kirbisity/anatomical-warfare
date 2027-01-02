@@ -252,6 +252,22 @@ void HacsSurface(Varyings i, inout HacsSurf s)
         s.occlusion = half(saturate(0.45 + 1.2 * shine));
     }
     else if (finish == 15) KitLamellar(uv, pixel, i.restOS, _Bones[(int)(UNITY_ACCESS_INSTANCED_PROP(Props, _BoneBase) + 0.5) * 3 + 3].rgb, s, normal);
+    else if (finish == 18)
+    {
+        // printed leather (the face of a great armour): the wearer's own leather, smoked darker in clouds, a small flower in a lozenge of dots stencilled on it, every other row half a step on
+        float2 at = uv / float2(0.034, 0.028);
+        at.x += 0.5 * fmod(abs(floor(at.y)), 2.0);
+        float2 in_ = frac(at) - 0.5;
+        float r = length(in_ * float2(0.034, 0.028)), round_ = atan2(in_.y, in_.x), soft = max(0.0006, 0.7 * pixel), away = smoothstep(0.006, 0.016, pixel);
+        float flower = 1.0 - smoothstep(-soft, soft, r - 0.0058 * (0.72 + 0.28 * cos(5.0 * round_)));
+        float eye = 1.0 - smoothstep(-soft, soft, r - 0.0016);
+        float edge_ = abs(abs(in_.x) + abs(in_.y) - 0.5), dots = (1.0 - smoothstep(0.025, 0.055, edge_)) * step(0.0, sin((in_.x - in_.y) * 38.0));
+        float print = lerp(max(flower * (1.0 - eye), 0.7 * dots), 0.30, away);
+        float cloud = HacsNoise(i.restOS * 9.0), grain = HacsNoise(i.restOS * 260.0);
+        s.albedo = half3(lerp(s.albedo * (0.75 + 0.5 * cloud), float3(0.50, 0.41, 0.25) * (0.8 + 0.3 * cloud), print) * (0.92 + 0.16 * grain));
+        s.smoothness = half(0.34 + 0.10 * print);
+        s.coat = 0;
+    }
     else if (finish >= 16)
     {
         // 16: a lacquered lame's edge, handled and rubbed: the black thin on it, paler and brighter than the lame's face. 17: the lames of a munition do at a distance, an edge every 41.5 mm up it

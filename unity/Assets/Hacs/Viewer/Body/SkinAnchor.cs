@@ -9,13 +9,24 @@ namespace Hacs.Viewer
         public readonly LoftMesh Mesh;
         public readonly double[] Inverses;
         public readonly BoneFrame[] Frames;
+        /// <summary>The parts he is cut into; null: he is whole.</summary>
+        public readonly SkinParts Parts;
 
-        public SkinPose(LoftMesh mesh, double[] inverses, BoneFrame[] frames)
+        public SkinPose(LoftMesh mesh, double[] inverses, BoneFrame[] frames, SkinParts parts = null)
         {
+            Parts = parts;
             Mesh = mesh;
             Inverses = inverses;
             Frames = frames;
         }
+    }
+
+    /// <summary>A man cut apart: the part each of his bones is in (0: still him), and where a hand off at the wrist lies, as its forearm's frame (it has no bone of its own).</summary>
+    public sealed class SkinParts
+    {
+        public readonly int[] Of = new int[Rig.BoneCount];
+        public readonly bool[] HandOff = new bool[2];
+        public readonly BoneFrame[] Hands = new BoneFrame[2];
     }
 
     /// <summary>
@@ -32,6 +43,9 @@ namespace Hacs.Viewer
         private int _b0, _b1, _b2, _b3;
         private double _w0, _w1, _w2, _w3;
         private LoftMesh _mesh;
+        // (the bone it was laid on: where he is cut apart it goes with that bone's part, whatever else its skin hung from)
+        private int _bone;
+        private bool _onHand;
 
         public bool Lies(LoftMesh mesh) => _mesh != null && ReferenceEquals(mesh, _mesh);
         public void Clear() => _mesh = null;
@@ -43,7 +57,7 @@ namespace Hacs.Viewer
             var rest = new double[Skinning.Floats];
             Skinning.Invert(on.Inverses, bone * Skinning.Floats, rest, 0);
             D3 p = D3.Add(Turn(rest, 0, place), new D3(rest[12], rest[13], rest[14]));
-            var anchor = new SkinAnchor { _mesh = mesh, At = p, Line = Unit(Turn(rest, 0, line)), Out = Unit(Turn(rest, 0, @out)), _b0 = bone, _w0 = 1 };
+            var anchor = new SkinAnchor { _mesh = mesh, At = p, Line = Unit(Turn(rest, 0, line)), Out = Unit(Turn(rest, 0, @out)), _b0 = bone, _w0 = 1, _bone = bone, _onHand = OnHand(on.Frames[bone], bone, place) };
             int nearest = -1;
             double least = Reach * Reach;
             for (int v = 0; v < mesh.Vertices; v++)
@@ -74,6 +88,29 @@ namespace Hacs.Viewer
         public void Pose(in SkinPose on, out D3 at, out D3 line, out D3 @out)
         {
             at = line = @out = default;
+            SkinParts parts = on.Parts;
+            if (parts != null)
+            {
+                int hand = _bone == Rig.LForearm ? 0 : 1;
+                if (_onHand && parts.HandOff[hand])
+                {
+                    Ride(on, _bone, parts.Hands[hand], 1, ref at, ref line, ref @out);
+                    return;
+                }
+                int part = parts.Of[_bone];
+                double w0 = parts.Of[_b0] == part ? _w0 : 0, w1 = parts.Of[_b1] == part ? _w1 : 0, w2 = parts.Of[_b2] == part ? _w2 : 0, w3 = parts.Of[_b3] == part ? _w3 : 0, all = w0 + w1 + w2 + w3;
+                if (all > 0)
+                {
+                    Weigh(on, _b0, w0 / all, ref at, ref line, ref @out);
+                    Weigh(on, _b1, w1 / all, ref at, ref line, ref @out);
+                    Weigh(on, _b2, w2 / all, ref at, ref line, ref @out);
+                    Weigh(on, _b3, w3 / all, ref at, ref line, ref @out);
+                }
+                else Weigh(on, _bone, 1, ref at, ref line, ref @out);
+                line = Unit(line);
+                @out = Unit(@out);
+                return;
+            }
             Weigh(on, _b0, _w0, ref at, ref line, ref @out);
             Weigh(on, _b1, _w1, ref at, ref line, ref @out);
             Weigh(on, _b2, _w2, ref at, ref line, ref @out);
@@ -84,14 +121,25 @@ namespace Hacs.Viewer
 
         private void Weigh(in SkinPose on, int bone, double weight, ref D3 at, ref D3 line, ref D3 @out)
         {
-            if (weight <= 0) return;
+            if (weight > 0) Ride(on, bone, on.Frames[bone], weight, ref at, ref line, ref @out);
+        }
+
+        private void Ride(in SkinPose on, int bone, in BoneFrame frame, double weight, ref D3 at, ref D3 line, ref D3 @out)
+        {
             int m = bone * Skinning.Floats;
-            BoneFrame frame = on.Frames[bone];
             double[] inverse = on.Inverses;
             D3 local = D3.Add(Turn(inverse, m, At), new D3(inverse[m + 12], inverse[m + 13], inverse[m + 14]));
             at = D3.Add(at, D3.Scale(D3.Add(frame.Origin, Out3(frame, local)), weight));
             line = D3.Add(line, D3.Scale(Out3(frame, Turn(inverse, m, Line)), weight));
             @out = D3.Add(@out, D3.Scale(Out3(frame, Turn(inverse, m, Out)), weight));
+        }
+
+        /// <summary>Whether a place in a forearm's axes is past the wrist: on the hand.</summary>
+        private static bool OnHand(in BoneFrame arm, int bone, in D3 place)
+        {
+            if (bone != Rig.LForearm && bone != Rig.RForearm) return false;
+            D3 along = D3.Sub(arm.End, arm.Origin);
+            return D3.Dot(Out3(arm, place), along) > 0.85 * D3.Dot(along, along);
         }
 
         private static D3 Out3(in BoneFrame f, in D3 v) => D3.Add(D3.Add(D3.Scale(f.X, v.X), D3.Scale(f.Y, v.Y)), D3.Scale(f.Z, v.Z));

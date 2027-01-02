@@ -84,6 +84,10 @@ namespace Hacs.Viewer
         private static readonly double[][] ToesSplit = { new[] { 0.033, 0.03, 0.027, 0.059 }, new[] { -0.0165, 0.064, 0.024, 0.052 } };
         private const double ToeRoot = BallU + 0.02;
 
+        /// <summary>How far a place on a bare foot lies forward for how far it is across (the toes' slant), and a bare toe's middle, width, root and length (m, at <see cref="FootStature"/>; 0 the big toe), for what is drawn on it (<see cref="HandSkin"/>).</summary>
+        public const double Lean = Slant;
+        public static (double Mid, double Wide, double Root, double Long) ToeAt(int toe) => (ToesFive[toe][0], ToesFive[toe][1], ToeRoot - 0.006, ToesFive[toe][3]);
+
         /// <summary>A colour in a design: a hex number, or a palette's name ('upper', 'upperDark', 'accent', 'skin', 'gold', 'trimLeather', ...).</summary>
         public struct Colour
         {
@@ -181,7 +185,7 @@ namespace Hacs.Viewer
 
         private static Piece[] WarajiTies() => new[]
         {
-            Rope(Colour.Of(0xc9b47c), 0.0028, "straw",
+            Rope(Colour.Of(0xa08e68), 0.0028, "straw",
                 Path("toe", V(0.42, 0, 0.004), V(0.62, 0, 0.004)),
                 Path(V(0.62, 0, 0.004), V(0.66, 60, 0.004), V(0.7, 112, 0.006)),
                 Path(V(0.62, 0, 0.004), V(0.66, -60, 0.004), V(0.7, -112, 0.006)),
@@ -190,7 +194,7 @@ namespace Hacs.Viewer
                 Path(V(1.92, 0, 0.004), V(1.92, 60, 0.004), V(1.92, 120, 0.004), V(1.92, 180, 0.004), V(1.92, 240, 0.004), V(1.92, 300, 0.004), V(1.92, 360, 0.004))),
         };
 
-        private static Sole WarajiSole(double margin = 0.005) => new Sole { Th = 0.012, Margin = margin, Wall = Colour.Of(0xc8b27a), Under = Colour.Of(0xa8935e), Stuff = "straw", Rough = 0.002 };
+        private static Sole WarajiSole(double margin = 0.005) => new Sole { Th = 0.012, Margin = margin, Wall = Colour.Of(0x9a8862), Under = Colour.Of(0x80704c), Stuff = "straw", Rough = 0.002 };
 
         /// <summary>FOOTWEAR: every kind's parameter set, in the source's order (footwear.js :124-290).</summary>
         private static readonly Dictionary<string, Kind> Kinds = MakeKinds();
@@ -225,7 +229,7 @@ namespace Hacs.Viewer
                 Sole = WarajiSole(0.007),
                 Pieces =
                 {
-                    Band(Colour.Of(0xc8b27a), 0, 0.3, -150, 150, 0.004, "straw"), Band(Colour.Of(0xc8b27a), 1.45, 1.95, 105, 255, 0.004, "straw"), jipsinTies,
+                    Band(Colour.Of(0x9a8862), 0, 0.3, -150, 150, 0.004, "straw"), Band(Colour.Of(0x9a8862), 1.45, 1.95, 105, 255, 0.004, "straw"), jipsinTies,
                 },
             };
             k["tabi"] = new Kind { Role = "upper", Thick = 0.0015, Toes = "split", Arch = 0.006, Bones = 0.5, Cut = "ankle", Collar = 0.05, Flare = 0.001, Sole = WarajiSole(), Pieces = { WarajiTies()[0] } };

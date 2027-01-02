@@ -13,7 +13,7 @@ ZONES = ['steel', 'steel_dark', 'gilt', 'stud', 'lacquer', 'cloth', 'cloth_light
          'steel_white',            # (a white harness: mirror-bright beside a common smith's steel)
          'copper',                 # (a brigandine's rivets)
          'laced', 'laced_wide', 'stitched', 'straw', 'foot', 'lacquer_edge', 'lamed',      # (the samurai family's: lacing drawn, on the coarse levels; straw sandals, a bare foot in them)
-         'mail_white']             # (scoured mail beside a white harness)
+         'mail_white', 'leather_print', 'cloth_robe']             # (scoured mail beside a white harness)
 FIRST_ZONES = 14
 PARTS = ['helmet.bowl', 'helmet.nape', 'helmet.lCheek', 'helmet.rCheek', 'helmet.plume', 'helmet.pennant', 'lShoulder', 'rShoulder', 'lArm', 'rArm', 'lHand', 'rHand',
          'skirt.lFront', 'skirt.rFront', 'skirt.lBack', 'skirt.rBack', 'skirt.lining', 'coat.hem', 'gorget', 'mirror', 'belt', 'sash', 'lBoot', 'rBoot', 'coat', 'sleeves']

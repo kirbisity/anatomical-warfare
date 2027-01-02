@@ -82,7 +82,7 @@ namespace Hacs.Viewer
         public bool KitHead(int i) => i < _men.Length && _men[i]?.Kit != null && _men[i].Kit.Set.Takes("head");
         public bool KitFeet(int i) => i < _men.Length && _men[i]?.Kit != null && _men[i].Kit.Set.Takes("feet");
         /// <summary>Whether his kit has sleeves of its own, over the hand's wrist.</summary>
-        public bool KitSleeves(int i) => i < _men.Length && _men[i]?.Kit != null && _men[i].Kit.Set.Takes("top");
+        public bool KitSleeves(int i) => i < _men.Length && _men[i]?.Kit != null && _men[i].Kit.Set.Takes("top") && !(KitRecipes.All.TryGetValue(_men[i].Kit.Set.Name, out KitRecipe recipe) && recipe.Bare);
         /// <summary>At the hands' build: what the game's own jointed hands wear in the place of his kit's (<see cref="KitShelf.HandsOf"/>), which are then not drawn; null: his kit has none.</summary>
         public string KitHands(int i)
         {
@@ -97,7 +97,7 @@ namespace Hacs.Viewer
         public int KitEdge(int i) => i < _men.Length && _men[i]?.Kit != null && KitRecipes.All.TryGetValue(_men[i].Kit.Set.Name, out KitRecipe recipe) && recipe.Finished ? (int)_men[i].Kit.Edge : -1;
         public void KitHandsOff(int i, bool off) { if (i < _men.Length && _men[i]?.Kit != null) _men[i].Kit.HandsOff = off; }
         /// <summary>Whether his kit's own hands are drawn (a crowd man's: gauntlets, or fists in its sleeves).</summary>
-        public bool KitFists(int i) => i < _men.Length && _men[i]?.Kit != null && !_men[i].Kit.HandsOff && _men[i].Kit.Set.Levels[_men[i].Kit.Level].HandBits != 0;
+        public bool KitFists(int i) => i < _men.Length && _men[i]?.Kit != null && !_men[i].Kit.HandsOff && !HandCut(i) && _men[i].Kit.Set.Levels[_men[i].Kit.Level].HandBits != 0;
         /// <summary>The level (<see cref="KitLevels"/>) the man's kit is drawn at, -1 without one.</summary>
         public int KitLevelOf(int i) => i < _men.Length && _men[i]?.Kit != null ? _men[i].Kit.Level : -1;
         /// <summary>Whether a part (<paramref name="part"/>) is among what his kit's recipe has him wear.</summary>
@@ -376,7 +376,7 @@ namespace Hacs.Viewer
                 // (the first's: how gilt his studs are; the second's: how dark his red lacquer; the third's: how much of the field is on his legs)
                 _boneRows[to++] = t == 0 ? kit.Tints[t].w : t == 1 ? kit.DarkRed : t == 2 ? muddy ? kit.MudInField : kit.Mud : 1f;
             }
-            _boneRows[to] = (kit.HelmetOff ? model.HelmetBits : 0) | (kit.HandsOff ? model.HandBits : 0) | kit.Less[level];
+            _boneRows[to] = (kit.HelmetOff ? model.HelmetBits : 0) | (kit.HandsOff || HandCut(i) ? model.HandBits : 0) | kit.Less[level];
             _boneRows[to + 1] = kit.Badge.x;
             _boneRows[to + 2] = kit.Badge.y;
             _boneRows[to + 3] = kit.Badge.z;

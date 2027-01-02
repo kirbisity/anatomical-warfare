@@ -697,6 +697,13 @@ namespace Hacs.Menu.Setup
             if (at >= made.Count) return null;
             SetupValue inputs = SavedFighters.ValueOf(made[at]);
             inputs.Members.Remove("leads");
+            // (the face shaped for him, which the battle keeps beside him: one man's only)
+            if (men != null && men.Count == 1 && ManBuild.FaceOf(had[at].Build) is LevelPlain face)
+            {
+                SetupValue look = inputs.Get("look");
+                if (look == null || !look.IsPlain) { look = SetupValue.NewObject(); inputs.Set("look", look); }
+                look.Set("faceCustom", SetupValue.Parse(face.Json()));
+            }
             SetupUnit his = Unit(side, unit);
             return FighterPick.Kept(new SavedFighter { Inputs = inputs, Title = his.Label, Faction = his.Faction, Mounted = his.Mounted });
         }
@@ -710,6 +717,11 @@ namespace Hacs.Menu.Setup
             int side = Side(corner);
             if (!IsCustom || !HasUnit(side, unit)) return false;
             LevelPlain change = ManBuild.Between(SavedFighters.Plain(was.Saved.Inputs), SavedFighters.Plain(now.Saved.Inputs), said);
+            if (men != null && men.Count == 1)
+            {
+                string faceWas = SavedFighters.FaceOf(was.Saved.Inputs)?.Stringify(), faceNow = SavedFighters.FaceOf(now.Saved.Inputs)?.Stringify();
+                if (faceWas != faceNow) change = ManBuild.WithFace(change, faceNow == null ? null : LevelPlain.From(Hacs.Sim.Foundation.Data.ParseJson(faceNow, "a shaped face")));
+            }
             if (change == null) return false;
             if (men != null)
             {
