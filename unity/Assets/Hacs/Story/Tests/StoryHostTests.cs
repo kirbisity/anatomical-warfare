@@ -95,6 +95,23 @@ namespace Hacs.Story.Tests
         }
 
         [Test]
+        public void ThePauseSaysOfHisSteelWhatIsTrueOfHim()
+        {
+            foreach ((string story, bool armed) in new[] { ("dunnottar", true), ("lastnight", false) })
+            {
+                Played played = Start(story);
+                Tick(played, 2);
+                StoryView view = played.Link.Current;
+                Fighter me = played.Game.Run.Stage.World.Fighters[0];
+                Assert.That(view.Armed, Is.EqualTo(armed), story + ": " + me.Weapon?.Key);
+                Assert.That(view.SteelWord, Is.EqualTo(!armed ? "story.steelNone" : view.Steel ? "story.steelDrawn" : "story.steelUp"), story);
+            }
+            Assert.That(new StoryView { Armed = true, Steel = true }.SteelWord, Is.EqualTo("story.steelDrawn"));
+            Assert.That(new StoryView { Armed = true }.SteelWord, Is.EqualTo("story.steelUp"));
+            Assert.That(new StoryView { Steel = true }.SteelWord, Is.EqualTo("story.steelNone"), "bare hands, whatever his walk");
+        }
+
+        [Test]
         public void TheLastNightAsksWhoGoesAndBeginsAnewWithThatOneLyingInTheDark()
         {
             Played played = Start("lastnight");

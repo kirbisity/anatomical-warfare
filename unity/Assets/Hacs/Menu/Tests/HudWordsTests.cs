@@ -21,6 +21,13 @@ namespace Hacs.Menu.Tests
         }
 
         [Test]
+        public void ABareHandedMansPause_SaysSo()
+        {
+            Assert.That(HudWords.Of(Lang.En, "story.steelNone"), Is.EqualTo("Your hands are bare. You have no weapon."));
+            Assert.That(HudWords.Of(Lang.Zh, "story.steelNone"), Is.EqualTo("你手无寸铁。"));
+        }
+
+        [Test]
         public void TheDuelsResultLine_IsTheWebsInBothLanguages()
         {
             Assert.That(HudWords.Wins(Lang.En, "severed", "Maximus"), Is.EqualTo("Cut down — Maximus wins"));

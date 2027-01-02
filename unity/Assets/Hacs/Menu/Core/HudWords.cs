@@ -532,6 +532,7 @@ namespace Hacs.Menu
             ["story.readNone"] = ("Nothing yet.", "暂无。"),
             ["story.steelDrawn"] = ("Your steel is drawn.", "刀剑已出鞘。"),
             ["story.steelUp"] = ("Your steel is put up.", "刀剑已收起。"),
+            ["story.steelNone"] = ("Your hands are bare. You have no weapon.", "你手无寸铁。"),
             ["story.restartAsk"] = ("The night begins again from its first hour. What you carry and have read is lost.", "一切从头开始。随身之物与所见所读都将失去。"),
             ["dark.title"] = ("This story is told in the dark", "这个故事发生在黑暗之中"),
             ["dark.darker"] = ("Darker", "暗一些"),

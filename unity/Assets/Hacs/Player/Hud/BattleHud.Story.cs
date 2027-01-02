@@ -112,7 +112,7 @@ namespace Hacs.Player
             VisualElement page = _sideBody.contentContainer;
             if (tab == "carried")
             {
-                HudKit.Text(page, "story-steel", W(view != null && view.Steel ? "story.steelDrawn" : "story.steelUp"));
+                HudKit.Text(page, "story-steel", W(view != null ? view.SteelWord : "story.steelNone"));
                 if (view?.Held == null || view.Held.Length == 0) HudKit.Text(page, "row-note", W("story.carriedNone"));
                 else foreach (string item in view.Held)
                 {
@@ -135,7 +135,7 @@ namespace Hacs.Player
         }
 
         private static string StoryKey(StoryView v) =>
-            v == null ? "" : (v.Steel ? "1" : "0") + "|" + (v.Held == null ? "" : string.Join(",", v.Held)) + "|" + (v.Found == null ? 0 : v.Found.Length);
+            v == null ? "" : v.SteelWord + "|" + (v.Held == null ? "" : string.Join(",", v.Held)) + "|" + (v.Found == null ? 0 : v.Found.Length);
 
         // Each frame the pause is open: which of its buttons a story has, and their words.
         private void DrawStoryPause()

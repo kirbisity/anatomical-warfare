@@ -39,6 +39,10 @@ namespace Hacs.Story
         public int Deaths;
         /// <summary>His steel is drawn (false: put up, his hands free), and what he carries (items' ids; their words are "item." + each).</summary>
         public bool Steel;
+        /// <summary>He has a weapon in a hand, drawn or put up (false: bare hands; the same test as a stage's for who can guard, StoryStage).</summary>
+        public bool Armed;
+        /// <summary>The word for what his hands hold (Hacs.Menu HudWords): steel drawn, steel put up, or none at all.</summary>
+        public string SteelWord => !Armed ? "story.steelNone" : Steel ? "story.steelDrawn" : "story.steelUp";
         public string[] Held;
         /// <summary>The ending reached (its word is "end." + this), or null.</summary>
         public string Ended;
@@ -376,7 +380,7 @@ namespace Hacs.Story
                 Dark = run.Stage.Place.Opening?.Dark(run.Stage.World) ?? 0, Cry = run.Stage.Place.Opening?.Cry ?? run.Stage.Minds.Scream?.Cry, Who = run.Level.Settings.Players.Find(p => run.Facts.Flags.Contains(p.Flag))?.Id,
                 Choose = _chosen ? null : run.Level.Settings.Players.ConvertAll(p => p.Id).ToArray(),
                 Sounds = run.Stage.Minds.Heard(run.Stage.World).ToArray(), Nearest = run.Stage.Minds.Nearest(run.Stage.World), Air = breath?.Air, Holding = breath?.Held ?? false, BreathReach = breath?.Reach ?? 0, Spent = breath?.Spentness ?? 0, Chill = breath?.Chill ?? 0,
-                Lanterns = run.Stage.Minds.Lanterns(run.Stage.World), Steel = me.Walking != true, Held = new List<string>(run.Facts.Held).ToArray(), AskedAt = ask, Asked = asked,
+                Lanterns = run.Stage.Minds.Lanterns(run.Stage.World), Steel = me.Walking != true, Armed = me.Weapon?.Held == true || me.OffWeapon?.Held == true, Held = new List<string>(run.Facts.Held).ToArray(), AskedAt = ask, Asked = asked,
                 Story = run.Level.Id, Area = run.Facts.Area, Prompt = prompt, Told = told, ToldFrom = from + 1,
                 Bell = StoryClock.BellOfDay(run.Level, run.Facts), Bells = run.Level.Settings.Bells, Tide = StoryClock.Tide(run.Level, run.Facts),
                 WaterLevel = run.Stage.WaterLevel, Low = me.Crawling == true || me.State != "up", TooLow = run.Stage.Minds.Stooped >= 2, Down = run.Down, Cause = run.Down && run.Stage != null ? StoryDeath.Cause(run.Stage.World) : null, Deaths = run.Facts.Deaths, Ended = run.Ended?.Id, Hunted = run.Stage.Minds.AnyAlert(),
