@@ -48,76 +48,98 @@ namespace Hacs.Viewer.Tests
 
         // ---- the game's own table
 
-        /// <summary>Who may not change before the owner has seen a picture: as they stood on 26 December. The bout's dice deal a duellist any design of his outfit, so every one is asked.</summary>
-        [TestCase("odachi", "samuraiTosei")]
-        [TestCase("nanban", "samuraiTosei")]
-        [TestCase("hidalgo", "conquistadorPlate")]
-        [TestCase("joan", "joan")]
-        public void TheOwnersChosenMenStayAsTheyWere(string card, string kind)
+        /// <summary>The leaders the owner said yes to on 1 January 2027, in the kit he was shown: as a duel's card in every design the dice deal, in an army's ranks and as its general.</summary>
+        [TestCase("odachi", "samuraiTosei", "OdachiChampion")]
+        [TestCase("nanban", "samuraiTosei", "ChristianDaimyo")]
+        [TestCase("hidalgo", "conquistadorPlate", "Conquistador")]
+        public void TheOwnersChosenMenWearWhatHeSaidYesTo(string card, string kind, string kit)
         {
             var table = new KitWearers(KitWearers.Table);
-            for (int design = 0; design < 18; design++)
+            for (int design = 0; design < 9; design++)
             {
-                foreach (bool chosen in new[] { false, true })
-                {
-                    table.Fight(red: card, redChosen: chosen, blue: "kanabo");
-                    Assert.That(table.Of(kind, design, 0), Is.Null, "red, design " + design);
-                    table.Fight(red: "kanabo", blue: card, blueChosen: chosen);
-                    Assert.That(table.Of(kind, design, 1), Is.Null, "blue, design " + design);
-                }
-                foreach (string level in new[] { null, "nagashino", "sekigahara", "wokou", "duel-sengoku", "cerignola" })
+                table.Fight(red: card, blue: "kanabo");
+                Assert.That(table.Of(kind, design, 0), Is.EqualTo(kit), "red, design " + design);
+                table.Fight(red: "kanabo", blue: card);
+                Assert.That(table.Of(kind, design, 1), Is.EqualTo(kit), "blue, design " + design);
+                foreach (string level in new[] { null, "nagashino", "sekigahara", "wokou", "cerignola" })
                 {
                     table.Fight(level);
-                    Assert.That(table.Of(kind, design, -1, card), Is.Null, level + ", design " + design);
+                    Assert.That(table.Of(kind, design, -1, card), Is.EqualTo(kit), level + ", design " + design);
                 }
             }
         }
 
-        /// <summary>A leader his battle names waits for the owner, in any outfit and design, while the men beside him have their kit.</summary>
         [Test]
-        public void ANamedLeaderStaysAsHeWasAmongHisMen([Values("Gérard de Ridefort", "Georg von Frundsberg", "Charles de Lannoy", "Hernán Cortés", "Gonzalo de Sandoval", "Cristóbal de Olid", "Pedro de Alvarado", "Francisco Pizarro", "Hernando Pizarro", "Hernando de Soto",
-            "Sebastián de Benalcázar", "Pedro de Candia")] string name)
+        public void JoanWearsTheHarnessOfHerYears()
         {
             var table = new KitWearers(KitWearers.Table);
-            foreach (string kind in new[] { "templar", "landsknecht", "conquistadorPlate", "conquistadorQuilted" })
-                for (int design = 0; design < 5; design++)
+            table.Fight(red: "joan");
+            Assert.That(table.Of("joan", 0, 0), Is.EqualTo("KnightMaid"));
+            Assert.That(KitRecipes.All["KnightMaid"].Women);
+        }
+
+        /// <summary>The eight named generals of Europe each in his own arms, in whichever harness his battle's men have, and nobody else in them.</summary>
+        [TestCase("Gonzalo Fernández de Córdoba", "GeneralCordoba", "k80.base.cordoba")]
+        [TestCase("Louis d'Armagnac, Duke of Nemours", "GeneralNemours", "k80.base.nemours")]
+        [TestCase("Philippe Villiers de L'Isle-Adam", "GeneralVilliers", "k80.base.order")]
+        [TestCase("Francis I", "GeneralFrance", "k80.base.france")]
+        [TestCase("Henry V", "GeneralEngland", "helmet.crown")]
+        [TestCase("Charles d'Albret", "GeneralAlbret", "k00.tabard.albret")]
+        [TestCase("Jean de Beaumanoir", "GeneralBeaumanoir", "k00.billets")]
+        [TestCase("Robert Bemborough", "GeneralBemborough", "k00.covered")]
+        public void ANamedGeneralWearsHisOwnArms(string name, string kit, string part)
+        {
+            var table = new KitWearers(KitWearers.Table);
+            foreach (string level in new[] { null, "agincourt", "cerignola", "pavia", "rhodes", "thirty" })
+                for (int design = 0; design < 18; design++)
                 {
-                    table.Fight("hattin");
-                    Assert.That(table.Of(kind, design, -1, null, name), Is.Null, kind + " " + design);
+                    table.Fight(level);
+                    Assert.That(table.Of("knight", design, -1, null, name), Is.EqualTo(kit), level + ", design " + design);
+                    Assert.That(table.Of("knight", design, -1, null, "Sir Thomas Neville"), Is.Not.EqualTo(kit));
                 }
+            Assert.That(KitRecipes.All[kit].Parts, Has.Member(part));
+            if (part != "k00.covered") foreach (KeyValuePair<string, KitRecipe> other in KitRecipes.All) if (other.Key != kit) Assert.That(other.Value.Parts, Has.No.Member(part), other.Key);
+        }
+
+        /// <summary>Who may not change before the owner has seen a picture: he keeps the gear he had, in any outfit and design, while the men beside him have their kit.</summary>
+        [Test]
+        public void ALeaderWhoWaitsStaysAsHeWasAmongHisMen([ValueSource(typeof(KitWearers), nameof(KitWearers.Waiting))] string name)
+        {
+            var table = new KitWearers(KitWearers.Table);
+            table.Fight("hattin");
+            for (int design = 0; design < 4; design++) Assert.That(table.Of("templar", design, -1, null, name), Is.Null, "design " + design);
             Assert.That(table.Of("templar", 0, -1, null, "Guillaume"), Is.EqualTo("Brother"));
         }
 
-        /// <summary>Every name on the list is one the battles' casts write, letter for letter, or the leader would change unseen.</summary>
+        /// <summary>Every name is one the battles' casts write, letter for letter, or the man would be passed over unseen.</summary>
         [Test]
-        public void TheWaitingLeadersAreNamedAsTheirBattlesNameThem()
+        public void TheLeadersAreNamedAsTheirBattlesNameThem()
         {
-            string root = TestContext.CurrentContext.TestDirectory;
-            while (!System.IO.Directory.Exists(System.IO.Path.Combine(root, "Assets"))) root = System.IO.Path.GetDirectoryName(root);
+            string root = Root();
             var text = new System.Text.StringBuilder(System.IO.File.ReadAllText(System.IO.Path.Combine(root, "Assets", "StreamingAssets", "Content", "tables", "scenarios.json")));
             foreach (string path in System.IO.Directory.GetFiles(System.IO.Path.Combine(root, "Assets", "Hacs", "Sim", "Core", "Content", "Scenarios"), "*.cs")) text.Append(System.IO.File.ReadAllText(path));
             string all = text.ToString();
             foreach (string name in KitWearers.Waiting) Assert.That(all.Contains("\"" + name + "\""), name);
+            foreach (string name in KitWearers.Named.Keys) Assert.That(all.Contains("\"" + name + "\""), name);
         }
 
-        /// <summary>The named generals of Europe wear the harness of their battle's men, and none the arms cut for them: those wait for the owner. So do Tumu's laced coats.</summary>
+        /// <summary>Tumu, 1449: every second regular in the laced iron coat (the owner's yes of 1 January), and a kit for it.</summary>
         [Test]
-        public void TheNamedGeneralsAndTumuWaitForTheOwner()
+        public void EverySecondRegularAtTumuIsInLacedIron()
         {
-            var table = new KitWearers(KitWearers.Table);
-            string[] knights = { "KnightHarness", "KnightWhite", "KnightHarness", "KnightArmet", "KnightWhite", null, null, null, "KnightBascinet-surcoat-belt-dagger", "KnightBascinet-lShoulder-rShoulder-mail.skirt", "KnightWhite", "KnightCovered", "KnightHarness", "KnightHarness", "KnightHarness",
-                "KnightCovered-helmet.k00.visor-helmet.k00.plume", "KnightCovered-helmet.k00.visor-helmet.k00.plume", "KnightCovered-helmet.k00.visor-helmet.k00.plume" };
-            foreach (string level in new[] { "agincourt", "cerignola", "pavia", "rhodes", "malta", "thirty" })
-            {
-                table.Fight(level);
-                for (int design = 0; design < knights.Length; design++) Assert.That(table.Of("knight", design), Is.EqualTo(knights[design]), level + ", knight " + design);
-            }
-            foreach (KeyValuePair<string, KitRecipe> kit in KitRecipes.All)
-                foreach (string part in kit.Value.Parts)
-                    Assert.That(part == "helmet.crown" || part == "k00.billets" || part.StartsWith("k00.tabard") || part.StartsWith("k80.base.") && part != "k80.base.plain", Is.False, kit.Key + " wears " + part);
+            string tables = System.IO.File.ReadAllText(System.IO.Path.Combine(Root(), "Assets", "StreamingAssets", "Content", "tables", "scenarios.json"));
+            int at = tables.IndexOf("\"laced\"", System.StringComparison.Ordinal);
+            Assert.That(at, Is.GreaterThan(0));
+            string laced = tables.Substring(at, tables.IndexOf('}', at) - at);
+            Assert.That(laced, Does.Contain("\"every\": 2").And.Contain("\"design\": 4"));
+            Assert.That(new KitWearers(KitWearers.Table).Of("mingBrigandine", 4), Is.EqualTo("MingLamellar"));
+        }
+
+        private static string Root()
+        {
             string root = TestContext.CurrentContext.TestDirectory;
             while (!System.IO.Directory.Exists(System.IO.Path.Combine(root, "Assets"))) root = System.IO.Path.GetDirectoryName(root);
-            Assert.That(System.IO.File.ReadAllText(System.IO.Path.Combine(root, "Assets", "Hacs", "Sim", "Data", "scenarios.json")), Does.Not.Contain("\"laced\""), "Tumu's regulars in studded cloth");
+            return root;
         }
 
         /// <summary>A card's kit is reached whichever design the dice give its man: Tiger of Kai and the Glaive Maiden fought in their old gear, their kits entered for one design alone (1 January).</summary>

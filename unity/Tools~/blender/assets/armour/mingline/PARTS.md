@@ -64,6 +64,14 @@ Set on 12-25: middle and high Ming ochre #7f6029 to #94733a (garrison and elite 
 The game draws only the side a triangle faces. One turned over among its neighbours is a hole, and a picture that draws both sides does not show it. `facing.py` makes every part's triangles agree; judge
 new parts in a picture with the turned-away triangles left out.
 
+## Lamellar at Tumu, 1449: an inference
+
+Seven of the fourteen regulars wear mingBrigandine 4 there (tables/scenarios.json TUMU.laced, whose note has the same). No source found puts laced iron on Ming foot in that very year.
+- For it, Da Ming huidian 192: laced plates prescribed for the coat in 1383 (hide lacing; cotton cord on Zhejiang's coast and in Guangdong), 6,000 willow-leaf coats for the imperial city's soldiers in 1393, the first dated rule found for cloth-faced riveted coats in 1496, iron coats still laced with cotton cord in the southern garrisons in 1503.
+- Missing: any entry between 1426 and 1457; any that names foot; the make of the 5,080 coats reported picked up at Tumu. The statute was read in extracts and through an article (163.com, HC38HFL50523WLD9), not in the original.
+- Not counted: a claim that the army wore bright laced armour under Zhengtong, for want of the passage itself.
+In the game's text it is no more than "laced iron coats of the old pattern".
+
 ## The parts in the simulation (armourbuild.json `parts`)
 
 | part | place: weight both sides, plate, wadding (mm), share covered |

@@ -33,6 +33,10 @@ namespace Hacs.Viewer
         public bool Bare => Leaves != null && Array.IndexOf(Leaves, "bottom") >= 0;
         /// <summary>A woman may be fitted with it too: a harness closed all round, nothing of her own clothes seen under it.</summary>
         public bool Women;
+        /// <summary>The kit whose limbs it has, "KnightGothic" or "KnightBascinet": what is hidden and drawn in under it, and its hands, are that one's (KitShelf.MadeAs). Null: by its name.</summary>
+        public string As;
+        /// <summary>One man's own, in his own arms or colours: no side's badge is sewn on it.</summary>
+        public bool OneMans;
 
         public KitRecipe WithCloth() { Cloth = true; return this; }
     }
@@ -201,6 +205,16 @@ namespace Hacs.Viewer
             // (Joan: the white harness of her years with the covered breast in her crimson, her head bare)
             { "KnightMaid", Hers(new KitRecipe { File = Euro, Roles = new[] { "cloth", "top", "corner", "armor" }, Most = 1.10,
                 Parts = new[] { "lHand.k00", "rHand.k00", "lK00.spaudler", "rK00.spaudler", "lK00.arm", "rK00.arm", "lK00.leg", "rK00.leg", "lK00.sabaton", "rK00.sabaton", "k00.covered", "k00.covered.straps", "mail.skirt", "k00.mail", "mail.collar", "k00.sleeves" } }) },
+            // (the named generals of Europe in their arms, the owner's yes of 1 January: PARTS.md has the sources. From 1503 to 1525 under an armet, a pleated skirt in their arms for hoops and
+            // tassets; of 1415 a coat of arms over the white harness, Henry with his crown; of 1351 Beaumanoir's billets; for Bemborough no arms are known. Bright steel, whatever their men's)
+            { "GeneralCordoba", General1500("cordoba", false, "#d9a226", "#4a2f4f", "#4a2f4f", "#a81e22") },
+            { "GeneralNemours", General1500("nemours", true, "#e2ded2", "#5a1f2c", "#c8262c", "#a81e22") },
+            { "GeneralVilliers", General1500("order", true, "#a81e22", "#4a2f4f", "#c8262c", "#a81e22") },
+            { "GeneralFrance", General1500("france", true, "#1f3f8f", "#22304f", "#c8262c", "#1f3f8f") },
+            { "GeneralEngland", General1400(new[] { "#1f3f8f", "#3a2a22", "#2457c5", "#a81e22" }, new[] { "helmet.crown" }, "k00.breast", "k00.back", "k00.tabard.england") },
+            { "GeneralAlbret", General1400(new[] { "#1f3f8f", "#3a2a22", "#c8262c", "#a81e22" }, new string[0], "k00.breast", "k00.back", "k00.tabard.albret") },
+            { "GeneralBeaumanoir", OpenFaced(General1400(new[] { "#1f3f8f", "#3a2a22", "#1f3f8f", "#1f3f8f" }, new string[0], "k00.covered", "k00.covered.straps", "k00.billets")) },
+            { "GeneralBemborough", OpenFaced(General1400(new[] { "#7c1f22", "#3a2a22", "#7c1f22", "#7c1f22" }, new string[0], "k00.covered", "k00.covered.straps")) },
             // ---- the Japanese
             { "AshigaruSpear", Ashigaru("helmet.jingasa", "gear.rations") },
             { "AshigaruGun", Ashigaru("helmet.jingasa", "gear.box", "gear.flask", "gear.match") },
@@ -210,6 +224,9 @@ namespace Hacs.Viewer
             // (the accepted one himself, 12-23: the pointed bowl with its crescent and white hair, the closely riveted do; his loose cloth simulated as it was)
             { "SamuraiTosei", Samurai("helmet.bowl", "helmet.crest", "helmet.plume", "helmet.nape", "helmet.mask", "cuirass").WithCloth() },
             { "SamuraiSuji", Samurai("helmet.suji", "helmet.neck", "helmet.crest.crescent", "helmet.mask", "do.nuinobe", "do.straps", "do.cords") },
+            // (two of the owner's own, his yes of 1 January, each in his own colours: the Odachi Champion and the Christian Daimyo, russet under the pointed bowl with its white hair)
+            { "OdachiChampion", His(Samurai("helmet.bowl", "helmet.plume", "helmet.nape", "helmet.mask", "cuirass"), "#1d2a4f", "#2a1f18", "#e9e3d2", "#6b4a32").WithCloth() },
+            { "ChristianDaimyo", His(Samurai("helmet.bowl", "helmet.plume", "helmet.nape", "helmet.mask", "do.nuinobe", "do.straps", "do.cords"), "#1d2a4f", "#1c1d26", "#e9e3d2", "#5b3b2a").WithCloth() },
             { "SamuraiZunari", Samurai("helmet.zunari", "helmet.neck", "helmet.crest.sun", "helmet.mask", "do.okegawa", "do.straps", "do.cords") },
             // (the great armour: the mounted archer of the 12th century as he was, iron on his bow arm alone, in boots of fur; and the later cards' own, over a tosei's limbs)
             { "GreatArcher", new KitRecipe { File = Japan, Roles = new[] { "lace", "top", "leather", "armor" }, Lift = 1.3f,
@@ -253,6 +270,35 @@ namespace Hacs.Viewer
         {
             recipe.Women = true;
             return OwnHead(recipe);
+        }
+
+        private static KitRecipe His(KitRecipe recipe, params string[] colours)
+        {
+            recipe.Roles = colours;
+            recipe.OneMans = true;
+            return recipe;
+        }
+
+        private static KitRecipe General1500(string arms, bool plumed, params string[] colours) => His(new KitRecipe
+        {
+            File = Euro, Most = 1.05, As = "KnightGothic",
+            Parts = new[] { "helmet.k80.armet", "helmet.k80.armetVisor" }.Concat(plumed ? new[] { "helmet.k80.plume" } : new string[0]).Concat(new[] { "k80.gorget", "lHand.k80", "rHand.k80", "lK80.pauldron", "rK80.pauldron", "k80.lanceRest", "lK80.arm", "rK80.arm", "lK80.leg", "rK80.leg",
+                "lK80.sabaton", "rK80.sabaton", "k80.belt", "k80.breast", "k80.back", "k80.collar", "k80.doublet", "k80.base." + arms }).ToArray(),
+        }, colours);
+
+        private static KitRecipe General1400(string[] colours, string[] onHead, params string[] breast)
+        {
+            KitRecipe recipe = His(ManAtArms(colours, breast), colours);
+            recipe.As = "KnightBascinet";
+            recipe.Parts = onHead.Concat(recipe.Parts).ToArray();
+            return recipe;
+        }
+
+        /// <summary>A bascinet without its pointed visor and its feather, the face open in the mail.</summary>
+        private static KitRecipe OpenFaced(KitRecipe recipe)
+        {
+            recipe.Parts = recipe.Parts.Where(p => p != "helmet.k00.visor" && p != "helmet.k00.plume").ToArray();
+            return recipe;
         }
 
         private static KitRecipe Finish(KitRecipe recipe)

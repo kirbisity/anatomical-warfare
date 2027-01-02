@@ -5,17 +5,16 @@ namespace Hacs.Viewer
     public sealed partial class KitWearers
     {
         /// <summary>
-        /// Roster men who stay as the owner chose them, whatever kit their outfit has on others: as a duel's card, in an army's ranks and as its general. Nobody is taken off this list, and nothing
-        /// of theirs is changed, before the owner has seen a picture and said yes (KitWearersTests pins it).
+        /// Men who wait for the owner, by name: they keep the gear they had, though their men have a kit. Nobody is taken off this list, and no general or leader is given another look, before the
+        /// owner has seen a picture and said yes (KitWearersTests pins it). Ridefort: until his white cloak is made and shown.
         /// </summary>
-        public static readonly HashSet<string> AsChosen = new HashSet<string> { "odachi", "nanban", "hidalgo", "joan" };
+        public static readonly HashSet<string> Waiting = new HashSet<string> { "Gérard de Ridefort" };
 
-        /// <summary>And the leaders their battles name, by name, whose men have a kit and who wait for the same yes: Hattin, Pavia, Otumba, Cajamarca. (The other named leaders' outfits are as they were.)</summary>
-        public static readonly HashSet<string> Waiting = new HashSet<string>
+        /// <summary>The named generals who have a kit of their own, in every battle and outfit (the owner's yes of 1 January).</summary>
+        public static readonly Dictionary<string, string> Named = new Dictionary<string, string>
         {
-            "Gérard de Ridefort", "Georg von Frundsberg", "Charles de Lannoy",
-            "Hernán Cortés", "Gonzalo de Sandoval", "Cristóbal de Olid", "Pedro de Alvarado", "Juan de Salamanca",
-            "Francisco Pizarro", "Hernando Pizarro", "Juan Pizarro", "Gonzalo Pizarro", "Pedro Pizarro", "Hernando de Soto", "Sebastián de Benalcázar", "Pedro de Candia",
+            { "Gonzalo Fernández de Córdoba", "GeneralCordoba" }, { "Louis d'Armagnac, Duke of Nemours", "GeneralNemours" }, { "Philippe Villiers de L'Isle-Adam", "GeneralVilliers" }, { "Francis I", "GeneralFrance" },
+            { "Henry V", "GeneralEngland" }, { "Charles d'Albret", "GeneralAlbret" }, { "Jean de Beaumanoir", "GeneralBeaumanoir" }, { "Robert Bemborough", "GeneralBemborough" },
         };
 
         /// <summary>Whose outfit wears a kit, and in which fights , to the kit's name.</summary>
@@ -43,6 +42,7 @@ namespace Hacs.Viewer
             { "landsknecht/0", "Landsknecht" }, { "landsknecht/1", "Landsknecht" }, { "landsknecht/2", "Landsknecht" },
             { "conquistadorPlate/0", "Conquistador" }, { "conquistadorPlate/1", "Conquistador" }, { "conquistadorPlate/2", "Conquistador" }, { "conquistadorPlate/4", "Conquistador" },
             { "conquistadorQuilted/0", "Escaupil" }, { "conquistadorQuilted/1", "Escaupil" }, { "conquistadorQuilted/2", "Escaupil" }, { "conquistadorQuilted/4", "Escaupil" },
+            { "conquistadorPlate/*@hidalgo", "Conquistador" },
             { "joan/0", "KnightMaid" },
             // (the noble knight of about 1480, remade 12-25, wherever he is dealt; the white harness of 1415 and the covered breast. KnightGothic, his first make, is worn by nobody now)
             { "knight/0", "KnightHarness" }, { "knight/2", "KnightHarness" }, { "knight/3", "KnightArmet" }, { "knight/1", "KnightWhite" }, { "knight/4", "KnightWhite" }, { "knight/12", "KnightHarness" }, { "knight/13", "KnightHarness" }, { "knight/14", "KnightHarness" }, { "knight/10", "KnightWhite" }, { "knight/11", "KnightCovered" },
@@ -62,7 +62,7 @@ namespace Hacs.Viewer
             // (in every other battle, made by the player or by chance, as at Sekigahara and in Korea: russet under the pointed bowl, which has no crest)
             { "samuraiTosei/0", "SamuraiSuji" }, { "samuraiTosei/1", "SamuraiTosei-helmet.crest" }, { "samuraiTosei/2", "SamuraiTosei" }, { "samuraiTosei/3", "SamuraiZunari" }, { "samuraiTosei/4", "SamuraiAntlers" },
             // (the great armour, for the cards known by it: in whichever design and colours the dice of the bout or the army give them)
-            { "samurai/*@oyoroi", "GreatArmour" }, { "samurai/*@naginata", "GreatArmour" }, { "samurai/*@archer", "GreatArmourSun" }, { "oyoroi/*@tametomo", "GreatArcher" }, { "samuraiTosei/5", "SamuraiOni" }, { "sohei/0", "WarriorMonk" }, { "sohei/1", "WarriorMonk" }, { "sohei/2", "WarriorMonk" },
+            { "samurai/*@oyoroi", "GreatArmour" }, { "samurai/*@naginata", "GreatArmour" }, { "samurai/*@archer", "GreatArmourSun" }, { "oyoroi/*@tametomo", "GreatArcher" }, { "samuraiTosei/*@odachi", "OdachiChampion" }, { "samuraiTosei/*@nanban", "ChristianDaimyo" }, { "samuraiTosei/5", "SamuraiOni" }, { "sohei/0", "WarriorMonk" }, { "sohei/1", "WarriorMonk" }, { "sohei/2", "WarriorMonk" },
             // (the raiders in a do-maru)
             { "wokouArmoured/0", "RaiderMaru" }, { "wokouArmoured/1", "RaiderMaruSode" }, { "wokouArmoured/2", "RaiderMaruHat" }, { "wokouArmoured/3", "RaiderMaruSode" },
             // (the ashigaru, the same way as the rest of the foot: KitRecipes.Japan; what hangs on him by the weapon he has, KitRecipes.Armed)

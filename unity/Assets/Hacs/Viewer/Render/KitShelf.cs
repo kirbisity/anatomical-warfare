@@ -116,7 +116,7 @@ namespace Hacs.Viewer
         /// harness, whichever his outfit's design has.
         /// </summary>
         private static readonly Dictionary<string, string> Hands = new Dictionary<string, string> { { "KnightGothic", "gothic" }, { "SamuraiTosei", "tekko" }, { "KnightBascinet", "hourglass" }, { "KnightHarness", "gothic" }, { "KnightArmet", "gothic" }, { "KnightWhite", "hourglass" }, { "KnightCovered", "hourglass" }, { "KnightMaid", "hourglass" } };
-        public static string HandsOf(string kit) => Hands.TryGetValue(kit, out string worn) ? worn : KitRecipes.IsSamurai(kit) ? "tekko" : null;
+        public static string HandsOf(string kit) => Hands.TryGetValue(MadeAs(kit), out string worn) || Hands.TryGetValue(kit, out worn) ? worn : KitRecipes.IsSamurai(kit) ? "tekko" : null;
 
         /// <summary>
         /// Stretches a kit covers past what its file says: the knight's fauld comes down to a sixth of the pelvis, and the hose of a big man stood out through its hoops; the officer's
@@ -146,7 +146,7 @@ namespace Hacs.Viewer
             { "KnightBascinet", Both(Rig.LThigh, Rig.RThigh, -0.4, 1.3, 0, true).Concat(Both(Rig.LThigh, Rig.RThigh, -0.4, 0.5, 0.045)).Append(new KitTuck { Bone = Rig.Pelvis, From = -2, To = 1.3, By = 0.045, Whole = true }).ToArray() },
         };
         /// <summary>The kit whose limbs a knight's recipe has: what is hidden and drawn in under them is the same.</summary>
-        private static string MadeAs(string kit) => kit == "KnightHarness" || kit == "KnightArmet" ? "KnightGothic" : kit == "KnightWhite" || kit == "KnightCovered" || kit == "KnightMaid" ? "KnightBascinet" : kit;
+        private static string MadeAs(string kit) => KitRecipes.All.TryGetValue(kit, out KitRecipe one) && one.As != null ? one.As : kit == "KnightHarness" || kit == "KnightArmet" ? "KnightGothic" : kit == "KnightWhite" || kit == "KnightCovered" || kit == "KnightMaid" ? "KnightBascinet" : kit;
 
         // (and a man stouter than the family is let out, his legs and hips whole, down to that, as the knight's: a heavy man's thigh stood out bare over the top of his front skirt as he
         // lunged, knelt and rode. Nobody up to that girth is touched: KitCovers.TuckIn takes in by how much he is over it, and by nothing else here)
@@ -164,7 +164,7 @@ namespace Hacs.Viewer
 
         /// <summary>The parts a side's badge is worn on, laid in the surface itself (HacsBadge.hlsl).</summary>
         private static readonly string[] BadgeParts = { "surcoat", "breast", "back", "coat", "coat.padded", "coat.plain", "coat.boxed", "coat.dense", "coat.vest", "cuirass", "brigandine", "jack", "mail.coat", "k80.breast", "k80.back", "k00.breast", "k00.back", "k00.covered" };
-        public static bool Bears(string part) => Array.IndexOf(BadgeParts, part) >= 0;
+        public static bool Bears(string part, string kit = null) => Array.IndexOf(BadgeParts, part) >= 0 && !(kit != null && KitRecipes.All.TryGetValue(kit, out KitRecipe recipe) && recipe.OneMans);
 
         private static readonly string[] CoatRoles = { "cloth", "cloth2", "strap", "armor" };
         private static readonly string[] BareRoles = { "top", "top", "leather", "armor" };
@@ -319,7 +319,8 @@ namespace Hacs.Viewer
         public static void Dye(RolePalette palette, ArmourDress dress, DressInputs record, int cornerHex, int skinHex)
         {
             if (MadeAs(dress.Kit.Name) != "KnightBascinet" || dress.Worn == null) return;
-            R128Color tint = PaintRoles.RoleColors(HandsFeetDress.DressFor(record, dress.Worn), cornerHex, new R128Color(skinHex)).Get(RolesOf(dress.Kit.Name, record)[0]);
+            string role0 = RolesOf(dress.Kit.Name, record)[0];
+            R128Color tint = role0[0] == '#' ? new R128Color(Convert.ToInt32(role0.Substring(1), 16)) : PaintRoles.RoleColors(HandsFeetDress.DressFor(record, dress.Worn), cornerHex, new R128Color(skinHex)).Get(RolesOf(dress.Kit.Name, record)[0]);
             if (tint == null) return;
             // (KitZone's cloth_dark, a share of the linear colour)
             double dark = Math.Pow(KitZone.Named("cloth_dark").R, 1 / 2.2);
@@ -404,7 +405,7 @@ namespace Hacs.Viewer
                 flat[v] = new Vector2(uv[v * 2], uv[v * 2 + 1]);
                 float closer = zone.Closer > 0 ? zone.Closer : 1f;
                 uv0.Add(new Vector4(flat[v].x * closer, flat[v].y * closer, zone.Metallic, zone.Roughness));
-                uv1.Add(new Vector4(zone.Tint + (KitShelf.Bears(kit.Parts[partOf[v]]) ? BadgeSlots : 0), partOf[v], sway[v], zone.Finish));
+                uv1.Add(new Vector4(zone.Tint + (KitShelf.Bears(kit.Parts[partOf[v]], kit.Kit) ? BadgeSlots : 0), partOf[v], sway[v], zone.Finish));
                 bones.Add(new Vector4(boneOf[v * 4], boneOf[v * 4 + 1], boneOf[v * 4 + 2], boneOf[v * 4 + 3]));
                 weights.Add(new Vector4(weight[v * 4], weight[v * 4 + 1], weight[v * 4 + 2], weight[v * 4 + 3]));
             }

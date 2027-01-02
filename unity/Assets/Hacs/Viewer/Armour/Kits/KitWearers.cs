@@ -33,7 +33,8 @@ namespace Hacs.Viewer
         {
             string look = kind + "/" + design, any = kind + "/*", kit;
             string card = corner < 0 ? null : _cards[corner];
-            if (card != null && AsChosen.Contains(card) || !string.IsNullOrEmpty(roster) && AsChosen.Contains(roster) || man != null && Waiting.Contains(man)) return null;
+            if (man != null && Waiting.Contains(man)) return null;
+            if (man != null && kind == "knight" && Named.TryGetValue(man, out kit)) return kit;
             if (card != null && (_kits.TryGetValue(look + "@" + card, out kit) || !_chosen[corner] && _kits.TryGetValue(any + "@" + card, out kit))) return kit;
             if (corner < 0 && !string.IsNullOrEmpty(roster) && (_kits.TryGetValue(look + "@" + roster, out kit) || _kits.TryGetValue(any + "@" + roster, out kit))) return kit;
             if (_level != null && (_kits.TryGetValue(look + "@" + _level, out kit) || _kits.TryGetValue(any + "@" + _level, out kit))) return kit;
