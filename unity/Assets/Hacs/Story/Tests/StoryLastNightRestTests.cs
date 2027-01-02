@@ -779,13 +779,14 @@ namespace Hacs.Story.Tests
                 // (what he has learnt by then, and no more: which places are looked into, by a light going by or by their going there)
                 var gone = Enumerable.Range(0, all).Where(h => h >= way && Enumerable.Range(from, till - from).Count(t => lie[h, t]) > 6 || h >= way && Walls(world, spots[h].At, spots[h].Floor) < 5).ToHashSet();
                 int Cover(int i) { for (int j = i + 1; j < way; j++) if (spots[j].Low && spots[j].Floor < 0.3 && j - i > 2 || stage.Place.Covered.Exists(c => c.Holds(spots[j].At[0], spots[j].At[1], spots[j].Floor + 0.5)) && (j + 1 >= way || !stage.Place.Covered.Exists(c => c.Holds(spots[j + 1].At[0], spots[j + 1].At[1], spots[j + 1].Floor + 0.5)))) return j; return way - 1; }
+                const int Ahead = 30;
                 bool Clears(int i, int t, out int hide, out int end)
                 {
                     hide = -1; end = i;
                     int cover = Cover(i);
                     for (int j = i + 1; j <= cover; j++)
                     {
-                        if (t + j - i >= till || !Walks(j, t + j - i)) return false;
+                        if (t + j - i >= till || j - i <= Ahead && !Walks(j, t + j - i)) return false;
                         end = j;
                         if (j - i < 5 || j == cover) continue;
                         for (int h = way; h < all; h++)

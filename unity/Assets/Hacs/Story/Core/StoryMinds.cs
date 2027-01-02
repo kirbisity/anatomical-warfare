@@ -511,7 +511,8 @@ namespace Hacs.Story
                 _speed += (now - _speed) * Math.Min(1, (world.Time - _playerWasAt) * 6);
                 // (asked to go on, bent as low as he can, and gets nowhere: what hangs before him is too low for a man on his feet)
                 bool stopped = me.State == "up" && me.Crawling != true && me.Move > 0.05 && me.Stoops > 0.9 && _speed < 0.25;
-                Stooped = stopped ? Stooped + (world.Time - _playerWasAt) : 0;
+                // (he sways back a hand now and then as he pushes: that is no new beginning)
+                Stooped = stopped ? Stooped + (world.Time - _playerWasAt) : Math.Max(0, Stooped - (world.Time - _playerWasAt));
             }
             _playerWas = new[] { x, z };
             _playerWasAt = world.Time;
