@@ -272,7 +272,7 @@ namespace Hacs.Sim.AI
                 fighter.JsSet("overdraw");
             }
             // :4700 His weapon cannot hurt this man: he lets it fall and goes to grips with him (physics.js goToGrips).
-            if (GoesToGrips(d, world, fighter, opponent, dt)) ClosesWith(world, fighter);
+            if (GoesToGrips(d, world, fighter, opponent, dt)) Hands.GoToGrips(world, fighter);
             // :4703 A belt pistol (physics/beltpistol.js): drawn at a heavily armoured man coming on, fired close, let fall.
             if (BeltPistolFns.PistolChoice(world, fighter, opponent)) BeltPistolFns.StartPistol(world, fighter, opponent);
             // :4705 On horseback: the charge (riding.js).
