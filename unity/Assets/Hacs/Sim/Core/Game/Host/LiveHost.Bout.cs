@@ -495,7 +495,12 @@ namespace Hacs.Game.Host
                     bout.Lost[index] = w.Lost[index];
                 }
                 o.U16(w.Fresh.Count);
-                foreach (SimEvent e in w.Fresh) HrplEvents.WriteWound(o, e, frame); // js-for-of
+                foreach (SimEvent e in w.Fresh) // js-for-of
+                {
+                    // (On the arm as it is drawn: Physics/HandsDrawn.cs.)
+                    bool onAMan = e.Kind != "severed" && e.Defender >= 0 && e.Defender < World?.Fighters.Count && e.Target.Kind == JsKind.String;
+                    HrplEvents.WriteWound(o, e, frame, onAMan ? HandsDrawn.Place(World.Fighters[(int)e.Defender.Value], e.Target.Text, e.Point) : null);
+                }
                 o.U16(w.Pieces.Count);
                 foreach ((LivePiece piece, double[] row, bool fresh) in w.Pieces) // js-for-of
                 {

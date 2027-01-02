@@ -213,6 +213,7 @@ namespace Hacs.Sim.Engine
         {
             world.Time += dt;
             world.LastDt = dt;
+            Hacs.Sim.Physics.HandsDrawn.Step(world, dt);   // (Unity's own: what is drawn, read by nothing in the fight)
         }
 
         static void Horses(World world, in Substep s) => Hacs.Sim.Physics.Mounted.HorsesPhase(world, s.Index, s.H, world.Engine.Physics.Stride.Value); // :5127-5130

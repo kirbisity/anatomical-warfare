@@ -37,6 +37,13 @@ namespace Hacs.Sim.Engine
         /// <summary>Whether he is settling to his ease this step (<see cref="Rest"/> rising), not waking from it: IntentFns.EaseRest.</summary>
         internal bool Settling;
 
+        /// <summary>How far his other hand is drawn onto the weapon both hold, 0 to 1 (-1: not yet drawn at all), and his body's points as they are drawn then: Physics/HandsDrawn.cs. Nothing in the fight reads them.</summary>
+        internal double HandDrawn = -1;
+        internal double[] DrawnJoints;
+        /// <summary>Which hand that is, and how far from where it is (m).</summary>
+        internal bool HandDrawnLeft;
+        internal double[] HandDrawnBy;
+
         /// <summary>How far he has settled on one leg, 0 to 1: at ease and going nowhere (IntentFns.EaseRest). A man held on his way stands upright with his weapon carried, on both feet.</summary>
         internal double RestsLeg;
 
