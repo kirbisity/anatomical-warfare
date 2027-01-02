@@ -37,6 +37,8 @@ namespace Hacs.Sim.Tests.Bench
             int n = world.Fighters.Count, read = 0;
             var busy = Enumerable.Repeat(double.NegativeInfinity, n).ToArray();
             var stands = new Stand[n];
+            var stroke = new Punch[n];
+            string Where(Fighter man) => X(man) < 1.6 ? "before the ditch" : X(man) < 4.3 ? "in it" : "past it";
             double before = world.Time;
             var rode = new bool[n];
             var rodeFor = new double[n];
@@ -65,11 +67,23 @@ namespace Hacs.Sim.Tests.Bench
                     SimEvent e = world.Events[read];
                     if (e.Defender >= 0 && e.Defender < n) busy[(int)e.Defender.Value] = now;
                     if (e.Attacker >= 0 && e.Attacker < n && e.Defender != null) busy[(int)e.Attacker.Value] = now;
+                    if (!(e.Attacker >= 0 && e.Attacker < n)) continue;
+                    Fighter by = world.Fighters[(int)e.Attacker.Value];
+                    string time = now < 60 ? "0-60 s" : now < 120 ? "60-120 s" : now < 200 ? "120-200 s" : "past 200 s";
+                    if (by.Corner == "blue" && e.Kind == "shot") Add("blue shot hits or misses " + time, 1);
+                    if (by.Mount == null && (e.Kind == "landed" || e.Kind == "blocked")) Add("stroke " + by.Corner + " " + Where(by) + " " + e.Kind + (e.Harm > 0.02 ? " harms" : ""), 1);
                 }
                 for (int i = 0; i < n; i++)
                 {
                     Fighter man = world.Fighters[i];
-                    if (man.Corner != "red") continue;
+                    if (man.Mount == null && man.Punch != null && man.Punch != stroke[i] && man.Punch.Spec.Path != "aim")
+                    {
+                        Add("stroke " + man.Corner + " " + Where(man) + " begun", 1);
+                        Fighter at = man.Punch.Target is double t && t >= 0 && t < n ? world.Fighters[(int)t] : null;
+                        if (at != null) Add("stroke " + man.Corner + " " + Where(man) + " begun at " + Math.Min(6, Math.Round(JsMath.Hypot(X(at) - X(man), Z(at) - Z(man)))) + " m", 1);
+                    }
+                    stroke[i] = man.Punch;
+                    if (man.Corner == "blue") { if (AiFns.StillFighting(man)) Add("blue fighting seconds " + (X(man) < 4.3 ? "over the bank" : X(man) < 6.5 ? "at the bank" : "behind it") + (man.Weapon?.Held == true && man.Weapon.Spec.Shot != null ? " gun, rounds " + (man.Rounds > 0 ? "left" : "none") : ""), dt); continue; }
                     if (man.Mount != null || rode[i])
                     {
                         Horse horse = man.Mount;
