@@ -16,7 +16,7 @@ namespace Hacs.Sim.Engine
             var numbers = new[]
             {
                 Rest, ClearFor, Is(Settling), Slopes, Is(Sloping), CameUnder, CrawlLow, CrawlClear, Stoops, LowOver, LooksUp, HipsDrop, HipsLean, RiseFloor, RousedFor,
-                Is(Swims), At(RestsOnA), At(RestsOnB),
+                Is(Swims), At(RestsOnA), At(RestsOnB), RestsLeg, Began,
             };
             var words = new string[numbers.Length];
             for (int i = 0; i < numbers.Length; i++) words[i] = numbers[i].ToString("R", CultureInfo.InvariantCulture);
@@ -27,7 +27,7 @@ namespace Hacs.Sim.Engine
         public void Bear(World world, string bearing)
         {
             string[] words = bearing.Split(' ');
-            if (words.Length != 18) throw new FormatException("a man's bearing has 18 numbers, not " + words.Length);
+            if (words.Length != 20 && words.Length != 18) throw new FormatException("a man's bearing has 20 numbers (18 before 2 January 2027), not " + words.Length);
             int next = 0;
             double Number() => double.Parse(words[next++], NumberStyles.Float, CultureInfo.InvariantCulture);
             bool Yes() => Number() != 0;
@@ -35,6 +35,8 @@ namespace Hacs.Sim.Engine
             Rest = Number(); ClearFor = Number(); Settling = Yes(); Slopes = Number(); Sloping = Yes(); CameUnder = Number(); CrawlLow = Number(); CrawlClear = Number();
             Stoops = Number(); LowOver = Number(); LooksUp = Number(); HipsDrop = Number(); HipsLean = Number(); RiseFloor = Number(); RousedFor = Number(); Swims = Yes();
             RestsOnA = Man(); RestsOnB = Man();
+            // (an older save's man has been standing there since before it: he does not begin anew)
+            RestsLeg = words.Length > 18 ? Number() : 0; Began = words.Length > 18 ? (byte)Number() : (byte)2;
         }
 
         /// <summary>The bearing of every man of a world, in its order.</summary>
