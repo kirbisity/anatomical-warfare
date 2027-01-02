@@ -411,16 +411,18 @@ namespace Hacs.Sim.AI
         private const double HoldWithin = 1.05;
 
         /// <summary>
-        /// (Unity's own.) He has closed: his weapon falls; the second one he has at his belt, not drawn yet, comes to his hand before he wrestles bare-handed.
+        /// (Unity's own.) How much of a man there is to wrestle with: all he weighs in his kit, by what his muscles have left for his wind (Overdraft.FatigueScale) and by his footing, the more the
+        /// better he is covered (AI.strength `armour`): in a hold a blade or a fist finds a jack's wearer and not a harness's.
         /// </summary>
-        private static void ClosesWith(World world, Fighter fighter)
+        private static double GrappleMight(AiData d, Tables t, Fighter man)
         {
-            fighter.ClosesOn = double.NaN;
-            GearTraits gear = fighter.Body.Gear;
-            string second = fighter.SidearmDrawn == true ? null : gear.Sidearm != fighter.Weapon?.Kind ? gear.Sidearm : gear.Spare;
-            if (string.IsNullOrEmpty(second)) Hands.GoToGrips(world, fighter);
-            else Arms.DropWeapon(world, fighter, "lets it fall to close with him");
+            OutfitProtection worn = man.Body.Gear.Protection;
+            return N(man.Body.MassKg) * Overdraft.FatigueScale(t.Config, man.Stamina) * (man.Mired?.Footing ?? 1) * (1 + d.Ai.Ai.Strength.Armour * (worn.Blunt + worn.Cut + worn.Pierce) / 3);
         }
+
+        /// <summary>(Unity's own.) Whether he is the man's match in a hold, or not clearly less (AI.standing `parity`, the log of the one over the other): an archer who let his maul fall to wrestle a knight was lost.</summary>
+        private static bool MatchInAHold(AiData d, Tables t, Fighter fighter, Fighter opponent) =>
+            JsMath.Log(GrappleMight(d, t, opponent) / GrappleMight(d, t, fighter)) <= d.Ai.Ai.Standing.Parity;
 
         /// <summary>Whether he would rather wrestle this man than strike him.</summary>
         private static bool WouldGrip(AiData d, World world, Fighter fighter, Fighter opponent)
@@ -432,7 +434,7 @@ namespace Hacs.Sim.AI
             double apart = JsMath.Hypot(opponent.X[P.Pelvis * 3] - fighter.X[P.Pelvis * 3], opponent.X[P.Pelvis * 3 + 2] - fighter.X[P.Pelvis * 3 + 2]);
             if (apart > Wounding.ReachOf(fighter) + Wounding.ReachOf(opponent) + spec.Within) return false;
             bool unsteady = opponent.Stamina < spec.Spent || (opponent.Mired?.Footing ?? 1) < spec.Footing;
-            return unsteady && BestHarmThrough(d, world.Tables, fighter, opponent) < spec.Through;
+            return unsteady && MatchInAHold(d, world.Tables, fighter, opponent) && BestHarmThrough(d, world.Tables, fighter, opponent) < spec.Through;
         }
 
         /// <summary>ai.js:5415 bestHarmThrough: the most of its harm any blow of his style (not a shot) gets through his man's kit at any place it can be put.</summary>
