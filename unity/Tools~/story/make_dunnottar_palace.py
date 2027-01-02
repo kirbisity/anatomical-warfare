@@ -108,8 +108,8 @@ rock.cut(206.0, 209.9, 24, 25.4, CY, QY + 1)
 rock.cut(191, 209.6, 41, 48, KY, QY + 1); rock.stair("kitchen-steps", 199, 41, 199, 40, KY, QY, 1.4, rise=0.34, proof=False); rock.stair("pend-slope", 188.5, 48.5, 188.5, 40, KY, QY, 3.0, rise=0.25, proof=False)
 rock.cut(209.6, 210.4, 46.4, 47.6, KY + 0.35, QY + 1); rock.cut(210.4, 211.2, 46.4, 47.6, KY + 0.7, QY + 1)   # the kitchens' back door, two steps up
 rock.cut(215.8, 220.4, 25.2, 41, KY, QY + 1); rock.cut(216.6, 217.8, 23.4, 25.2, 44.6, QY + 1); rock.cut(216.6, 217.8, 24.3, 25.2, 44.3, QY + 1)   # the Long Cellar, 15.8 by 4.6, and two steps down to it
-rock.cut(215.9, 219.9, 27, 33, 39, 42.4); rock.stair("cellar-ladder", 216.5, 33, 216.5, 36.6, 39, KY, 1.2, high=6, rise=0.385, proof=False)       # the lower vault; its trapdoor and ladder
-LADDERS.append(O(link="whigs-lowvault", foot=[216.5, 33, 39], head=[216.5, 36.6, KY]))
+rock.cut(215.9, 219.9, 27, 33, 39, 42.4); rock.stair("cellar-ladder", 216.5, 33, 216.5, 38.2, 39, KY, 1.2, high=6, rise=0.385, proof=False)       # the lower vault; its trapdoor and ladder
+LADDERS.append(O(link="whigs-lowvault", foot=[216.5, 33, 39], head=[216.5, 38.2, KY]))
 # ---- The privy's shaft: broken corbels round a pillar, each over half a metre under the last (a man steps down so far, and never up), then a stone
 # gutter to the hole's vault and the vault's fallen stones ---------------------------------------------------------------------------------------------
 PX0, PZ0, CELL, FOOT, DROPS = 216.0, 43.4, 0.9, 15.2, 63
@@ -354,7 +354,7 @@ place["proof"] = O(
            way("roofs-litroom", LEADS, (187.9, 47.8), (196.8, 47.8), (196.8, 49.65), (209.8, 49.65), (209.9, 53.9), (213.5, 53.9)), way("greatchamber-litroom", UP, (200, 47), (213.2, 47.0), (213.2, 52)),
            way("quad-kitchen", QY, (199, 38), (199, 42.4), (199, 44.5)), way("kitchen-greatchamber", KY, (199, 44.7), (203.2, 44.7), (203.2, 41.7), (209.0, 41.7), (209.0, 43.05), (201.5, 43.05), (201.5, 45)),
            way("quad-eastrange", QY, (208, 4.7), (215.5, 4.7)), way("kitchen-eastrange", KY, (206, 44.7), (207.5, 47.0), (213.5, 47.0), (213.5, 41), (214.1, 38), (214.2, 26), (214.2, 21)),
-           way("eastrange-whigs", QY, (217.2, 20), (217.2, 28)), way("whigs-lowvault", KY, (218.5, 35), (218.5, 37.4), (216.5, 37.4), (216.5, 31)), way("lowvault-drain", 39, (217, 29.25), (211.9, 29.25), (211.9, 16), (206, 16)),
+           way("eastrange-whigs", QY, (217.2, 20), (217.2, 28)), way("whigs-lowvault", KY, (218.5, 35), (218.5, 39.3), (216.5, 39.3), (216.5, 31)), way("lowvault-drain", 39, (217, 29.25), (211.9, 29.25), (211.9, 16), (206, 16)),
            way("drain-quad", MEET, (205.1, LZ), (201.6, LZ), (201.6, 24.7), (211.5, 24.7)), way("drain-crypt", MEET, (206, 14), (205, 13.6), (196.6, 13.6), (196.6, -5)),
            way("sump-drain", HY, (201.5, 24), (201.5, 16), (207, 16), (207, 2), (189, 2), (189, 16), (205.4, 16)), way("seagate-sump", 4, (214, 22), (210.7, 22), (210.7, 37.8), (203, 37.8), (203, 33)),
            way("eastcliff-whigs", 44, (222.75, 27.6), (222.75, 25.9), (218, 25.9))],

@@ -53,8 +53,9 @@ namespace Hacs.Story.Tests
                                 int parts = Math.Max(1, (int)Math.Ceiling(Math.Sqrt(Math.Pow(points[i][0] - points[i - 1][0], 2) + Math.Pow(points[i][1] - points[i - 1][1], 2)) / (list == "drops" ? 100 : 0.1)));
                                 for (int k = i == 1 ? 0 : 1; k <= parts; k++) line.Add(new[] { points[i - 1][0] + (points[i][0] - points[i - 1][0]) * k / parts, double.NaN, points[i - 1][1] + (points[i][1] - points[i - 1][1]) * k / parts });
                             }
+                            line[0][1] = floor;
+                            for (int i = 1; list == "walks" && i < line.Count; i++) line[i][1] = Terrain.FloorAt(ground, line[i][0], line[i][2], line[i - 1][1] + Spec.StepUp);
                             legs[key] = line;
-                            legs[key][0][1] = floor;
                         }
             }
             return legs;
@@ -105,8 +106,8 @@ namespace Hacs.Story.Tests
             private TerrainData Ground => Stage.World.Arena.Terrain;
             private double FloorUnder(Fighter f) => Terrain.FloorAt(Ground, f.X[P.Pelvis * 3], f.X[P.Pelvis * 3 + 2], f.X[P.Pelvis * 3 + 1]);
 
-            // The watch at its posts, in the way as bodies are, and seeing nothing: where its eyes are not what is asked. (But for him whose belt is emptied behind his back: he stands his watch.)
-            private void Blind() { if (!Watched) foreach (StoryMind mind in Stage.Minds.Minds) if (!mind.Follows && !Level.Items.Exists(i => i.Carrier == mind.Id)) mind.State = "dead"; }
+            // The watch at its posts, in the way as bodies are, and seeing nothing: where its eyes are not what is asked.
+            private void Blind() { if (!Watched) foreach (StoryMind mind in Stage.Minds.Minds) if (!mind.Follows) mind.State = "dead"; }
 
             public string Where() { double[] at = At, plan = StorySpace.Plan(at[0], at[2]); return plan[0].ToString("0.0") + "," + plan[1].ToString("0.0") + " floor " + at[1].ToString("0.0") + " in " + Run.Facts.Area; }
 
@@ -117,7 +118,7 @@ namespace Hacs.Story.Tests
                 double[] at = At;
                 if (_was != null) Metres += Math.Min(3, Math.Sqrt((at[0] - _was[0]) * (at[0] - _was[0]) + (at[2] - _was[2]) * (at[2] - _was[2])));
                 _was = at;
-                if (Run.Down && Stuck == null) Stuck = "struck down at " + Where() + ": " + string.Join(" | ", Stage.Minds.Log.Skip(Math.Max(0, Stage.Minds.Log.Count - 4)));
+                if (Run.Down && Stuck == null) Stuck = "struck down at " + Where() + ": " + string.Join(" | ", Stage.World.Events.Skip(Math.Max(0, Stage.World.Events.Count - 6)).Select(e => e.Time.ToString("0.0") + " " + e.Kind + " " + e.StoredFighter + ">" + e.StoredAttacker + " " + string.Join("/", e.Effects ?? new List<string>())));
             }
 
             private void Halt() { Me.Driven = true; Me.Move = 0; Me.GoTo = null; }
@@ -226,13 +227,13 @@ namespace Hacs.Story.Tests
                 return apart < 2.8 && Math.Cos(man.Yaw) * dx - Math.Sin(man.Yaw) * dz > -0.3 * apart;
             }
 
-            // (somewhat more than his own breadth, so that a corner is not grazed)
+            // (a low head of a stair he stoops under; and the tread after next is met with a foot already up)
             private static bool Steps(TerrainData ground, double x, double z, ref double floor)
             {
                 double next = Terrain.FloorAt(ground, x, z, floor + Spec.StepUp);
                 if (double.IsInfinity(next) || floor - next > Spec.ReachDown * 0.6) return false;
                 var body = new[] { x, z };
-                if (Terrain.PushOut(StoryFiles.Tables.Config, ground, body, Spec.BodyRadius, next, next + Spec.BodyHeight, Spec.StepUp) && Math.Sqrt((body[0] - x) * (body[0] - x) + (body[1] - z) * (body[1] - z)) > 0.04) return false;
+                if (Terrain.PushOut(StoryFiles.Tables.Config, ground, body, Spec.BodyRadius, next, next + Spec.BodyHeight - 0.3, Spec.StepUp + 0.25) && Math.Sqrt((body[0] - x) * (body[0] - x) + (body[1] - z) * (body[1] - z)) > 0.04) return false;
                 floor = next;
                 return true;
             }
@@ -255,7 +256,7 @@ namespace Hacs.Story.Tests
                 return Along(way, until, near, what);
             }
 
-            private StoryMove Offered(StoryMoveKind kind, string id) { StoryMove move = Run.Context(); return move != null && move.Kind == kind && (kind == StoryMoveKind.Walk ? move.Link.Key : move.Id) == id ? move : null; }
+            private StoryMove Offered(StoryMoveKind kind, string id) { StoryMove move = Run.Context(); return move != null && move.Kind == kind && (kind == StoryMoveKind.Leave || (kind == StoryMoveKind.Walk ? move.Link.Key : move.Id) == id) ? move : null; }
 
             /// <summary>Goes to where a thing is done and does it with the one context key, doing first what else the key offers there.</summary>
             public void Do(StoryMoveKind kind, string id)
@@ -274,6 +275,17 @@ namespace Hacs.Story.Tests
                     near = kind == StoryMoveKind.Act ? 1.5 : 0.2;
                 }
                 Pace = on != null && kind == StoryMoveKind.Take ? 0.5 : 0.85;
+                if (on != null && kind == StoryMoveKind.Take && !Watched)
+                {
+                    // (his watch on again, at his post as the night has him: he is come up behind, and hears a step that is not quiet; how he is got round is StoryKeysTests')
+                    Fighter man = Stage.Man(on);
+                    StoryMind mind = Stage.Minds.Of(on);
+                    double[] behind = { mind.Post[0] - Math.Cos(mind.Facing) * 1.9, mind.Post[1], mind.Post[2] + Math.Sin(mind.Facing) * 1.9 };
+                    To(behind, 0.4, null, what + ", round behind him");
+                    if (Stuck != null) return;
+                    mind.State = "post";
+                    Fighters.PlaceOnFloor(man, mind.Post[0], mind.Post[2], mind.Post[1], mind.Facing);
+                }
                 if (on != null) ToHim();
                 else
                 {
@@ -290,12 +302,19 @@ namespace Hacs.Story.Tests
                     To(to, near, () => Offered(kind, id) != null, what);
                     _round = null;
                     if (Stuck != null) return;
-                    Advance(0.2);
+                    if (on != null && kind == StoryMoveKind.Act && !Watched)
+                    {
+                        // (the one in the iron is calm, as with the bowl before him, or beaten down: how that is come by is StoryKeysTests' and StoryHandsTests')
+                        Fighter man = Stage.Man(on);
+                        Stage.Minds.Of(on).State = "post";
+                        if (Flat(At, new[] { man.X[P.Pelvis * 3], 0, man.X[P.Pelvis * 3 + 2] }) > 1.7) Fighters.PlaceOnFloor(man, Me.X[P.Pelvis * 3] + 1.2, Me.X[P.Pelvis * 3 + 2], FloorUnder(Me), 0);
+                    }
+                    else Advance(0.2);
                     StoryMove move = Run.Context();
                     if (move == null && others < 5) continue;
                     if (move == null) { Stuck = "the key offers nothing at " + Where() + " to " + what + (on != null ? ", he is at " + Of(on) + " " + Stage.Man(on).Yaw.ToString("0.0") + " " + Stage.Minds.Of(on)?.State : ""); return; }
                     Run.Do(move);
-                    if (move.Kind == kind && (kind == StoryMoveKind.Walk ? move.Link.Key : move.Id) == id) { Log.Add(Seconds.ToString("0") + " s " + what); return; }
+                    if (move.Kind == kind && (kind == StoryMoveKind.Leave || (kind == StoryMoveKind.Walk ? move.Link.Key : move.Id) == id)) { Log.Add(Seconds.ToString("0") + " s " + what); Blind(); return; }
                 }
                 if (Stuck == null) Stuck = "the key never comes to " + what + " at " + Where();
             }
@@ -339,7 +358,8 @@ namespace Hacs.Story.Tests
                         Do(StoryMoveKind.Walk, link.Key);
                     }
                 }
-                Pace = 0.85;
+                // (quietly where a man stands whose belt he means to empty)
+                Pace = Level.Items.Exists(i => i.Carrier != null && i.At.Contains(to) && !Run.Facts.Held.Contains(i.Id)) ? 0.5 : 0.85;
                 if (Stuck != null) return;
                 List<double[]> leg = Legs.Value[link.Key];
                 leg = link.OneWay ? leg : leg.Where((p, i) => i % 4 == 0 || i == leg.Count - 1).ToList();
@@ -396,7 +416,7 @@ namespace Hacs.Story.Tests
                 if (here == "pends" && step + 2 < route.Count && route[step + 1] == "gate" && route[step + 2] == "fiddle") he.Do(StoryMoveKind.Act, "windlass");
             }
             if (he.Stuck == null) he.Do(StoryMoveKind.Leave, null);
-            TestContext.Out.WriteLine("castle: " + way + (watched ? ", watched, seed " + seed : "") + ": " + step + " of " + route.Count + " steps, " + he.Metres.ToString("0") + " m in " + he.Seconds.ToString("0") + " s, " + (he.Run.Ended?.Id ?? "no ending") + (he.Stuck != null ? ", STUCK " + he.Stuck : "") + "; " + string.Join(", ", he.Log));
+            TestContext.Out.WriteLine("castle: " + way + (watched ? ", watched, seed " + seed : "") + ": " + step + " of " + route.Count + " steps, " + he.Metres.ToString("0") + " m in " + he.Seconds.ToString("0") + " s, " + (he.Run.Ended?.Id ?? "no ending") + (he.Stuck != null ? ", STUCK " + he.Stuck + " (holds " + string.Join(" ", he.Run.Facts.Held) + "; the watch: " + string.Join(" | ", he.Stage.Minds.Log.Skip(Math.Max(0, he.Stage.Minds.Log.Count - 6))) + ")" : "") + "; " + string.Join(", ", he.Log));
             return he;
         }
 
