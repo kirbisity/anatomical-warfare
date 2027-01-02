@@ -110,10 +110,10 @@ namespace Hacs.Sim.AI
         /// run clear, is not fighting the knight the front rank fights. (The web felt it whole at any distance: every man of the weaker-armed side stood at half his
         /// breaking fear from the first, and no runner was ever calm enough to stop.)
         /// </summary>
-        public static double Outmatched(AiData d, World world, Fighter fighter, double nerve, Fighter opponent)
+        public static double Outmatched(AiData d, Fighter fighter, double nerve, Fighter opponent)
         {
             double outmatched = Js.Max(0, -nerve);
-            return outmatched > 0 && opponent != null && (world.RoutTry & 4) != 0 ? outmatched * UponHim(d, fighter, opponent) : outmatched;
+            return outmatched > 0 && opponent != null ? outmatched * UponHim(d, fighter, opponent) : outmatched;
         }
 
         /// <summary>A broken man crawling off who is not hurt enough to crawl for his wounds (AI.crawl `from`): afraid, not down. On his knees or not, he runs, and he may come back.</summary>

@@ -195,7 +195,7 @@ namespace Hacs.Sim.AI
                     return;
                 }
                 // (Unity's own: a man fear alone put on his knees can find his nerve again as one who runs can. The source never asked him.)
-                if ((world.RoutTry & 8) != 0 && CrawlsAfraid(d, world, fighter))
+                if (CrawlsAfraid(d, world, fighter))
                 {
                     Fighter near = RiderReach.NearestOpponent(world, fighter);
                     FeelFear(d, world, fighter, near != null ? Confidence(d, fighter, near, world) : 0, dt, near);

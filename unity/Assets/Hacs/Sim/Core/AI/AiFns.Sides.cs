@@ -181,7 +181,7 @@ namespace Hacs.Sim.AI
                     // (A man who has given himself up is lost to his side as surely as one down: AI.yield.)
                     bool inIt = IntentFns.InFight(fighter) && fighter.Yielded == null;
                     // (A man crawling off afraid and not hurt is broken, not down: no loss while he is on the field, and seen as the runner he is.)
-                    bool afraid = !inIt && (world.RoutTry & 2) != 0 && CrawlsAfraid(d, world, fighter);
+                    bool afraid = !inIt && CrawlsAfraid(d, world, fighter);
                     if (!inIt && fighter.Fled != true && !afraid) lost += fighter.AiWorth ?? 1;
                     // Its men still fighting, and their strength (numbersNerve; battleend.js: a battle decided).
                     if (StillFighting(fighter))

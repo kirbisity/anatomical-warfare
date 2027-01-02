@@ -41,7 +41,7 @@ namespace Hacs.Sim.Tests.Bench
                 if (far < apart) { apart = far; foe = other; }
             }
             double nerve = foe != null ? AiFns.Confidence(d, man, foe, world) : 0;
-            double outmatched = Math.Max(0, -nerve), dread = foe != null ? AiFns.WeaponDread(d, man, foe) : 0;
+            double outmatched = foe != null ? AiFns.Outmatched(d, man, nerve, foe) : 0, dread = foe != null ? AiFns.WeaponDread(d, man, foe) : 0;
             double hurt = AiFns.HurtShare(d, world.Tables, man);
             Leader leader = null;
             if (world.Leaders != null) world.Leaders.TryGetValue(man.Corner, out leader);
