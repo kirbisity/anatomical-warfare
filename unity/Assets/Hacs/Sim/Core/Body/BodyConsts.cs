@@ -61,7 +61,7 @@ namespace Hacs.Sim
         private const double NeckRise = 0.0057;
 
         // body.js:59 RIG_STATURE: the rig's stature over the stature given, for a man drawn on the base body (no fixed `build`).
-        private const double RigStature = 0.99;
+        public const double RigStature = 0.99;
 
         // body.js:1077 ASSISTED: the joints a powered frame's motors push with his muscles (a kit's `assist`, by part): the parts in the
         // table's order (AssistedPart, AssistedPartCount), each its joints in its list's (AssistedJoint, AssistedJointCount: P's indices).

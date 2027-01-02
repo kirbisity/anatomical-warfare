@@ -634,6 +634,8 @@ namespace Hacs.Game.Host
                 foreach (BodyInputs man in rosters[corner]) entries.Add(new BoutEntry { Inputs = man, Corner = corner }); // js-for-of
             TellNamesApart(entries);
             GameFaces.Wear(entry.Face, entries, playSide, lead[playSide]);
+            // (a face shaped for one man of this battle, over the player's own)
+            GameFaces.WearBuilt(muster.Battle, entries);
             setup.Entries = entries;
             setup.Seed = seed;
             setup.Place = fought.Scene;

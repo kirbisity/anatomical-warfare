@@ -54,8 +54,11 @@ namespace Hacs.Viewer
             material.SetTexture(SlopesId, Slopes[sex]);
             material.SetTexture(FormId, Form[sex]);
             material.SetVectorArray(BuildId, rows);
-            Shader.SetGlobalVector(ShineId, Shine);
+            SetShine();
         }
+
+        /// <summary>The shine is every skin's: the bodies', the hands' and feet's, and a face's where it meets the neck.</summary>
+        public static void SetShine() => Shader.SetGlobalVector(ShineId, Shine);
 
         private static Texture2D Map(TextureFormat format, string name, Action<Texture2D> fill)
         {
