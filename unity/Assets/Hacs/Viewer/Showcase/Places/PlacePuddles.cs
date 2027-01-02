@@ -49,12 +49,14 @@ namespace Hacs.Viewer.Showcase.Places
         public static GameObject LayLows(Terrain terrain, Func<double, double, double> low, double wet, double reach, double middleX, double middleZ, Transform parent)
         {
             if (wet < 0.3 || terrain == null || low == null) return null;
-            double dry = LowDry * (1 - wet) / 0.7;
-            return Sheet(terrain, (x, zUnity) => (low(x, zUnity) - dry) / Deep, reach, middleX, middleZ, parent);
+            double dry = Math.Max(LowLeast, LowDry * (1 - wet) / 0.7);
+            return Sheet(terrain, (x, zUnity) => low(x, zUnity) is double deep && deep > 0.004 ? (deep - dry) / Deep : -0.6, reach, middleX, middleZ, parent);
         }
 
         /// <summary>The depth (m) of a low's rim that stays dry on the least wet day that stands pools.</summary>
         public static double LowDry = 0.03;
+        /// <summary>And on the wettest: the ground drinks the shallowest of it.</summary>
+        public static double LowLeast = 0.012;
 
         /// <summary>The sheet of water where <paramref name="share"/> (Unity x, z) is positive: its depth there the value times <see cref="Deep"/>.</summary>
         private static GameObject Sheet(Terrain terrain, Func<double, double, double> share, double reach, double middleX, double middleZ, Transform parent)

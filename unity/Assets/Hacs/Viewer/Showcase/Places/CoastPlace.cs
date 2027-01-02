@@ -197,7 +197,7 @@ namespace Hacs.Viewer.Showcase.Places
             _batteries.Clear(); _bodies.Clear(); _bodyMeshes.Clear();
             _style = StyleOf(What).Copy();
             _style.Lit = set.Lit;
-            Shoreline();
+            if (!_bare) Shoreline();   // (a story brings its own rock down into the sea: ScotsCrag)
             if (What == Plan.Malta) Malta();
             else if (What == Plan.Rhodes) Rhodes();
             else if (What == Plan.Zeelandia) Zeelandia();

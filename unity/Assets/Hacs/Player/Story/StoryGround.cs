@@ -172,7 +172,7 @@ namespace Hacs.Player
             foreach (ScotsMoorGround ground in moorGrounds)
                 if (ScotsMoorTerrain.Stand(ground, Hacs.Sim.SimSpace.Z, transform, StoryHost.Setting(Story).Place, PlaceHours.Hour == "night") is ScotsMoorTerrain stood) _moorGrounds.Add(stood);
             // (the night's low cloud: a plain unlit layer over the place)
-            if (PlaceHours.Hour == "night") ScotsSky.Stand(transform);
+            if (PlaceHours.Hour == "night" && PlaceHours.Weather != "storm") ScotsSky.Stand(transform);   // (the storm has its own deck, which the lightning lights)
             Debug.Log("[story] " + Story + ": ground drawn, " + _place.Ground.Count + " solids, " + _kit.Triangles + " triangles, " + (_crag?.Triangles ?? 0) + " of the rock, " + _place.Lights.Count + " lights");
         }
 

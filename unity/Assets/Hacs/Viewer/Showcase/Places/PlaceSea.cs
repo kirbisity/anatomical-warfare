@@ -31,10 +31,10 @@ namespace Hacs.Viewer.Showcase.Places
         };
         public static readonly PlaceLandscapeStage.WaterLook North = new PlaceLandscapeStage.WaterLook
         {
-            Sea = true, Shallow = new Color(0.06f, 0.12f, 0.12f), Deep = new Color(0.008f, 0.03f, 0.045f), DeepAt = 2.5f, Clear = 1.2f, Shore = 0.15f, MinAlpha = 0.4f, Ripple = 0.8f, RippleScale = 6f, Rough = 0.14f,
+            Sea = true, Shallow = new Color(0.022f, 0.045f, 0.05f), Deep = new Color(0.005f, 0.015f, 0.022f), DeepAt = 2.5f, Clear = 0.6f, Shore = 0.15f, MinAlpha = 0.4f, Ripple = 0.8f, RippleScale = 6f, Rough = 0.14f,
             SkyGain = 1f, Reflect = 0.8f, SeaRough = 2.8f, Surf = 0.7f, SeaSky = 0.35f, WindLeast = 0.6f, Glitter = 0.5f,
             // (2027: a winter night's foam is grey, torn and full of sand and water; at the blue seas' white it lay on the dark like a lit lamp)
-            Foam = new Color(0.3f, 0.32f, 0.32f),
+            Foam = new Color(0.1f, 0.112f, 0.118f),
         };
 
         /// <summary>The sea's wind asked outright (0 calm .. 1 storm; a knob); under 0: the weather's (<see cref="WindOf"/>).</summary>

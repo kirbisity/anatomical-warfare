@@ -110,7 +110,7 @@ Shader "Hacs/Showcase/Crag"
                 stone *= 0.72 + 0.56 * patch;
                 // (grey-green lichen high up, out of the salt; black runs where water comes down)
                 float high = saturate((p.y - _Tide.x - _Tide.y) / 14.0);
-                stone = lerp(stone, half3(0.20, 0.21, 0.17) * (0.5 + tone * 2.0), high * smoothstep(0.55, 0.8, small * 0.5 + patch * 0.6) * 0.55);
+                stone = lerp(stone, stone.ggg * half3(1.15, 1.2, 1.0), high * smoothstep(0.5, 0.95, small * 0.5 + patch * 0.6) * 0.3);
                 float run = Noise(float3(p.x * 0.9 + p.z * 0.9, p.y * 0.06, p.z * 0.9 - p.x * 0.9) + 21.0);
                 stone *= 1.0 - 0.5 * smoothstep(0.58, 0.82, run) * saturate(1.0 - n.y * 1.5);
 

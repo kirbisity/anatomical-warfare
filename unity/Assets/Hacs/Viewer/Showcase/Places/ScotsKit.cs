@@ -9,7 +9,7 @@ namespace Hacs.Viewer.Showcase.Places
     /// </summary>
     public sealed class ScotsStyle
     {
-        public string Rock = "dun-rock", Turf = "dun-turf", Rubble = "dun-wall", RubbleAcross = "dun-wall-b", Dressed = "dun-dressed", Brick = "dun-brick", Flags = "dun-flags", Slate = "dun-slate",
+        public string Strand = "dun-strand", Rock = "dun-rock", Turf = "dun-turf", Rubble = "dun-wall", RubbleAcross = "dun-wall-b", Dressed = "dun-dressed", Brick = "dun-brick", Flags = "dun-flags", Slate = "dun-slate",
             Timber = "darkwood", Earth = "dun-soil", Trodden = "dun-path", Dark = "dark", Lit = "shoji", Ember = "dun-ember", Iron = "gunmetal", Charred = "charred", Bone = "dun-bone", Kale = "turf",
             Gorse = "dun-gorse", Wicker = "dun-wicker", Canvas = "dun-canvas", Puddle = "dun-puddle",
             // (the house's things: straw, a blanket's and a sack's cloth, hangings, a cask's and a board's paler oak, glazed crocks, cord, iron worked bright, a stain, a court's cobbles)
@@ -36,8 +36,7 @@ namespace Hacs.Viewer.Showcase.Places
                 case "slate": return Slate;
                 case "timber": return Timber;
                 case "earth": return Earth;
-                // (the strand, until it has surfaces of its own: wet sand and shingle as trodden earth, weed on the rock as rock)
-                case "sand": case "shingle": return Earth;
+                case "sand": case "shingle": return Strand;
                 case "weed": return Rock;
                 default: return Rubble;
             }

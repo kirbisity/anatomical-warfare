@@ -15,16 +15,16 @@ namespace Hacs.Viewer.Showcase.Places
     public sealed class ScotsMoorTerrain : IDisposable
     {
         /// <summary>The layers' colours by day (sRGB: each scan is tinted so that its mean is this), and how much of each a night keeps.</summary>
-        public static Color HeathGround = new Color(0.2f, 0.17f, 0.14f), GrassGround = new Color(0.4f, 0.37f, 0.25f), EarthGround = new Color(0.34f, 0.27f, 0.2f), WaterGround = new Color(0.03f, 0.035f, 0.04f);
+        public static Color HeathGround = new Color(0.29f, 0.25f, 0.18f), GrassGround = new Color(0.34f, 0.335f, 0.21f), EarthGround = new Color(0.34f, 0.27f, 0.2f), WaterGround = new Color(0.03f, 0.035f, 0.04f);
         public static float NightKept = 0.8f;
         /// <summary>The blades' colours times this (they are lit as the ground is: PlaceBlades.Own.Sky).</summary>
-        public static float BladeRaise = 1f;
+        public static float BladeRaise = 0.8f;
         /// <summary>A tile of each scan (m), the relief of their normals, and how smooth each lies in rain (the water's is a mirror's).</summary>
         public static float HeathTile = 3.2f, GrassTile = 2.6f, EarthTile = 2.2f, Relief = 1.5f;
         public static float HeathSmooth = 0.18f, GrassSmooth = 0.12f, EarthSmooth = 0.5f, WaterSmooth = 0.94f;
         /// <summary>The sward: bleached moor grass and its straw, heather's clumps (sRGB), and the tussocks' numbers (PlaceBlades.Own).</summary>
-        public static Color Blade = new Color(0.36f, 0.34f, 0.2f), Straw = new Color(0.55f, 0.48f, 0.3f), HeatherClump = new Color(0.2f, 0.15f, 0.14f);
-        public static float Spacing = 0.8f, Share = 0.85f, Radius = 0.44f, Low = 0.12f, High = 0.46f, Thick = 10f, Drift = 0.9f, DriftSize = 9f, HeatherShare = 0.4f, Reach = 60f;
+        public static Color Blade = new Color(0.36f, 0.34f, 0.2f), Straw = new Color(0.5f, 0.43f, 0.24f), HeatherClump = new Color(0.17f, 0.12f, 0.1f);
+        public static float Spacing = 0.62f, Share = 0.95f, Radius = 0.46f, Low = 0.08f, High = 0.44f, Thick = 10f, Drift = 0.55f, DriftSize = 9f, HeatherShare = 0.4f, Reach = 60f;
         /// <summary>The sward on or off (off: the ground alone, for a frame-time reading).</summary>
         public static bool Sward = true;
         /// <summary>Heights a side (a sample every 0.4 m of a 100 m moor), and the splat's texels a side.</summary>
@@ -104,7 +104,7 @@ namespace Hacs.Viewer.Showcase.Places
             double wet = PlaceLookApplier.Resolve(key)?.Data?.Wet ?? 0;
             stood.Pools = PlacePuddles.LayLows(terrain, (x, z) => moor.Lows(x, north(z)), wet, Mathf.Max(sx, sz), (float)(moor.X0 + moor.X1) / 2, (float)(zLow + zHigh) / 2, parent);
 
-            Color raise = Color.white * BladeRaise;
+            Color raise = new Color(0.88f, 1f, 0.7f) * BladeRaise;   // (the night's fill is a cold rose: without this the bleached grass stood lilac)
             if (Sward)
             {
                 stood.Blades = PlaceBlades.Stand(key, terrain, new PlaceBlades.Own
