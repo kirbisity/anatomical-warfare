@@ -483,7 +483,6 @@ namespace Hacs.Viewer
             const int steps = 26;
             Func<IDecalMesh, DecalTarget[][]> Band(int hand, Func<double, double> to, double shift, int columns = 4) => current =>
             {
-                Func<double, double> edge = Edge(current);
                 double top, slope, shows, from;
                 void Head(double high)
                 {
@@ -495,13 +494,17 @@ namespace Hacs.Viewer
                     shows = shift > 0 ? Math.Min(level, (shift + 0.006) * level / wide) : level;
                     from = hand > 0 ? -level / 2 : level / 2 - shows;
                 }
-                double head = edge(hand * reach);
+                double head = Edge(current)(hand * reach);
                 Head(head);
-                // (Unity: a band begins no higher than the robe does where the band is. At the side of a neck the edge climbs steeply, and on a slender one's (BodyForm) it stands 4 cm higher at `reach`
-                // than a finger's breadth inside it, where the under-robe's edge lies: that began in the air over the robe, with no cloth under any of its first row.)
-                double highest = double.NegativeInfinity;
-                for (int column = 0; column <= columns; column++) highest = Math.Max(highest, edge(hand * (reach - shift) + from + (column / (double)columns) * shows));
-                if (highest < head) Head(highest);
+                // (Unity: a band begins no higher than the robe does where the band is. At the side of a neck the edge climbs steeply and back over itself, and on a slender one's (BodyForm) it stands
+                // centimetres higher at `reach` than a finger's breadth inside it, where the under-robe's edge lies: that began in the air, with no cloth under any of its first row.)
+                bool OnCloth()
+                {
+                    for (int column = 0; column <= columns; column++)
+                        if (PieceFace(current, piece, top, hand * (reach - shift) + from + (column / (double)columns) * shows, 1) != null) return true;
+                    return false;
+                }
+                for (double down = 0.002; !OnCloth() && head - down - 0.004 > crossAt + 0.05; down += 0.002) Head(head - down);
                 var grid = new DecalTarget[steps + 1][];
                 for (int step = 0; step <= steps; step++)
                 {
