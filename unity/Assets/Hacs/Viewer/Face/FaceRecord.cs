@@ -51,6 +51,8 @@ namespace Hacs.Viewer
         public const int HelmClosed = 1, HelmHidesHair = 2, HelmShowsBeard = 4, HelmOpenFace = 8;
         public string HelmKind;
         public int HelmFlags;
+        /// <summary>What the kit he is drawn in puts on his head (<see cref="KitRecipes.OnHead"/>): a linen cap or a hood the record knows nothing of. His hair asks both (HairCards.HelmOf).</summary>
+        public HeadCover KitCover;
         /// <summary>facemorph.js faceMorphWeights' inputs: bmi, smi, bodyFat, exercise, frame (-1, 0, 1), age.</summary>
         public readonly double[] Morph = new double[6];
         /// <summary>Null: no photo face (the man is drawn with G1's head).</summary>

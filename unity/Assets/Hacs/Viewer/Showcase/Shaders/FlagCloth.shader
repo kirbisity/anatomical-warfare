@@ -52,6 +52,7 @@ Shader "Hacs/Showcase/FlagCloth"
                 s.metallic = 0;
                 s.smoothness = 0.05 * 0.93;
                 s.coat = 0;
+                s.drink = 1;
             }
             #include "HacsUrpForward.hlsl"
             ENDHLSL

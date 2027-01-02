@@ -55,7 +55,11 @@ void HacsWet(float3 positionWS, float3 flat, float3 grain, float detail, float p
     float up = flat.y;
     float blot = detail > 0.5 ? HACS_WET_NOISE(grain * 38.0 + 3.0) : 0.5;
     // rain: what faces the sky first (head, shoulders, the tops of the arms), then down the sides, the undersides last; its edge ragged while he is half wet
-    float top = saturate(f.x * 2.2 - (0.5 - 0.5 * up) * 1.2 + (blot - 0.5) * 1.6 * f.x * (1.0 - f.x));
+    // (2027: at any soak past a half everything was wet alike, so a wet man had nothing dry on him to be seen wet against. What faces the sky first, then the sides from the
+    // shoulders down, in tongues a hand wide; under the arms, the hems' undersides and the inside of the legs last, and under a full soak still half dry)
+    float need = (0.5 - 0.5 * up) * 1.15;
+    if (detail > 0.5) need += 0.28 * smoothstep(0.35, 0.6, grain.y) * (1.0 - smoothstep(0.75, 1.45, grain.y)) * saturate(1.4 - 1.4 * abs(up)) + (HACS_WET_NOISE(float3(grain.x * 11.0, grain.y * 3.5, grain.z * 11.0) + 5.0) - 0.5) * 0.45 + (blot - 0.5) * 0.25;
+    float top = f.x > 0.004 ? smoothstep(-0.10, 0.10, f.x * 1.15 - need) * saturate(f.x * 6.0) : 0.0;
     // (the first drops: dark spots of a few millimetres on what faces up, closing as it goes on)
     if (detail > 0.5 && f.x < 0.4 && pixel < 0.004)
     {
@@ -74,7 +78,7 @@ void HacsWet(float3 positionWS, float3 flat, float3 grain, float detail, float p
     if (soak > 0.001)
     {
         // hide and waxed things by their own gloss; cloth and hair by their fuzz
-        float hide = saturate((s.smoothness - 0.28) * 4.0) * (1.0 - saturate(s.sheen * 3.0));
+        float hide = saturate((s.smoothness - 0.28) * 4.0) * (1.0 - saturate(s.sheen * 3.0)) * (1.0 - s.drink);
         float dark = lerp(_HacsWetLook.x > 0.0 ? _HacsWetLook.x : HACS_WET_CLOTH, _HacsWetLook.y > 0.0 ? _HacsWetLook.y : HACS_WET_HIDE, hide);
         half lum = dot(s.albedo, half3(0.2126, 0.7152, 0.0722));
         // (what is near black already has little left to lose: under 0.05 linear the darkening eases off to a third of itself, so sooted dark cloth by night is not nothing)
@@ -87,11 +91,11 @@ void HacsWet(float3 positionWS, float3 flat, float3 grain, float detail, float p
         s.albedo = half3(lerp(s.albedo, lum * half3(0.74, 0.66, 0.61), 0.5 * pale * soak));
         s.albedo = half3(min(max(lerp(lum.xxx, s.albedo, 1.0 + 0.25 * soak), 0.0), s.albedo) * lerp(1.0, dark, soak));
         s.albedo = half3(lerp(s.albedo, _HacsWetMud.rgb, _HacsWetMud.a * lain * (1.0 - hard)));
-        // (it clings and hangs heavy: the weave's and the small folds' relief laid flat on the form under it, the deep folds darker, and a little shine where it lies on the body)
+        // (it clings and hangs heavy: the weave's and the small folds' relief laid flat on the form under it, the deep folds darker, and no gloss to speak of: under a grey sky a gloss on it reads pale, not wet)
         float cling = 0.6 * soak * (1.0 - hide);
         s.normalWS = half3(normalize(lerp(s.normalWS, dot(flat, s.normalWS) < 0.0 ? -flat : flat, cling)));
         s.occlusion = half(pow(max(s.occlusion, 1e-3), 1.0 + 1.2 * soak * (1.0 - hide)));
-        s.smoothness = half(lerp(s.smoothness, max(s.smoothness, lerp(0.42, 0.80, hide)), soak));
+        s.smoothness = half(lerp(s.smoothness, max(s.smoothness, lerp(0.30, 0.80, hide)), soak));
         s.sheen *= half(1.0 - 0.7 * soak);
     }
     float film = w * hard;

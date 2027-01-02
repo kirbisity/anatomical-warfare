@@ -18,6 +18,8 @@ namespace Hacs.Viewer
         public const int Lamellar = 15;
         /// <summary>A lacquered lame's edge, where the black thins on the iron and takes the light; and a barrel of such lames on the coarse levels, their edges drawn.</summary>
         public const int LacquerEdge = 16, Lamed = 17;
+        /// <summary>Printed leather, the wearer's own (his third colour) under a pale stencil: the face of a great armour.</summary>
+        public const int Printed = 18;
         /// <summary>A soldier's iron: black from the forge, rubbed bright on its rims, rusted in patches where rain stands.</summary>
         public const int OldIron = 12;
         /// <summary>The colour a stud takes: gilt, or white metal by the man.</summary>
@@ -115,6 +117,7 @@ namespace Hacs.Viewer
                 case "hair_black": return Of(-1, 0.010f, 0.009f, 0.009f, 0, 0.7f, Tuft);
                 // ---- the samurai family's: plaited straw; a bare foot in it, tanned and dusty, one tone for all of them
                 case "straw": return Of(-1, 0.42f, 0.29f, 0.12f, 0, 0.92f, Hemp);
+                case "leather_print": return Of(2, 1, 1, 1, 0, 0.6f, Printed);
                 case "lacquer_edge": return Of(3, 1, 1, 1, 0.1f, 0.26f, LacquerEdge);
                 case "lamed": return Of(3, 1, 1, 1, 0.1f, 0.3f, Lamed);
                 case "foot": return Of(-1, 0.33f, 0.185f, 0.112f, 0, 0.62f, Hide);

@@ -326,8 +326,7 @@ namespace Hacs.Viewer.Showcase.Places
         {
             Name = "own", Exposure = -0.2f, Contrast = 24f, Saturation = -30f, Red = 1.05f, Blue = 1f, Dome = 0.42f, Haze = 1.2f, HazeLight = 0.8f, Meter = 0f,
             // (live11, against the page's Agincourt still: a soaked October plough, dark brown mud under a grey sky with the pools mirroring it, where Unity's
-            // was a pale grey day over a green lawn: the grade's contrast up (24), the field's ground browner and its blades greyer; the pools' mirror is
-            // PlacePuddles.Metal. Ground 49 (brown) against the page's 51, before 58 (green))
+            // was a pale grey day over a green lawn: the grade's contrast up (24), the field's ground browner and its blades greyer. Ground 49 (brown) against the page's 51, before 58 (green))
             GroundRed = 1.3f, GroundBlue = 0.8f, BladeGrey = 0.7f,
             // (live6, judged at Agincourt's fixed and wide views: the ground kit's air (WithKitGround) in place of Unity's fog, which stood a beige wall on the far land
             // under the grey overcast; at the kit's 1 the far woods stood dark against the sky, at 3.5 the near field went into a fog; an overcast's air thicker)

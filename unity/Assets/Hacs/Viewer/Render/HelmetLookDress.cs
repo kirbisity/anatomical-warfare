@@ -147,11 +147,20 @@ namespace Hacs.Viewer
         /// </summary>
         public static void Straw(HelmetPiece p, double radius = 0)
         {
+            float wide = 0;
+            for (int v = 0; v < p.Vertices; v++) wide = Mathf.Max(wide, Horizontal(p, v));
             for (int v = 0; v < p.Vertices; v++)
             {
                 byte r = p.Rgba[v * 4], g = p.Rgba[v * 4 + 1];
                 if (r == 42 && g == 36) { p.Positions[v * 3] *= 0.78f; p.Positions[v * 3 + 2] *= 0.7f; }
-                else if (r == 124 && g == 104) { p.Rgba[v * 4] = 178; p.Rgba[v * 4 + 1] = 149; p.Rgba[v * 4 + 2] = 92; }
+                else if (r == 124 && g == 104) { p.Rgba[v * 4] = 122; p.Rgba[v * 4 + 1] = 106; p.Rgba[v * 4 + 2] = 78; }
+                else if (r > 170 && g > 140 && p.Rgba[v * 4 + 2] < 140)
+                {
+                    // (weathered: sun and rain take the yellow out of it; greyer and darker in patches, the crown and the rim the most handled)
+                    float x = X(p, v), z = Z(p, v), far = Horizontal(p, v) / Mathf.Max(0.01f, wide), round = Mathf.Atan2(z, x);
+                    float worn = 0.90f + 0.10f * Mathf.Sin(round * 3 + far * 5) * Mathf.Sin(round * 7 - far * 9 + 1.3f) - 0.16f * Mathf.Clamp01((far - 0.88f) / 0.12f) - 0.10f * Mathf.Clamp01((0.22f - far) / 0.22f);
+                    p.Rgba[v * 4] = (byte)(156 * worn); p.Rgba[v * 4 + 1] = (byte)(139 * worn); p.Rgba[v * 4 + 2] = (byte)(106 * worn);
+                }
             }
             p.Exact = null;
             ChinCord.Split(p, radius > 0 ? radius : 0.098);
